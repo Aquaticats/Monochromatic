@@ -1,0 +1,16 @@
+/root/subject.tar.gz: OK
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  5.1G   43G  11% /
+/dev/sda1        48G  5.1G   43G  11% /
+               total        used        free      shared  buff/cache   available
+Mem:         7937928      593964     3154812        1032     4528448     7343964
+Swap:              0           0           0
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<identifier>
+               total        used        free      shared  buff/cache   available
+Mem:         7937928      597064     3150560        1032     4529552     7340864
+Swap:        6291452           0     6291452
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.58 (/opt/step21-arms/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 26m 33s
+DONE=0

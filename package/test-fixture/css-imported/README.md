@@ -2,7 +2,13 @@
 
 Test fixture package that exports CSS via `package.json` `exports` field.
 
-Provides a minimal CSS custom property (`--primary`) and three mixins (`--flex-center`,
+The `exports` field declares these subpaths:
+`@monochromatic-dev/test-fixture-css-imported/index.css` resolves to `src/index.css`,
+which imports `src/mixin.css` and declares the `--primary` custom property,
+so it provides the mixins and `--primary`;
+`@monochromatic-dev/test-fixture-css-imported/mixin.css` resolves to `src/mixin.css`,
+which provides only the mixins (`--flex-center`,
 `--bold-text`,
- `--card`) consumed by `test-fixture-css-importing` to verify
+`--card`).
+The package is consumed by `test-fixture-css-importing` to verify
 cross-package CSS `@import` resolution through workspace package exports.

@@ -12,18 +12,15 @@ adding blocks only up to the larger of the page and the original.
 The rule was written on 68 settled slice records
 (48 the same,
 11 archive more,
-7 archive fewer)
-so that an archive which merged the original's paragraphs is not undone,
-and it was pinned by a case in which the archive's blockquote says a passage was left by someone
-rather than written.
+7 archive fewer) so that an archive which merged the original's paragraphs is not undone,
+and it was pinned by a case in which the archive's blockquote says a passage was left by someone rather than written.
 
 Huasheng's poem "To the Eternal Star" is two paragraphs whose lines end in `<br/>` in the source and
 five paragraphs with soft breaks in the archive.
 Every producer followed the source,
 the contest winner and the consolidation standing both carried two paragraphs,
 nothing was valid,
-and the entry stopped under the 2026-09-04 decision that an ineligible standing stops rather than
-reattempts.
+and the entry stopped under the 2026-09-04 decision that an ineligible standing stops rather than reattempts.
 Measured at the document level over the 92 pairs,
 the archive carries more top-level blocks than its source on 34 entries,
 the same on 40,
@@ -65,8 +62,7 @@ which is what a dropped passage looks like.
 
 The original's shape counts only where the page's surplus is more blocks of the original's own kinds,
 a split.
-A page whose extra blocks are of a kind the original lacks is carrying something a split cannot
-explain,
+A page whose extra blocks are of a kind the original lacks is carrying something a split cannot explain,
 and a candidate shaped as the original would drop it:
 the sixth consolidation bed's page span read as a paragraph,
 an html block and a blockquote against a one-paragraph original,

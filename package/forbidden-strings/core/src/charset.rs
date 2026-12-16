@@ -3,8 +3,7 @@
 //!  the leaf alphabet of the engine.
 //! Why:
 //!      This file is the Rust module that groups the charset implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,14 +15,16 @@
 /// Why:
 ///      The code below uses `Deserialize`,
 ///  `Serialize` directly;
-///  importing from `serde`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `serde` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Deserialize, Serialize } from "serde";
 /// ```
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     Number of `u64` words needed to hold one bit per possible byte value (256/64).
@@ -54,12 +55,10 @@ const BITS_PER_WORD: usize = 64;
 /// What:
 ///  `[u64; 4]` where bit `b` is set when byte `b` is a member.
 ///  Why:
-///  byte
-/// classes,
+///  byte classes,
 ///  `.`,
 ///  single literals,
-///  and the `\d \w \s` shorthands are all just
-/// byte sets;
+///  and the `\d \w \s` shorthands are all just byte sets;
 ///  membership and complement are O(1) word operations.
 ///
 /// In TS you'd write (pseudocode):
@@ -75,10 +74,8 @@ pub struct ByteSet {
     ///  `words[b / 64]`'s bit `b % 64` is set iff `b` is present.
     /// Why:
     ///      `words` stores bitmap words;
-    ///  `words[b / 64]`'s bit `b % 64` is set iff `b` is
-    ///          present,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  `words[b / 64]`'s bit `b % 64` is set iff `b` is present,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -97,8 +94,7 @@ fn is_zero_word(word: &u64) -> bool {
 ///  mutation,
 ///  and queries for a `ByteSet`.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,7 +115,9 @@ impl ByteSet {
     /// }
     /// ```
     pub fn empty() -> Self {
-        return ByteSet { words: [0; WORDS] }
+        return ByteSet {
+            words: [0; WORDS],
+        };
     }
 
     /// Builds the full set of every byte value.
@@ -138,7 +136,7 @@ impl ByteSet {
     /// }
     /// ```
     pub fn all_bytes() -> Self {
-        return ByteSet::empty().negate()
+        return ByteSet::empty().negate();
     }
 
     /// Adds a single byte to the set.
@@ -154,7 +152,10 @@ impl ByteSet {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn insert(&mut self, b: u8) {
+    pub fn insert(
+        &mut self,
+        b: u8,
+    ) {
         // What: locate the word and bit for `b`, then OR the bit in.
         // Why: standard bitmap set; `as usize` widens the byte for indexing.
         //
@@ -179,7 +180,11 @@ impl ByteSet {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn insert_range(&mut self, lo: u8, hi: u8) {
+    pub fn insert_range(
+        &mut self,
+        lo: u8,
+        hi: u8,
+    ) {
         // What: `for b in lo..=hi` walks the inclusive byte range.
         // Why: small, bounded (at most 256), so a direct loop is clearest.
         //
@@ -197,8 +202,7 @@ impl ByteSet {
     /// What:
     ///  bitwise-ORs each word.
     ///  Why:
-    ///  combining shorthands and members inside
-    /// one character class.
+    ///  combining shorthands and members inside one character class.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -206,7 +210,10 @@ impl ByteSet {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn union_with(&mut self, other: &ByteSet) {
+    pub fn union_with(
+        &mut self,
+        other: &ByteSet,
+    ) {
         // What: OR matching words. Why: union of two bitmaps.
         //
         // In TS you'd write (pseudocode):
@@ -223,8 +230,7 @@ impl ByteSet {
     /// What:
     ///  bitwise-NOT each word.
     ///  Why:
-    ///  negated classes `[^...]` and the
-    /// negated shorthands `\D \W \S`.
+    ///  negated classes `[^...]` and the negated shorthands `\D \W \S`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -244,7 +250,7 @@ impl ByteSet {
         for i in 0..WORDS {
             out.words[i] = !self.words[i];
         }
-        return out
+        return out;
     }
 
     /// Reports whether a byte is a member.
@@ -260,9 +266,12 @@ impl ByteSet {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn contains(&self, b: u8) -> bool {
+    pub fn contains(
+        &self,
+        b: u8,
+    ) -> bool {
         let idx = b as usize;
-        return (self.words[idx / BITS_PER_WORD] >> (idx % BITS_PER_WORD)) & 1 == 1
+        return (self.words[idx / BITS_PER_WORD] >> (idx % BITS_PER_WORD)) & 1 == 1;
     }
 
     /// Reports whether the set has no members.
@@ -279,7 +288,7 @@ impl ByteSet {
     /// }
     /// ```
     pub fn is_empty(&self) -> bool {
-        return self.words.iter().all(is_zero_word)
+        return self.words.iter().all(is_zero_word);
     }
 
     /// Returns the sole member byte when the set holds exactly one.
@@ -288,10 +297,8 @@ impl ByteSet {
     ///  `Some(b)` iff one bit is set across all words,
     ///  else `None`.
     ///  Why:
-    ///  a
-    /// singleton class is a literal byte,
-    ///  which the prefilter chains into a required
-    /// literal seed.
+    ///  a singleton class is a literal byte,
+    ///  which the prefilter chains into a required literal seed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -318,7 +325,7 @@ impl ByteSet {
                 return Some((i * BITS_PER_WORD + w.trailing_zeros() as usize) as u8);
             }
         }
-        return None
+        return None;
     }
 }
 
@@ -331,8 +338,7 @@ impl ByteSet {
 ///  Why:
 /// one definition keeps the shorthand,
 ///  the boundary assertion,
-///  and class
-/// signatures consistent.
+///  and class signatures consistent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -341,7 +347,7 @@ impl ByteSet {
 /// }
 /// ```
 pub fn is_word_byte(b: u8) -> bool {
-    return b.is_ascii_alphanumeric() || b == b'_'
+    return b.is_ascii_alphanumeric() || b == b'_';
 }
 
 /// Builds the set matched by `.`:
@@ -351,8 +357,7 @@ pub fn is_word_byte(b: u8) -> bool {
 ///  full universe minus `\n`.
 ///  Why:
 ///  dot is non-dotall,
-///  matching any single
-/// byte that is not a line terminator.
+///  matching any single byte that is not a line terminator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,7 +377,7 @@ pub fn dot_set() -> ByteSet {
     let mut nl = ByteSet::empty();
     nl.insert(b'\n');
     set = intersect_complement(&set, &nl);
-    return set
+    return set;
 }
 
 /// Returns `a` with every member of `b` removed.
@@ -388,12 +393,15 @@ pub fn dot_set() -> ByteSet {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn intersect_complement(a: &ByteSet, b: &ByteSet) -> ByteSet {
+fn intersect_complement(
+    a: &ByteSet,
+    b: &ByteSet,
+) -> ByteSet {
     let mut out = ByteSet::empty();
     for i in 0..WORDS {
         out.words[i] = a.words[i] & !b.words[i];
     }
-    return out
+    return out;
 }
 
 /// Builds the `\d` set,
@@ -413,7 +421,7 @@ fn intersect_complement(a: &ByteSet, b: &ByteSet) -> ByteSet {
 pub fn digit_set() -> ByteSet {
     let mut set = ByteSet::empty();
     set.insert_range(b'0', b'9');
-    return set
+    return set;
 }
 
 /// Builds the `\w` set,
@@ -439,7 +447,7 @@ pub fn word_set() -> ByteSet {
     set.insert_range(b'a', b'z');
     set.insert_range(b'0', b'9');
     set.insert(b'_');
-    return set
+    return set;
 }
 
 /// Builds the `\s` set,
@@ -453,8 +461,7 @@ pub fn word_set() -> ByteSet {
 ///  form feed,
 ///  vertical tab.
 ///  Why:
-///  the
-/// `\s` shorthand and its negation.
+///  the `\s` shorthand and its negation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -470,7 +477,7 @@ pub fn space_set() -> ByteSet {
     set.insert(b'\r');
     set.insert(0x0c);
     set.insert(0x0b);
-    return set
+    return set;
 }
 
 /// Builds a singleton set holding exactly one byte.
@@ -489,15 +496,14 @@ pub fn space_set() -> ByteSet {
 pub fn singleton(b: u8) -> ByteSet {
     let mut set = ByteSet::empty();
     set.insert(b);
-    return set
+    return set;
 }
 
 /// What:
 ///     Unit tests for the byte-set primitives,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

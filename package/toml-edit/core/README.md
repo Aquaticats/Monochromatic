@@ -1,8 +1,8 @@
 # @monochromatic-dev/toml-edit-core
 
 Comment-preserving TOML read,
- edit,
- and write utility.
+edit,
+and write utility.
 
 Wraps [`toml-eslint-parser`](https://github.com/ota-meshi/toml-eslint-parser) and adds the serializer it does not ship.
 
@@ -21,17 +21,17 @@ mise run //package/toml-edit/core:test:mutation
 ```
 
 The task always passes `--full-suite` because tests are organized across API and cross-path files,
- not one test file per source file.
+not one test file per source file.
 It runs the package's `*.unit.test.ts` tests against each mutant;
- the fuzz sidecar and conformance runner are separate campaigns.
+the fuzz sidecar and conformance runner are separate campaigns.
 The CLI writes `mutation-report.json` at the repository root by default and reports survivors without failing the task.
 Use `--report` to choose another report path.
 The default source scan includes the `src/conformance/` adapters,
- but the package unit suite does not run the upstream conformance runner;
- inspect those survivors separately rather than treating them as runtime-library coverage.
+but the package unit suite does not run the upstream conformance runner;
+inspect those survivors separately rather than treating them as runtime-library coverage.
 
 Preview mutant and test selection without starting containers,
- or limit the run to a package-relative source file:
+or limit the run to a package-relative source file:
 
 ```sh
 mise run //package/toml-edit/core:test:mutation -- --dry-run src/toml-has.ts
@@ -46,7 +46,7 @@ Mutating functions return a fresh state.
 ## Examples
 
 Round-trip a file (splice mode,
- byte-identical for LF input when no edits applied):
+byte-identical for LF input when no edits applied):
 
 ```ts
 import {
@@ -64,15 +64,12 @@ const text = tomlStringify({ edit, },);
 
 `parseTomlEdit` normalizes `CRLF` line endings to `LF` before parsing and warns
 that it did (suppressible with `MONOCHROMATIC_WARN=false`),
- so editing,
- splicing,
- and emission
-only ever deal with single-byte `LF` newlines.
- A `CRLF` document therefore
-round-trips as `LF`,
- not byte-for-byte.
- A bare carriage return (a lone `CR` not
-part of `CRLF`) is invalid TOML and is rejected with `TomlEditError`.
+so editing,
+splicing,
+and emission only ever deal with single-byte `LF` newlines.
+A `CRLF` document therefore round-trips as `LF`,
+not byte-for-byte.
+A bare carriage return (a lone `CR` not part of `CRLF`) is invalid TOML and is rejected with `TomlEditError`.
 
 Edit a key while preserving comments and original formatting:
 
@@ -107,7 +104,7 @@ const out = tomlStringify({ edit: e2, },);
 
 `parseTomlEdit` accepts `mode: 'splice' | 'canonical'`.
 Default is `splice`,
- which emits unmutated regions verbatim from the source.
+which emits unmutated regions verbatim from the source.
 `canonical` rebuilds text from the AST with consistent formatting on every `tomlStringify`.
 `emptyTomlEdit` is always canonical (no source to splice).
 
@@ -157,13 +154,13 @@ Default is `splice`,
    omitting the targeted element at the deepest level.
 
 Sub-path reads (`tomlGetValue` / `tomlHas`) project pending edits through the path:
- after `tomlDelete({ path: ['arr', 1] })` on `arr = [10, 20, 30]`,
- `tomlGetValue({ path: ['arr', 1] })` returns `30` (the new array's index 1).
+after `tomlDelete({ path: ['arr', 1] })` on `arr = [10, 20, 30]`,
+`tomlGetValue({ path: ['arr', 1] })` returns `30` (the new array's index 1).
 
 ### Tagged value wrappers
 
 A bare JS value cannot distinguish a TOML integer from a float,
- or the three local datetime kinds from an offset date-time.
+or the three local datetime kinds from an offset date-time.
 The wrapper factories tag the intended kind:
 
 - `tomlInteger(value)`:
@@ -189,48 +186,46 @@ The wrapper factories tag the intended kind:
    and no date or offset.
 
 A wrapper payload is written as bare TOML text,
- so it is checked against its kind before any of it reaches the document.
+so it is checked against its kind before any of it reaches the document.
 A payload the kind cannot represent
 (a string passed to `tomlInteger`,
 `Infinity` passed to `tomlFloat`,
- `2026-01-01 # x` passed to `tomlLocalDate`)
- throws `TomlTypeError` naming the kind and the payload
- instead of being interpolated.
+`2026-01-01 # x` passed to `tomlLocalDate`) throws `TomlTypeError` naming the kind and the payload
+instead of being interpolated.
 An object counts as a wrapper only when it carries both `tomlKind` and `value`,
- so a table whose only key is named `tomlKind` still encodes as an inline table.
+so a table whose only key is named `tomlKind` still encodes as an inline table.
 
 ### v1 limitation: canonical mode on a parsed source
 
 In v1,
- `parseTomlEdit({ source, mode: 'canonical' })` falls back to splice emission when the source is non-empty.
+`parseTomlEdit({ source, mode: 'canonical' })` falls back to splice emission when the source is non-empty.
 Per-node canonical re-emission is implemented (used when individual nodes are mutated),
- but a full AST walk that re-formats every byte of the parse output is deferred to v2.
+but a full AST walk that re-formats every byte of the parse output is deferred to v2.
 The intent:
- callers who only need canonical-from-scratch output go through `emptyTomlEdit()`;
- callers with a parsed source typically want to preserve the original layout for unchanged regions,
- which is what splice mode already provides.
+callers who only need canonical-from-scratch output go through `emptyTomlEdit()`;
+callers with a parsed source typically want to preserve the original layout for unchanged regions,
+which is what splice mode already provides.
 If full canonical re-formatting of parsed source is required (e.g. enforce indent,
- normalise array layouts on every key),
- reparse the splice output through `emptyTomlEdit()` + setters,
- or open an issue.
+normalise array layouts on every key),
+reparse the splice output through `emptyTomlEdit()` + setters,
+or open an issue.
 
 ### `tomlGetNode` and `tomlGetRaw` are clean-node views
 
 Both return the parse-time AST node or source bytes of a node that is still
 clean (unmutated) in the current document tree.
- After `tomlSet({ edit, path, value: 'new' })` on an existing path:
+After `tomlSet({ edit, path, value: 'new' })` on an existing path:
 
 - `tomlGetValue({ edit, path })` returns `'new'` (it reads the current tree).
 - `tomlGetNode({ edit, path })` throws `TomlPathNotFoundError`:
    the edited value is now synthetic and has no parse-time AST node.
    An unedited sibling path still returns its clean node.
-- `tomlGetRaw({ edit, path })` likewise throws for the edited path (no clean
-   source bytes back it),
+- `tomlGetRaw({ edit, path })` likewise throws for the edited path (no clean source bytes back it),
    and returns the original slice for unedited paths.
 
 For paths created by `tomlSet` that did not exist at parse time,
- neither function can return a node or bytes;
- `tomlStringify` and reparse first.
+neither function can return a node or bytes;
+`tomlStringify` and reparse first.
 
 ## Key quoting normalization
 
@@ -242,26 +237,25 @@ so the result is idempotent.
 Key-value keys and literal string values keep their quote style;
 only header key segments are spliced,
 which makes the rewrite a semantic no-op that removes quote-style drift.
-It reuses the parse path behind `parseTomlEdit` and throws `TomlEditError` on
-invalid input.
+It reuses the parse path behind `parseTomlEdit` and throws `TomlEditError` on invalid input.
 
 ## Unstable seam exports
 
 The package re-exports a few internal encoders and emitters with an underscore prefix:
 `_encodeKey`,
- `_formatPath`,
- `_isStrictPrefix`,
- `_isAttachedGap`,
- `_jsValueToTomlText`,
- `_emitContentNode`,
- `_emitStringValue`,
- and `_emitDocument`.
+`_formatPath`,
+`_isStrictPrefix`,
+`_isAttachedGap`,
+`_jsValueToTomlText`,
+`_emitContentNode`,
+`_emitStringValue`,
+and `_emitDocument`.
 
 These carry no compatibility promise.
 They exist for built-artifact test coverage,
- observability,
- and the property-based fuzz suite,
- which exercises them through the built artifact.
+observability,
+and the property-based fuzz suite,
+which exercises them through the built artifact.
 Their signatures may change without a major version bump,
- so application code must not depend on them.
+so application code must not depend on them.
 See `doc/decision/toml-edit-fuzzing.md`.

@@ -97,8 +97,7 @@ and real mixed-color boundary pixels at fractional scales and origins.
 Color-font glyphs retain their intrinsic RGBA rather than being tinted by selection foreground;
 real color-font selection is not covered by these monochrome-family acceptance tests.
 
-The [Inter project][inter-site] and [v4.1 feature samples][inter-features] distinguish
-contextual alternates,
+The [Inter project][inter-site] and [v4.1 feature samples][inter-features] distinguish contextual alternates,
 discretionary ligatures,
 kerning,
 number forms,

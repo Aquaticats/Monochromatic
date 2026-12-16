@@ -1,0 +1,44 @@
+# The driver's own bound stopped this arm's build, and what was done instead
+
+Round two, the shared-core machine.
+The driver's `run` step exited status 1, and its own words were:
+
+```text
+# the driver's standard error, as this host kept it
+GuestDriverError: mvm exec exited 124; see guest-crate-build.log
+```
+
+`124` is the guest's own `timeout`, sized by the driver from its build bound:
+`CRATE_BUILD_TIMEOUT_MS` is 2,400,000 ms and `mvm-guest-command-line.ts` gives the guest
+`timeout` that bound in seconds minus `GUEST_TIMEOUT_MARGIN_SECONDS`, which is 60.
+So the guest stopped the build at 2,340 s.
+
+The guest's own build log said where it was:
+
+```text
+# inside the guest, the last line of /root/lock-build.log before the stop
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.54 (/opt/git-policy-cli-lock/package/git-policy/cli)
+```
+
+The build's log held 272 `Compiling` lines and its last write was 825 s before the stop:
+the crate itself had been compiling for 13 min 45 s when the bound came.
+There was no out-of-memory kill, the guest's swap file was untouched, and its own load
+average read 0.28 after the stop.
+
+The same build, from the same pushed tarball, restarted by hand in the same guest with a
+bound of its own (the driver was not changed):
+
+```text
+# inside the guest, started as root with the driver's own cargo line
+cargo build --release --test native_binary --locked --features test-only-switches --jobs 1
+```
+
+It ended with `DONE=0`,
+took 2,499 s from its log's birth to its `DONE` line,
+and compiled the same 272 crates.
+The driver's own pool and arm commands then ran in that guest and the arm passed
+(`Summary [ 1.108s] 1 test run: 1 passed, 1384 skipped`, 15 `LOCK` lines, no `SKIP` line).
+
+So this round's shared-core build is reported as 2,499 s from that restart and not as the
+step's own success: the driver, as it stands, does not finish this build on this size in this
+hour.

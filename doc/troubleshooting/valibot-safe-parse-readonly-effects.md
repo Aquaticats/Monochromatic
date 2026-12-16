@@ -10,8 +10,7 @@ That fact alone does not make validation observational for arbitrary JavaScript 
 
 ## Source audit
 
-The audit used Valibot `1.4.2` at commit
-`0dc26ea88cf07a414653375f0da43f97e0eed607`.
+The audit used Valibot `1.4.2` at commit `0dc26ea88cf07a414653375f0da43f97e0eed607`.
 
 Audited identities:
 

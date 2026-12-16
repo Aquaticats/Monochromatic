@@ -4,6 +4,7 @@
 //! Why:
 //! The protocol is the plan's shared one (`doc/planning/lean-build-dirs.md`,
 //! section "Options"):
+//! finish what an earlier pass claimed into this profile directory's trash,
 //! classify,
 //! take the profile's build locks without waiting,
 //! classify again under them,
@@ -20,44 +21,66 @@
 //! export function applyRemovals(profile: string, planner: Planner, env: GuardEnvironment, now: number): ProfileOutcome
 //! ```
 
+/// The decision a planner hands this protocol,
+/// the claiming of its paths into the trash,
+/// and the re-export of both vocabularies,
+/// so a planner and a caller name them the way they always did.
+pub use crate::lean_removal_claiming::{
+    Claimed,
+    claim_all,
+    items_of_unit,
+};
+/// The decision a planner hands this protocol,
+/// re-exported so a planner names one path for it.
+pub use crate::lean_removal_decision::{
+    Planner,
+    Removals,
+};
 /// The streaming log line.
 use crate::lean_run_report::emit;
 /// Paths.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The proof,
 /// the identities,
 /// the removal primitives,
 /// the reader and the sizes.
-use crate::lean_guard::{Guard, GuardEnvironment, Guarded, guard_profile};
+use crate::lean_guard::{
+    Guard,
+    GuardEnvironment,
+    Guarded,
+    guard_profile,
+};
 /// Imports the names this file uses from `crate::lean_identity`.
-use crate::lean_identity::{Deadline, Identity};
+use crate::lean_identity::{
+    Deadline,
+    Identity,
+};
 /// Imports the names this file uses from `crate::lean_removal`.
-use crate::lean_removal::{Item, Refusal, TRASH_DIRECTORY_NAME, claim_into_trash, delete_claimed, empty_trash, item_of, modes_named};
+use crate::lean_removal::{
+    Refusal,
+    TRASH_DIRECTORY_NAME,
+    allocated_bytes_of,
+    delete_claimed,
+    empty_trash,
+    modes_named,
+};
 /// Imports the names this file uses from `crate::lean_sizes`.
 use crate::lean_sizes::add_tree_bytes;
 /// Imports the names this file uses from `crate::lean_unit_reader`.
-use crate::lean_unit_reader::{IncrementalDirectory, ProfileRead, ProfileUnits, Unit, read_profile};
+use crate::lean_unit_reader::{
+    ProfileRead,
+    ProfileUnits,
+    read_profile,
+};
 
-/// What a planner decided to remove.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Removals {
-    /// Whole units.
-    pub units: Vec<Unit>,
-    /// Incremental directories.
-    pub incremental: Vec<IncrementalDirectory>,
-    /// Why,
-    /// for the log line.
-    pub reason: String,
-}
-
-/// Something that decides,
-/// from what a profile directory holds,
-/// what to remove.
-pub trait Planner {
-    /// The decision for these units at this time.
-    fn plan(&self, units: &ProfileUnits, now: i64) -> Removals;
-}
+/// What a profile outcome says when the deadline stopped the read of its directory:
+/// no list of a walk that did not finish is a list of what the directory holds.
+pub const CUT_READ: &str =
+    "the deadline passed while reading the profile directory, so nothing in it was judged";
 
 /// What happened to one profile directory.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -78,28 +101,15 @@ pub struct ProfileOutcome {
     /// Entries a process was using,
     /// kept.
     pub kept_in_use: usize,
+    /// Units a planner kept because no file of theirs is one a reusing build reads,
+    /// so no read of them can be seen and their age cannot be judged.
+    pub without_a_use_file: usize,
+    /// Units a planner kept unjudged for a reason the pass states once,
+    /// such as a file system that has not recorded reads for the whole bar yet.
+    pub withheld: usize,
     /// Refusals,
     /// with the reason of each.
     pub refusals: Vec<String>,
-}
-
-/// What:
-/// `fn items_of_unit(unit: &Unit) -> Vec<Item>` is the identity of every path of a unit that still exists.
-/// Why:
-/// The identity is the one the removal checks again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const itemsOfUnit = (unit: Unit): Item[] => unit.paths.flatMap((p) => { try { return [itemOf(p)]; } catch { return []; } });
-/// ```
-fn items_of_unit(unit: &Unit) -> Vec<Item> {
-    let mut items: Vec<Item> = Vec::new();
-    for path in &unit.paths {
-        if let Ok(item) = item_of(path) {
-            items.push(item);
-        }
-    }
-    return items;
 }
 
 /// What:
@@ -111,124 +121,47 @@ fn items_of_unit(unit: &Unit) -> Vec<Item> {
 /// ```ts
 /// function bytesOfRemovals(removals: Removals, deadline: Deadline): number
 /// ```
-fn bytes_of_removals(removals: &Removals, deadline: &Deadline) -> u64 {
+fn bytes_of_removals(
+    removals: &Removals,
+    deadline: &Deadline,
+) -> u64 {
     let mut seen: std::collections::HashSet<Identity> = std::collections::HashSet::new();
     let mut bytes: u64 = 0;
     for unit in &removals.units {
         for path in &unit.paths {
-            bytes += add_tree_bytes(path, &mut seen, deadline).bytes;
+            bytes += add_tree_bytes(path, &mut seen, deadline, allocated_bytes_of).bytes;
         }
     }
     for directory in &removals.incremental {
-        bytes += add_tree_bytes(&directory.path, &mut seen, deadline).bytes;
+        bytes += add_tree_bytes(&directory.path, &mut seen, deadline, allocated_bytes_of).bytes;
     }
     return bytes;
 }
 
-/// One path of a unit that was claimed into the trash,
-/// and what the run says about it.
-struct Claimed {
-    /// Where it now is.
-    target: PathBuf,
-    /// What it was when it was judged.
-    identity: Identity,
-    /// What the removal line says before the deletion adds the mode clause,
-    /// held by the first path of a unit;
-    /// the other paths of the same unit are covered by that one line.
-    line: Option<String>,
-}
-
 /// What:
-/// `fn claim_all(guarded: &Guarded, removals: &Removals, trash: &Path, outcome: &mut ProfileOutcome, log: &mut Vec<String>) -> Vec<Claimed>`
-/// moves every unit and incremental directory of the decision into the trash while the locks are held.
+/// `fn note_unreadable(units: &ProfileUnits, outcome: &mut ProfileOutcome)` names every fingerprint directory the reader could
+/// not read.
 /// Why:
-/// A unit with a path a process is using is kept whole.
-/// A path that changed identity ends that unit and is reported.
-/// The removal's proof line is written once the entry is deleted,
-/// so it can say that a mode was changed,
-/// as it says which locks were taken.
+/// The owner allowed this reader its parsing of Cargo's internal files on the condition that a directory it does not recognise
+/// is left untouched and reported,
+/// and a fingerprint whose compiler cannot be read is that case:
+/// the unit is left alone,
+/// and a person is told which fingerprint it was,
+/// because a profile directory of unreadable fingerprints otherwise looked like one with nothing to do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function claimAll(guarded: Guarded, removals: Removals, trash: string, outcome: ProfileOutcome, log: string[]): Claimed[]
+/// function noteUnreadable(units: ProfileUnits, outcome: ProfileOutcome): void
 /// ```
-fn claim_all(guarded: &Guarded, removals: &Removals, trash: &Path, outcome: &mut ProfileOutcome, log: &mut Vec<String>) -> Vec<Claimed> {
-    let mut claimed: Vec<Claimed> = Vec::new();
-    let mut serial: u64 = 0;
-    for unit in &removals.units {
-        let items: Vec<Item> = items_of_unit(unit);
-        let mut blocked: Option<String> = None;
-        for item in &items {
-            if let Some(used) = guarded.scan.blocks(&item.path) {
-                blocked = Some(format!("pid {} uses {} as {}", used.pid, used.path.display(), used.how));
-            }
-        }
-        if let Some(reason) = blocked {
-            outcome.kept_in_use += 1;
-            emit(log, format!("kept unit {}: {reason}", unit.label));
-            continue;
-        }
-        let mut moved: Vec<(PathBuf, Identity)> = Vec::new();
-        let mut failed: bool = false;
-        for item in &items {
-            serial += 1;
-            match claim_into_trash(item, trash, serial) {
-                Ok(target) => moved.push((target, item.identity)),
-                Err(refusal) => {
-                    outcome.refusals.push(format!("unit {}: {refusal}", unit.label));
-                    failed = true;
-                    break;
-                }
-            }
-        }
-        if !failed {
-            outcome.units += 1;
-            let description: String = format!(
-                "removed unit {} ({} paths, compiler {}, last invoked {}): {}; proof: {}",
-                unit.label,
-                moved.len(),
-                unit.compiler,
-                unit.invoked,
-                removals.reason,
-                guarded.proof
-            );
-            match moved.split_first() {
-                Some((first, rest)) => {
-                    claimed.push(Claimed { target: first.0.clone(), identity: first.1, line: Some(description) });
-                    for (target, identity) in rest {
-                        claimed.push(Claimed { target: target.clone(), identity: *identity, line: None });
-                    }
-                }
-                // A unit whose paths are all gone already holds nothing to delete, so its line has no deletion to add to.
-                None => emit(log, description),
-            }
-        }
-        // A unit that failed half way leaves what moved in the trash for the next run's sweep to finish,
-        // and the refusal above already named it.
+fn note_unreadable(
+    units: &ProfileUnits,
+    outcome: &mut ProfileOutcome,
+) {
+    for label in &units.unreadable {
+        outcome.refusals.push(format!(
+            "{label} is a fingerprint directory this reader could not read, so its unit is left untouched"
+        ));
     }
-    for directory in &removals.incremental {
-        if let Some(used) = guarded.scan.blocks(&directory.path) {
-            outcome.kept_in_use += 1;
-            emit(log, format!("kept incremental directory {}: pid {} uses {} as {}", directory.path.display(), used.pid, used.path.display(), used.how));
-            continue;
-        }
-        serial += 1;
-        match item_of(&directory.path) {
-            Ok(item) => match claim_into_trash(&item, trash, serial) {
-                Ok(target) => {
-                    outcome.incremental += 1;
-                    claimed.push(Claimed {
-                        target,
-                        identity: item.identity,
-                        line: Some(format!("removed incremental directory {} (modified {}): {}; proof: {}", directory.path.display(), directory.modified, removals.reason, guarded.proof)),
-                    });
-                }
-                Err(refusal) => outcome.refusals.push(format!("incremental {}: {refusal}", directory.path.display())),
-            },
-            Err(error) => outcome.refusals.push(format!("incremental {}: {error}", directory.path.display())),
-        }
-    }
-    return claimed;
 }
 
 /// What:
@@ -251,24 +184,77 @@ pub fn apply_removals(
     deadline: &Deadline,
     log: &mut Vec<String>,
 ) -> ProfileOutcome {
-    let mut outcome: ProfileOutcome = ProfileOutcome { profile: profile.to_path_buf(), ..ProfileOutcome::default() };
-    let first: Removals = match read_profile(profile) {
-        ProfileRead::Known(units) => planner.plan(&units, now),
+    let mut outcome: ProfileOutcome = ProfileOutcome {
+        profile: profile.to_path_buf(),
+        ..ProfileOutcome::default()
+    };
+    let first: Removals = match read_profile(profile, deadline) {
+        ProfileRead::Known(units) => {
+            note_unreadable(&units, &mut outcome);
+            planner.plan(&units, now)
+        }
         ProfileRead::Unknown(reason) => {
             outcome.skipped = Some(format!("unknown layout: {reason}"));
             return outcome;
         }
+        // What: a read the deadline stopped is a skip, never a `Known` with fewer units.
+        // Why: a partial list would look like a profile directory with nothing to do, which is the one shape that could make a size
+        // cap judge a removal from part of a unit's paths.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'cut': outcome.skipped = CUT_READ; return outcome;
+        // ```
+        ProfileRead::Cut => {
+            outcome.skipped = Some(String::from(CUT_READ));
+            return outcome;
+        }
     };
+    outcome.without_a_use_file = first.without_a_use_file;
+    outcome.withheld = first.withheld;
+    for line in &first.kept_notes {
+        emit(log, line.clone());
+    }
+    // What: the trash of an earlier pass is finished before the decision on this pass's own work.
+    // Why: a claim a killed pass left in a quiet profile directory was never finished and its disk was never freed,
+    // because the pass returned before it swept the trash whenever it had nothing to remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trash = join(profile, TRASH_DIRECTORY_NAME);
+    // if (!dryRun) { const sweep = emptyTrash(trash, deadline); emitSweep(sweep, trash, log); outcome.refusals.push(...sweep.failures); }
+    // ```
+    let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
+    if !dry_run {
+        let sweep = empty_trash(&trash, deadline);
+        crate::lean_removal::emit_sweep(&sweep, &trash, log);
+        outcome.refusals.extend(sweep.failures);
+    }
     if first.units.is_empty() && first.incremental.is_empty() {
+        let _ = std::fs::remove_dir(&trash);
         return outcome;
     }
     if dry_run {
         outcome.units = first.units.len();
         outcome.incremental = first.incremental.len();
         outcome.bytes = bytes_of_removals(&first, deadline);
+        // What: a dry run names each unit it would remove, with what the planner says about it.
+        // Why: the answer a dry run gives is the one a person reads before a real pass,
+        // and a unit with a reason of its own must not be reduced to a count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // first.units.forEach((unit, index) => { const note = first.unitNotes[index]; emit(log, note === undefined ? `would remove unit ${unit.label}` : `would remove unit ${unit.label}: ${note}`); });
+        // ```
+        for (index, unit) in first.units.iter().enumerate() {
+            match first.unit_notes.get(index) {
+                Some(note) => emit(log, format!("would remove unit {}: {note}", unit.label)),
+                None => emit(log, format!("would remove unit {}", unit.label)),
+            }
+        }
         return outcome;
     }
-    let guarded: Guarded = match guard_profile(profile, environment) {
+    let guarded: Guarded = match guard_profile(profile, environment, deadline) {
         Guard::Ready(ready) => ready,
         Guard::Skip(reason) => {
             outcome.skipped = Some(reason);
@@ -276,36 +262,42 @@ pub fn apply_removals(
         }
     };
     // Classified again under the locks: what was judged before them may have changed.
-    let second: Removals = match read_profile(profile) {
+    let second: Removals = match read_profile(profile, deadline) {
         ProfileRead::Known(units) => planner.plan(&units, now),
         ProfileRead::Unknown(reason) => {
             outcome.skipped = Some(format!("unknown layout under the locks: {reason}"));
             return outcome;
         }
+        ProfileRead::Cut => {
+            outcome.skipped = Some(String::from(CUT_READ));
+            return outcome;
+        }
     };
-    let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
-    let sweep = empty_trash(&trash);
-    if !sweep.modes_added.is_empty() {
-        emit(log, format!("finished an earlier run's deletion in {} ({} disk bytes){};", trash.display(), sweep.bytes, modes_named(&sweep.modes_added)));
-    }
-    outcome.refusals.extend(sweep.failures);
+    outcome.without_a_use_file = second.without_a_use_file;
+    outcome.withheld = second.withheld;
     let claimed: Vec<Claimed> = claim_all(&guarded, &second, &trash, &mut outcome, log);
     drop(guarded);
     for entry in claimed {
-        match delete_claimed(&entry.target, entry.identity) {
+        match delete_claimed(&entry.target, entry.identity, allocated_bytes_of) {
             Ok(deleted) => {
                 outcome.bytes += deleted.bytes;
                 if let Some(line) = entry.line {
                     emit(log, format!("{line}{}", modes_named(&deleted.modes_added)));
                 }
             }
-            Err(Refusal::PartlyRemoved { deleted, .. }) => {
+            Err(Refusal::PartlyRemoved {
+                deleted,
+                ..
+            }) => {
                 // The unit is half gone: say so, and let the summary name what stayed and why.
                 outcome.bytes += deleted.bytes;
                 let modes: String = modes_named(&deleted.modes_added);
                 match entry.line {
                     Some(line) => emit(log, format!("{line}{modes}")),
-                    None => emit(log, format!("partly removed {}{modes}", entry.target.display())),
+                    None => emit(
+                        log,
+                        format!("partly removed {}{modes}", entry.target.display()),
+                    ),
                 }
                 outcome.refusals.push(format!(
                     "{} was only partly removed: {} disk bytes are gone and {} part(s) stay, each because: {}",
@@ -321,3 +313,11 @@ pub fn apply_removals(
     let _ = std::fs::remove_dir(&trash);
     return outcome;
 }
+
+/// The tests of the lines a pass and a dry run print,
+/// and of the status-change floor on the rules that already read a time.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so the module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_age_lines_tests.rs"]
+mod lean_age_lines_tests;

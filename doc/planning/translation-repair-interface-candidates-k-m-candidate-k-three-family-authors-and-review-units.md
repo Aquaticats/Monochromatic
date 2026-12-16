@@ -426,14 +426,10 @@ It carries no permission to reuse Candidate I prompts or outputs as new provider
 
 ### Candidate K structural prototype status
 
-Candidate K passed structural implementation at prototype commit
-`399d0d686524818cd78e91bdb9417496901f9880`.
-Built `prototype-review-unit.mjs` SHA-256 is
-`bc64696ca4d7e1066e099718f5c83624eafc1be388d635191214f1c6f4678a83`.
-Built test-support SHA-256 is
-`1a5db330fed4bfd94e2907cbc447dcab958eb524821c6461c1e3c479c1016cd2`.
-Built package index SHA-256 remains
-`d67e90eab0b7f1d9c4073f4b33754c6b6fc92b2ec78e2f006217c6c892f0ca75`.
+Candidate K passed structural implementation at prototype commit `399d0d686524818cd78e91bdb9417496901f9880`.
+Built `prototype-review-unit.mjs` SHA-256 is `bc64696ca4d7e1066e099718f5c83624eafc1be388d635191214f1c6f4678a83`.
+Built test-support SHA-256 is `1a5db330fed4bfd94e2907cbc447dcab958eb524821c6461c1e3c479c1016cd2`.
+Built package index SHA-256 remains `d67e90eab0b7f1d9c4073f4b33754c6b6fc92b2ec78e2f006217c6c892f0ca75`.
 
 The implementation fixes three Qwen,
 GLM,
@@ -503,8 +499,7 @@ and prompt claims.
 
 Offline pinned-Carena request measurement used script SHA-256
 `a7974f497ed539e5ba92eb161705a5b227c339c5b48d446a0c35e148fbf4aa30`.
-Metadata summary SHA-256 is
-`6824feaedd6ea6214e1ad5f19f888c1a7bcc77c3714297344f3dc75ab8656fe5`.
+Metadata summary SHA-256 is `6824feaedd6ea6214e1ad5f19f888c1a7bcc77c3714297344f3dc75ab8656fe5`.
 Verifier request bodies measured 1,145,716 to 1,145,719 bytes,
 with one exact image,
 one forced tool,
@@ -513,15 +508,13 @@ The largest constructed admitted 64-finding response measured 37,389 characters.
 Prior official-tokenizer artifacts counted it at 20,237 Qwen,
 16,102 GLM,
 and 14,907 MiniMax tokens.
-Token-count metadata SHA-256 is
-`7d7ad7bc6049c4414dad4df8863bb80419470ae629051a4805a11d07511a0577`.
+Token-count metadata SHA-256 is `7d7ad7bc6049c4414dad4df8863bb80419470ae629051a4805a11d07511a0577`.
 These counts are screening evidence,
 not hosted-route guarantees.
 A separate 84,411-character conservative static superset intentionally violates dynamic subject enums and per-subject
 admission bounds;
 it is not an admitted maximum.
-Its metadata SHA-256 is
-`af305cb703e6d8813120e9cf3cabae3546a98f02b69525ce20e7d47a9bf3b8a3`.
+Its metadata SHA-256 is `af305cb703e6d8813120e9cf3cabae3546a98f02b69525ce20e7d47a9bf3b8a3`.
 
 The local 900,000-millisecond deadline remains a provisional calibration hypothesis.
 Candidate I's GLM rejection applies to its 134-plus-ten candidate-ballot verifier contract;
@@ -541,10 +534,8 @@ It remains ineligible for production integration before calibration and complete
 ### Candidate K calibration disposition
 
 Candidate K is rejected after its one zero-retry pinned-Carena calibration.
-The exact harness SHA-256 was
-`41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`.
-The output root is
-`/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
+The exact harness SHA-256 was `41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`.
+The output root is `/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
 The retained summary binds prototype commit,
 built artifacts,
 corpus commit,

@@ -59,8 +59,7 @@ Every deleter in this experiment blocked there,
 and the same 2.7 million deletions that took btrfs 24 to 28 seconds took ZFS 788 to 871 seconds,
 with 7 to 9 times the bytes written to the device.
 btrfs instead ran the unlinks at memory speed and paid in its commit (`wait_for_commit`,
-`wait_current_trans`)
-and in btree lock contention,
+`wait_current_trans`) and in btree lock contention,
 and its own filesystem stalled unrelated `fsync` calls for seconds in one round while ZFS mostly did not.
 The hypothesis that ZFS would smooth this workload is not supported.
 What the VM cannot show about the owner's Samsung 860 EVO is listed in the section on limits;
@@ -270,8 +269,7 @@ ZFS:
   with the same caveat as btrfs:
   the fresh tree's writeback can land inside the window.
 - Blocked deleter samples:
-  100 percent of them at
-  `txg_wait_open <- dmu_free_long_range_impl <- dmu_free_long_range`.
+  100 percent of them at `txg_wait_open <- dmu_free_long_range_impl <- dmu_free_long_range`.
 - Kernel-thread wait sites:
   `zio_wait` at 52 to 82 percent,
   `zil_lwb_flush_wait_all` at 16 to 46 percent.

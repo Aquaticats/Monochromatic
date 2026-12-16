@@ -7,8 +7,7 @@ its files were deleted on 2026-10-13 in `642b6d72cb`.
 ## Symptom
 
 During a debug-only Fold Search prototype,
-`git -C /home/user/temp/agent/music-player-theme-compose-prototype diff --check`
-exited `2` and emitted:
+`git -C /home/user/temp/agent/music-player-theme-compose-prototype diff --check` exited `2` and emitted:
 
 ```text
 cli-git: timed out waiting for active worktree-copy settlement under "/var/home/user/Monochromatic/.git".
@@ -40,8 +39,7 @@ bins
 and trust workflow);
 no file in the working tree carries them now.
 
-The linked source reaches the returned observation at
-`git-observer.ts:138-146`:
+The linked source reaches the returned observation at `git-observer.ts:138-146`:
 
 ```ts
 return {
@@ -56,8 +54,7 @@ return {
 ```
 
 `package/git-policy/cli/src/worktree-copy/lifecycle.ts:290` takes the
-common-directory settlement lock before forwarding even a read-only Git
-command from such a source:
+common-directory settlement lock before forwarding even a read-only Git command from such a source:
 
 ```ts
 await using settlementLock = await acquireWorktreeCopyLock(initialObservation.commonDir,);
@@ -87,12 +84,10 @@ throw new WorktreeCopyError(
 At this incident's inspection,
 `settlement.lock/owner.json` named PID `970928` and a birth identity.
 `ps --pid 970928 --format pid,ppid,etime,stat,args` showed a live cli-git
-`worktree add --detach /var/home/user/worktrees/ccc-premerge 5f513eb64`
-process.
+`worktree add --detach /var/home/user/worktrees/ccc-premerge 5f513eb64` process.
 The lock therefore had a **live concurrent owner**;
 no stale-lock inference or manual cleanup is justified.
-Whether that worktree-add took longer than expected and why it was running
-are separate questions not diagnosed here.
+Whether that worktree-add took longer than expected and why it was running are separate questions not diagnosed here.
 
 ## Verification
 
@@ -107,8 +102,7 @@ git -C /home/user/temp/agent/music-player-theme-compose-prototype diff --check
 /usr/bin/git -C /home/user/temp/agent/music-player-theme-compose-prototype diff --check
 ```
 
-The wrapped linked `diff --check` failed with the quoted diagnostic and exit
-`2`;
+The wrapped linked `diff --check` failed with the quoted diagnostic and exit `2`;
 the absolute real-Git read-only diff exited `0` on the same source files.
 The observer's main-worktree gate avoids this linked-source observation path;
 this is a source-class distinction,
@@ -120,8 +114,7 @@ not commit or worktree-copy correctness.
 
 For **read-only inspection while the owner remains live**,
 use `/usr/bin/git -C <linked-worktree> diff --check`.
-The observed invocation exited `0` without waiting for worktree-copy
-settlement.
+The observed invocation exited `0` without waiting for worktree-copy settlement.
 Its tradeoff is that absolute real Git bypasses cli-git policies,
 transaction recovery and automation,
 so do **not** generalize this bypass to staging,
@@ -131,14 +124,11 @@ No lock file or unrelated process was removed.
 
 ## What does not work
 
-- Retrying the wrapped linked command while the same live owner still holds
-  the lock only repeats a bounded timeout;
+- Retrying the wrapped linked command while the same live owner still holds the lock only repeats a bounded timeout;
   this was not used as a recovery strategy.
-- Deleting `settlement.lock` would race the live owner and risk its
-  transaction;
+- Deleting `settlement.lock` would race the live owner and risk its transaction;
   this was **not** attempted.
-- Treating the main-worktree applicability fix as a linked-worktree bypass
-  misclassifies this invocation.
+- Treating the main-worktree applicability fix as a linked-worktree bypass misclassifies this invocation.
 
 ## Upstream filing decision
 
@@ -155,8 +145,7 @@ and this run has not established a tool defect:
 4.  The code belongs to this repository,
     so no third-party contribution policy applies.
 5.  No maintainer rejection or remediation request was established.
-6.  No compatible patch was prototyped because the diagnosed state was live
-    contention,
+6.  No compatible patch was prototyped because the diagnosed state was live contention,
     not a reproduced fault.
 
 No external issue or comment draft is prepared.

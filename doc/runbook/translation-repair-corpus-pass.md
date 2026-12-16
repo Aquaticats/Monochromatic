@@ -226,8 +226,7 @@ TODO | DONE
     the stage records a lost voice,
     and the run continues on whoever answered.
     It does change what the run's output means:
-    any quality figure measured while a provider was dry
-    rests on whoever was awake,
+    any quality figure measured while a provider was dry rests on whoever was awake,
     which can be five of the ten seats.
 
 6.  Re-read the completion caps against the runs since the last launch.
@@ -405,8 +404,7 @@ TODO | DONE
     For a measured arm that needs named providers,
     insert `-- --require-providers synthetic,hyper` (or any subset of `synthetic`,
     `hyper`,
-    `openrouter`)
-    after `corpus-pass`.
+    `openrouter`) after `corpus-pass`.
     Log must contain `REQUIRED-PROVIDERS synthetic,hyper status=wet` before model traffic.
     This flag is wired only to `corpus-pass`;
     probes and calibrations do not support it and cannot serve as required-provider timing arms.
@@ -415,8 +413,7 @@ TODO | DONE
     It is a wrapper,
     and the work sits two levels below it.
     Measured on a live calibration,
-    the tree was
-    a `bash` wrapper holding 2792 KB of resident memory,
+    the tree was a `bash` wrapper holding 2792 KB of resident memory,
     a `mise run` child,
     and a `node dist/final/node/<script>.mjs` grandchild holding 126340 KB,
     which is the process doing the work.
@@ -461,8 +458,7 @@ TODO | DONE
     It also means a run of the same script under any other path counts as running.
     That asymmetry is chosen:
     reporting a run that is not there makes you wait,
-    while missing one that is there launches a second pass
-    into the same runs directory and the same slice cache.
+    while missing one that is there launches a second pass into the same runs directory and the same slice cache.
 
 4.  Run nothing else through `mise` until the pass is finished.
 
@@ -477,8 +473,7 @@ TODO | DONE
     NOT BECAUSE THE PROCESS WOULD LOAD A MIX OF OLD AND NEW MODULES,
     which this runbook used to claim and which was measured false on 2026-08-25.
     Every one of the 176 chunks is reached by a static import resolved at startup,
-    the only dynamic imports in the whole bundle are `node:fs/promises` and `node:path`
-    inside the logger,
+    the only dynamic imports in the whole bundle are `node:fs/promises` and `node:path` inside the logger,
     and no child process the bundle spawns runs a file under `dist`.
     A running pass never reads that directory again.
     The claim is corrected rather than deleted because a wrong mechanism invites
@@ -525,8 +520,7 @@ TODO | DONE
 
     Node runs the package's TypeScript directly,
     resolving its `.ts` extension imports,
-    so a probe that injects a fake transport can exercise a provider path end to end
-    with no key,
+    so a probe that injects a fake transport can exercise a provider path end to end with no key,
     no network and no build.
     The refusal report at every entry point,
     the rule for which classes may repeat their message
@@ -680,8 +674,7 @@ Each is the exact string the log carries.
     When the pass resumes the entry,
     the gate logs `the pass resumes`
     (a logger line,
-    so it carries the logger's time)
-    and the entry's next `TALLY` line is the one that counts.
+    so it carries the logger's time) and the entry's next `TALLY` line is the one that counts.
     When the pass budget (the soft time budget or a spend ceiling) ends during or after the wait,
     the log shows `PARKED`,
     `the pass resumes`,
@@ -726,8 +719,7 @@ because they come from the reporter every command is wrapped in.
     The first line names the class,
     and stack frames follow.
     There is no message:
-    a fault's message can carry text from whatever it
-    choked on,
+    a fault's message can carry text from whatever it choked on,
     and a run directory holds unlicensed corpus wording,
     so the reporter drops the message and keeps the frames.
     This one is a bug report.
@@ -775,8 +767,7 @@ This is fail-closed handling,
 not quality verdict.
 
 Every stage caches,
-so a relaunch into the same `TRANSLATION_REPAIR_RUNS_DIR`
-republishes what was already bought rather than re-buying it,
+so a relaunch into the same `TRANSLATION_REPAIR_RUNS_DIR` republishes what was already bought rather than re-buying it,
 provided no source file changed in between.
 
 When a source file DID change,
@@ -811,8 +802,7 @@ stopping the run and stopping the supervisor are two different operations.
     IT DOES NOTHING WHILE A PASS IS RUNNING.
     The supervisor spends that time awaiting its child and reaches no stop check
     until the pass exits,
-    so a stop file placed during a run
-    sits unread for as long as the run lasts,
+    so a stop file placed during a run sits unread for as long as the run lasts,
     which can be twelve hours.
 
 To discard a run entirely,

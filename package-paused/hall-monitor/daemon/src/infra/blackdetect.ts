@@ -9,8 +9,6 @@ import { runFfmpeg, } from './ffmpeg-runner.ts';
  
  @returns `true` when the frame is considered black
  
- @mutates jpegBuf through the child process's writable stdin stream
- 
  @example
  ```ts
  if (await isBlackFrame(webcamBuffer)) {

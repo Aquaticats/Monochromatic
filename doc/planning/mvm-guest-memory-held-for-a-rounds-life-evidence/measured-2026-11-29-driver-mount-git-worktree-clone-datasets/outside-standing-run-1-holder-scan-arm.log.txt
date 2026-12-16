@@ -1,0 +1,21 @@
+
+running 1 test
+test zfs_holder_scan_guest::the_holder_scan_finds_each_holder_the_guest_can_make ... SCAN baseline own=1 holders=0 incomplete=0 guid=8858534549216713302
+SCAN HOLDER other-namespace=1 namespace=mnt:[4026532367] mount=/root/holder-scan-checkout/.claude/worktrees/one
+SCAN H1 intent=mount holders=2 at-the-slot=2 own=1 clear=false
+SCAN H1 intent=unmount holders=2 at-the-slot=2 own=1 clear=false
+SCAN nonces differ=true first=<hex-32> second=<hex-32> named=<hex-32>
+SCAN unreadable-link incomplete=193 holders=0 clear=false
+SCAN thread-namespace found=true namespace=mnt:[4026532369] thread=/proc/150802/task/150803
+SCAN leader-ended found=true namespace=mnt:[4026532368] leader-link=unreadable leader-state=Z
+SCAN chrooted-lowest found=true namespace=mnt:[4026532369] lowest-pid=150922 lowest-omits-mount=true
+SCAN confined-consumer=held holders=2 namespace=mnt:[4026532369]
+SCAN churn scans=20 holder-kept=20 task-ended-named=0
+MEASUREMENT holder-scan-ms=small=4 large=7 tasks-small=176 tasks-large=375
+SCAN detached-mount invisible=true holders=0 destroy-refused=true refused-while-pinned=true
+SCAN detached-mount after-release=destroyed
+SCAN pinned-namespace invisible=true holders=0 incomplete=0 note=the-scan-cannot-see-a-namespace-no-task-holds
+SCAN done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 216.16s

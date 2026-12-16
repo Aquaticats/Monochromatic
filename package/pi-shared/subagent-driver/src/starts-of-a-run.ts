@@ -7,17 +7,21 @@
  @module
  */
 
+import { dirname, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import {
   type ConnectionToPi,
   startConnectionToPi,
 } from './connection-to-pi.ts';
+import { startNamingOverdueCalls, } from './naming-a-call-open-past-what-finished-calls-take.ts';
+import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import { startThatEndedWithoutARunOf, } from './notes-of-a-start-that-ended-without-a-run.ts';
 import {
   FEED_PREVIEW_CHARACTERS,
   MILLISECONDS_PER_SECOND,
   NESTED_RUN_VARIABLE,
   START_ATTEMPTS,
-  START_SEQUENCE_MILLISECONDS,
+  startUpAnswerMillisecondsOf,
 } from './driver-constants.ts';
 import type {
   DriverOptions,
@@ -94,33 +98,45 @@ export type StartsOfARun = {
    The session file Pi named in its own state, when it named one, which is what the run masks once it is over.
    */
   readonly sessionFile?: string;
+
+  /**
+   What the start has to say when every start ended before a prompt was taken, in the words the summary, the run folder and the
+   launcher all carry.
+   */
+  readonly startThatEndedWithoutARun?: StartThatEndedWithoutARun;
 };
 
 /**
  Builds Pi's command line. `--session` is its own word, so a path holding spaces stays one argument.
 
- The masking extension's words come first, so an operator's own arguments are read after them: Pi loads an explicitly named
- extension even with `--no-extensions`, so a run cannot be started with the masking left out by the arguments a caller adds.
+ The masking extension's words come first, then the main-checkout guard's, so an operator's own arguments are read after them: Pi
+ loads an explicitly named extension even with `--no-extensions`, so a run cannot be started with either left out by the arguments
+ a caller adds.
 
  @param options - options of this run
 
  @param maskingArguments - the words that load the extension masking this run's secret values
+
+ @param mainCheckoutGuardArguments - the words that load the extension refusing a change of the main checkout
 
  @returns the arguments for Pi
  */
 function piCommandLine({
   options,
   maskingArguments,
+  mainCheckoutGuardArguments,
   sessionFile,
 }: {
   readonly options: DriverOptions;
   readonly maskingArguments: readonly string[];
+  readonly mainCheckoutGuardArguments: readonly string[];
   readonly sessionFile?: string;
 },): readonly string[] {
   return [
     '--mode',
     'rpc',
     ...maskingArguments,
+    ...mainCheckoutGuardArguments,
     '--provider',
     options.provider,
     '--model',
@@ -184,6 +200,8 @@ function stopReasonOf({
 
  @param maskingArguments - the words that load the extension masking those values
 
+ @param mainCheckoutGuardArguments - the words that load the extension refusing a change of the main checkout
+
  @param standardErrorFile - the file Pi's standard error is kept in, for every start
 
  @param mask - the masking Pi's standard error goes through as it is kept
@@ -203,6 +221,7 @@ export async function startsOfARun({
   environment,
   secretValues,
   maskingArguments,
+  mainCheckoutGuardArguments,
   standardErrorFile,
   sessionFile,
   mask,
@@ -214,6 +233,7 @@ export async function startsOfARun({
   readonly environment: NodeJS.ProcessEnv;
   readonly secretValues: readonly SecretValue[];
   readonly maskingArguments: readonly string[];
+  readonly mainCheckoutGuardArguments: readonly string[];
   readonly standardErrorFile: string;
 
   /**
@@ -223,12 +243,17 @@ export async function startsOfARun({
   readonly mask: TextMasking;
 },): Promise<StartsOfARun> {
   /**
+   The bound each of the three answers a run waits for while Pi starts is given, which the driver's own environment may shorten for
+   a test.
+   */
+  const startUpAnswerMilliseconds = startUpAnswerMillisecondsOf({ environment: process.env, },);
+  /**
    When the driver's whole sequence of starts must be over: one start-up bound from now, and never past the run's own wall clock.
    A start that spent that bound ended on a condition that stands, so it is not made again.
    */
   const startSequenceDeadline = Math.min(
     deadline,
-    Date.now() + START_SEQUENCE_MILLISECONDS,
+    Date.now() + startUpAnswerMilliseconds,
   );
   /**
    Every start that ended before its Pi took the prompt.
@@ -272,12 +297,17 @@ export async function startsOfARun({
      */
     const linesBeginAt = (attempt === 1) ? 0 : await bytesInPiStandardError({ file: standardErrorFile, });
     /**
+     When this start began, which is how long the whole of it takes when a bound refuses another.
+     */
+    const startedAt = Date.now();
+    /**
      The running Pi of this start.
      */
     const connection: ConnectionToPi = startConnectionToPi({
       piArguments: piCommandLine({
         options,
         maskingArguments,
+        mainCheckoutGuardArguments,
         ...(sessionFile === undefined ? {} : { sessionFile, }),
       },),
       workingFolder: options.workingFolder,
@@ -322,18 +352,34 @@ export async function startsOfARun({
     },);
     running.connection = connection;
     /**
-     Why this start left the run.
+     Why this start left the run, and what it has to say when it ends without a run.
      */
     const {
       endReason,
       sessionFile: namedSession,
+      startThatEndedWithoutARun: startNote,
     } = await endReasonOfRun({
       connection,
       record,
       options,
       inbox,
       deadline,
+      startUpAnswerMilliseconds,
       secretValuesHandedOver: secretValues.length,
+      // The runs folder is the one this run's folder belongs to, which is where a launcher writes every run's folder and where the
+      // watch reads the finished ones from.
+      overdueCalls: startNamingOverdueCalls({
+        runsFolder: dirname(options.runFolder,),
+        runFolder: options.runFolder,
+        openCalls: record.openCalls,
+        elapsedMilliseconds: record.millisecondsSoFar,
+        noteProblem: function noteProblem(problem: string,) {
+          record.note({
+            kind: 'problem',
+            problem,
+          },);
+        },
+      },),
       workLeftRunning: async function workLeftRunning() {
         return await workOutlivingTheTurnIn({
           runFolder: options.runFolder,
@@ -341,6 +387,7 @@ export async function startsOfARun({
           processFolder: process.env
             .PI_RUNS_PROCESS_FOLDER
             ?? '/proc',
+          ownProcess: process.pid,
           run: runCommandWithChildProcess,
         },);
       },
@@ -361,6 +408,9 @@ export async function startsOfARun({
         startsTaken: attempt,
         startFailures,
         ...(namedSession === undefined ? {} : { sessionFile: namedSession, }),
+        // A run that ended before it took a prompt says which wait ended it: the three answers of its start-up, the bound that
+        // replaced one of them, or Pi leaving.
+        ...(startNote === undefined ? {} : { startThatEndedWithoutARun: startNote }),
       };
     }
     /**
@@ -424,6 +474,14 @@ export async function startsOfARun({
       ...(tail.reason === undefined ? {} : { reason: tail.reason, }),
     },);
     if (!inTimeForAnother) {
+      /**
+       The bound that refused another start, in words a reader can act on.
+       */
+      const stoppedBy = stopReasonOf({
+        another,
+        now: Date.now(),
+        deadline,
+      },);
       return {
         connection,
         putAway,
@@ -431,10 +489,13 @@ export async function startsOfARun({
         startsTaken: attempt,
         startFailures,
         ...(namedSession === undefined ? {} : { sessionFile: namedSession }),
-        startStoppedBy: stopReasonOf({
-          another,
-          now: Date.now(),
-          deadline,
+        startStoppedBy: stoppedBy,
+        startThatEndedWithoutARun: startThatEndedWithoutARunOf({
+          ...(startNote === undefined ? {} : { start: startNote }),
+          stoppedBy,
+          startMilliseconds: Date.now() - startedAt,
+          startUpAnswerMilliseconds,
+          wallSeconds: options.wallSeconds,
         },),
       };
     }

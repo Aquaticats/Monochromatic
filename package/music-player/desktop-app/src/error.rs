@@ -2,8 +2,7 @@
 //!  Decoding,
 //!  I/O,
 //!  Opus,
-//!  and audio-output
-//! failures all funnel into `PlayerError` so functions can use `?` freely.
+//!  and audio-output failures all funnel into `PlayerError` so functions can use `?` freely.
 
 /// What:
 ///      `use std::fmt;` imports the formatting module (it defines `Display`,
@@ -30,10 +29,8 @@ use std::fmt;
 #[derive(Debug)]
 /// What:
 ///      `pub enum PlayerError { ... }` a SUM TYPE:
-///  a value is exactly one of
-///           these failure cases.
-///  Several variants WRAP an inner error value (a
-///           tuple-style variant `Name(InnerType)`).
+///  a value is exactly one of these failure cases.
+///  Several variants WRAP an inner error value (a tuple-style variant `Name(InnerType)`).
 /// Why:
 ///       A single error type lets `?` convert any sub-error into this and
 ///           propagate it up without bespoke conversions at every call site.
@@ -49,11 +46,9 @@ use std::fmt;
 /// ```
 pub enum PlayerError {
     /// What:
-    ///      `Io(std::io::Error)` a tuple variant wrapping a filesystem/stream
-    ///           error value (`std::io::Error`;
+    ///      `Io(std::io::Error)` a tuple variant wrapping a filesystem/stream error value (`std::io::Error`;
     ///  sibling here:
-    ///  the `symphonia`/`opus`
-    ///           error types the other variants wrap).
+    ///  the `symphonia`/`opus` error types the other variants wrap).
     /// Why:
     ///       Opening or reading a file can fail.
     ///
@@ -64,16 +59,12 @@ pub enum PlayerError {
     Io(
         /// What:
         ///      Unnamed field `.0` of the `Io` variant:
-        ///  a wrapped
-        ///           `std::io::Error` (siblings the other variants wrap:
-        ///  a
-        ///           `symphonia::core::errors::Error`,
+        ///  a wrapped `std::io::Error` (siblings the other variants wrap:
+        ///  a `symphonia::core::errors::Error`,
         ///  an `opus::Error`,
-        ///  an owned
-        ///           `String`).
+        ///  an owned `String`).
         /// Why:
-        ///       Carries the real OS/stream failure for `Display` and `?`
-        ///           propagation.
+        ///       Carries the real OS/stream failure for `Display` and `?` propagation.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -93,15 +84,12 @@ pub enum PlayerError {
     Decode(
         /// What:
         ///      Unnamed field `.0` of the `Decode` variant:
-        ///  a wrapped
-        ///           `symphonia::core::errors::Error` (siblings the other variants
-        ///           wrap:
+        ///  a wrapped `symphonia::core::errors::Error` (siblings the other variants wrap:
         ///  a `std::io::Error`,
         ///  an `opus::Error`,
         ///  an owned `String`).
         /// Why:
-        ///       Carries the real symphonia probe/demux/decode failure for
-        ///           `Display` and `?` propagation.
+        ///       Carries the real symphonia probe/demux/decode failure for `Display` and `?` propagation.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -121,16 +109,12 @@ pub enum PlayerError {
     Opus(
         /// What:
         ///      Unnamed field `.0` of the `Opus` variant:
-        ///  a wrapped
-        ///           `opus::Error` (siblings the other variants wrap:
-        ///  a
-        ///           `std::io::Error`,
+        ///  a wrapped `opus::Error` (siblings the other variants wrap:
+        ///  a `std::io::Error`,
         ///  a `symphonia::core::errors::Error`,
-        ///  an owned
-        ///           `String`).
+        ///  an owned `String`).
         /// Why:
-        ///       Carries the real libopus packet-decode failure for `Display` and
-        ///           `?` propagation.
+        ///       Carries the real libopus packet-decode failure for `Display` and `?` propagation.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -139,11 +123,9 @@ pub enum PlayerError {
         opus::Error,
     ),
     /// What:
-    ///      `Unsupported(String)` carries an OWNED message describing an
-    ///           unsupported file/codec situation.
+    ///      `Unsupported(String)` carries an OWNED message describing an unsupported file/codec situation.
     ///  `String` (owned,
-    ///  heap-allocated)
-    ///           not `&str` (a borrowed view) because the error outlives the call
+    ///  heap-allocated) not `&str` (a borrowed view) because the error outlives the call
     ///           that made it.
     /// Why:
     ///       Report "no audio track" / ">2 Opus channels" cleanly.
@@ -156,18 +138,15 @@ pub enum PlayerError {
         /// What:
         ///      Unnamed field `.0` of the `Unsupported` variant:
         ///  an OWNED,
-        ///           heap-allocated `String` message (siblings the other variants
-        ///           wrap:
+        ///           heap-allocated `String` message (siblings the other variants wrap:
         ///  a `std::io::Error`,
         ///  a `symphonia` error,
         ///  an `opus::Error`).
-        ///           `String` (owned) not `&str` (a borrowed view that does not own
-        ///           its bytes).
+        ///           `String` (owned) not `&str` (a borrowed view that does not own its bytes).
         /// Why:
         ///       Carries the "no audio track" / ">2 Opus channels" explanation
         ///           for `Display`;
-        ///  `String` (not `&str`) because the error outlives
-        ///           the call that built it,
+        ///  `String` (not `&str`) because the error outlives the call that built it,
         ///  so a borrowed slice would dangle.
         ///
         /// In TS you'd write (pseudocode):
@@ -194,20 +173,15 @@ pub enum PlayerError {
         ///      Unnamed field `.0` of the `Audio` variant:
         ///  an OWNED,
         ///           heap-allocated `String` message for audio-output (PipeWire)
-        ///           failures whose native error types we flatten to text (siblings
-        ///           the other variants wrap:
+        ///           failures whose native error types we flatten to text (siblings the other variants wrap:
         ///  a `std::io::Error`,
-        ///  a `symphonia`
-        ///           error,
+        ///  a `symphonia` error,
         ///  an `opus::Error`).
-        ///  `String` (owned) not `&str` (a
-        ///           borrowed view).
+        ///  `String` (owned) not `&str` (a borrowed view).
         /// Why:
         ///       Carries the flattened PipeWire explanation for `Display`;
-        ///           `String` (not `&str`) for the same outlive reason as
-        ///           `Unsupported` (the error outlives the call,
-        ///  so a borrowed slice
-        ///           would dangle).
+        ///           `String` (not `&str`) for the same outlive reason as `Unsupported` (the error outlives the call,
+        ///  so a borrowed slice would dangle).
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -218,12 +192,9 @@ pub enum PlayerError {
 }
 
 /// What:
-///      `impl fmt::Display for PlayerError { ... }` provides the user-facing
-///           message.
-///  `Display` is the "pretty print" trait (vs `Debug`'s
-///           developer view).
-///  Implementing a trait `for` a type adds that trait's
-///           methods to it.
+///      `impl fmt::Display for PlayerError { ... }` provides the user-facing message.
+///  `Display` is the "pretty print" trait (vs `Debug`'s developer view).
+///  Implementing a trait `for` a type adds that trait's methods to it.
 /// Why:
 ///       We print these errors to stderr and into other messages.
 ///
@@ -234,27 +205,26 @@ pub enum PlayerError {
 impl fmt::Display for PlayerError {
     /// What:
     ///      `fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result`.
-    ///  `&self`
-    ///           is a read-only borrow of the error;
-    ///  `f: &mut fmt::Formatter<'_>` is
-    ///           the output sink borrowed MUTABLY (we write into it);
-    ///  `'_` is an
-    ///           inferred lifetime placeholder;
+    ///  `&self` is a read-only borrow of the error;
+    ///  `f: &mut fmt::Formatter<'_>` is the output sink borrowed MUTABLY (we write into it);
+    ///  `'_` is an inferred lifetime placeholder;
     ///  the return `fmt::Result` is an alias
     ///           for `Result<(), fmt::Error>`.
     /// Why:
     ///       The single method `Display` requires.
     /// Gotcha:
     ///    `&mut f` means we are LENT the buffer to write into;
-    ///  the function
-    ///           does not own or free it,
+    ///  the function does not own or free it,
     ///  and no other code may touch it meanwhile.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// toString(): string { switch (this.kind) { ... } }
     /// ```
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         // What:     `match self { ... }` dispatches on which variant this is. Each
         //           arm binds the inner value by reference (`e`/`m`) because `self`
         //           is borrowed, not owned.
@@ -323,8 +293,7 @@ impl fmt::Display for PlayerError {
 ///      `impl std::error::Error for PlayerError { fn source(..) }` marks the type as a STANDARD
 ///           error and overrides `source()`,
 /// the cause-chain hook,
-/// to hand back the wrapped error of
-///           the `Io`,
+/// to hand back the wrapped error of the `Io`,
 /// `Decode` and `Opus` variants.
 /// `Unsupported` and `Audio` hold only a message,
 ///           so their `source()` is `None`.
@@ -332,14 +301,11 @@ impl fmt::Display for PlayerError {
 ///       Lets `PlayerError` interoperate with `anyhow::Error` and `?` in callers
 ///           that want a generic error,
 /// and lets a chain walker (the `anyhow` startup report,
-/// a log
-///           of `Error::source` links) reach the wrapped `std::io::Error`,
-/// symphonia error or opus
-///           error instead of only the flattened `Display` line.
+/// a log of `Error::source` links) reach the wrapped `std::io::Error`,
+/// symphonia error or opus error instead of only the flattened `Display` line.
 /// Gotcha:
 ///    `Display` for the three wrapper variants also prints the wrapped error,
-/// so a chain printed
-///           in full shows that text twice:
+/// so a chain printed in full shows that text twice:
 /// once inside the `PlayerError` line,
 /// once as its cause.
 ///
@@ -381,16 +347,12 @@ impl std::error::Error for PlayerError {
 }
 
 /// What:
-///      `impl From<std::io::Error> for PlayerError { ... }` defines how to CONVERT
-///           an io error into our error.
-///  The `From` trait powers the `?` operator's
-///           automatic error conversion.
+///      `impl From<std::io::Error> for PlayerError { ... }` defines how to CONVERT an io error into our error.
+///  The `From` trait powers the `?` operator's automatic error conversion.
 /// Why:
-///       So `let f = File::open(p)?;` turns an io error into a `PlayerError`
-///           automatically at the `?`.
+///       So `let f = File::open(p)?;` turns an io error into a `PlayerError` automatically at the `?`.
 /// Gotcha:
-///    implementing `From<X>` is what makes `?` silently convert an `X` error
-///           into a `PlayerError`;
+///    implementing `From<X>` is what makes `?` silently convert an `X` error into a `PlayerError`;
 ///  there is no TS equivalent (a `throw` just rethrows).
 ///
 /// In TS you'd write (pseudocode):
@@ -417,7 +379,7 @@ impl From<std::io::Error> for PlayerError {
         // ```ts
         // return { kind: "io", cause: e };
         // ```
-        return PlayerError::Io(e)
+        return PlayerError::Io(e);
     }
 }
 
@@ -433,8 +395,7 @@ impl From<std::io::Error> for PlayerError {
 /// ```
 impl From<symphonia::core::errors::Error> for PlayerError {
     /// What:
-    ///      `fn from(e: symphonia::core::errors::Error) -> PlayerError` takes the
-    ///           symphonia error by value.
+    ///      `fn from(e: symphonia::core::errors::Error) -> PlayerError` takes the symphonia error by value.
     /// Why:
     ///       Build the `Decode` variant.
     ///
@@ -451,7 +412,7 @@ impl From<symphonia::core::errors::Error> for PlayerError {
         // ```ts
         // return { kind: "decode", cause: e };
         // ```
-        return PlayerError::Decode(e)
+        return PlayerError::Decode(e);
     }
 }
 
@@ -484,7 +445,7 @@ impl From<opus::Error> for PlayerError {
         // ```ts
         // return { kind: "opus", cause: e };
         // ```
-        return PlayerError::Opus(e)
+        return PlayerError::Opus(e);
     }
 }
 

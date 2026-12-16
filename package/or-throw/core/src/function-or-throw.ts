@@ -34,8 +34,8 @@ import type { ExtractOrUnknown, } from './extract-or-unknown.ts';
  ```ts
  const handler: unknown = config.onError;
  const fn = functionOrThrow(handler,);
- // fn is a callable; safe to invoke
- fn('boom',);
+ // fn is a callable; safe to invoke with no arguments
+ fn();
  ```
  */
 export function functionOrThrow<T,>(

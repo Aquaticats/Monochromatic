@@ -124,8 +124,7 @@ Each statement in the [maintainer comment][] that the record can test holds:
 - "your current lockfile has v1.3.6":
    `pnpm-lock.yaml` on `main` resolves `@optique/core@1.3.6`.
 - "addressed by #992 in v1.3.2 on September 29":
-   tag `1.3.2` is dated 2026-09-29T23:01:50+09:00 and contains commit
-   `89fa47a96d61c4dd650baad10a97528311417a1f`.
+   tag `1.3.2` is dated 2026-09-29T23:01:50+09:00 and contains commit `89fa47a96d61c4dd650baad10a97528311417a1f`.
 - "This change is not in v1.3.x":
    `git branch --remotes --contains 868a9d77139433608178eb3453bf9aaafccd0066` lists only `origin/main`,
    and no tag contains that commit.
@@ -179,8 +178,7 @@ and 1024 ("Move development tooling off Deno while preserving Deno and JSR suppo
 
 Earlier minor releases were tagged on 2026-04-14 (1.0.0),
 2026-06-16 (1.1.0),
-2026-07-21 (1.2.0)
-and 2026-09-15 (1.3.0),
+2026-07-21 (1.2.0) and 2026-09-15 (1.3.0),
 gaps of 63,
 35
 and 56 days.
@@ -264,8 +262,7 @@ This repository's commit `1e53f52e02989b152576c0683f6f228b24c40140` recorded the
 The feature has a design note,
 [issue 38][],
 opened by the maintainer on 2025-11-16T20:11:36Z.
-Its section "Performance considerations" says the edit-distance cost
-"should not cause performance issues because":
+Its section "Performance considerations" says the edit-distance cost "should not cause performance issues because":
 
 1.  "Option names are typically short (< 20 characters)"
 2.  "Most CLIs have fewer than 100 options"
@@ -399,8 +396,7 @@ and that the faster search returns what the original algorithm returned.
 nineteen tests.
 They count calls rather than time,
 for example "does not call noMatch for discarded failures",
-"does not scan suggestions for an unread merge failure"
-and "defers default suggestions in discarded alternatives".
+"does not scan suggestions for an unread merge failure" and "defers default suggestions in discarded alternatives".
 These would fail if a later change made discarded failures build their diagnostics again.
 They do not bound how the cost of a parse grows with the number of arguments.
 
@@ -462,8 +458,7 @@ it shows that none is written where these searches reach.
    "Pull request base or head changed."
 
 Both pull requests record local measurements in their descriptions.
-[Pull request 992][] reports
-"median parse times of 1,736 ms before and 167 ms after (15 runs after 5 warmups).
+[Pull request 992][] reports "median parse times of 1,736 ms before and 167 ms after (15 runs after 5 warmups).
 Short-path default/callback runs showed no improvement."
 [Pull request 997][] reports
 "discarded callback calls fell from 30,000 to 0 and median parse time fell from 112 ms to 65 ms."
@@ -504,10 +499,8 @@ configuration loading and custom parsers.
 
 Where upstream writes about speed,
 it declines to set a target.
-[Issue 1083][] calls itself
-"not a speed target".
-[Issue 1084][] says
-"The user-facing goal is cheaper short-lived invocations and smaller production installations
+[Issue 1083][] calls itself "not a speed target".
+[Issue 1084][] says "The user-facing goal is cheaper short-lived invocations and smaller production installations
 where measurements show avoidable work.
 No particular bottleneck,
 percentage improvement,
@@ -664,8 +657,7 @@ are in [the section on the differences with each process as one observation][pai
 For scale only,
 since the machine was shared and loaded:
 the median of 1.3.6 was 184.3 ms (172.8 to 228.5 over the rounds),
-that of 1.1.1 2,695.7 ms (2,574.6 to 3,898.9)
-and that of the owned parser 0.18 ms.
+that of 1.1.1 2,695.7 ms (2,574.6 to 3,898.9) and that of the owned parser 0.18 ms.
 
 What this shows:
 
@@ -859,8 +851,7 @@ That is the behavior change commit `1e53f52e02` announced.
   Its cited records are in `doc/research/optique-typo-suggestion-overhead-upstream-record.evidence/`.
   The harness,
   the check scripts,
-  the baked inputs and every raw record of both rounds
-  are among them.
+  the baked inputs and every raw record of both rounds are among them.
   `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ## Answered here before asking upstream
@@ -1213,8 +1204,7 @@ and two smaller copies per token were found behind it.
 - The documented ways to turn suggestions off did not turn the search off.
    Commit `4e77bb41`,
    the same day as the feature,
-   added to `docs/concepts/messages.md` an example headed
-   "Disable suggestions by ignoring the suggestions parameter"
+   added to `docs/concepts/messages.md` an example headed "Disable suggestions by ignoring the suggestions parameter"
    and another headed "Disable suggestions entirely" (`suggestions: () => []`).
    Both change what is shown.
    In both,

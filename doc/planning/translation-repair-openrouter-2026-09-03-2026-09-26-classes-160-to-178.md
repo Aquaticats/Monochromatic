@@ -39,14 +39,12 @@ Class one hundred seventy-four was not exercised (no tie).
   whose catchphrase is "Because I'm high-performance!".
 - Class one hundred seventy-six:
   `25b9eaec7` (guard `bd6ad35e8`),
-  the eleventh addendum of
-    `doc/decision/translation-repair-ineligible-standing.md`.
+  the eleventh addendum of `doc/decision/translation-repair-ineligible-standing.md`.
 - Class one hundred seventy-seven:
   `325c448ba` (guard `6243c68d0`),
   the twelfth addendum.
 - Class one hundred seventy-eight:
-  高性能机器人 seeded in `community-glossary-fandom.ts`
-    with Atri named in its note (`55d6a72db`,
+  高性能机器人 seeded in `community-glossary-fandom.ts` with Atri named in its note (`55d6a72db`,
   guard `754c8211f`,
   glossary pin `842ffe399`).
 - Observation,
@@ -134,8 +132,7 @@ Arona and Atri,
 "deserved a better life",
 "met with family misunderstandings",
 "the draw cards really piled up",
-"a small box"
-and "through that narrow opening".
+"a small box" and "through that narrow opening".
 
 Classes one hundred seventy to seventy-two,
 three wording slips on terms the census finds on TianqiChen666 alone:
@@ -150,18 +147,15 @@ she’s a girl of incredible perseverance…" and "So,
 she’s a girl who can be trusted…",
 the archive's present tense kept on two of the four parallel 所以她是个…女孩吧 lines (source lines 17,
 25,
-33 and 37)
-beside "So she was a girl…" on the others,
+33 and 37) beside "So she was a girl…" on the others,
 against the house rule's past tense (class 172).
 Fixed in `2151fbbc8` (guard red first `91d3fd5d3`):
-three `GRAMMAR_GLOSSARY` entries in `rendering-glossary-grammar.ts`
-seed 一切都会有机会 ("there will be hope",
+three `GRAMMAR_GLOSSARY` entries in `rendering-glossary-grammar.ts` seed 一切都会有机会 ("there will be hope",
 "everything will still be possible";
 refused "everything will have a chance"),
 离开我们的时候 ("when I leave",
 "when I leave you all";
-refused "when I leave us")
-and 所以她是个 ("so she was";
+refused "when I leave us") and 所以她是个 ("so she was";
 refused "she’s a",
 "she's a" and "she is a"),
 so a candidate writing a refused form is refused before any judge.
@@ -173,13 +167,11 @@ where the archive sets *Anohana:
 The Flower We Saw That Day* in italics.
 Fixed in `fce655de0` (guard red first `cdb756270`):
 `restoreArchiveItalicTitles` in `corpus-run/archive-italic-title-restore.ts`,
-with the span reading in
-`corpus-run/archive-italic-spans.ts`,
+with the span reading in `corpus-run/archive-italic-spans.ts`,
 runs after `unwrapBlockquoteQuotes` in the page assembly.
 It reads the archive's single-star italic spans that open with a capital letter
 (a bold span's words fall outside the reading) and,
-where a page slice quotes the same words in prose
-with whitespace runs read as one space,
+where a page slice quotes the same words in prose with whitespace runs read as one space,
 writes the archive's italic span back,
 moving a period or comma the quotes held outside;
 finding `archive-italic-title-restored`.
@@ -219,8 +211,7 @@ Classes one hundred sixty-four to sixty-seven are live on the page:
 the final message's blockquote with no stray closing mark (165),
 "whenever she glimpsed,
 / through the gap,
-/ those she had comforted" (166)
-and "the draw cards really piled up" (167).
+/ those she had comforted" (166) and "the draw cards really piled up" (167).
 Classes one hundred sixty to sixty-three hold:
 type 2 diabetes,
 the headpiece,
@@ -231,13 +222,11 @@ Class one hundred sixty-eight:
 the original quotes each of her messages with 「」 and the archive sets all nine blockquote paragraphs bare,
 yet the page wrapped two paragraphs of one blockquote in curly quotes ("My... wish?
 … rely on."
-and
-"Please don't distance yourself from me …") and left the other nine bare,
+and "Please don't distance yourself from me …") and left the other nine bare,
 so one page quoted her messages two ways.
 Fixed in `39a4a06fd` (guard red first `c530bbf58`):
 `unwrapBlockquoteQuotes` in `corpus-run/blockquote-quote-unify.ts`,
-with the line reading in
-`corpus-run/blockquote-paragraphs.ts`,
+with the line reading in `corpus-run/blockquote-paragraphs.ts`,
 runs after `unifyQuoteStyle` in the page assembly.
 Where the archive's bare blockquote paragraphs outnumber its quoted ones,
 it unwraps each page blockquote paragraph that is one quotation from its first mark to its last,
@@ -298,8 +287,7 @@ Qwen3.8-27B threw 252 of 252 and glm-5.3 106 of 106.
 Class one hundred sixty-two is live:
 the page reads "Living with type 2 diabetes".
 Class one hundred sixty-three is live:
-the kigurumi slice shipped "in her headpiece"
-and "Wearing this headpiece" with no refusal of the correct rendering.
+the kigurumi slice shipped "in her headpiece" and "Wearing this headpiece" with no refusal of the correct rendering.
 Classes one hundred sixty and sixty-one hold (Arona and Atri,
 "those she had comforted",
 "turned into a small box",
@@ -309,24 +297,21 @@ didn't she?").
 Class one hundred sixty-four:
 slice 6 shipped the archive's "God,
 in His sense of 'fairness,'
-made her met with family misunderstandings"
-for 积极上进遇到的却是家人的不理解.
+made her met with family misunderstandings" for 积极上进遇到的却是家人的不理解.
 The contest split 2 to 2 (minimax and gemma-4-e2b for the repair text,
 deepseek and Mercury for translate;
 deepseek named "made her meet with" as carried over from the archive),
 so the archive stood unendorsed with its slip.
 Fixed in `c5f664396` (guard red first `32e4213cd`):
 the grammar glossary seeds 遇到的却是 with "met with",
-"was met with" and "faced"
-and refuses "made her met with",
+"was met with" and "faced" and refuses "made her met with",
 so that standing reads ineligible and a lane text replaces it.
 Lint 0/0,
 types clean,
 full suite 1,162 PASS,
 0 FAIL (`suite-class164.log`).
 TianqiChen6666 launched on `.frozen-dist-c5f664396` (scope `pass-TianqiChen6666`,
-pid 3048898)
-and was killed right after launch under always-kill-and-relaunch,
+pid 3048898) and was killed right after launch under always-kill-and-relaunch,
 since three more renderings on this page could be better and the owner's standing instruction of 2026-09-25
 ("whenever you see anything that can be translated better do it") makes each one a fix,
 not an observation.
@@ -361,8 +346,7 @@ which says nothing in English;
 in UNO,
 加 is stacking the +2 and +4 draw cards.
 Fixed in `e146633e1`:
-`rendering-glossary-slang.ts` (spread into `RENDERING_GLOSSARY`) seeds
-`uno，真的加了很多` with "draw cards",
+`rendering-glossary-slang.ts` (spread into `RENDERING_GLOSSARY`) seeds `uno，真的加了很多` with "draw cards",
 "piled up" and "+2 and +4 cards" and refuses "added a lot".
 
 Lint 0/0,
@@ -433,8 +417,7 @@ Classes one hundred sixty and sixty-one are live on the page:
 "within her headpiece" and "Her kigurumi headpiece",
 "her portrayals of Arona and Atri",
 "someone she had comforted",
-"Her memory and imprint became a small box" and
-"deserved a better life,
+"Her memory and imprint became a small box" and "deserved a better life,
 didn't she?".
 None of the six refused forms is on the page.
 
@@ -482,12 +465,10 @@ Qwen3.8-27B threw 266 of 266 and glm-5.3 109 of 109 with no provider.
 reading it as the wearer's own head;
 the archive renders 头壳 "headpiece" three times on the same page.
 阿洛娜 and 亚托莉 shipped as the archive's "Alona and Atori";
-they are Arona of Blue Archive and Atri of
-ATRI -My Dear Moments-,
+they are Arona of Blue Archive and Atri of ATRI -My Dear Moments-,
 and no candidate on the run wrote either name (the artifact carries neither).
 The first full suite on `7b87c5a4e` ran 1,160 PASS and 1 FAIL:
-the community glossary's SEEDS test pins the
-term list,
+the community glossary's SEEDS test pins the term list,
 extended to the nine terms in `52e1280a1`.
 All three join the community glossary through `community-glossary-fandom.ts`,
 spread into `COMMUNITY_GLOSSARY`,
@@ -500,8 +481,7 @@ fix `7b87c5a4e`).
 
 Three ungrammatical lines reached the page.
 "turned into in a small box" (化作) and "those she has healed" (被她治愈,
-present perfect in a life told in the past)
-were the archive's own and no lane repaired them.
+present perfect in a life told in the past) were the archive's own and no lane repaired them.
 "should have had a better life,
 didn't she?"
 (应该会有更好的生活，不是吗) was the bench's regression:
@@ -516,7 +496,5 @@ TianqiChen6663 runs on `.frozen-dist-7b87c5a4e` to read them live.
 ### Observations not built
 
 The UNO line 这次的 uno，真的加了很多呢 shipped "we've added a lot",
-which loses the draw-card stacking the line
-jokes about;
-blockquotes carry curly quotes on some quoted lines and none on others where the original quotes
-every line with 「」.
+which loses the draw-card stacking the line jokes about;
+blockquotes carry curly quotes on some quoted lines and none on others where the original quotes every line with 「」.

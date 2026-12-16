@@ -1,12 +1,13 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/search-fetch-dsh-plugin",
-  "description": "DSH bundle connecting the shared search and fetch MCP server so dsh agents get Exa-first web_search and blocklist-enforced web_fetch",
+  "description": "DSH bundle connecting the shared search and fetch MCP server so dsh agents get DeepSeek-first web_search and blocklist-enforced web_fetch",
   "version": "0.0.1",
   "private": true,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/search-fetch/dsh-plugin"
   },
   "exports": {
@@ -23,6 +24,7 @@
   "keywords": [
     "dsh-bundle",
     "mcp",
+    "deepseek",
     "exa",
     "search",
     "fetch"
@@ -31,5 +33,6 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/search-fetch/dsh-plugin"
 }

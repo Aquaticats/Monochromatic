@@ -4,7 +4,7 @@ Decisions grilled and confirmed on 2026-07-15.
 Scope:
 `package/oxlint-plugin/prefer-readonly-parameter-type` and every consuming package.
 Rollout:
- big-bang;
+big-bang;
 the effort is not done until the whole repo is green under the new semantics.
 
 ## Problem evidence
@@ -115,10 +115,9 @@ Rejected alternatives:
 
 A plugin test recomputes the named digests from installed `node_modules` content
 for external package entries (lezer,
- optique,
- turso,
- pi)
-and fails on mismatch,
+optique,
+turso,
+pi) and fails on mismatch,
 so a version bump forces a loud re-audit instead of silently invalidating the audit.
 
 ### Diagnostics: causal trace plus contract echo
@@ -189,8 +188,7 @@ Definition of done:
 
 - 2026-07-15 `20a993421`:
   strict structural plain-data classifier
-  (`plain-data-classifier.ts`) gating catalog opaque targets and
-  global String coercion;
+  (`plain-data-classifier.ts`) gating catalog opaque targets and global String coercion;
   classifier unit tests cover 18 shapes including branded intersections,
   recursive TOML-like unions,
   and readonly tuple references
@@ -199,10 +197,8 @@ Definition of done:
 - 2026-07-15 `132bd4fe8`:
   `traversalHookOnly` marker on Object/Reflect enumeration targets;
   `join` and `toSorted` element-coercion guards widened to plain data
-  (fields renamed to `requiresPlainReceiverElements` and
-  `opaqueReceiverUnlessCallableArgumentOrPlainElements`);
-  behavioral fixtures `readonly-plain-data-valid.ts` and
-  `readonly-plain-data-invalid.ts` prove both gate sides.
+  (fields renamed to `requiresPlainReceiverElements` and `opaqueReceiverUnlessCallableArgumentOrPlainElements`);
+  behavioral fixtures `readonly-plain-data-valid.ts` and `readonly-plain-data-invalid.ts` prove both gate sides.
   Note:
   the Object hook family records hook uncertainty as `targets`,
   not `opaqueTargets`,
@@ -225,8 +221,7 @@ Definition of done:
   warm and persistent caches must carry the load,
   measure against recorded baselines before accepting.
   Capability-accounting shift:
-  style-callback invocation for `formatRateLimitStatus` consumers now
-  proves inside the analyzed workspace callee;
+  style-callback invocation for `formatRateLimitStatus` consumers now proves inside the analyzed workspace callee;
   caller summaries no longer carry audited `invoked` markings
   (statusline caller lint output verified unchanged).
 
@@ -237,28 +232,22 @@ a boundary function's complete `@mutates` contract is the audit,
 exactly as deleted workspace catalog entries were.
 Callers inherit the documented effect
 (the parameter stays affected,
-permitting mutable types)
-without adding their own contracts;
+permitting mutable types) without adding their own contracts;
 the `missingUncertaintyContract` finding is removed.
-Readonly-typed callers still get `uncertainReadonly`
-naming the origin-located boundary.
+Readonly-typed callers still get `uncertainReadonly` naming the origin-located boundary.
 Rationale:
-the per-level contract chain was the burned-session spiral in
-different clothing;
-`caught-value` and logger consumers would have needed contracts at
-every transitive call level after catalog deletion.
+the per-level contract chain was the burned-session spiral in different clothing;
+`caught-value` and logger consumers would have needed contracts at every transitive call level after catalog deletion.
 
 ### Root-lint baseline context
 
 The pre-refactor acceptance record
 (`doc/planning/replace-prefer-readonly-parameter-types.md`,
-"Final verification record")
-shows root `lint:oxlint` reporting 3,792 warnings and 665 errors of
+"Final verification record") shows root `lint:oxlint` reporting 3,792 warnings and 665 errors of
 existing non-readonly findings over 2,548 files,
 with zero readonly-rule findings,
 at the point the migration was accepted.
-Root scope includes `.mjs` bench and analysis files that per-package
-gates exclude.
+Root scope includes `.mjs` bench and analysis files that per-package gates exclude.
 The sweep's green target is therefore:
 zero `prefer-readonly-parameter-type` findings repo-wide,
 per-package gates green,
@@ -285,12 +274,10 @@ not part of this refactor.
    the pre-refactor baseline also had zero).
 - Native tuple-cast panic found during root lint
   ("checker.TypeData is *checker.TypeReference,
-   not *checker.TupleType")
-  fixed by detecting tuple references through the target's local
+   not *checker.TupleType") fixed by detecting tuple references through the target's local
   objectFlags instead of the `checker.isTupleType` native request.
 - Boundary-contract semantics
-  (inherited documented uncertainty needs no re-documentation)
-  landed mid-sweep;
+  (inherited documented uncertainty needs no re-documentation) landed mid-sweep;
   see the dedicated section.
 - Remaining red scopes are pre-existing backlogs outside this refactor:
   `dependency-catalog/cli-cube` package warnings and the root-scope debt
@@ -298,8 +285,7 @@ not part of this refactor.
 - Perf:
   serial whole-repo sweep 1,639 s warm (was 816.5 s pre-refactor);
   new `lint:oxlint:fanout` task reaches 85 s warm.
-  The 60-second goal and parallel-reliability work continue in
-  issue #374.
+  The 60-second goal and parallel-reliability work continue in issue #374.
 
 ## Open questions
 

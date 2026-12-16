@@ -5,6 +5,12 @@
 > paths and names below this note are historical:
 > `package/module/toml-edit` is now `package/toml-edit/core`.
 
+Note 2026-12-15T18:12:59-05:00:
+the root `mise.no-env.toml` was renamed to `mise.toml` on 2026-10-31 in commit `7bbe5719d5`;
+the links to `mise.no-env.toml` below keep their old target,
+which no longer exists,
+and their current file is `mise.toml`.
+
 ## Correction and purpose
 
 The earlier Depot trial completion claim was unsupported.
@@ -18,8 +24,7 @@ Account inspection was deliberately excluded by the user;
 that exclusion does not remove execution or quality gates.
 
 This audit defines the accounting contract for the complete execution manifest.
-The [complete measurement checklist](../planning/depot-complete-ci-measurement.md)
-owns the task inventory and routing.
+The [complete measurement checklist](../planning/depot-complete-ci-measurement.md) owns the task inventory and routing.
 This document does not choose a smaller representative set,
 change production workflows,
 or launch new cloud work.
@@ -64,8 +69,7 @@ Oxlint checks each selected package/project with its complete configured inputs.
   The prior storage run had a failure and a skip;
   Android's original device suite had failures.
   Neither successful setup nor a corrected subset removes those original results.
-  The [coverage inventory](../planning/depot-expanded-coverage.md)
-  records further native applications,
+  The [coverage inventory](../planning/depot-expanded-coverage.md) records further native applications,
   infrastructure inspections,
   bounded fuzz/conformance,
   packaged-consumer checks,
@@ -84,8 +88,7 @@ Oxlint checks each selected package/project with its complete configured inputs.
   The sizing matrix's cold state emptied Cargo caches while permitting base-image and page-cache reuse.
   Fresh complete-pipeline cache-boundary evidence remains required.
 
-The detailed source evidence is retained in the
-[trial report](depot-trial-2026-10-15.md),
+The detailed source evidence is retained in the [trial report](depot-trial-2026-10-15.md),
 [sizing report](depot-runner-sizing-2026-10-15.md),
 and [partial cost replay](depot-resumed-cost-2026-10-16.md).
 
@@ -116,8 +119,7 @@ The Depot preparation attempt `zrnlbjx4xr` in run `1v4l9tglbt` failed after 56.6
 The repaired preparation attempt `5947wjvb9c` in run `tg907s5kfs` succeeded after 102.819 provider seconds.
 Both attempts remain setup usage;
 neither is evidence that a selected validation check ran.
-The [retained observations](depot-complete-ci-accounting-2026-10-16.evidence.json)
-preserve their workflow revisions,
+The [retained observations](depot-complete-ci-accounting-2026-10-16.evidence.json) preserve their workflow revisions,
 provider timestamps,
 log hashes,
 and scanner identity excerpts.
@@ -142,8 +144,7 @@ provider creation to completion was nine seconds.
 The analysis job was policy-skipped with no executed steps.
 This completes this development cell's conditional gate disposition,
 while leaving the prepared analysis adapter unexercised.
-The [context investigation](../troubleshooting/scorecard-trial-context.md)
-records the default-branch restriction,
+The [context investigation](../troubleshooting/scorecard-trial-context.md) records the default-branch restriction,
 explicit live-main adaptation,
 resource bounds,
 and separate historical-policy interpretation.
@@ -182,8 +183,7 @@ For the native source revision `cb95cf6d785c3073c192b95f0632cdae7b910894`,
 [run 38842242564](https://github.com/Aquaticats/Monochromatic/actions/runs/38842242564)
 failed both Windows and macOS jobs while installing tools,
 before native validation began.
-The independent
-[scanner run 38842263437](https://github.com/Aquaticats/Monochromatic/actions/runs/38842263437)
+The independent [scanner run 38842263437](https://github.com/Aquaticats/Monochromatic/actions/runs/38842263437)
 passed against all eight changed paths from base `45795584ff2dcf830dc505e121f0cc92c77860e5`.
 It used 45 job seconds and 49 seconds from run creation to job completion.
 The failed setup attempts remain usage observations and cannot count as native check execution.
@@ -275,8 +275,7 @@ after pipeline capture and the independent bash checks succeeded.
 This reproduces the already documented historical result at the selected source;
 the [GUI-subsystem decision](../decision/music-player-windows-gui-subsystem.md)
 records the accepted limitation and later corrected workflow checks.
-[Issue #1060](https://github.com/Aquaticats/Monochromatic/issues/1060)
-is closed as that historical assertion finding,
+[Issue #1060](https://github.com/Aquaticats/Monochromatic/issues/1060) is closed as that historical assertion finding,
 not classified as a new application defect.
 The original replay skipped nextest after the failed assertion.
 Recovery run `38844610546` keeps the application and assertion unchanged,
@@ -291,12 +290,9 @@ The jobs remain failed because the original PowerShell assertion remains failed.
 The macOS desktop replay ran 1,020 of 1,433 selected nonignored tests:
 1,017 passed and three watch assertions failed.
 Nextest explicitly reports 413 tests left unexecuted after fail-fast.
-The rename-target path mismatch is tracked in
-[issue #1063](https://github.com/Aquaticats/Monochromatic/issues/1063),
-the burst-write path and flag mismatch in
-[issue #1064](https://github.com/Aquaticats/Monochromatic/issues/1064),
-and the in-place-write mismatch in
-[issue #1065](https://github.com/Aquaticats/Monochromatic/issues/1065).
+The rename-target path mismatch is tracked in [issue #1063](https://github.com/Aquaticats/Monochromatic/issues/1063),
+the burst-write path and flag mismatch in [issue #1064](https://github.com/Aquaticats/Monochromatic/issues/1064),
+and the in-place-write mismatch in [issue #1065](https://github.com/Aquaticats/Monochromatic/issues/1065).
 These observations do not establish one shared backend cause.
 
 Native-source replay `38842787230` retained separate earlier failures.
@@ -424,8 +420,7 @@ Its provider attempt used 237.566 seconds and 3,801.056 vCPU-seconds.
 The manifest predates the corrected build-prerequisite graph,
 so failures and skips cannot be treated as a completed source validation.
 
-VM run `99tl7zjfgp` at harness revision
-`a0785c49e68573be8a806af33c50ab1fb1d1c7ca`,
+VM run `99tl7zjfgp` at harness revision `a0785c49e68573be8a806af33c50ab1fb1d1c7ca`,
 using the same frozen logger source,
 has been collected with its artifact.
 Its attempt used 258.417 seconds and 4,134.672 vCPU-seconds at the verified 16-vCPU allocation.
@@ -559,8 +554,7 @@ and cache saving.
 Use monotonic durations within one process and UTC timestamps for the cross-job timeline.
 Record clock uncertainty rather than treating cross-host millisecond differences as exact causality.
 
-The [Depot CLI reference][depot-cli]
-documents status,
+The [Depot CLI reference][depot-cli] documents status,
 attempt metrics,
 log export,
 and artifact metadata.
@@ -578,8 +572,7 @@ checks the expected revision,
 and retains job/step timestamps and completed-job logs.
 It was exercised against Windows run `38778131811`,
 retaining all three jobs at revision `29175e0d768d679fa9f3ea4d0ea8183cd871fb24`.
-Raw log retrieval follows the existing
-[GitHub CLI workaround](../troubleshooting/gh-completed-job-logs.md)
+Raw log retrieval follows the existing [GitHub CLI workaround](../troubleshooting/gh-completed-job-logs.md)
 and captures escape-containing bytes privately.
 
 On 2026-10-16,

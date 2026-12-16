@@ -48,7 +48,22 @@ struct Cases {
     blocks: Vec<BlockCase>,
 }
 
-/// The actual incumbent outputs must match every captured ordinary boundary case.
+/// The measured cases whose incumbent answer this rule refuses now.
+///  The case is a full stop that stands inside a name,
+///  which `markdown_break_points.rs` reads through its own name-label catalog:
+///  the incumbent broke after `AGENTS.` and the rendered text then read `AGENTS. md`.
+///  The capture keeps the incumbent's own answer beside the refusal,
+///  so the departure is named here and the fixture stays a measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME_BREAKS_THE_RULE_REFUSES: readonly string[] = ['AGENTS. md here.'];
+/// ```
+const NAME_BREAKS_THE_RULE_REFUSES: &[&str] = &["AGENTS. md here."];
+
+/// The actual incumbent outputs must match every captured ordinary boundary case,
+///  except the measured cases whose break this rule refuses,
+///  which must carry the incumbent's own break so the list hides no case that already agrees.
 #[test]
 fn measured_incumbent_lexical_outputs_match_native_byte_results() {
     // Embed immutable test data, not a dependency on live repository files during a container run.
@@ -57,14 +72,27 @@ fn measured_incumbent_lexical_outputs_match_native_byte_results() {
     // Independently counted catalogs prove neither fixture family became silently empty.
     assert_eq!(cases.breaks.len(), 44);
     assert_eq!(cases.blocks.len(), 32);
-    for case in cases.breaks {
+    for refused in NAME_BREAKS_THE_RULE_REFUSES {
+        let measured: &BreakCase = cases
+            .breaks
+            .iter()
+            .find(|case| return case.slice == *refused)
+            .expect("the refused name is one of the measured cases");
+        assert!(!measured.expected.is_empty(), "{}", measured.slice);
+    }
+    for case in &cases.breaks {
+        let expected: &[usize] = if NAME_BREAKS_THE_RULE_REFUSES.contains(&case.slice.as_str()) {
+            &[]
+        } else {
+            case.expected.as_slice()
+        };
         assert_eq!(
             break_offsets(
                 case.slice.as_str(),
                 case.trailing.as_str(),
                 case.paragraph_tail
             ),
-            case.expected,
+            expected,
             "{}",
             case.slice
         );

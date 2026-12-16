@@ -246,12 +246,10 @@ The paths this record names under `package/git-policy/cli/src/` were removed on 
 `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
-bins and trust
-workflow);
+bins and trust workflow);
 no file in the working tree carries them now.
 
-The same identity reached final forwarding at
-`package/git-policy/cli/src/bin.ts:338-348` at `268a49aa`,
+The same identity reached final forwarding at `package/git-policy/cli/src/bin.ts:338-348` at `268a49aa`,
 the revision this record was diagnosed at:
 
 ```ts
@@ -266,8 +264,7 @@ if (!transactionCommitted) {
 }
 ```
 
-The regression fixture
-`package/git-policy/cli/src/read-only-forwarding.unit.test.ts`
+The regression fixture `package/git-policy/cli/src/read-only-forwarding.unit.test.ts`
 (removed with the TypeScript wrapper on 2026-10-13 in `642b6d72cb`;
 no test in `package/git-policy/cli/src/native/` carries Starship's argument vector today)
 used Starship's exact argument vector and required only one identity request followed by the forwarded `for-each-ref`.
@@ -463,13 +460,11 @@ so the repository fix is preferred.
 No `.out-of-scope/` entry matches Starship,
 prompt timeouts,
 or cli-git.
-The Starship tracker was searched across open and closed issues and pull requests for
-`command_timeout`,
+The Starship tracker was searched across open and closed issues and pull requests for `command_timeout`,
 `git timed out`,
 `node_modules`,
 and the exact warning.
-The nearest result is
-[starship/starship#3271](https://github.com/starship/starship/issues/3271),
+The nearest result is [starship/starship#3271](https://github.com/starship/starship/issues/3271),
 a closed WSL and Windows-filesystem latency report.
 Its complete discussion attributes the delay to filesystem and shell-environment behavior and recommends environment or
 timeout configuration.

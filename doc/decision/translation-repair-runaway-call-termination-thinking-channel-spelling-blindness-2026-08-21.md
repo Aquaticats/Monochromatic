@@ -40,14 +40,16 @@ The first reading of this defect put it at two models and it is three.
 Counted over every stream record on disk from before the fix,
 those three account for 2731 of 5864 calls,
 and not one of those 2731 reported a single character of thinking.
-So the detector was handed an empty string for every thinking token 47 percent of all recorded traffic
-produced,
+So the detector was handed an empty string for every thinking token 47 percent of all recorded traffic produced,
 which is precisely the failure this document already named as the worst case:
 a model repeating one sentence forever inside its thinking is never silent,
 so the idle guard cannot fire,
 and produced no text the degeneration detector could read,
 so that could not fire either.
 Both models ran to the wall clock instead.
+Note 2026-12-15T17:48:19-05:00:
+all three models ran to the wall clock instead;
+this sentence names two where the measurement in this section counts three.
 
 The unreadable-frame tally could not show this and was never going to.
 It rises only when a payload fails to parse.
@@ -80,6 +82,10 @@ and all three leave both channels `undecided` on an ordinary call.
 
 Every generated-character figure recorded for `GLM-4.7-Flash` and Nemotron before this date understates,
 by however much thinking those calls did.
+Note 2026-12-15T17:48:19-05:00:
+the same invalidation covers `gpt-oss-120b`,
+the third affected model;
+the section "The size of what was invisible" records all three.
 Any bound derived from that column has to be re-derived,
 which is why the answer-volume bound is blocked on this rather than merely related to it.
 

@@ -1,0 +1,14 @@
+{
+  "native/worktree_clone_mount_handler/enumerating_clones_with_the_current_mounts.rs": {
+    "crate": "cli",
+    "folder": "running_the_root_handler_and_the_sweep_it_begins",
+    "file": "enumerating_clones_with_the_current_mounts",
+    "why": "The root handler pairs each clone with the current mount inventory during its sweep."
+  },
+  "native/worktree_clone_mount_handler/which_history_events_reach_the_sweep.rs": {
+    "crate": "cli",
+    "folder": "running_the_root_handler_and_the_sweep_it_begins",
+    "file": "which_history_events_reach_the_sweep",
+    "why": "The root handler selects the history events for which a pass over the clones is needed."
+  }
+}

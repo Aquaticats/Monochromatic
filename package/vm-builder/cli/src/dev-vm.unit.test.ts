@@ -17,6 +17,9 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  BUILDER_MANIFEST_FILE_NAME,
+  BUILT_QCOW2_RELATIVE_PATH,
+  BUILDING_FOLDER_NAME,
   devVmDiskPaths,
   DEV_VM_IMAGE_TAG,
   DEV_VM_MEMORY_MIB,
@@ -26,6 +29,12 @@ import {
   LIBVIRT_IMAGES_DIRECTORY,
   LIBVIRT_SESSION_URI,
 } from '../dist/final/node/dev-vm.mjs';
+
+/**
+ Cache folder every path case resolves against, spelled out so no case depends on the home of the account running the
+ tests.
+ */
+const FIXTURE_CACHE_DIRECTORY = '/fixture/cache/monochromatic-dev/vm-builder';
 
 /**
  Package directory every path case resolves against, spelled out so no case depends on where this repository is
@@ -42,6 +51,7 @@ const FIXTURE_PACKAGE_DIRECTORY = '/repo/package/vm-builder/cli';
  */
 function pathsOf(libvirtImagesDirectory: string,): ReturnType<typeof devVmDiskPaths> {
   return devVmDiskPaths({
+    cacheDirectory: FIXTURE_CACHE_DIRECTORY,
     packageDirectory: FIXTURE_PACKAGE_DIRECTORY,
     libvirtImagesDirectory,
   },);
@@ -54,25 +64,74 @@ await describe({
       name: devVmDiskPaths.name,
       children: [
         it({
-          name: 'puts every build artifact under the package output directory',
+          name: 'puts every build artifact under the cache folder, outside any checkout',
           fn: async () => {
             /**
-             Directory the converter writes into.
+             Directory every run promotes into.
              */
             const outputDirectory = join(
-              FIXTURE_PACKAGE_DIRECTORY,
+              FIXTURE_CACHE_DIRECTORY,
               'output',
             );
             const paths = pathsOf(LIBVIRT_IMAGES_DIRECTORY,);
+            expect(paths.cacheDirectory,).toBe(FIXTURE_CACHE_DIRECTORY,);
             expect(paths.outputDirectory,).toBe(outputDirectory,);
             expect(paths.builderQcow2Path,).toBe(join(
               outputDirectory,
-              'qcow2',
-              'disk.qcow2',
+              BUILT_QCOW2_RELATIVE_PATH,
             ),);
             expect(paths.domainXmlPath,).toBe(join(
               outputDirectory,
               'domain.xml',
+            ),);
+          },
+        },),
+        it({
+          name: 'keeps every build artifact out of the checkout the script runs from',
+          fn: async () => {
+            const paths = pathsOf(LIBVIRT_IMAGES_DIRECTORY,);
+            for (const artifact of [
+              paths.outputDirectory,
+              paths.builderQcow2Path,
+              paths.domainXmlPath,
+              paths.stagingParentDirectory,
+            ]) {
+              expect(artifact.startsWith(`${FIXTURE_PACKAGE_DIRECTORY}/`,),).toBe(false,);
+            }
+          },
+        },),
+        it({
+          name: 'stages a run inside its own folder under the cache folder',
+          fn: async () => {
+            const paths = pathsOf(LIBVIRT_IMAGES_DIRECTORY,);
+            expect(paths.stagingParentDirectory,).toBe(join(
+              FIXTURE_CACHE_DIRECTORY,
+              BUILDING_FOLDER_NAME,
+            ),);
+          },
+        },),
+        it({
+          name: 'names the retired checkout folder an older build sits in, without writing there',
+          fn: async () => {
+            const paths = pathsOf(LIBVIRT_IMAGES_DIRECTORY,);
+            expect(paths.retiredOutputDirectory,).toBe(join(
+              FIXTURE_PACKAGE_DIRECTORY,
+              'output',
+            ),);
+            expect(paths.retiredBuilderQcow2Path,).toBe(join(
+              FIXTURE_PACKAGE_DIRECTORY,
+              'output',
+              BUILT_QCOW2_RELATIVE_PATH,
+            ),);
+          },
+        },),
+        it({
+          name: 'names the manifest promoted beside the image',
+          fn: async () => {
+            expect(BUILDER_MANIFEST_FILE_NAME,).toBe('manifest-qcow2.json',);
+            expect(BUILT_QCOW2_RELATIVE_PATH,).toBe(join(
+              'qcow2',
+              'disk.qcow2',
             ),);
           },
         },),

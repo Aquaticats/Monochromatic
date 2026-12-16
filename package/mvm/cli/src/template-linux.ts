@@ -18,10 +18,10 @@ import {
   IMAGES_DIR,
   VMS_DIR,
 } from './config.ts';
-import { domainXml, } from './domain-xml.ts';
 import { ensureImage, } from './image.ts';
 import type { LinuxImageSpec, } from './registry.ts';
 import { qemuImg, } from './qemu-img.ts';
+import { linuxTemplateDefinition, } from './template-definition.ts';
 import {
   TEMPLATE_VM_NAME,
   templateVmGuard,
@@ -144,10 +144,9 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   /**
    Libvirt domain XML for the temporary install VM.
    */
-  const xml = domainXml({
+  const xml = linuxTemplateDefinition({
     diskPath,
-    name: TEMPLATE_VM_NAME,
-    ...(seedIso !== NO_SEED_ISO ? { seedIsoPath: seedIso, } : {}),
+    ...((seedIso === NO_SEED_ISO) ? {} : { seedIsoPath: seedIso, }),
   },);
 
   await defineVm({

@@ -5,8 +5,7 @@
 A gate or campaign launcher started a transient unit with `systemd-run --user --collect` and later asked
 `systemctl --user show <unit> --property=Result,ExecMainStatus` whether it passed.
 The answer was `Result=success` and `ExecMainStatus=0` whatever the command had done,
-so a waiter that printed
-"success" from that answer never meant the run had passed.
+so a waiter that printed "success" from that answer never meant the run had passed.
 The cli-git gate launcher had this defect until it wrote the command's own exit status into the log (2026-11-03);
 merges before that were also checked against the nextest summary in the log.
 
@@ -39,8 +38,7 @@ which read as a clean exit.
 
 Two transient units that each run `sh -c 'sleep 2; exit 3'`,
 one with `--collect` and one without,
-then
-`systemctl --user show` four seconds later (probe run 2026-11-03 on Fedora 45,
+then `systemctl --user show` four seconds later (probe run 2026-11-03 on Fedora 45,
 systemd 262.1-1.fc45):
 
 ```sh
@@ -72,8 +70,7 @@ ExecMainStatus=3
   not the unit.
 - Start the unit with `--wait` so `systemd-run` itself exits with the command's status
   (`systemd-run --user --wait --collect sh -c 'exit 3'` exited 3 in the same probe session;
-  the manual only says
-  `--wait` shows the exit code and status on exit).
+  the manual only says `--wait` shows the exit code and status on exit).
 - Leave out `--collect` and run `systemctl --user reset-failed <unit>` after reading the result.
 
 ## What does not work

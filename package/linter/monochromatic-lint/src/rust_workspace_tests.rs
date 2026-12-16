@@ -9,22 +9,41 @@
 //! // Create owned fixtures, load with each fixed preparation mode, and inspect real rule outcomes.
 //! ```
 
-use crate::diagnostic::{Diagnostic, Severity};
+use crate::diagnostic::{
+    Diagnostic,
+    Severity,
+};
 use crate::rust_semantic_error::SemanticError;
 use crate::rust_semantic_session::RustSemanticSession;
-use crate::rust_semantic_test_support::{prepare_lockfile, progress};
+use crate::rust_semantic_test_support::{
+    prepare_lockfile,
+    progress,
+};
 /// Import the validated toolchain model and the backend's Cargo settings and path types.
-use crate::rust_toolchain::{RustToolchain, absolute_utf8};
+use crate::rust_toolchain::{
+    RustToolchain,
+    absolute_utf8,
+};
 /// Import production workspace loading and typed findings.
 use crate::rust_workspace::{
-    WorkspacePreparation, cargo_config, discover_manifest, load_cargo_workspace,
+    WorkspacePreparation,
+    cargo_config,
+    discover_manifest,
+    load_cargo_workspace,
 };
 /// Import owned fixture creation and named progress/lock preparation.
 use crate::test_fs::Fixture;
-use ra_ap_project_model::{CargoConfig, RustLibSource, TargetDirectoryConfig};
+use ra_ap_project_model::{
+    CargoConfig,
+    RustLibSource,
+    TargetDirectoryConfig,
+};
 use ra_ap_vfs::AbsPathBuf;
 /// Import native paths without hardcoded user directories.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The nearest explicit manifest wins and unrelated project descriptors are rejected.
 #[test]
@@ -53,8 +72,7 @@ fn cargo_discovery_keeps_its_owner_boundary() {
 }
 
 /// Discovery walks past ancestors that are regular files:
-///  the operating system answers "not a directory" for a
-/// manifest below a file,
+///  the operating system answers "not a directory" for a manifest below a file,
 ///  which means no manifest there,
 ///  not an unreadable one.
 ///  No Cargo command runs.
@@ -75,11 +93,9 @@ fn manifest_discovery_walks_past_a_regular_file_on_the_path() {
 /// and every other setting at the backend's default.
 ///  Without `sysroot_src` the backend reads `RUST_SRC_PATH`
 /// before the toolchain's source;
-///  without `--locked` it resolves a stale or missing lockfile again in a temporary
-/// copy,
+///  without `--locked` it resolves a stale or missing lockfile again in a temporary copy,
 ///  so the analysis would describe dependencies the workspace has not locked.
-///  Neither difference shows in the
-/// container,
+///  Neither difference shows in the container,
 ///  which sets no `RUST_SRC_PATH` and whose fixtures have current lockfiles,
 ///  so the settings are pinned here.
 #[test]
@@ -109,8 +125,7 @@ fn cargo_settings_name_the_checked_library_and_keep_cargo_offline_and_locked() {
 /// Real Cargo-generated definitions are available only after successful preparation:
 ///  both a build script's output
 /// and a function-like procedural macro of a workspace member,
-///  which only the proc-macro server of the generated
-/// preparation expands.
+///  which only the proc-macro server of the generated preparation expands.
 #[test]
 fn generated_definitions_and_build_failures_are_distinct() {
     let fixture: Fixture = Fixture::new();

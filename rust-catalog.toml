@@ -20,7 +20,17 @@ minimumReleaseAgeStrict = true
 trustPolicy = "no-downgrade"
 # Reviewed and approved by the owner on 2026-10-29 (issue #1806): first releases by publishers who are
 # listed crate owners or publish through the owning team.
-trustPolicyExclude = ["wayland-server@0.31.14", "defmt-parser@1.1.0"]
+trustPolicyExclude = [
+    "wayland-server@0.31.14",
+    "defmt-parser@1.1.0",
+    # Approved on 2026-11-17. Verified the published files against upstream Git.
+    # See doc/planning/browser-selector.md for the release commits and the policy findings.
+    "dlib@0.5.3",
+    "icu_locale_fallback@2.4.0",
+    "icu_locale_fallback_data@2.4.0",
+    "tiny-skia@0.12.0",
+    "tiny-skia-path@0.12.0",
+]
 trustPolicyExcludePrune = true
 # 365 days in minutes (owner decision, 2026-10-29): a release more than a year old cannot be a fresh takeover,
 # and minimumReleaseAge already holds back new ones.
@@ -32,103 +42,106 @@ trustLockfile = true
 
 [catalog]
 aho-corasick = ">=1.1.5"
-anyhow = ">=1.0.104"
+anyhow = ">=1.0.105"
 arbitrary = ">=1.5.0"
 arboard = ">=3.7.0"
 arc-swap = ">=1.9.5"
 async-channel = ">=2.5.0"
 base64 = ">=0.23.1"
-bytes = ">=1.12.1"
-clap = ">=4.6.7"
+btf-rs = ">=2.0.1"
+bytes = ">=1.12.2"
+clap = ">=4.6.10"
 cpal = ">=0.18.2"
 crossbeam-channel = ">=0.5.17"
-cxx = ">=1.0.205"
+cxx = ">=1.0.206"
 cxx-qt = ">=0.10.0"
 cxx-qt-build = ">=0.10.0"
 cxx-qt-lib = ">=0.10.0"
 directories = ">=6"
-dylint_linting = ">=6.4.0"
-dylint_testing = ">=6.4.0"
+dylint_linting = ">=6.6.0"
+dylint_testing = ">=6.6.0"
 flate2 = ">=1.1.11"
 futures-util = ">=0.3.34"
-getrandom = ">=0.4.3"
-gix-hash = ">=0.28.1"
-gix-index = ">=0.58.0"
-globset = ">=0.4.21"
+getrandom = ">=0.4.4"
+gix-hash = ">=0.29.0"
+gix-index = ">=0.59.0"
+gio = ">=0.22.11"
+globset = ">=0.4.22"
 gtk4 = ">=0.11.5"
 helix-core = { git = "https://github.com/helix-editor/helix", rev = "ba40e547426b0f9896c8bdc699a4ab11f2b37dbc" }
 helix-loader = { git = "https://github.com/helix-editor/helix", rev = "ba40e547426b0f9896c8bdc699a4ab11f2b37dbc" }
 helix-lsp = { git = "https://github.com/helix-editor/helix", rev = "ba40e547426b0f9896c8bdc699a4ab11f2b37dbc" }
 http-body-util = ">=0.1.5"
-hyper = ">=1.12.0"
+hyper = ">=1.13.1"
 hyper-rustls = ">=0.27.10"
-hyper-util = ">=0.1.21"
-i-slint-backend-winit = ">=1.18.1"
+hyper-util = ">=0.1.22"
+i-slint-backend-winit = ">=1.19.1"
 icu_provider = ">=2.4.0"
-ignore = ">=0.4.34"
+ignore = ">=0.4.35"
 image = ">=0.25.10"
-jiff = ">=0.2.45"
+jiff = ">=1.1.1"
 jni = ">=0.22.4"
-jsonschema = ">=0.61.2"
+jsonschema = ">=0.66.0"
 libc = ">=0.2.191"
 libfuzzer-sys = ">=0.4.13"
 # A git revision, not the crates.io release: libghostty-vt-sys 0.2.2 vendors a Ghostty that builds only with Zig 0.15.x
-# (its build.zig calls requireZig with an exact minor), and toolchain.lock.json moved Zig to 0.17.x. This revision
+# (its build.zig calls requireZig with an exact minor), and chromapm.lock.json moved Zig to 0.17.x. This revision
 # vendors a Ghostty with minimum_zig_version 0.17.0. Return to a crates.io release once one vendors Ghostty 1.4 or newer.
 libghostty-vt = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "84373f8d48b8f0b794e259f74a71a52686616f5d" }
-memchr = ">=2.8.3"
+memchr = ">=2.8.4"
 miniz_oxide = ">=0.9.1"
 ndk = ">=0.9"
-notify = ">=8.2.2"
-notify-debouncer-mini = ">=0.7"
+notify = ">=9.0.0"
+notify-debouncer-mini = ">=0.8.0"
 objc2 = ">=0.6.5"
 objc2-app-kit = ">=0.3.2"
 objc2-foundation = ">=0.3.2"
 opus = ">=0.4"
 paranoid-android = ">=0.2.2"
-parley = ">=0.13.0"
+parley = ">=0.14.0"
 pipewire = ">=0.10.1"
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
 rayon = ">=1.12.0"
-regex = ">=1.13.1"
-regex-automata = ">=0.4.18"
+regex = ">=1.13.2"
+regex-automata = ">=0.4.19"
 rfd = ">=0.18.0"
 ringbuf = ">=0.6.0"
 rustix = ">=1.1.6"
-rustls = ">=0.23.46"
+rusqlite = ">=0.44.0"
+rustls = ">=0.23.49"
 schemars = ">=1.2.3"
-serde = ">=1.0.229"
-serde_json = ">=1.0.154"
+serde = ">=1.0.230"
+serde_json = ">=1.0.157"
 sha1 = ">=0.11.0"
-sha2 = ">=0.11.1"
-similar = ">=3.2.1"
-slint = ">=1.18.1"
-slint-build = ">=1.18.1"
+sha2 = ">=0.11.3"
+similar = ">=3.3.0"
+slint = ">=1.19.1"
+slint-build = ">=1.19.1"
 symphonia = ">=0.6.1"
-sysinfo = ">=0.40.3"
+sysinfo = ">=0.40.5"
 tar = ">=0.4.46"
 tempfile = ">=3.27.0"
-tokio = ">=1.54.1"
-toml = ">=1.2.1"
-toml_edit = ">=0.25.19"
+tokio = ">=1.54.2"
+toml = ">=1.2.3"
+toml_edit = ">=0.25.21"
 tower-service = ">=0.3.3"
 tracing = ">=0.1.44"
 tracing-appender = ">=0.2.5"
 tracing-log = ">=0.2"
 tracing-subscriber = ">=0.3.23"
-trash = ">=5.3.0"
+trash = ">=5.4.1"
 tree-house = ">=0.4"
-turso = ">=0.8.3"
+turso = ">=0.8.4"
 twox-hash = ">=2.1.5"
 unicode-normalization = ">=0.1.26"
-ureq = ">=3.5.2"
-vello = ">=0.12.0"
+ureq = ">=3.6.0"
+vello = ">=0.12.1"
 webpki-roots = ">=1.0.12"
-windows = ">=0.62.2"
+windows = ">=0.101.0"
 winresource = ">=0.1.34"
-zbus = ">=6.3.0"
-zbus_xml = ">=6.0.0"
-zruntime = ">=0.2.3"
+zbus = ">=6.6.0"
+zbus_xml = ">=6.1.0"
+zruntime = ">=0.2.5"
 
 # bincode 1.x only (package/forbidden-strings/core): the crate uses the 1.x serde functions, and bincode 3.0.0 is a
 # placeholder whose library is a single compile_error (its message is an xkcd address, comic 2347). The default
@@ -146,7 +159,7 @@ branches = "^0.4.3"
 [catalogs.pinned]
 # Slint's testing backend has no semver guarantee and must equal the resolved slint release
 # (package/ide/app, package/music-player/desktop-app).
-i-slint-backend-testing = "=1.18.1"
+i-slint-backend-testing = "=1.19.1"
 # All rust-analyzer crates share one exact release (package/linter/monochromatic-lint and its fuzz sidecar).
 ra_ap_hir = "=0.0.336"
 ra_ap_hir_ty = "=0.0.336"

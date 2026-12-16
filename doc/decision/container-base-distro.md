@@ -3,14 +3,14 @@
 ## Decision
 
 Containers this repo builds start from the newest CachyOS image the building host's CPU can run,
- always on the `latest` tag:
- `docker.io/cachyos/cachyos-v4:latest`,
- else `docker.io/cachyos/cachyos-v3:latest`,
- else `docker.io/cachyos/cachyos:latest`.
+always on the `latest` tag:
+`docker.io/cachyos/cachyos-v4:latest`,
+else `docker.io/cachyos/cachyos-v3:latest`,
+else `docker.io/cachyos/cachyos:latest`.
 On a non-x86-64 host the container starts from Alpine instead.
 
 Each Containerfile names its base through a build argument,
- so the resolver picks the image and the file stays CPU-neutral:
+so the resolver picks the image and the file stays CPU-neutral:
 
 ```dockerfile
 # package/<category>/<project>/Containerfile
@@ -19,10 +19,22 @@ FROM ${CACHYOS_IMAGE}
 ```
 
 The resolver lives in `package/test-harness/core-matrix`
- (it already owns the mapping from distro name to container image);
- image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
-Without the argument the plain image builds,
- which runs on every x86-64 CPU.
+(it already owns the mapping from distro name to container image);
+image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
+Without the `CACHYOS_IMAGE` argument the plain image builds,
+which runs on every x86-64 CPU.
+Noted 2026-12-15T17:41:49-05:00:
+not every tracked Containerfile takes its base through a build argument,
+so the "Where it applies" bullet about every Containerfile building a tool,
+test,
+or development environment does not hold for all of them.
+The exceptions named in "Exceptions" and the two `package/ide/app/` files chaining to the local terminal images aside,
+three Containerfiles outside `doc/` hardcode bases the decision never mentions:
+`package/forbidden-strings/core/mutants.Containerfile` starts `FROM docker.io/library/rust:1`,
+`package/forbidden-strings/core/test.Containerfile` starts `FROM localhost/forbidden-regex-mutants`,
+and `package/upstream-fork/deepmerge-ts.fuzz/container/mutation.Containerfile` starts `FROM docker.io/library/node:26-slim`.
+`package/git-policy/cli/e2e/concurrent-commits.Containerfile` and
+`package/linter/monochromatic-lint/test.Containerfile` now take `CACHYOS_IMAGE`.
 
 ## Owner directives (2026-10-29)
 
@@ -69,16 +81,22 @@ Without the argument the plain image builds,
    official Node.js Linux builds need glibc,
    so an Alpine container installs Node.js from `apk`
    (see the `node` handling in `package/test-harness/core-matrix/src/distro.ts`).
+  Corrected 2026-12-15T17:41:49-05:00:
+  the cited resolver does not install Node.js on Alpine.
+  `runtimeDependencyCommand` in `package/test-harness/core-matrix/src/distro.ts`
+  throws for the `node` runtime with the `apk` package manager,
+  saying official Node.js Linux builds require glibc
+  and to exclude node combinations on Alpine images or use a glibc distro.
 
 ## The Alpine fallback contract
 
 A pacman-based Containerfile cannot become an Alpine one through a build argument;
- the fallback needs a separate Alpine variant of that image.
+the fallback needs a separate Alpine variant of that image.
 Variants are written only when a non-x86-64 host actually builds that image.
 Until then,
 resolving a CachyOS-only image on a non-x86-64 host throws an error that names the image
- and says it has no Alpine variant,
- instead of building something wrong.
+and says it has no Alpine variant,
+instead of building something wrong.
 
 ## Where it applies
 
@@ -92,8 +110,8 @@ resolving a CachyOS-only image on a non-x86-64 host throws an error that names t
 ### Shipped release binaries keep their glibc floor
 
 The build host's glibc sets the minimum glibc of every released Linux binary,
- and CachyOS ships the newest glibc,
- so binaries built there would not start on older distributions.
+and CachyOS ships the newest glibc,
+so binaries built there would not start on older distributions.
 The owner chose to keep each release's current floor:
 
 - Release workflows that build on GitHub runners
@@ -122,8 +140,7 @@ The owner chose to keep each release's current floor:
 ### Tools missing from the CachyOS repositories
 
 - `osslsigncode` (Windows Authenticode signing,
-  `package/music-player/desktop-app/Containerfile.sign`)
-   is in neither the Arch nor the CachyOS repositories.
+  `package/music-player/desktop-app/Containerfile.sign`) is in neither the Arch nor the CachyOS repositories.
   Signing compiles nothing,
   so the release glibc floor does not apply;
    the owner chose "CachyOS,
@@ -138,10 +155,10 @@ The owner chose to keep each release's current floor:
 ### Binaries a development image builds for the host
 
 A CachyOS-built binary needs CachyOS's glibc (2.44 on 2026-10-29) and does not start on an older host
- (a Fedora 44 host has 2.43).
+(a Fedora 44 host has 2.43).
 Where a development task builds in the container and runs the result on the host
- (music-player's `run` fallback),
- it targets glibc 2.39 with cargo-zigbuild (owner chose "Build for an older glibc",
+(music-player's `run` fallback),
+it targets glibc 2.39 with cargo-zigbuild (owner chose "Build for an older glibc",
 2026-10-29).
 
 ### Kept on purpose
@@ -168,6 +185,26 @@ Where a development task builds in the container and runs the result on the host
 ## Context
 
 The decision followed a mutation-test image rebuild whose `dnf install` step ran at about 56 KiB/s:
- this machine's public IP geolocates to Paris,
- so Fedora's metalink handed out French mirrors that served 52 KB/s,
- while a US Fedora mirror served 1.4 MB/s and Cloudflare 24 MB/s from the same host.
+this machine's public IP geolocates to Paris,
+so Fedora's metalink handed out French mirrors that served 52 KB/s,
+while a US Fedora mirror served 1.4 MB/s and Cloudflare 24 MB/s from the same host.
+
+## Owner answer on the base image
+
+Asked on 2026-11-10T09:15:14-05:00 whether CachyOS images,
+being much heavier than Arch ones,
+should give way to Arch,
+the owner wrote "If cachyos containers are much heavier than arch proper containers,
+switch to arch proper."
+and,
+after the compressed sizes from `skopeo inspect` (`cachyos-v4:latest` 406 MiB,
+`cachyos-v3:latest` 404 MiB,
+`cachyos:latest` 312 MiB,
+`archlinux:base` 128 MiB,
+`archlinux:base-devel` 295 MiB),
+"Okay,
+cachyOS is fine then.
+It's not as bad as I thought."
+So this decision stands unchanged,
+and a comparison of what each image installs was stopped when the owner decided,
+leaving installed sizes and start times unmeasured.

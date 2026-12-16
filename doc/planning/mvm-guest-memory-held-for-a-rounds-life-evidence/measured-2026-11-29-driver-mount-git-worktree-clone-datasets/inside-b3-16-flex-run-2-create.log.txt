@@ -1,0 +1,4 @@
+zfs step 2 fixture: step 'create' finished; logs in /home/user/temp/agent/guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/work/logs/inside-b3-16-flex-run-2
+git-policy adoption guest: step 'create' finished; logs in /home/user/temp/agent/guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/work/logs/inside-b3-16-flex-run-2
+
+[//package/git-policy/cli:e2e:mount-git-worktree-clone-datasets] $ node e2e/mount-git-worktree-clone-datasets-guest.ts create --name yg-big-2 --log-dir /home/user/temp/agent/guest-build-measurement-the-mount-git-worktree-clone-datasets-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/work/logs/inside-b3-16-flex-run-2

@@ -14,16 +14,16 @@
 // The sweep is SILENT by construction: `measureAndCache` decodes through
 // `Media3TruePeakDecoder`, a decode-only pass with no `AudioTrack`, so it
 // produces no sound while it runs. It is also RESUMABLE for free, with no
-// separate cursor: the durable cursor is the cache file itself, because an
-// already-measured track is a cheap `PeakCacheStore` hit that the next pass
-// skips.
+// separate cursor: the durable cursor is the native decision cache itself, because an
+// already-measured track is a cheap native cache hit that needs no decode on the next pass.
 //
 // A single worker execution is time-bounded by the platform (WorkManager's
 // ~10-minute foreground-service-less limit), so `doWork` cooperates: it delegates
 // to the shared `sweepTracksInParallel` coordinator with ONE worker (serial
 // upkeep on the single low-priority decode thread). The coordinator stops
-// promptly when this worker's coroutine is cancelled on stop, flushes in batches,
-// and runs one final flush, so a stop loses at most a batch. On natural
+// promptly when this worker's coroutine is cancelled on stop and calls `onFlush`
+// in batches and once at the end; the native decision cache commits each write
+// itself, so a stop loses at most the tracks being decoded. On natural
 // completion `doWork` returns `Result.success()` (never `Result.retry()`):
 // WorkManager's exponential backoff (capped at five hours, reset only on a
 // terminal result) would otherwise pin a long sweep to one attempt per five hours
@@ -33,7 +33,7 @@
 // failures never fail the run, so one unsupported file cannot stall the sweep.
 //
 // `SweepOutcome`, `sweepTracksInParallel`, `measureAndCache`, `sweepDecodeDispatcher`,
-// `PeakCacheStore`, `LibrarySource`, and `Track` are all siblings in this same
+// `LibrarySource`, and `Track` are all siblings in this same
 // package (so no imports are needed for them).
 // ============================================================================
 
@@ -266,7 +266,7 @@ class PeakSweepWorker(
         //   items: tracks, workers: 1, dispatcher: sweepDecodeDispatcher,
         //   flushBatch: FLUSH_BATCH, notifyEvery: Number.MAX_SAFE_INTEGER, maxTracks: limit,
         //   process: (track) => measureAndCache(this.applicationContext, toUri(track.uri)),
-        //   onFlush: () => PeakCacheStore.flush(this.applicationContext),
+        //   onFlush: () => {},
         //   onProgress: () => {},
         // });
         // ```
@@ -357,10 +357,9 @@ class PeakSweepWorker(
 
         // What:     `private const val FLUSH_BATCH: Int = 16` declares a private
         //           compile-time `Int` constant (32-bit; siblings `Long`/`Short`).
-        // Why:      Fresh measurements between disk flushes: small enough to bound the
-        //           at-most-this-many measurements an abrupt stop can lose (re-measured
-        //           next pass, idempotently), large enough to keep writes infrequent
-        //           (each flush rewrites the whole `peaks.json`).
+        // Why:      Fresh measurements between `onFlush` callbacks: the native decision
+        //           cache commits each write itself, so this only paces the callback and
+        //           an abrupt stop re-measures at most the tracks being decoded.
         //
         // In TS you'd write (pseudocode):
         // ```ts

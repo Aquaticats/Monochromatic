@@ -1,0 +1,39 @@
+# The manual sentences this page relies on, as this machine renders them
+
+Read on this workstation on 2026-12-01 with `MANWIDTH=4000` and `col -bx`,
+from `man 5 systemd.service`, `man 5 systemd.exec` and `man 2 setns`,
+by the round that corrected the page against the gate read of 2026-12-01.
+`systemctl --version` answers `systemd 262 (262.2-1-arch)` and `man --version` answers `man 2.13.3`.
+
+Each block is one paragraph of the page it comes from, copied whole from that render,
+so a reader can check the sentences the page quotes without a manual of that version.
+
+## `systemd.service(5)`, the `Type=` list, its `simple` entry
+
+```text
+         •   If set to simple (the default if ExecStart= is specified but neither Type= nor BusName= are, and credentials are not used), the service manager will consider the unit started immediately after the main service process has been forked off (i.e. immediately after fork(), and before various process attributes have been configured and in particular before the new process has called execve() to invoke the actual service binary). Typically, Type=exec is the better choice, see below.
+
+```
+
+## `systemd.exec(5)`, the `WorkingDirectory=` entry
+
+```text
+         Takes a directory path relative to the service's root directory specified by RootDirectory=, or the special value "~". Sets the working directory for executed processes. If set to "~", the home directory of the user specified in User= is used. If not set, defaults to the root directory when systemd is running as a system instance and the respective user's home directory if run as user. If the setting is prefixed with the "-" character, a missing working directory is not considered fatal. If RootDirectory=/RootImage= is not set, then WorkingDirectory= is relative to the root of the system running the service manager. Note that setting this parameter might result in additional dependencies to be added to the unit (see above).
+
+```
+
+## `systemd.exec(5)`, the `PAMName=` entry
+
+```text
+         Sets the PAM service name to set up a session as. If set, the executed process will be registered as a PAM session under the specified service name. This is only useful in conjunction with the User= setting, and is otherwise ignored. If not set, no PAM session will be opened for the executed processes. See pam(8) for details.
+
+```
+
+## `setns(2)`, the list of the namespace types it can enter
+
+```text
+     Note the following details and restrictions when reassociating with specific namespace types:
+
+     User namespaces
+            A process reassociating itself with a user namespace must have the CAP_SYS_ADMIN capability in the target user namespace.  (This necessarily implies that it is only possible to join a descendant user namespace.)  Upon successfully joining a user namespace, a process is granted all capabilities in that namespace, regardless of its user and group IDs.
+```

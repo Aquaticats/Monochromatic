@@ -9,28 +9,22 @@ the no-flag probe result,
 and the citation corrections.
 
 Its harness-level recommendations are superseded by
-[the execution architecture proposal](test-harness-execution-architecture.md)
-and
+[the execution architecture proposal](test-harness-execution-architecture.md) and
 [the refined remediation plan](wall-clock-bound-test-remedies-refinement.md).
 Specifically:
 
 - interval exposure is in scope,
   not deferred;
 - `concurrency: 1` is not the logger remedy;
-  the harness should own virtual
-  time instead of replacing process globals;
+  the harness should own virtual time instead of replacing process globals;
 - items 2 and 3 are acceptance cases for scope-owned execution,
-  not test-file
-  workarounds;
-- the plan's "no runner changes" position is superseded by a runner-level
-  hard deadline for hung files.
+  not test-file workarounds;
+- the plan's "no runner changes" position is superseded by a runner-level hard deadline for hung files.
 
 One measurement annotation:
-the character-scan quadratic model in item 6 is
-JIT-dependent and not reproducible across runs.
+the character-scan quadratic model in item 6 is JIT-dependent and not reproducible across runs.
 Use the per-prefix split model (203 ms at 4000 prefixes,
-3.1 s at 16000)
-and the linear parse figures only.
+3.1 s at 16000) and the linear parse figures only.
 
 ## Verdict
 
@@ -96,8 +90,7 @@ not a fresh one.
 
 ### The inventory is seven assertions in six files
 
-The plan and the handover say "seven real-elapsed upper-bound assertions in five files"
-and then list six assertions:
+The plan and the handover say "seven real-elapsed upper-bound assertions in five files" and then list six assertions:
 `describe.unit.test.ts:58`,
 `gh-process.unit.test.ts:359`,
 `libvirt-tools.unit.test.ts:243`,
@@ -119,8 +112,7 @@ an unstopped `sleep 30` exits 0,
 while the cancelled job's `close` payload reports `code: null`,
 so `JobOutcome.exitCode` is absent
 (`package/pi-plugin/bash-poke/src/job-runner.ts:200-217` and `:53-67`).
-Asserting `outcome.cancelled` plus `outcome.exitCode` not equal to 0
-discriminates without a clock;
+Asserting `outcome.cancelled` plus `outcome.exitCode` not equal to 0 discriminates without a clock;
 `JobOutcome` does not currently expose the closing signal.
 
 Why it was missed:
@@ -153,8 +145,7 @@ Item 3 says "Group the clock-using tests under a `concurrency: 1` ancestor".
 Implemented as a new inner group,
 that is not enough.
 Fake timers are shared host replacements,
-and the testing-practices skill says the sequencing ancestor must cover
-every affected reader and writer,
+and the testing-practices skill says the sequencing ancestor must cover every affected reader and writer,
 while "separate sequential sibling suites can still overlap".
 
 The logger test file has no `concurrency` setting at any level,
@@ -166,8 +157,7 @@ So the two rewritten tests would install process-global fake timers while up to
 That is exactly the class of failure the plan is trying to remove:
 a sibling's `wait`,
 flush deadline,
-or attempt timeout would become a virtual timer
-nobody ticks,
+or attempt timeout would become a virtual timer nobody ticks,
 and the file would hang.
 
 Set `concurrency: 1` on the root `describe` at line 354
@@ -200,11 +190,9 @@ skipping that step hangs the file.
 The probe also does not show that the breadcrumb count and the unhandled-rejection
 capture survive the clock substitution.
 Item 3 needs a second probe,
-or a per-test translation note that names
-every real-timer dependency (`wait(1)`,
+or a per-test translation note that names every real-timer dependency (`wait(1)`,
 `timeFlush`,
-`performance.now`)
-and what replaces it.
+`performance.now`) and what replaces it.
 
 Related detail:
 the rewritten tests can no longer use `timeFlush`
@@ -236,12 +224,10 @@ not a bare absolute.
 
 ### Item 1's alternative is the logger wrapper, not the harness
 
-Question 1 calls the smaller-blast-radius alternative
-"the harness `withHostTimeout` boundary".
+Question 1 calls the smaller-blast-radius alternative "the harness `withHostTimeout` boundary".
 `withHostTimeout` lives in `package/logger/core/src/with-host-timeout.ts:26`
 and is called from `create-logger.ts:318` and `:515`.
-The harness calls `withTimeout` directly at
-`package/test-harness/core/src/it-attempt.ts:83` and `describe.ts:316`,
+The harness calls `withTimeout` directly at `package/test-harness/core/src/it-attempt.ts:83` and `describe.ts:316`,
 for the attempt and suite timeouts.
 A fix in the logger wrapper would leave those two paths crossing domains,
 and the attempt timeout is one of the paths a fake-timer test exercises.
@@ -249,16 +235,14 @@ and the attempt timeout is one of the paths a fake-timer test exercises.
 So the plan's proposal is right,
 for a stronger reason than stated:
 the invariant belongs to `withTimeout`,
-and it is the only layer that covers
-the logger bootstrap path and the harness attempt and suite paths with one change.
+and it is the only layer that covers the logger bootstrap path and the harness attempt and suite paths with one change.
 The plan text should stop calling the logger wrapper a harness boundary.
 
 The guard test also needs two branches,
 not one:
 schedule under the native clock and clear after a fake clock installs (the bug),
 and schedule under a fake clock and clear after it restores.
-The second direction is currently benign because Node's `clearTimeout`
-ignores a fake handle,
+The second direction is currently benign because Node's `clearTimeout` ignores a fake handle,
 but the fix claims symmetry and the test should prove it.
 
 ### The acceptance restatement does not satisfy the issue's written acceptance
@@ -268,8 +252,7 @@ The issue body's acceptance is:
 or every such bound carries documented slack justification and a `*.expensive.*` quarantine
 consistent with the tsc-filter precedent."
 
-The plan's restatement keeps discriminating and complexity bounds
-without quarantine.
+The plan's restatement keeps discriminating and complexity bounds without quarantine.
 That is the correct engineering choice,
 and the quarantine branch is wrong for millisecond-scale tests
 for the reasons the plan gives.
@@ -313,9 +296,7 @@ not from the native-clear throw.
 Whatever the history,
 a reviewer following the appendix will not see the deadlock,
 so the appendix is currently wrong as an instruction.
-The deterministic symptom to assert is the thrown
-`FakeTimers: clearTimeout was invoked to clear a native timer`
-error,
+The deterministic symptom to assert is the thrown `FakeTimers: clearTimeout was invoked to clear a native timer` error,
 which the guard test in item 1 can surface directly.
 The handover and the incident record should qualify "deterministically deadlocked"
 as a race whose consequence depends on how the escaping rejection is handled.
@@ -332,8 +313,7 @@ median 0.033 ms,
 p95 0.164 ms,
 max 1.60 ms against the 250 ms bound.
 That is roughly 156x worst-case measured,
-consistent with the plan's 176x
-from a 1.42 ms worst run;
+consistent with the plan's 176x from a 1.42 ms worst run;
 the difference is ordinary run-to-run spread.
 Parse cost scales linearly:
 median 0.116 ms at 16000 prefixes and 0.187 ms at 32000.
@@ -367,8 +347,7 @@ with measured support:
 - Compare two sizes (the `deep / shallow` pattern the plan rejects)
   so load cancels and the ratio exposes a superlinear slope.
 - Keep the absolute bound but document it honestly as a coarse ceiling,
-  and add a positive control that applies a synthetic regression and shows
-  the bound tripping.
+  and add a positive control that applies a synthetic regression and shows the bound tripping.
 
 Documentation-only is acceptable only in the third,
 weakened sense.
@@ -394,8 +373,7 @@ not only a return-type change.
 
 Keep the item deferred.
 The corrected premise matters because intervals would be a genuinely
-load-insensitive concurrency proof (an overlap assertion
-`max(starts) < min(ends)` is order-based,
+load-insensitive concurrency proof (an overlap assertion `max(starts) < min(ends)` is order-based,
 not a duration bound),
 so this is the durable fix worth scheduling later,
 not a cosmetic API tweak.
@@ -436,18 +414,14 @@ and include the bash-poke file in the contention batch and the full run.
   not the handover's 1073.
   The drift is expected from intervening commits,
   but the plan should say whether the count is historical or re-measured.
-- The "three default-run files install fake timers" record overstates the timer
-  exposure:
+- The "three default-run files install fake timers" record overstates the timer exposure:
   `file-batch.unit.test.ts` fakes only `Date`,
   `sandbox.unit.test.ts` passes `useFakeTimers: false`,
-  and only `sinon-clock.unit.test.ts` fakes `setTimeout` and `clearTimeout`
-  today.
+  and only `sinon-clock.unit.test.ts` fakes `setTimeout` and `clearTimeout` today.
 - `CANCELLATION_CODE` is a module-local constant at `gh-process.ts:82`.
   The test will duplicate the literal unless the plan exports it or cites it.
-- Skills under `.agents/skills` are canonical and mirrored to
-  `.claude/skills` and `.factory/skills` by file-enforcer.
-  Item 7 should add `mise run sync:files` after the skill edit and commit the
-  mirrored outputs;
+- Skills under `.agents/skills` are canonical and mirrored to `.claude/skills` and `.factory/skills` by file-enforcer.
+  Item 7 should add `mise run sync:files` after the skill edit and commit the mirrored outputs;
   the harness README is not managed and is edited directly.
 
 ## Answers to the nine questions
@@ -473,8 +447,7 @@ which the logger wrapper cannot reach.
   no signature or API change.
   Cons:
   every async-time consumer is rebuilt;
-  the async-time test file needs
-  root sequencing for the guard test.
+  the async-time test file needs root sequencing for the guard test.
 - Option B,
   logger `withHostTimeout` pairing.
   Pros:
@@ -509,18 +482,14 @@ The peak counter is deterministic for the property that matters:
 concurrent dispatch invokes both bodies in the same dispatch turn,
 so both increment before any timer callback can run,
 and sequential dispatch cannot reach a peak of two.
-The timer is only there to keep a sequential child from completing before the
-next child starts,
+The timer is only there to keep a sequential child from completing before the next child starts,
 so its length does not affect the peak result.
 The current 100 ms is already exercised by the plan's contention batches;
-shrinking it to 20 ms saves 80 ms per run and changes the measured configuration
-without a measurement,
-so keep 100 ms until a dispatch-gap measurement justifies
-a smaller value.
+shrinking it to 20 ms saves 80 ms per run and changes the measured configuration without a measurement,
+so keep 100 ms until a dispatch-gap measurement justifies a smaller value.
 
 The fake-clock pattern is deterministic and faster,
-but it adds global timer replacement and root sequencing to the harness
-self-test file,
+but it adds global timer replacement and root sequencing to the harness self-test file,
 plus the `shouldClearNativeTimers` dependency,
 which is a worse trade for the harness's own suite.
 Keep it documented in the README as the recipe it already is.
@@ -529,8 +498,7 @@ Option C worth recording before implementation:
 a gated-promise start/release proof,
 the #510 in-tree precedent,
 is fully clock-free and proves the same overlap.
-It needs a `timeout` so a sequential regression fails as a timeout rather than
-hanging,
+It needs a `timeout` so a sequential regression fails as a timeout rather than hanging,
 and it changes the failure mode from an assertion to a timeout.
 Implement it only if the owner wants zero real timers in this file.
 
@@ -550,18 +518,14 @@ as the approved scope says.
 Lower-bound tests cannot produce the false red the issue is about:
 contention makes them slower,
 not faster.
-Migrating them would enlarge the fake-timer window and the serialized portion
-of the file for no flake reduction.
+Migrating them would enlarge the fake-timer window and the serialized portion of the file for no flake reduction.
 It would also force the untouched tests to drop `timeFlush`,
 which measures real time,
-so the change is not the mechanical substitution
-the plan implies.
+so the change is not the mechanical substitution the plan implies.
 
 Uniformity is a later cleanup,
-in a change that also documents which clock each
-test uses.
-The two rewritten tests should say in their names or comments that
-they read virtual time,
+in a change that also documents which clock each test uses.
+The two rewritten tests should say in their names or comments that they read virtual time,
 so the file is not misleading.
 
 Ranking:
@@ -578,10 +542,8 @@ and gate the removal on running the rewritten tests without it.
 
 The flag forwards native clears to the real clock,
 which is exactly the cross-domain shortcut the fix removes.
-Leaving it in keeps the tests honest-looking while hiding the behavior the
-guard test exists to protect.
-If removal exposes a non-`withTimeout` native timer created before the fake
-install,
+Leaving it in keeps the tests honest-looking while hiding the behavior the guard test exists to protect.
+If removal exposes a non-`withTimeout` native timer created before the fake install,
 fix or name that source;
 that is a finding,
 not a reason to restore the flag.
@@ -598,8 +560,7 @@ remove after item 1 > keep with a written reason > keep silently.
 Recommendation:
 assert only the diagnostic code.
 
-Node's documentation says aborting through the signal option makes the callback
-receive "an `AbortError`";
+Node's documentation says aborting through the signal option makes the callback receive "an `AbortError`";
 it does not document `killed` or `signal` on that rejection.
 Those properties describe the `ChildProcess`,
 not the error.
@@ -618,29 +579,25 @@ Keep `expect(caught).toBeInstanceOf(Error)`.
 
 Ranking:
 code only > code plus `name` > code plus `killed` or `signal`.
-The last option would fail on Node versions that satisfy the documented
-contract without the undocumented fields.
+The last option would fail on Node versions that satisfy the documented contract without the undocumented fields.
 
 ### 6. Item 5 ceiling
 
 Recommendation:
 neither ceiling;
-drop the bound and prove the property
-observationally.
+drop the bound and prove the property observationally.
 
 Make the lingering child print a marker at the end of its hold,
 then assert the spawn output does not contain the marker.
 A runner that returns at child exit cannot see a 60 s marker;
 a runner that waits for stream close cannot avoid seeing it.
 That is deterministic and load-insensitive,
-and it removes a real-elapsed
-upper bound from the default run.
+and it removes a real-elapsed upper bound from the default run.
 Keep the kill as cleanup.
 
 If the owner wants a numeric ceiling anyway:
 derive it from `LINGERING_HOLD_MS` as the plan sketches,
-and comment the
-discrimination.
+and comment the discrimination.
 The derived form beats a named absolute because the two constants cannot drift.
 
 Ranking:
@@ -656,8 +613,7 @@ not documentation-only as currently framed.
 Retune the guard,
 or document a weakened claim with a positive control.
 
-The measured evidence supports the plan's load margin and contradicts its
-regression claim.
+The measured evidence supports the plan's load margin and contradicts its regression claim.
 At 4000 prefixes,
 representative quadratic string work costs 40 ms to 200 ms,
 under the 250 ms bound.
@@ -665,14 +621,11 @@ The guard therefore does not detect generic quadratic slowdown;
 it detects regressions that are roughly an order of magnitude worse.
 
 Preferred:
-raise the input to 16000 prefixes (linear cost about 0.12 ms)
-or add a two-size ratio check,
-and add the positive control that proves a
-synthetic regression trips the guard.
+raise the input to 16000 prefixes (linear cost about 0.12 ms) or add a two-size ratio check,
+and add the positive control that proves a synthetic regression trips the guard.
 Fallback:
 keep 4000 and the absolute bound,
-but the comment must say it is a
-coarse ceiling and name the class it does not catch.
+but the comment must say it is a coarse ceiling and name the class it does not catch.
 The issue's "documented slack justification" is met in the fallback only in
 that weakened sense,
 and the issue record should say so.
@@ -692,16 +645,14 @@ amend the issue record.
 
 Dropping surrogate bounds and keeping discriminating and complexity bounds
 with derived constants and documented slack is the right resolution.
-But the issue's written acceptance's second branch requires both documented
-slack and a `*.expensive.*` quarantine,
+But the issue's written acceptance's second branch requires both documented slack and a `*.expensive.*` quarantine,
 and the plan correctly rejects quarantine.
 Quarantine means genuinely expensive tests excluded from the default run,
 not millisecond-scale proofs (`mise.toml:663`,
 `:683`).
 The owner's reframing is authority to replace the clause,
 but the issue body has to carry the replacement,
-or the correction comment has
-to say explicitly that it supersedes the body's acceptance.
+or the correction comment has to say explicitly that it supersedes the body's acceptance.
 
 The restated completion should read:
 no surrogate real-elapsed upper bounds in the default run;
@@ -738,8 +689,7 @@ already-broad scope needs a fresh owner decision.
 Ranking:
 defer > pull in,
 for this plan;
-revisit as the durable concurrency-proof
-design after the current items land.
+revisit as the durable concurrency-proof design after the current items land.
 
 ## Required edits before the pause lifts
 
@@ -748,16 +698,12 @@ design after the current items land.
     and the contention batch;
     correct "seven in five files" in the plan,
     the handover,
-    and the correction
-    comment;
+    and the correction comment;
     state a remedy (outcome-shape assertion) or a decision to keep it.
-2.  Move the item 3 sequencing requirement to the root suite at
-    `create-logger.unit.test.ts:354`,
-    add the same requirement to item 1's guard
-    test file,
+2.  Move the item 3 sequencing requirement to the root suite at `create-logger.unit.test.ts:354`,
+    add the same requirement to item 1's guard test file,
     and state the runtime cost.
-3.  Validate test 1076's rewrite with a second probe or a translation note that
-    covers `wait(1)`,
+3.  Validate test 1076's rewrite with a second probe or a translation note that covers `wait(1)`,
     `timeFlush`,
     breadcrumbs,
     and unhandled rejections.
@@ -767,10 +713,8 @@ design after the current items land.
 5.  Rename item 1's alternative to the logger `withHostTimeout` wrapper;
     keep `withTimeout` as the chosen layer and add the reverse-direction guard.
 6.  Amend issue 1762's acceptance on the issue itself,
-    with the completion
-    statement from question 8.
-7.  Correct the appendix's expected behavior and qualify the deadlock wording in
-    the handover and incident record.
+    with the completion statement from question 8.
+7.  Correct the appendix's expected behavior and qualify the deadlock wording in the handover and incident record.
 8.  Retune or honestly narrow item 6,
     and add its positive control.
 9.  Correct the deferred interval premise in the plan and handover.
@@ -778,10 +722,8 @@ design after the current items land.
     sequencing,
     marker-control,
     positive-control,
-    and skill-mirror
-    steps to the verification plan;
-    fix the `mise.toml:669` citation and the
-    default-run count.
+    and skill-mirror steps to the verification plan;
+    fix the `mise.toml:669` citation and the default-run count.
 
 ## Evidence from this review
 
@@ -790,8 +732,7 @@ Probes:
 `{"virtualNow":150,"state":"fulfilled","realElapsedMs":17.33}`,
 the negative control pending at virtual 150 and fulfilled at 250,
 and the real-clock baseline at 101.05 ms.
-`node ~/temp/agent/proto-p2-fakeclock-flush.mjs` exited 0 with
-first flush `{"virtualNow":0,"firstSettled":false}` then
+`node ~/temp/agent/proto-p2-fakeclock-flush.mjs` exited 0 with first flush `{"virtualNow":0,"firstSettled":false}` then
 `{"virtualNow":60,"firstSettled":true}`,
 and second flush `{"advancedMs":0,"secondSettled":true}`.
 Both probes ran green,
@@ -800,8 +741,7 @@ matching the handover.
 No-flag variants,
 created by removing `shouldClearNativeTimers` from copies:
 P1 exited 0 in three runs,
-with the sinon `clearTimeout` throw on stderr
-through `withTimeout`,
+with the sinon `clearTimeout` throw on stderr through `withTimeout`,
 `withHostTimeout`,
 `verifyAndApply`,
 `initialize`;
@@ -809,8 +749,7 @@ P2 exited 0 with no throw.
 No deadlock and no exit 13 were observed.
 
 Descriptor re-execution:
-`node src/describe.unit.test.ts` from `package/test-harness/core` printed the
-`failing-suite` failure lines twice,
+`node src/describe.unit.test.ts` from `package/test-harness/core` printed the `failing-suite` failure lines twice,
 four lines in total,
 confirming the double-consumption claim.
 
@@ -829,8 +768,7 @@ both under the 250 ms bound.
 Inventory:
 repository-wide probes over `*.unit.test.ts` for `toBeLessThan`,
 `toBeLessThanOrEqual`,
-and comparison-in-argument shapes found
-the six listed assertions plus the bash-poke assertion,
+and comparison-in-argument shapes found the six listed assertions plus the bash-poke assertion,
 so seven assertions in six files.
 
 Default-run file count:

@@ -318,7 +318,7 @@ export type StoreObjectParams = {
    */
   readonly request: Request;
   /**
-   Worker env exposing the store and upload secret.
+   Worker env exposing the store, the clients database and the shared secret.
    */
   readonly env: WorkerEnv;
   /**
@@ -334,7 +334,7 @@ export type StoreObjectParams = {
 
  @param request - upload PUT whose body is the object bytes
 
- @param env - Worker env exposing the store and upload secret
+ @param env - Worker env exposing the store, the clients database and the shared secret
 
  @param l - logger for the store decision
 
@@ -359,7 +359,7 @@ export async function storeObject({
     tag: storeObject.name,
     l,
   },);
-  if (!authorized({
+  if (!await authorized({
     request,
     env,
     l: sl,

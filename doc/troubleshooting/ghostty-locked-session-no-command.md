@@ -4,7 +4,7 @@
 
 `ghostty -e <command>` launched from an agent session appears to open a window
 that "instantly dies",
- and the command never runs.
+and the command never runs.
 What is actually on the system:
 
 -   a live `ghostty` process,
@@ -17,7 +17,7 @@ What is actually on the system:
      and no file the command was told to write.
 
 Observed shell transcript,
- with the process still alive after three minutes:
+with the process still alive after three minutes:
 
 ```sh
 $ ps --no-headers -eo pid,etimes,args | rg 'title=diag-lc'
@@ -31,26 +31,22 @@ poll_schedule_timeout.constprop.0
 ```
 
 There is no error message anywhere:
- not on the launching shell's stderr,
- not in
-the redirect the command was given,
- not in the journal.
+not on the launching shell's stderr,
+not in the redirect the command was given,
+not in the journal.
 The failure is silent in both directions,
- which is why it reads as "the window
-died" rather than "the window never got a surface".
+which is why it reads as "the window died" rather than "the window never got a surface".
 
 ## Root cause
 
-Ghostty's GTK apprt does not create the terminal until the OpenGL area has been
-realized AND resized once,
- and the terminal is what spawns the `-e` command.
+Ghostty's GTK apprt does not create the terminal until the OpenGL area has been realized AND resized once,
+and the terminal is what spawns the `-e` command.
 While the KDE screen locker holds the session,
- a newly mapped toplevel never
-reaches that point,
- so the process sits in its event loop forever with no child.
+a newly mapped toplevel never reaches that point,
+so the process sits in its event loop forever with no child.
 
 The core surface starts out null,
- and the comment says exactly why
+and the comment says exactly why
 (`src/apprt/gtk/class/surface.zig:618`):
 
 ```zig
@@ -67,9 +63,8 @@ The core surface starts out null,
 ```
 
 Realizing the GLArea is not enough on its own.
- `glareaRealize` says the
-initialization is deferred again,
- to the first resize
+`glareaRealize` says the initialization is deferred again,
+to the first resize
 (`src/apprt/gtk/class/surface.zig:3226`):
 
 ```zig
@@ -81,8 +76,7 @@ initialization is deferred again,
 
 The resize handler is what finally builds it
 (`src/apprt/gtk/class/surface.zig:3293` for the handler,
- and the call at its
-tail):
+and the call at its tail):
 
 ```zig
         // If we don't have a surface, then we initialize it.
@@ -107,7 +101,7 @@ io_thread: termio.Thread,
 ```
 
 `Surface.init` is the only place it is initialized,
- with the exec backend
+with the exec backend
 (`src/Surface.zig:654`):
 
 ```zig
@@ -130,7 +124,7 @@ and the same function spawns the thread that runs it (`src/Surface.zig:712`):
 
 The child process is spawned from that thread and nowhere else
 (`src/termio/Exec.zig:84`,
- whose `threadEnter` runs on entry to the IO thread):
+whose `threadEnter` runs on entry to the IO thread):
 
 ```zig
 pub fn threadEnter(
@@ -154,49 +148,39 @@ pub fn threadEnter(
 ```
 
 So no realize plus resize means no core surface,
- no `Surface.init`,
- no termio,
- no
-IO thread,
- and therefore no `fork`/`exec` of the `-e` command at all.
+no `Surface.init`,
+no termio,
+no IO thread,
+and therefore no `fork`/`exec` of the `-e` command at all.
 That is consistent with every measurement above:
- GTK and the GL context are up,
+GTK and the GL context are up,
 which is why the DRM render node is open,
- and nothing downstream of the surface
-exists.
+and nothing downstream of the surface exists.
 
 WHAT DISPROVED THE OBVIOUS READINGS,
- recorded so the next investigator does not
-re-derive them:
+recorded so the next investigator does not re-derive them:
 
 -   "The login shell kills it."
-     A `bash -lc` window and a `bash -c` window
-    launched together both wrote their marker files and survived,
-     while the
-    screen was unlocked.
+     A `bash -lc` window and a `bash -c` window launched together both wrote their marker files and survived,
+     while the screen was unlocked.
      The login shell is not involved.
 -   "`pi` is not on PATH under a login shell."
      `bash -lc 'which pi'` resolves it.
 -   "The argument is too long."
-     The largest prompt passed was 91606 bytes against
-    a `MAX_ARG_STRLEN` of 131072,
-     and the same argument works when the session is
-    unlocked.
+     The largest prompt passed was 91606 bytes against a `MAX_ARG_STRLEN` of 131072,
+     and the same argument works when the session is unlocked.
 -   "Too many ghostty instances have accumulated."
      Killing the stalled instances
     and relaunching with four alive still stalled.
 
 The finding that settled it was a POSITIVE CONTROL:
- the simplest possible
-command,
- `bash -c 'echo CTL1 > mark; sleep 60'`,
- in exactly the form that had
-worked twenty minutes earlier,
- also stalled.
- Since the command form had been
-ruled out,
- the difference had to be session state,
- and it was:
+the simplest possible command,
+`bash -c 'echo CTL1 > mark; sleep 60'`,
+in exactly the form that had worked twenty minutes earlier,
+also stalled.
+Since the command form had been ruled out,
+the difference had to be session state,
+and it was:
 
 ```sh
 $ dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver \
@@ -206,25 +190,23 @@ $ dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver \
 
 Note that `loginctl` disagrees with the compositor here and must not be trusted
 for this check:
- it reported `LockedHint=no`,
- `Active=yes`,
- `State=active` for the
-session at the same moment the screen locker reported active.
+it reported `LockedHint=no`,
+`Active=yes`,
+`State=active` for the session at the same moment the screen locker reported active.
 
 ## Verification
 
 Version under test:
- Ghostty 1.3.1 (`ghostty --version`),
- source read at tag
-`v1.3.1`,
- commit `332b2ae`,
- on Fedora with KDE Plasma on Wayland
+Ghostty 1.3.1 (`ghostty --version`),
+source read at tag `v1.3.1`,
+commit `332b2ae`,
+on Fedora with KDE Plasma on Wayland
 (`WAYLAND_DISPLAY=wayland-0`,
- `XDG_SESSION_TYPE` Wayland,
- `plasmalogin`).
+`XDG_SESSION_TYPE` Wayland,
+`plasmalogin`).
 
 Harness,
- which needs no external tool and distinguishes the two states:
+which needs no external tool and distinguishes the two states:
 
 ```sh
 # Is the compositor's screen locker holding the session?
@@ -244,7 +226,7 @@ cat /proc/"${pid}"/task/*/children   # empty means no command was spawned
 ```
 
 WORKS,
- with the screen locker inactive:
+with the screen locker inactive:
 
 -   `ghostty -e bash -c '<command>'`
 -   `ghostty -e bash -lc '<command>'`,
@@ -254,30 +236,27 @@ WORKS,
 -   several instances launched together with `--gtk-single-instance=false`
 
 STRENGTH OF THIS HALF OF THE CATALOG:
- the failing half was measured against a
-`GetActive` reading of `true` taken at the same moment.
+the failing half was measured against a `GetActive` reading of `true` taken at the same moment.
 The working half was not;
- it is a timing correlation,
- since those runs happened
+it is a timing correlation,
+since those runs happened
 while the user was at the machine and the screen was demonstrably in use.
 The reading is almost certainly `false` there,
- but nobody captured it.
+but nobody captured it.
 CLOSING THIS COSTS ONE HARNESS RUN:
- while the session is unlocked,
- run the block
-above and record the `GetActive` line beside the `RAN` marker.
+while the session is unlocked,
+run the block above and record the `GetActive` line beside the `RAN` marker.
 Do that before treating the correlation as measured.
 
 STALLS,
- with the screen locker active,
- all of them silently and identically:
+with the screen locker active,
+all of them silently and identically:
 
 -   every one of the above,
      including the trivial `echo` case
 -   with and without `--gtk-single-instance=false`
 -   with stdout and stderr redirected to files,
-     which stay absent because
-    nothing runs to open them
+     which stay absent because nothing runs to open them
 
 ## Verified workarounds
 
@@ -285,12 +264,9 @@ STALLS,
       and do not open a window when it says locked.
      Tradeoff:
       it is a KDE-specific interface.
-      `org.freedesktop.ScreenSaver` is
-     honored by KDE and GNOME but is not universal,
-      and a compositor without it
-     returns an error rather than `false`,
-      so treat a failed call as "unknown"
-     and fall back to the next workaround rather than as "unlocked".
+      `org.freedesktop.ScreenSaver` is honored by KDE and GNOME but is not universal,
+      and a compositor without it returns an error rather than `false`,
+      so treat a failed call as "unknown" and fall back to the next workaround rather than as "unlocked".
 
      ```sh
      locked=$(dbus-send --session --print-reply --dest=org.freedesktop.ScreenSaver \
@@ -300,111 +276,85 @@ STALLS,
 
 2.  PROVE THE COMMAND RAN,
       rather than assuming a launched window works.
-      Have
-     the command write a marker as its first action and check for the marker a
-     few seconds later.
+      Have the command write a marker as its first action and check for the marker a few seconds later.
       Tradeoff:
-      it costs a fixed wait per launch and needs the
-     command to cooperate;
+      it costs a fixed wait per launch and needs the command to cooperate;
       it catches every cause of a non-starting window,
-      not
-     only this one,
+      not only this one,
       which is why it is worth the wait.
 
 3.  DO NOT NEED A WINDOW.
       For anything whose output an agent will read anyway,
-     run the tool headless into a file (`pi --print ... > out.log`) and read the
-     file.
+     run the tool headless into a file (`pi --print ... > out.log`) and read the file.
       Tradeoff:
       the session is no longer interactive,
-      so a human cannot
-     steer it mid-run,
+      so a human cannot steer it mid-run,
       which is the whole reason the window was wanted.
 
 4.  KEEP THE WINDOW ALIVE PAST THE COMMAND with a trailing `sleep`,
       so a window
      that DID start is still there to be read.
       Tradeoff:
-      this addresses a
-     different failure (a window vanishing because its command finished) and
+      this addresses a different failure (a window vanishing because its command finished) and
      does nothing for the locked case;
-      it was mistaken for a fix once already
-     during this investigation.
+      it was mistaken for a fix once already during this investigation.
 
 ## What does not work
 
 -   `--gtk-single-instance=false` on its own.
-     It is genuinely needed when a
-     primary instance is running with that flag,
-     since otherwise the launch is
-     handed to the existing instance,
+     It is genuinely needed when a primary instance is running with that flag,
+     since otherwise the launch is handed to the existing instance,
      but it does not affect the locked case.
 -   Killing the stalled instances and retrying.
      Four alive or seven,
-     the next
-     launch stalls the same way.
+     the next launch stalls the same way.
 -   Redirecting stderr to a file to find the error.
      There is no error:
-     the
-     process never reaches the command.
+     the process never reaches the command.
 -   Reading `loginctl show-session ... --property=LockedHint`.
      It reported `no`
      while the screen locker reported active,
      so it answers a different question
      and will send an investigator down the wrong path.
 -   Waiting longer.
-     Instances observed at three minutes and at forty seconds were
-     both still childless,
+     Instances observed at three minutes and at forty seconds were both still childless,
      and neither recovered on its own.
 
 ## Upstream filing decision
 
 Checked `.out-of-scope/` first:
- the only file mentioning any of these tools is
-`.out-of-scope/claude-code-upstream-bugs.md`,
- which exempts Claude Code,
- not
-Ghostty.
- No exemption matches,
- so the six constraints apply.
+the only file mentioning any of these tools is `.out-of-scope/claude-code-upstream-bugs.md`,
+which exempts Claude Code,
+not Ghostty.
+No exemption matches,
+so the six constraints apply.
 
 1.  IS IT REALLY UPSTREAM'S FAULT?
       PARTLY.
-      A compositor that refuses to map a
-     window while the session is locked is behaving as designed,
-      and no terminal
-     can paint under a lock screen.
-      What belongs to Ghostty is that the CHILD
-     PROCESS is coupled to the surface:
+      A compositor that refuses to map a window while the session is locked is behaving as designed,
+      and no terminal can paint under a lock screen.
+      What belongs to Ghostty is that the CHILD PROCESS is coupled to the surface:
       `-e` is a request to run a command,
-      and a
-     user reasonably expects the command to run and its output to be waiting when
-     the screen is unlocked.
-      Ghostty's own source calls the coupling a limitation
-     to remove (`src/apprt/gtk/class/surface.zig:621`).
+      and a user reasonably expects the command to run and its output to be waiting when the screen is unlocked.
+      Ghostty's own source calls the coupling a limitation to remove (`src/apprt/gtk/class/surface.zig:621`).
 2.  CAN UPSTREAM FIX IT?
       YES,
-      and they have already described the fix in that
-     NOTE:
+      and they have already described the fix in that NOTE:
       let the renderer start unrealized so the core surface,
-      and therefore
-     the pty,
+      and therefore the pty,
       can be initialized before the GLArea exists.
       Large and structural,
      which the constraint explicitly allows.
 3.  ARE THEY SUPPORTING THIS USE CASE?
       YES for `-e`,
-      which is a documented
-     command-line option with an example in `ghostty --help`.
-      Running one while
-     the screen is locked is not documented either way.
+      which is a documented command-line option with an example in `ghostty --help`.
+      Running one while the screen is locked is not documented either way.
 4.  WOULD THE REPO WELCOME OUR CONTRIBUTION?
       NOT CHECKED YET.
       `CONTRIBUTING.md`,
      the issue templates and any AI-assistance policy in the clone at
      `${HOME}/temp/agent/ghostty-2026-08-15` have not been read,
-      and this
-     constraint cannot be assumed.
+      and this constraint cannot be assumed.
 5.  WILL THEY LIKELY FIX IT?
       UNKNOWN.
       The upstream tracker has not been searched
@@ -413,32 +363,24 @@ Ghostty.
       NO.
 
 So constraints 4 and 5 are unevaluated rather than met,
- and the auto-prototype
-trigger ("1 through 5 hold or sorta-hold") is not reached.
- NOTHING IS FILED,
- and
-no draft issue is kept,
- because a draft written before the duplicate search and
+and the auto-prototype trigger ("1 through 5 hold or sorta-hold") is not reached.
+NOTHING IS FILED,
+and no draft issue is kept,
+because a draft written before the duplicate search and
 the contribution-policy read would be a draft nobody should send.
 
 WHAT THE NEXT SESSION SHOULD DO IF THIS IS WORTH PURSUING,
- in order:
- read
-`CONTRIBUTING.md` and the issue templates in the clone;
- run
-`gh search issues --repo ghostty-org/ghostty` and `gh search prs` over both open
+in order:
+read `CONTRIBUTING.md` and the issue templates in the clone;
+run `gh search issues --repo ghostty-org/ghostty` and `gh search prs` over both open
 and closed state for terms from the symptom (`-e` command not running,
- no child
-process,
- locked session,
- screen locker) and from the cause (core surface
-initialized on first resize,
- unrealized GLArea);
- read any matching thread in
-full;
- and only then decide between an additive comment,
- a new issue,
- and nothing.
+no child process,
+locked session,
+screen locker) and from the cause (core surface initialized on first resize,
+unrealized GLArea);
+read any matching thread in full;
+and only then decide between an additive comment,
+a new issue,
+and nothing.
 The consumer-side workarounds above stand regardless of upstream movement,
- which
-is why none of this blocks the work that found it.
+which is why none of this blocks the work that found it.

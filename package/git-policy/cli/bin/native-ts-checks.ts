@@ -3,13 +3,21 @@
  Run the TypeScript checks of the packages a change touched, each in its own capped systemd scope, all at once, and print
  one line per check with its status and, when it failed, the lines that say why.
 
+ A check that passed prints one line more, which only a real run can earn (`bin/native-check-ran-what-it-says.ts`): how
+ many unit test files the package holds and how many suites reported `[PASS]`, or what the type checker reports about the
+ files it read. A passing unit test run whose output reports no suite, or fewer suites than its package holds unit test
+ files, is refused and the command exits 2, because a suite that is never awaited exits 0 having run nothing
+ (`AGENTS.md`, rule `TRV`).
+
  This is what `native:ts-checks` runs, and it folds the coordinator's scratch script `~/temp/agent/gate/ts-checks.ts` into
  the package. That script named two packages, the wrapper and the mutation runner, because it was written for one
  integration branch; this command names the checks of this package by default and takes any other task name as a
  positional, so the same run serves any change.
 
- The bounds the scratch script had are kept and stated: each check runs in a scope of its own with a CPU quota, a memory
- cap, a task limit and a disk weight, and every check now has a deadline, which the scratch script did not have.
+ The caps each check's scope carries are sized from readings of these checks' own control groups, with the readings and
+ their date beside each value (`bin/native-capped-scope-command.ts`); every check has a deadline, which the scratch script
+ did not have. What a scope counted while the check ran is read and kept, so a check says when its own bound and not a
+ failing test is what stopped it (`bin/native-check-scope-bound-lines.ts`).
  */
 import {
   taskRunnerProgram,
@@ -35,35 +43,32 @@ import {
   runTokenOfScopes,
   type ScopeOutcome,
 } from './native-capped-scope-command.ts';
+import {
+  type CheckAnswer,
+  type NamedCheck,
+  namedChecks,
+  recordedCheckTasks,
+  writeAnswersEnded,
+  writeCheckAnswerFile,
+} from './native-check-answers.ts';
+import { commitLinesOf, } from './native-check-commit-line.ts';
+import { boundLinesOf, } from './native-check-scope-bound-lines.ts';
+import { ranWhatItSaysOf, } from './native-check-ran-what-it-says.ts';
 import { NativeGateError } from './native-gate-error.ts';
 import {
   printLine,
   runGateMain,
 } from './native-gate-main.ts';
-import {
-  gitDeadlineMilliseconds,
-  gitProgram,
-  promptlessGitSettings,
-} from './native-gate-paths.ts';
-import { runGateCommand } from './native-gate-run.ts';
 import { localStamp } from './native-gate-unit-name.ts';
-
-/**
- The checks this package runs when the caller names none: its own unit tests and its own type checks, which are the two
- tasks a change to `bin/` or `src/` has to pass before it is committed.
- */
-export const recordedCheckTasks: readonly string[] = [
-  '//package/git-policy/cli:test:unit',
-  '//package/git-policy/cli:lint:types',
-];
 
 /**
  Seconds one check is given when the caller names none.
 
- The TypeScript unit run of this package and its type check are the two this command starts by default; one full run of
- both on this host on 2026-11-11 took 91 seconds (13:46:48 to 13:48:19, `mise run //package/git-policy/cli:native:ts-checks`),
- so fifteen minutes is ten times that and a check still running then is one that will not answer. `--deadline-seconds`
- overrides it.
+ The three checks this command starts by default are the package's unit tests, its type check and its lint; one run of
+ the two older members on this host on 2026-11-11 took 91 seconds (13:46:48 to 13:48:19, `mise run
+ //package/git-policy/cli:native:ts-checks`), and one run of all three on 2026-11-30 took 126.1 s at the 800% quota
+ (`bin/native-capped-scope-command.ts`), of which the unit suite was 126.1 s. Fifteen minutes is 7.1 times that and a
+ check still running then is one that will not answer. `--deadline-seconds` overrides it.
  */
 export const defaultCheckDeadlineSeconds = 900;
 
@@ -76,19 +81,6 @@ const failureLineLimit = 12;
  How many of a failing check's last lines are kept, the tail that names what a check was doing.
  */
 const tailLineLimit = 12;
-
-/**
- Characters a scope label keeps: lowercase letters and digits, with hyphens between the words.
- */
-const labelCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789';
-
-/**
- Longest label a scope name carries, which leaves the prefix and the stamp room in a unit name systemd reads.
-
- A task name longer than this is cut, which keeps two long task names of one package apart by their own words rather than
- by a counter.
- */
-const labelLimit = 48;
 
 /**
  The lines that say why a check did not pass, as the scratch script recognised them: a failure, a type error, a test
@@ -112,127 +104,18 @@ const worktreeOption = '--worktree';
 const deadlineOption = '--deadline-seconds';
 
 /**
+ Option that names the folder a gate's checks leave their answers in.
+
+ It is absent when a person runs the checks by hand, and a run that names it writes one answer per check as that check
+ ends and the record of how the run itself ended, so `native:gate:verdict` can read what it left
+ (`bin/native-check-answers.ts`).
+ */
+const resultsDirectoryOption = '--results-directory';
+
+/**
  How the command is called, printed by every refusal that reads the command line.
  */
-const usage = 'usage: native:ts-checks [--worktree <path>] [--deadline-seconds <count>] [--unit-cpu-quota <value>] [--unit-memory-max <value>] [--unit-tasks-max <count>] [--unit-io-weight <weight>] [<task>...]';
-
-/**
- One character of a label: what it is, or a hyphen when the task name spells it another way.
-
- @param character - the character to read
-
- @returns the character, lowercased, or a hyphen
-
- @example
- ```ts
- labelCharacter({ character: '/' });
- ```
- */
-function labelCharacter({ character }: { readonly character: string; }): string {
-  /**
-   The character in the case a unit name is written in.
-   */
-  const lowered = character.toLowerCase();
-  return labelCharacters.includes(lowered) ? lowered : '-';
-}
-
-/**
- The label one task's scope carries: the task name in lowercase with every other character a hyphen, which is what a
- systemd unit name holds.
-
- @param task - the task as it is written on the command line
-
- @returns the label, never empty and never longer than {@link labelLimit}
-
- @example
- ```ts
- scopeLabelOfTask({ task: '//package/git-policy/cli:test:unit' });
- ```
- */
-export function scopeLabelOfTask({ task }: { readonly task: string; }): string {
-  /**
-   The label's characters, with a run of unusable ones written once.
-   */
-  const characters: string[] = [];
-  for (const character of task) {
-    /**
-     What this character is in a label.
-     */
-    const written = labelCharacter({ character, });
-    // A separator is written only between two words, so no label starts or ends with one.
-    if ((written === '-') && ((characters.length === 0) || (characters.at(-1) === '-')))
-      continue;
-    characters.push(written);
-  }
-  while (characters.at(-1) === '-')
-    characters.pop();
-  /**
-   The label, cut to the length a unit name leaves for it.
-   */
-  const label = characters.slice(
-    0,
-    labelLimit
-  )
-    .join('');
-  if (label === '')
-    throw new NativeGateError(`the task "${task}" holds nothing a scope name can be made of, so the check cannot be named.`);
-  return label;
-}
-
-/**
- One check this run starts: the task as the command line named it, and the label its scope carries.
-
- The label is what {@link scopeLabelOfTask} makes of the task, and a second task that writes the same label gets its
- position appended: two task names longer than the label limit, or two spellings that differ only in case, would
- otherwise ask systemd for the same scope and the second start would be refused.
- */
-export type NamedCheck = {
-  /**
-   The task as the command line named it.
-   */
-  readonly task: string;
-  /**
-   The label its scope carries, unique among the checks of one run.
-   */
-  readonly label: string;
-};
-
-/**
- Pairs every task with the label its scope carries, made unique within the run.
-
- @param tasks - the tasks the caller named, or this package's own
-
- @returns one entry per task, in the order the caller named them
-
- @example
- ```ts
- namedChecks({ tasks: ['//package/a:b', '//package/a:b'] });
- ```
- */
-export function namedChecks({ tasks }: { readonly tasks: readonly string[]; }): readonly NamedCheck[] {
-  /**
-   How often each label has been used so far, which is what a repeat is numbered from.
-   */
-  const used = new Map<string, number>();
-  return tasks.map(function named(task) {
-    /**
-     The label the task's own words make.
-     */
-    const label = scopeLabelOfTask({ task, });
-    /**
-     How often this label has been used, this task included.
-     */
-    const count = (used.get(label) ?? 0) + 1;
-    used.set(
-      label,
-      count
-    );
-    return {
-      task,
-      label: count === 1 ? label : `${label}-${String(count)}`,
-    };
-  });
-}
+const usage = 'usage: native:ts-checks [--worktree <path>] [--deadline-seconds <count>] [--results-directory <path>] [--unit-cpu-quota <value>] [--unit-memory-max <value>] [--unit-tasks-max <count>] [--unit-io-weight <weight>] [<task>...]';
 
 /**
  The lines of a check's output that say why it did not pass.
@@ -288,37 +171,128 @@ type CheckRun = {
 };
 
 /**
- The lines one check's result prints.
+ One check this run started, and what its result says.
+
+ The answer is computed as the check ends rather than after every check has ended, so a check that answers in seconds is
+ readable while the slowest of the three still runs.
+ */
+type CheckedAnswer = {
+  /**
+   The check and how it ended.
+   */
+  readonly check: CheckRun;
+  /**
+   What the check's result prints, and whether the run counts it as passed.
+   */
+  readonly result: CheckResult;
+};
+
+/**
+ One check's result: the lines it prints, and whether the run counts it as passed.
+
+ A check that exited zero can still be one this run does not count: its own output has to say what it ran, because a
+ suite that is never awaited exits 0 having run nothing (`AGENTS.md`, rule `TRV`), and what that line is belongs to
+ `bin/native-check-ran-what-it-says.ts`.
+ */
+export type CheckResult = {
+  /**
+   The lines the check prints, in order.
+   */
+  readonly lines: readonly string[];
+  /**
+   Whether the run counts this check as passed.
+   */
+  readonly passed: boolean;
+};
+
+/**
+ The lines one check's result prints, and whether the run counts it as passed.
+
+ A check's own failure lines are followed by the lines its scope's bounds earn
+ (`bin/native-check-scope-bound-lines.ts`), so a person reads a bound and not a test as the cause of what went wrong,
+ and never instead of the check's own account of it. A check that passed prints the line its own output earns: how many
+ unit test files it covered and how many suites reported `[PASS]`, or the type checker's silence about what it read
+ (`bin/native-check-ran-what-it-says.ts`). When that line cannot be earned the run does not count the check as passed,
+ whatever its status was.
 
  @param check - the check and its outcome
 
- @returns the status line, and for a check that did not pass the lines that say why
+ @param worktree - the folder the checks ran in, in or above which a task's own path and so its unit test file count is
+ looked for
+
+ @returns the status line, for a check that did not pass the lines that say why, the bound lines its scope earned, and
+ whether the run counts the check as passed
 
  @example
  ```ts
- resultLinesOf({ check });
+ const result = await resultLinesOf({ check, worktree });
  ```
  */
-export function resultLinesOf({ check }: { readonly check: CheckRun; }): readonly string[] {
+export async function resultLinesOf({
+  check,
+  worktree,
+}: {
+  readonly check: CheckRun;
+  readonly worktree: string;
+},): Promise<CheckResult> {
+  /**
+   Whether the check passed, which a bound is reported beside and never for.
+   */
+  const passed = (!check.outcome
+    .timedOut) && (check.outcome
+      .status
+      === 0);
+  /**
+   What the check's own scope counted, which says whether a bound and not a test failed it.
+   */
+  const boundLines = boundLinesOf({
+    task: check.task,
+    accounting: check.outcome
+      .accounting,
+    passed,
+  });
   if (check.outcome
     .timedOut)
-    return [
-      `${check.task}: stopped at its deadline, so the scope ${check.scope} was ended`,
-      ...failureLinesOf({ output: `${check.outcome
-        .stdout}\n${check.outcome
-          .stderr}`, }),
-    ];
-  if (check.outcome
-    .status
-    === 0)
-    return [`${check.task}: exit 0`];
-  return [
-    `${check.task}: exit ${String(check.outcome
-      .status)}`,
-    ...failureLinesOf({ output: `${check.outcome
+    return {
+      lines: [
+        `${check.task}: stopped at its deadline, so the scope ${check.scope} was ended`,
+        ...failureLinesOf({ output: `${check.outcome
+          .stdout}\n${check.outcome
+            .stderr}`, }),
+        ...boundLines,
+      ],
+      passed: false,
+    };
+  if (!passed)
+    return {
+      lines: [
+        `${check.task}: exit ${String(check.outcome
+          .status)}`,
+        ...failureLinesOf({ output: `${check.outcome
+          .stdout}\n${check.outcome
+            .stderr}`, }),
+        ...boundLines,
+      ],
+      passed: false,
+    };
+  /**
+   What the passing check's own output says it ran.
+   */
+  const ran = await ranWhatItSaysOf({
+    task: check.task,
+    output: `${check.outcome
       .stdout}\n${check.outcome
-        .stderr}`, }),
-  ];
+        .stderr}`,
+    worktree,
+  });
+  return {
+    lines: [
+      `${check.task}: exit 0`,
+      ...ran.lines,
+      ...boundLines,
+    ],
+    passed: !ran.refused,
+  };
 }
 
 /**
@@ -363,44 +337,6 @@ function checkCapsFromOptions({ options }: { readonly options: ReturnType<typeof
 }
 
 /**
- The commit the checkout the checks run in points at, or empty text when it has none.
-
- A throwaway checkout of a test is not a commit, and neither is a folder outside every checkout; the answer is printed
- beside the checks so a log says what was checked when the folder name does not.
-
- @param worktree - the checkout the checks run in
-
- @returns the short commit, or empty text
-
- @example
- ```ts
- await commitOf({ worktree: '/repo/.claude/worktrees/a' });
- ```
- */
-async function commitOf({ worktree }: { readonly worktree: string; }): Promise<string> {
-  /**
-   What `git rev-parse` answered.
-   */
-  const answered = await runGateCommand({
-    program: gitProgram,
-    args: [
-      '-C',
-      worktree,
-      'rev-parse',
-      '--short=10',
-      'HEAD',
-    ],
-    deadlineMilliseconds: gitDeadlineMilliseconds,
-    environment: {
-      ...process.env,
-      ...promptlessGitSettings,
-    },
-  });
-  return answered.status === 0 ? answered.stdout
-    .trim() : '';
-}
-
-/**
  Run every check at once and print one line per check, in the order the caller named them.
 
  @returns zero when every check passed, {@link checkFailedExitCode} when one did not or ran past its deadline
@@ -422,6 +358,7 @@ async function main(): Promise<number> {
     knownOptions: [
       worktreeOption,
       deadlineOption,
+      resultsDirectoryOption,
       cpuQuotaOption,
       memoryMaxOption,
       tasksMaxOption,
@@ -455,7 +392,13 @@ async function main(): Promise<number> {
     .length
     === 0) ? recordedCheckTasks : options.positionals;
   /**
-   Each task with the label its scope carries, which no two checks of one run share.
+   The folder this run leaves its answers in, which a gate's launcher names and a person running the checks by hand does
+   not.
+   */
+  const resultsDirectory = options.values
+    .get(resultsDirectoryOption);
+  /**
+   Each task with the label its scope and its answer file carry, which no two checks of one run share.
    */
   const named = namedChecks({ tasks, });
   /**
@@ -468,9 +411,9 @@ async function main(): Promise<number> {
    */
   const runToken = runTokenOfScopes();
   /**
-   Every check's task, scope and outcome, in the order the caller named them.
+   Every check this run started, with the answer it wrote, in the order the caller named them.
    */
-  const checks = await Promise.all(named.map(async function checkOf(one): Promise<CheckRun> {
+  const checked = await Promise.all(named.map(async function checkOf(one): Promise<CheckedAnswer> {
     /**
      The scope this check runs in.
      */
@@ -479,7 +422,10 @@ async function main(): Promise<number> {
       stamp: localStamp({ moment, }),
       runToken,
     });
-    return {
+    /**
+     The check and how it ended.
+     */
+    const check: CheckRun = {
       task: one.task,
       scope,
       outcome: await runInCappedScope({
@@ -494,23 +440,60 @@ async function main(): Promise<number> {
         workingDirectory: worktree,
       }),
     };
+    /**
+     What this check's result prints, and whether the run counts it as passed.
+     */
+    const result = await resultLinesOf({
+      check,
+      worktree,
+    },);
+    if (resultsDirectory !== undefined) {
+      /**
+       This check's answer, as the gate's verdict reads it.
+       */
+      const answer: CheckAnswer = {
+        task: one.task,
+        scope,
+        passed: result.passed,
+        lines: result.lines,
+      };
+      await writeCheckAnswerFile({
+        directory: resultsDirectory,
+        label: one.label,
+        answer,
+      });
+    }
+    return {
+      check,
+      result,
+    };
   }));
   /**
-   The commit the checkout points at, printed so a log says what was checked.
+   The line naming the checkout and the commit it points at, or why no commit could be read, printed so a log says what
+   was checked.
    */
-  const commit = await commitOf({ worktree, });
-  printLine(`${worktree}${commit === '' ? '' : ` at ${commit}`}`);
-  for (const check of checks)
-    for (const line of resultLinesOf({ check, }))
+  const commitLines = await commitLinesOf({ worktree, });
+  for (const line of commitLines)
+    printLine(line);
+  for (const answered of checked)
+    for (const line of answered.result
+      .lines)
       printLine(line);
-  return checks.every(function passed(check) {
-    return (check.outcome
-      .status
-      === 0) && (!check.outcome
-        .timedOut);
+  /**
+   The status this run ends with: zero when every check answered passed.
+   */
+  const status = checked.every(function passed(answered) {
+    return answered.result
+      .passed;
   })
     ? 0
     : checkFailedExitCode;
+  if (resultsDirectory !== undefined)
+    await writeAnswersEnded({
+      directory: resultsDirectory,
+      status,
+    });
+  return status;
 }
 
 if (import.meta.main)

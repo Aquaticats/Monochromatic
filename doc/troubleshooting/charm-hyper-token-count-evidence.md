@@ -26,6 +26,12 @@ Its documentation bundle at `https://hyper.charm.land/docs/llms-full.txt` lists:
 - `GET /v1/models`;
 - `GET /v1/credits`.
 
+Note added 2026-12-15T17:53:09-05:00:
+the record keeps no saved copy,
+byte count,
+or SHA-256 for the bundle fetched on 2026-08-31,
+so these route claims cannot be checked against the bundle as fetched that day.
+
 The documented response `usage` objects report tokens only after generation.
 The Anthropic-compatible page says all standard Anthropic parameters are accepted,
 but it does not document Anthropic's separate `POST /v1/messages/count_tokens` route.
@@ -62,11 +68,9 @@ Access date:
 The Anthropic Messages page requires `max_tokens` and reports `usage.output_tokens` after response.
 The OpenAI-compatible pages similarly report completion usage after response.
 
-One authenticated request sent only `"hi"` to
-`POST /v1/messages/count_tokens` with model `deepseek-v4-flash-0731`.
+One authenticated request sent only `"hi"` to `POST /v1/messages/count_tokens` with model `deepseek-v4-flash-0731`.
 It returned HTTP 404 with a 19-byte non-JSON body.
-The private body SHA-256 is
-`b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793`.
+The private body SHA-256 is `b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793`.
 No corpus text,
 image,
 reviewer wording,
@@ -140,18 +144,19 @@ Actual `usage.output_tokens` and finish reason were required and recorded by liv
 
 ### Live Candidate H accounting
 
-Candidate H calibration used prototype commit
-`5f3ca0946e690dcef7cabeb2e3482c951d915679`
-and manifest SHA-256
-`c289fbb230e28cd29ab94deee4dbd13778f76556fc3d9a5d7349169c91825353`.
+Candidate H calibration used prototype commit `5f3ca0946e690dcef7cabeb2e3482c951d915679`
+and manifest SHA-256 `c289fbb230e28cd29ab94deee4dbd13778f76556fc3d9a5d7349169c91825353`.
 A separate injected `chatJson` transport control against same built client generated request ceilings of 32,000 tokens
 for Qwen,
 16,000 for Kimi,
 and 32,000 for MiniMax.
 Live exchange audit did not retain `max_tokens`,
 so this control establishes client behavior but not exact field in retained live request body.
-Private control output is retained at
-`~/temp/agent/candidate-h-chatjson-max-tokens-control-20260831.log`.
+Private control output is retained at `~/temp/agent/candidate-h-chatjson-max-tokens-control-20260831.log`.
+Note added 2026-12-15T17:53:09-05:00:
+that control output was not present at this path on 2026-12-15,
+and the record names no script or repository path that produced it,
+so the three ceilings cannot be re-checked from retained artifacts.
 The live runner used no transport retries and recorded exactly six HTTP 200 exchanges.
 
 Author responses reported:
@@ -210,8 +215,7 @@ and usage without raw provider text.
 
 ### Kimi low-effort Anthropic acceptance probe
 
-Current Anthropic Messages documentation places effort at
-`output_config.effort`
+Current Anthropic Messages documentation places effort at `output_config.effort`
 and includes `low` in its allowed values.
 Hyper documents acceptance of standard Anthropic parameters,
 and its live Kimi K3 catalog row advertises low,
@@ -250,16 +254,11 @@ Candidate I does not adopt low-effort path.
 Initial local launch lacked credential injection because it ran outside configured project worktree.
 Its failure digest exactly matched pre-dispatch absent-key error and made no provider request.
 Relaunch from configured worktree made one provider request.
-Private metadata-only evidence is retained at
-`~/temp/agent/probe-hyper-kimi-k3-anthropic-low-effort-20260831.json`.
-Script SHA-256 is
-`81e55286abd0ad23b458c59dbc67d70aa7a54c11a4353f4669d6e36e8dda8c47`.
-Metadata-file SHA-256 is
-`1c5bfe888daabb4e93cac96e7895ec409ae4d1b4f32e60e636b9d95728d651f9`.
-Recorded request-body SHA-256 is
-`e369c5782534c3be93a7a8daed599b58e204ef6b3ab3e51a29e5073c8f56401f`;
-response-body SHA-256 is
-`e07e7a670aeece38562025070ef890c4c5199a51eac1e7b090032d917e47618c`.
+Private metadata-only evidence is retained at `~/temp/agent/probe-hyper-kimi-k3-anthropic-low-effort-20260831.json`.
+Script SHA-256 is `81e55286abd0ad23b458c59dbc67d70aa7a54c11a4353f4669d6e36e8dda8c47`.
+Metadata-file SHA-256 is `1c5bfe888daabb4e93cac96e7895ec409ae4d1b4f32e60e636b9d95728d651f9`.
+Recorded request-body SHA-256 is `e369c5782534c3be93a7a8daed599b58e204ef6b3ab3e51a29e5073c8f56401f`;
+response-body SHA-256 is `e07e7a670aeece38562025070ef890c4c5199a51eac1e7b090032d917e47618c`.
 
 ## Verified workarounds
 

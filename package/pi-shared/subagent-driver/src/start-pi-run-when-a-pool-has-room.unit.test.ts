@@ -10,11 +10,13 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
 import {
   describe,
@@ -22,13 +24,17 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 import {
   ALREADY_RUNNING_EXIT_STATUS,
-  BUILD_VOLUME,
   BYTES_IN_A_GIBIBYTE,
   FREE_SPACE_FLOOR_BYTES,
+  FLEX_FLOOR_ENDPOINT_VARIABLE,
+  FLEX_FLOOR_READ_MILLISECONDS_VARIABLE,
+  FLEX_LANE_MARGIN,
   LAUNCHER_ENTRY_NAMES,
   NEURALWATT_DEEPSEEK_FLEX,
+  NEURALWATT_KEY_VARIABLE,
   NEURALWATT_KIMI_FLEX,
   NEURALWATT_STANDARD,
   NO_POOL_HAS_ROOM,
@@ -57,6 +63,32 @@ const execFileAsync = promisifyExecFile(execFile,);
 const GATE = new URL('start-pi-run-when-a-pool-has-room.ts', import.meta.url,).pathname;
 
 /**
+ Bytes of a stand-in's record that reach the log in its first append here, read from the two appends the launcher's unit command
+ left in `keep/gate-file-alone-2026-11-30T0919.writes` of the round of 2026-11-30: 1,024 bytes, then 173.
+
+ The control below cuts a record where this machine's fixture log cuts one, and at no other place: a record of any length reaches
+ the log whole or absent under the lock, so the fixture needs no number of its own.
+ */
+const FIRST_APPEND_BYTES = 1_024;
+
+/**
+ Seconds a stand-in waits between the pieces of a record it writes in more than one append: long enough for the control that plants
+ the pieces to see the first one and start another program, which is the window two appends leave a second writer in whenever the
+ host's log cuts a record.
+ */
+const BETWEEN_RECORD_APPENDS_SECONDS = 0.2;
+
+/**
+ Milliseconds between two looks at the log for the record the control waits to see begin.
+ */
+const LOG_LOOK_MILLISECONDS = 5;
+
+/**
+ How many looks the control may take before it says the log never showed a record beginning.
+ */
+const LOG_LOOKS = 400;
+
+/**
  A folder a test throws away, holding its own programs and runs folder.
 
  */
@@ -67,8 +99,30 @@ type BareFolder = {
   readonly processes: string;
   readonly log: string;
   readonly freeSpaceBytes: string;
+
+  /**
+   The stand-in Neuralwatt endpoint this folder's gate reads a flex floor from, which is a server of the test's own so no test
+   reaches Neuralwatt, and the key it sends there.
+   */
+  readonly endpoint: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
+
+/**
+ The floor the stand-in endpoint publishes, which is the room the flex lane ships at plus the owner's margin: the room the table
+ gives the lane is the reading this file's counts expect, so a count of the lane reads as it did before the reading existed.
+ */
+const FLEX_FLOOR_OF_THE_SHIPPED_ROOM = NEURALWATT_DEEPSEEK_FLEX.limit + FLEX_LANE_MARGIN;
+
+/**
+ The bound this file gives a read, in milliseconds: long enough that a stall of a loaded machine is no failed read.
+ */
+const THE_BOUND_THIS_FILE_GIVES = 60_000;
+
+/**
+ The stand-in key the gate reads with, which no real account holds and which nothing may print.
+ */
+const A_STAND_IN_KEY = 'sk-stand-in-of-this-test-do-not-print';
 
 /**
  Room on the build volume of a test that lets a run start, which is above the floor.
@@ -148,19 +202,24 @@ function openDefaultPools(): readonly ProviderPool[] {
 
  @param freeSpaceBytes - the room the test gave the build volume
 
+ @param volume - the build volume the gate names, which is the home folder the test gave it, because the gate reads the volume
+ through the home folder of whoever runs it
+
  @example
  ```ts
- expectCountsLine({ line: ran.stdout.trim(), counts: new Map([[NEURALWATT_STANDARD.name, 1]]), freeSpaceBytes: roomToSpareBytes() });
+ expectCountsLine({ line: ran.stdout.trim(), counts: new Map([[NEURALWATT_STANDARD.name, 1]]), freeSpaceBytes: roomToSpareBytes(), volume: folder.path });
  ```
  */
 function expectCountsLine({
   line,
   counts,
   freeSpaceBytes,
+  volume,
 }: {
   readonly line: string;
   readonly counts: ReadonlyMap<string, number>;
   readonly freeSpaceBytes: string;
+  readonly volume: string;
 },): void {
   /**
    The pools, and the room the volume has, which the line names after a semicolon.
@@ -175,7 +234,7 @@ function expectCountsLine({
     expect(entries[index],).toBe(`${pool.name} ${String(counts.get(pool.name,) ?? 0,)}/${String(roomIn(pool,),)}`,);
   }
   expect(room,).toBe(freeSpaceTextOf({
-    volume: BUILD_VOLUME,
+    volume,
     freeBytes: Number(freeSpaceBytes,),
   },),);
 }
@@ -214,6 +273,11 @@ async function makeBareFolder({
   await mkdir(bins,);
   await mkdir(runs,);
   await mkdir(processes,);
+  /**
+   The stand-in endpoint, which publishes the floor that gives the flex lane the room the table ships, so a count in this file
+   reads the lane at that room.
+   */
+  const standIn = await startAFlexFloorStandIn({ floor: FLEX_FLOOR_OF_THE_SHIPPED_ROOM, },);
   return {
     path,
     bins,
@@ -221,14 +285,25 @@ async function makeBareFolder({
     processes,
     log: join(path, 'commands.log',),
     freeSpaceBytes,
+    endpoint: standIn.url,
     async [Symbol.asyncDispose]() {
+      await standIn.close();
       await rm(path, { recursive: true, force: true, },);
     },
   };
 }
 
 /**
- Writes one stand-in program.
+ Writes one stand-in program, whose record of its own call is one whole line of the folder's log.
+
+ A record that reaches the log as more than one append has a moment between those appends, and the gate, the launcher and the
+ launcher's wait start several stand-ins in that moment: an append of another program's record inside it cuts the first one in two,
+ so the words after the cut are missing from the log while the words before it are there. How many appends a record takes is the
+ file system's answer and not this fixture's: on 2026-11-30 the same stand-in wrote a 26,262-byte record as 8,192-byte appends in a
+ folder under `${HOME}/temp/agent`, where that log answered a block size of 26,624 bytes, and the launcher's own unit command as
+ 1,024 bytes and then 173 more in this suite's fixture folder, where the log answered 512. So a record is one append on one
+ host and several on another, and a case about a pool reads a cut record on the second while the pool never moved. The lock makes
+ the record whole or absent, whatever the append size is.
 
  @param folder - the folder the programs live in
 
@@ -245,17 +320,62 @@ async function writeProgram({
   folder,
   name,
   body,
+  recordAppends = 1,
 }: {
   readonly folder: string;
   readonly name: string;
   readonly body: string;
+
+  /**
+   How many appends the record reaches the log as. One is what a log whose append size is longer than the record gives, and two are
+   the pieces a log that cuts the record leaves; the control of the lock plants two, so that a writer which does not wait for the lock
+   meets the first piece's record with its own.
+   */
+  readonly recordAppends?: number;
 }): Promise<void> {
   /**
+   What the stand-in records, which is the program's name and the words it was called with.
+   */
+  const record = `printf '%s %s' '${name}' "$*"`;
+  /**
+   How the record reaches the log: one line, or the first piece and then the rest after a pause.
+   */
+  const written = (recordAppends === 1)
+    ? `printf '%s %s\\n' '${name}' "$*" >&9`
+    : [
+      `record="$(${record})"`,
+      `printf '%s' "\${record:0:${String(FIRST_APPEND_BYTES,)}}" >&9`,
+      `sleep ${String(BETWEEN_RECORD_APPENDS_SECONDS,)}`,
+      `printf '%s\\n' "\${record:${String(FIRST_APPEND_BYTES,)}}" >&9`,
+    ].join('\n',);
+  /**
    The program's file.
+
+   The record goes to the log through a descriptor of its own, so what the body prints is still the answer the caller reads, and the
+   lock is given up as soon as the record is written: closing the descriptor flushes the line before it drops the lock.
    */
   const file = join(folder, name,);
-  await writeFile(file, `#!/usr/bin/env bash\nprintf '%s %s\\n' '${name}' "$*" >> "$FAKE_LOG"\n${body}\n`,);
+  await writeFile(file, `#!/usr/bin/env bash\nexec 9>>"$FAKE_LOG"\nflock 9\n${written}\nexec 9>&-\n${body}\n`,);
   await chmod(file, 0o700,);
+}
+
+/**
+ The program name each stand-in of a folder writes its record under, as `writeProgram` writes it: every record of a folder's log
+ starts with one of these and a space, so a line that holds two of them holds two programs' records.
+
+ @param folder - the folder whose programs are named
+
+ @returns the names, one per program the folder holds
+
+ @example
+ ```ts
+ const names = recordStartsIn({ folder: bins, });
+ ```
+ */
+async function recordStartsIn({ folder, }: { readonly folder: string },): Promise<readonly string[]> {
+  return (await readdir(folder,)).map(function asARecordStart(name,) {
+    return `${name} `;
+  },);
 }
 
 /**
@@ -361,6 +481,63 @@ async function writeProcess({
 }
 
 /**
+ The `PATH` a folder's stand-in programs are found on: the folder itself, then the node that runs the gate, then the machine's own
+ programs.
+
+ @param folder - the folder the programs live in
+
+ @returns the path, in the order a lookup takes it
+
+ @example
+ ```ts
+ const path = programsPathOf({ folder, });
+ ```
+ */
+function programsPathOf({ folder, }: { readonly folder: BareFolder },): string {
+  return [
+    folder.bins,
+    dirname(process.execPath,),
+    '/usr/bin',
+  ].join(delimiter,);
+}
+
+/**
+ Runs one of a folder's stand-in programs with its own words, without waiting for it.
+
+ @param folder - the folder the program lives in
+
+ @param name - the program's name
+
+ @param words - the words it is called with
+
+ @returns what it printed and how it exited, as a promise
+
+ @example
+ ```ts
+ const done = runAStandIn({ folder, name: 'systemctl', words: ['--user', 'show',], });
+ ```
+ */
+function runAStandIn({
+  folder,
+  name,
+  words,
+}: {
+  readonly folder: BareFolder;
+  readonly name: string;
+  readonly words: readonly string[];
+}): Promise<{
+  readonly stdout: string;
+}> {
+  return execFileAsync(join(folder.bins, name,), [...words,], {
+    env: {
+      PATH: programsPathOf({ folder, },),
+      FAKE_LOG: folder.log,
+    },
+    encoding: 'utf8',
+  },);
+}
+
+/**
  Runs the pool gate.
 
  @param folder - the folder whose programs and runs the gate uses
@@ -392,11 +569,7 @@ async function runTheGate({
   /**
    The programs the gate may run, then the node that runs it.
    */
-  const path = [
-    folder.bins,
-    dirname(process.execPath,),
-    '/usr/bin',
-  ].join(delimiter,);
+  const path = programsPathOf({ folder, },);
   try {
     /**
      What the gate printed.
@@ -415,6 +588,11 @@ async function runTheGate({
         FAKE_EXEC_START: '',
         PI_RUNS_PROCESS_FOLDER: folder.processes,
         PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
+        [FLEX_FLOOR_ENDPOINT_VARIABLE]: folder.endpoint,
+        // The read's bound is widened for this file, which checks the wiring of a start: a scheduler stall of a loaded machine is
+        // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
+        [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
+        [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
         ...(poolLimits === undefined ? {} : { [POOL_LIMITS_VARIABLE]: poolLimits, }),
       },
       encoding: 'utf8',
@@ -446,9 +624,9 @@ async function runTheGate({
 /**
  Reads what the stand-in programs were asked.
 
- @param folder - the folder whose log is read
+ @param folder - the folder whose log is read and whose programs name their own records
 
- @returns one line per program run
+ @returns one line per program run, in the order the programs wrote them
 
  @example
  ```ts
@@ -457,10 +635,10 @@ async function runTheGate({
  */
 async function programsAsked(folder: BareFolder,): Promise<readonly string[]> {
   try {
-    return (await readFile(folder.log, 'utf8',)).split('\n',)
-      .filter(function isLine(line,) {
-        return line !== '';
-      },);
+    return recordsAskedOf({
+      shown: await readFile(folder.log, 'utf8',),
+      starts: await recordStartsIn({ folder: folder.bins, },),
+    },);
   }
   catch (error) {
     // No program ran, which is what a test of the counts asks about.
@@ -469,6 +647,64 @@ async function programsAsked(folder: BareFolder,): Promise<readonly string[]> {
     }
     throw error;
   }
+}
+
+/**
+ Reads the records of the calls a folder's stand-in programs wrote into its log.
+
+ @param shown - the log's whole text
+
+ @param starts - the program name each record starts with, which is `recordStartsIn`'s answer
+
+ @returns one line per call, in the order the calls were written
+
+ @throws Error when a line is no program's record, or holds a second program's record inside it, which is the log being written by
+ more than one program at once
+ */
+function recordsAskedOf({
+  shown,
+  starts,
+}: {
+  readonly shown: string;
+  readonly starts: readonly string[];
+},): readonly string[] {
+  /**
+   The log's lines, each one call while the stand-ins take the log's lock.
+   */
+  const asked = shown.split('\n',)
+    .filter(function isLine(line,) {
+      return line !== '';
+    },);
+  for (const [index, line,] of asked.entries()) {
+    /**
+     The program whose record this line begins with.
+     */
+    const begins = starts.find(function beginsTheRecord(start,) {
+      return line.startsWith(start,);
+    },);
+    /**
+     Every other program whose record this line carries, which is a record appended inside this one. A record appended after a cut
+     may begin at the middle of a word, so the name is looked for anywhere after the start and not only after a space.
+     */
+    const inside = starts.filter(function isInsideTheLine(start,) {
+      return (start !== begins) && line.includes(start,);
+    },);
+    if ((begins === undefined) || (inside.length > 0)) {
+      throw new Error([
+        `the record of what the stand-ins were asked holds no whole line at line ${String(index + 1,)} of ${String(asked.length,)}:`,
+        `  it is ${String(line.length,)} bytes long,`,
+        (begins === undefined)
+          ? '  and begins with no program of this folder, so it is the rest of a record another program\'s write cut in two,'
+          : `  begins with ${begins.trim()}, and carries ${inside.map(function withoutItsSpace(start,) {
+            return start.trim();
+          },).join(', ')} after its own words, so two programs wrote into this log at once and the words after the cut are missing from it,`,
+        '  which is a fixture that let two writers into one log and not a word the pool gate left out:',
+        `  the line starts ${JSON.stringify(line.slice(0, 160,),)}`,
+        `  and ends ${JSON.stringify(line.slice(-160,),)}`,
+      ].join('\n',),);
+    }
+  }
+  return asked;
 }
 
 await describe({
@@ -503,6 +739,7 @@ await describe({
           line: ran.stdout.trim(),
           counts: new Map([[NEURALWATT_STANDARD.name, 1,],],),
           freeSpaceBytes: folder.freeSpaceBytes,
+          volume: folder.path,
         },);
         expect(await programsAsked(folder,),).toEqual([
           'systemctl --user list-units --state=active,activating --no-legend --plain pi-*.service',
@@ -633,7 +870,7 @@ await describe({
          The unit command the launcher ran.
          */
         const unit = asked.find(function isTheUnit(line,) {
-          return line.startsWith('systemd-run --user --wait',);
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
         },);
         expect(unit,).toContain('--unit=pi-copy-route.service',);
         expect(unit,).toContain(`--run-folder=${join(folder.runs, 'copy-route-2',)}`,);
@@ -643,9 +880,11 @@ await describe({
         expect(asked.some(function addedAWorktree(line,) {
           return line.startsWith('git worktree add',);
         },),).toBe(true,);
-        expect(asked.some(function linkedDependencies(line,) {
-          return line.startsWith('mise ') && line.includes('pnpm install --offline --frozen-lockfile',);
-        },),).toBe(true,);
+        // The wrapper's worktree add copies node_modules and relinks it, so the launcher installs nothing: a second install in
+        // the window where that copy and its relink run is what left two worktrees whose copy could never finish (issue 6339).
+        expect(asked.some(function installedDependencies(line,) {
+          return line.startsWith('mise ') && line.includes('pnpm install',);
+        },),).toBe(false,);
       },
     },),
     it({
@@ -667,7 +906,7 @@ await describe({
         expect(ran.status,).toBe(NO_SLOT_EXIT_STATUS,);
         expect(ran.stdout.trim(),).toBe(
           `NO SLOT: ${freeSpaceTextOf({
-            volume: BUILD_VOLUME,
+            volume: folder.path,
             freeBytes: Number(roomUnderTheFloorBytes(),),
           },)}, under the floor of ${freeSpaceFloorTextOf()}; not started: copy-route`,
         );
@@ -711,6 +950,464 @@ await describe({
       },
     },),
     it({
+      name: 'refuses a session-of value that names no run folder of the runs folder in one line, before it counts a pool or runs the launcher',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The values that name no run folder of the runs folder: a folder beside it, a name holding a separator, and nothing at
+         all.
+         */
+        const refused: readonly string[] = [
+          join(folder.path, 'elsewhere', 'earlier-run-1',),
+          join('elsewhere', 'earlier-run-1',),
+          '',
+        ];
+        for (const value of refused) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one gate run after another, each refused before it counts anything; see doc/lint/sequential-awaits.md
+          const ran = await runTheGate({
+            folder,
+            words: [
+              '--name=new-run',
+              `--runs-folder=${folder.runs}`,
+              '--branch=feat/new-run',
+              `--prompt=${join(folder.path, 'prompt.md',)}`,
+              '--cpu=800',
+              '--memory=1G',
+              '--tasks=100',
+              '--wall=600',
+              `--checkout-folder=${folder.path}`,
+              `--session-of=${value}`,
+            ],
+          },);
+          expect(ran.status,).toBe(1,);
+          expect(ran.stdout,).toBe('',);
+          expect(ran.stderr,).toBe(
+            `--session-of=${JSON.stringify(value,)} names no run folder, so the run new-run was not started: give a run folder's name, or a path inside ${folder.runs}.\n`,
+          );
+        }
+        // The value is refused as it is read, so nothing of this machine is counted and no launcher is run: the one line is the
+        // whole of what the gate answers, and no program of this machine was asked anything.
+        expect(await programsAsked(folder,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts the run a session-of value names, by the folder it names, whichever spelling of that folder the value uses',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The session file of the run the values resume.
+         */
+        const resumed = join(folder.path, 'resumed-session.jsonl',);
+        /**
+         The session file of another finished run, which no value of this test names.
+         */
+        const another = join(folder.path, 'another-session.jsonl',);
+        await writeFile(resumed, '{"type":"session"}\n',);
+        await writeFile(another, '{"type":"session"}\n',);
+        for (const [runFolder, sessionFile,] of [['earlier-run-1', resumed,], ['another-run-1', another,],] as const) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the finished runs are written one after the other; see doc/lint/sequential-awaits.md
+          await mkdir(join(folder.runs, runFolder,), { recursive: true, },);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- as above
+          await writeFile(join(folder.runs, runFolder, 'summary.json',), JSON.stringify({
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile, },
+          },),);
+        }
+        /**
+         A finished run of the new run's own name, which is what a launch sizes the run's turn cap from.
+         */
+        await mkdir(join(folder.runs, 'new-run-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'new-run-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        /**
+         The spellings of the one folder the resumed run holds, each of which names it.
+         */
+        const theSameFolder: readonly string[] = [
+          join(folder.runs, 'earlier-run-1',),
+          `${join(folder.runs, 'earlier-run-1',)}/`,
+          'earlier-run-1',
+        ];
+        for (const value of theSameFolder) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one gate run after another, each starting one run of its own; see doc/lint/sequential-awaits.md
+          const ran = await runTheGate({
+            folder,
+            words: [
+              '--name=new-run',
+              `--runs-folder=${folder.runs}`,
+              '--branch=feat/new-run',
+              `--prompt=${join(folder.path, 'prompt.md',)}`,
+              '--cpu=800',
+              '--memory=1G',
+              '--tasks=100',
+              '--wall=600',
+              `--checkout-folder=${folder.path}`,
+              `--session-of=${value}`,
+            ],
+          },);
+          expect(ran.status,).toBe(0,);
+          expect(ran.stdout,).toContain('slot free:');
+        }
+        /**
+         The words the launcher's units were started with, which is where the run each value named shows.
+         */
+        const units = (await programsAsked(folder,)).filter(function isAUnit(line,) {
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
+        },);
+        expect(units,).toHaveLength(theSameFolder.length,);
+        for (const unit of units) {
+          expect(unit,).toContain(`--session=${resumed}`,);
+          // The other finished run's session file names a folder no value of this test named, so a run that carried it would have
+          // resumed a run the value does not name.
+          expect(unit,).not.toContain(another,);
+        }
+      },
+    },),
+    it({
+      name: 'continues the run a killed run folder names, from the record of its session file, when no summary stands',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         A finished run of the new run's own name, which is what a launch sizes the run's turn cap from.
+         */
+        await mkdir(join(folder.runs, 'new-run-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'new-run-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        /**
+         The run folder of the run whose unit the out-of-memory daemon killed: what that run left as it went, and no summary.
+         */
+        const killedRun = join(folder.runs, 'earlier-run-1',);
+        await mkdir(join(killedRun, 'inbox',), { recursive: true, },);
+        await writeFile(join(killedRun, 'feed.jsonl',), `${JSON.stringify({ t: 0, kind: 'state', },)}\n`,);
+        await writeFile(join(killedRun, 'stderr.log',), '',);
+        /**
+         The session file that run's Pi kept, which is still there.
+         */
+        const sessionFile = join(folder.path, 'the-killed-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        // The record a run writes as soon as Pi names its session file, which is what this start reads because no summary stands
+        // (`the-record-of-a-runs-session-file.ts` holds its name and its shape).
+        await writeFile(
+          join(killedRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('slot free:',);
+        /**
+         The words the launcher's unit was started with, which is where the run it continues shows.
+         */
+        const units = (await programsAsked(folder,)).filter(function isAUnit(line,) {
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
+        },);
+        expect(units,).toHaveLength(1,);
+        expect(units[0],).toContain(`--session=${sessionFile}`,);
+      },
+    },),
+    it({
+      name: 'refuses a run it cannot continue in one sentence naming the run and the files it looked at, with no trace and a failing status',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         A run folder holding what a killed run leaves and neither a summary nor a record of its session file.
+         */
+        const killedRun = join(folder.runs, 'earlier-run-1',);
+        await mkdir(join(killedRun, 'inbox',), { recursive: true, },);
+        await writeFile(join(killedRun, 'feed.jsonl',), `${JSON.stringify({ t: 0, kind: 'state', },)}\n`,);
+        await writeFile(join(killedRun, 'stderr.log',), '',);
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toBe('',);
+        // One line, which names the run and both paths the start looked at.
+        const said = ran.stderr.trimEnd();
+        expect(said.split('\n',),).toHaveLength(1,);
+        expect(said,).toContain('earlier-run-1',);
+        expect(said,).toContain(join(killedRun, 'summary.json',),);
+        expect(said,).toContain(join(killedRun, 'session.json',),);
+        // And it says what the person reading it can do, which the one line of a start has room for.
+        expect(said,).toContain('start the round again without --session-of',);
+        expect(said,).toContain('in a new conversation',);
+        // No stack: the state the session met on 2026-12-08 at 13:43 and 13:44 was this error's trace, not a sentence.
+        expect(said,).not.toContain('    at ',);
+        expect(said,).not.toContain('SessionFileUnreadableError',);
+        expect(said,).not.toContain('ENOENT',);
+        // Nothing was started: no unit of this run's name, and no launcher either.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses to continue a run whose unit still runs, naming the unit, so no second process writes one session file',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: 'pi-earlier-run.service x\n',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The run folder a start would continue if the unit still running were no reason to refuse.
+         */
+        const runningRun = join(folder.runs, 'earlier-run-1',);
+        await mkdir(runningRun, { recursive: true, },);
+        /**
+         The session file that run's Pi keeps, which a second process would write beside it.
+         */
+        const sessionFile = join(folder.path, 'the-running-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        await writeFile(
+          join(runningRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe(
+          'ALREADY RUNNING: pi-earlier-run.service, the unit of earlier-run-1, is still going, so that run is not continued while it runs: two processes never write one session file.',
+        );
+        // Nothing was started: the run whose session this one would continue is still writing that session.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses to continue a run whose unit still runs when the round\'s name begins pi- and its launcher has gone',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        // A round named `pi-earlier-run` runs as `pi-earlier-run.service`, so the listed unit is that name and the gate's own
+        // reading of the unit list gives `earlier-run` for it: the name a launcher would have given is `pi-earlier-run`, and only
+        // the unit's own name says which round it is.
+        await writeStandIns({
+          folder: folder.bins,
+          units: 'pi-earlier-run.service x\n',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The run folder of a round whose name begins `pi-`, which is every round of this package and of the Pi plugins.
+         */
+        const runningRun = join(folder.runs, 'pi-earlier-run-1',);
+        await mkdir(runningRun, { recursive: true, },);
+        /**
+         The session file that round's Pi keeps, which a second process would write beside it.
+         */
+        const sessionFile = join(folder.path, 'the-running-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        await writeFile(
+          join(runningRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=pi-earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe(
+          'ALREADY RUNNING: pi-earlier-run.service, the unit of pi-earlier-run-1, is still going, so that run is not continued while it runs: two processes never write one session file.',
+        );
+        // Nothing was started: the round whose session this one would continue is still writing that session.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses to continue a pi- round whose launcher still lives, which the launcher\'s own name already says',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The launcher of a round whose name begins `pi-`, which is counted by its own `--name=` until its unit exists.
+         */
+        await writeProcess({
+          folder: folder.processes,
+          pid: '101',
+          words: [
+            '/usr/bin/node',
+            join(folder.path, LAUNCHER_ENTRY_NAMES[0] ?? '',),
+            '--name=pi-earlier-run',
+          ],
+        },);
+        /**
+         The run folder a start would continue if the launcher still running were no reason to refuse.
+         */
+        const runningRun = join(folder.runs, 'pi-earlier-run-1',);
+        await mkdir(runningRun, { recursive: true, },);
+        /**
+         The session file that round's Pi keeps.
+         */
+        const sessionFile = join(folder.path, 'the-running-runs-session.jsonl',);
+        await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a-stand-in', cwd: folder.path, },)}\n`,);
+        await writeFile(
+          join(runningRun, 'session.json',),
+          `${JSON.stringify({ sessionFile, },)}\n`,
+        );
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+            '--session-of=pi-earlier-run-1',
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe(
+          'ALREADY RUNNING: pi-earlier-run.service, the unit of pi-earlier-run-1, is still going, so that run is not continued while it runs: two processes never write one session file.',
+        );
+      },
+    },),
+    it({
+      name: 'refuses a second run of a pi- name whose unit still runs and whose launcher has gone',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: 'pi-new-run.service x\n',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         What the gate answered about a name that is already going, counted from the unit list alone.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=pi-new-run',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/new-run',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            '--turn-cap=10',
+            `--checkout-folder=${folder.path}`,
+          ],
+        },);
+        expect(ran.status,).toBe(ALREADY_RUNNING_EXIT_STATUS,);
+        expect(ran.stdout.trim(),).toBe('ALREADY RUNNING: pi-new-run',);
+        // Nothing was started: a run of that name already holds the unit.
+        expect((await programsAsked(folder,)).some(function ranTheLauncher(line,) {
+          return line.startsWith('systemd-run',);
+        },),).toBe(false,);
+      },
+    },),
+    it({
       name: 'closes and reopens a pool from the environment alone, which is how a spent weekly quota is set aside',
       fn: async () => {
         await using folder = await makeBareFolder();
@@ -720,7 +1417,7 @@ await describe({
           execStart: '',
         },);
         /**
-         The counts as the gate ships them, with the pool the owner set aside closed.
+         The counts as the gate ships them, with the pool the owner closed at no room.
          */
         const closed = await runTheGate({
           folder,
@@ -731,22 +1428,26 @@ await describe({
           line: closed.stdout.trim(),
           counts: new Map(),
           freeSpaceBytes: folder.freeSpaceBytes,
+          volume: folder.path,
         },);
+        expect(closed.stdout.trim(),).toContain(`${NEURALWATT_KIMI_FLEX.name} 0/0`,);
+        expect(closed.stdout.trim(),).toContain(`${OPENCODE_GO.name} 0/${String(OPENCODE_GO.limit,)}`,);
         /**
-         The room a caller gives the set-aside pool, which is another open pool's own limit rather than a number of the test's.
+         The room a caller gives the closed pool, which is another open pool's own limit rather than a number of the test's.
          */
         const reopenedRoom = NEURALWATT_DEEPSEEK_FLEX.limit;
         /**
-         The counts with that pool reopened by the caller, and another pool closed in its place.
+         The counts with that pool reopened by the caller, and the pool with a weekly limit closed as a caller closes it when its
+         week is spent.
          */
         const reopened = await runTheGate({
           folder,
           words: ['--counts-only', '--runs-folder=/nowhere',],
-          poolLimits: `${OPENCODE_GO.name}=${String(reopenedRoom,)},${NEURALWATT_STANDARD.name}=0`,
+          poolLimits: `${NEURALWATT_KIMI_FLEX.name}=${String(reopenedRoom,)},${OPENCODE_GO.name}=0`,
         },);
         expect(reopened.status,).toBe(0,);
-        expect(reopened.stdout.trim(),).toContain(`${OPENCODE_GO.name} 0/${String(reopenedRoom,)}`,);
-        expect(reopened.stdout.trim(),).toContain(`${NEURALWATT_STANDARD.name} 0/0`,);
+        expect(reopened.stdout.trim(),).toContain(`${NEURALWATT_KIMI_FLEX.name} 0/${String(reopenedRoom,)}`,);
+        expect(reopened.stdout.trim(),).toContain(`${OPENCODE_GO.name} 0/0`,);
         /**
          What a limits setting the gate cannot read answers with, so a mistyped pool name is never counted as a closed pool.
          */
@@ -757,6 +1458,11 @@ await describe({
         },);
         expect(refused.status,).not.toBe(0,);
         expect(refused.stderr,).toContain('no-such-pool',);
+        // The gate counts every pool, so it cannot answer from a setting it cannot read: the setting is named with its fault and
+        // the gate ends without counting the shipped table as though the caller had said nothing.
+        expect(refused.stderr,).toContain(POOL_LIMITS_VARIABLE,);
+        expect(refused.stderr,).not.toContain('\n    at ',);
+        expect(refused.stdout,).toBe('',);
       },
     },),
     it({
@@ -783,9 +1489,167 @@ await describe({
             return [pool.name, 1,] as const;
           },),),
           freeSpaceBytes: folder.freeSpaceBytes,
+          volume: folder.path,
         },);
         expect(ran.stderr,).toContain('pool of unit pi-copy-route.service not read',);
       },
+    },),
+    it({
+      name: 'keeps two programs\' records apart when the second one writes while the first is still appending its own',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        /**
+         The unit command's stand-in, whose record reaches the log in the two pieces a log of this machine's append size leaves, with
+         the pause between them standing in for the moment a second writer meets.
+         */
+        await writeProgram({
+          folder: folder.bins,
+          name: 'systemd-run',
+          recordAppends: 2,
+          body: 'exit 0',
+        },);
+        await writeProgram({
+          folder: folder.bins,
+          name: 'systemctl',
+          body: 'exit 0',
+        },);
+        /**
+         What one option of the unit command holds, so the record is longer than the first append a log of this machine makes.
+         */
+        const option = '--property=MemoryMax=mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm';
+        /**
+         The unit command the launcher writes.
+         */
+        const record = `--user --wait --unit=pi-copy-route.service ${Array.from({ length: 60, }, function anOption() {
+          return option;
+        },).join(' ',)}`;
+        /**
+         The question the launcher's wait asks of the manager while its unit runs, which is what meets the unit command's record
+         when the two stand-ins do not wait for the log's lock.
+         */
+        const whileItWaits = '--user show pi-copy-route.service --property=ActiveState --value';
+        // The log is there before the first stand-in writes to it, so a look at it reads nothing rather than failing on a file that
+        // is not there yet.
+        await writeFile(folder.log, '',);
+        /**
+         The unit command's stand-in, which the test leaves running.
+         */
+        const unit = runAStandIn({
+          folder,
+          name: 'systemd-run',
+          words: [record,],
+        },);
+        /**
+         Whether the log has shown the first piece of that record, which is the moment the second program is started in.
+         */
+        let begun = false;
+        for (let look = 0; look < LOG_LOOKS; look += 1) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one look at the log, then a wait, then the next look: the look is what says the record began, and two looks must not be taken at once
+          if ((await readFile(folder.log, 'utf8',)).length > 0) {
+            begun = true;
+            break;
+          }
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait between two looks, see the look above
+          await wait(LOG_LOOK_MILLISECONDS,);
+        }
+        expect(begun,).toBe(true,);
+        /**
+         What the wait's stand-in answered, which it could only answer once the record was whole.
+         */
+        const [,] = await Promise.all([
+          unit,
+          runAStandIn({
+            folder,
+            name: 'systemctl',
+            words: [whileItWaits,],
+          },),
+        ],);
+        /**
+         What the log holds, which is one whole line per call and no rest of a record on a line of its own.
+         */
+        const asked = await programsAsked(folder,);
+        expect(asked,).toEqual([
+          `systemd-run ${record}`,
+          `systemctl ${whileItWaits}`,
+        ],);
+      },
+    },),
+    describe({
+      name: recordsAskedOf.name,
+      children: [
+        it({
+          name: 'reads one call per line, and names the state rather than the missing word when another program\'s write cut a record in two',
+          fn: async () => {
+            await using folder = await makeBareFolder();
+            await writeStandIns({
+              folder: folder.bins,
+              units: '',
+              execStart: '',
+            },);
+            /**
+             What one option of the unit command holds, so the record is longer than the first append of a log on this machine.
+             */
+            const option = '--property=MemoryMax=mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm';
+            /**
+             The unit command the launcher writes, which is one record of the log.
+             */
+            const record = `systemd-run --user --wait --unit=pi-copy-route.service ${Array.from({ length: 60, }, function anOption() {
+              return option;
+            },).join(' ',)} --provider=${theFirstDefaultPool().provider}`;
+            /**
+             The record the launcher's wait writes a moment after the unit command, which is what cuts the unit command when the
+             two stand-ins write at once.
+             */
+            const whileItWaits = 'systemctl --user show pi-copy-route.service --property=ActiveState --value';
+            await writeFile(folder.log, `${record}\n${whileItWaits}\n`,);
+            /**
+             What the log answered while every record in it is whole.
+             */
+            const asked = await programsAsked(folder,);
+            expect(asked,).toEqual([
+              record,
+              whileItWaits,
+            ],);
+            await writeFile(
+              folder.log,
+              `${record.slice(0, FIRST_APPEND_BYTES,)}${whileItWaits}\n${record.slice(FIRST_APPEND_BYTES,)}\n`,
+            );
+            /**
+             What the cut log answered, or the failure it ended with.
+             */
+            let caught: unknown;
+            try {
+              await programsAsked(folder,);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            /**
+             What the case is told, which is the state and the log rather than the word that went missing.
+             */
+            const { message, } = caught as Error;
+            expect(message,).toContain('holds no whole line at line 1 of 2',);
+            expect(message,).toContain('begins with systemd-run, and carries systemctl after its own words',);
+            expect(message,).toContain(`it is ${String(FIRST_APPEND_BYTES + whileItWaits.length,)} bytes long`,);
+            expect(message,).toContain('two programs wrote into this log at once',);
+            expect(message,).toContain('which is a fixture that let two writers into one log and not a word the pool gate left out',);
+            /**
+             A record whose second append lands on a line of its own, which is the same cut read the other way.
+             */
+            await writeFile(folder.log, `${record}\n${record.slice(FIRST_APPEND_BYTES,)}\n`,);
+            let rest: unknown;
+            try {
+              await programsAsked(folder,);
+            }
+            catch (error) {
+              rest = error;
+            }
+            expect((rest as Error).message,).toContain('holds no whole line at line 2 of 2',);
+            expect((rest as Error).message,).toContain('begins with no program of this folder, so it is the rest of a record another program\'s write cut in two',);
+          },
+        },),
+      ],
     },),
   ],
 },);

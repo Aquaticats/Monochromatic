@@ -1,0 +1,143 @@
+cell c5-refusal-reaches-the-owner
+run at 2026-11-30T20:02:57-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the design's files are the ones under the-designs-files/, copied in unchanged; the device and the
+carrier are the fixtures the other cells use, and the stand-in nmcli is the-fixtures/stand-in-nmcli
+
+=== the container's package set-up, which is part of the record of the versions that ran
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
+Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://ca.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.zyner.org/mirror/cachyos/repo/$arch_v4/$repo
+Server = https://at.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.mergedcloud.de/cachyos/repo/$arch_v4/$repo
+Server = https://us-mnz.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.nju.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.ustc.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.allthingslinux.org/cachyos/repo/$arch_v4/$repo
+Server = https://cachyos.next-works.it/repo/$arch_v4/$repo
+Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
+Server = https://mirror.limda.net/cachy/repo/$arch_v4/$repo
+Server = https://cachyos.doridian.net/repo/$arch_v4/$repo
+Server = https://mirror.hb9hil.org/cachyos/repo/$arch_v4/$repo
+Server = https://archlinux.gay/cachy/repo/$arch_v4/$repo
+Server = https://mirror.jura12.ru/repo/$arch_v4/$repo
+Server = https://mirror.cachy-arch.ru/cachyos/repo/$arch_v4/$repo
+Server = https://wan.metrosg.ru/cachyos/repo/$arch_v4/$repo
+iwd 3.12-2.1
+networkmanager 1.58.1-3
+ell 0.83-1.1
+
+=== 1. the copy step, and the five files where the design puts them
+  slang
+  wpa_supplicant
+  zeromq
+15M	total
+the copies hold 18 package files
+  644 /etc/pacman.d/hooks/iwd-alone-copies.hook
+  644 /etc/systemd/system/iwd-alone-copies.path
+  644 /etc/systemd/system/iwd-alone-copies.service
+  755 /usr/local/lib/iwd-alone/mark-copies
+  755 /usr/local/lib/iwd-alone/refresh-copies
+the copies-refused file exists before any refresh: no
+the marker the path unit watches: absent
+
+=== 2. the link down, one copy taken out of the folder, and its package file out of the cache
+the name this arm takes away (a name of the set, printed here because it is not a secret): gpm
+its file in the folder: gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst
+its file in the package cache: /var/cache/pacman/pkg/gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst
+the cache still holds it, so it is taken out too: a fetch is what this arm needs to be impossible
+the container link before: 1 default route(s)
+the container link after: 0 default route(s); a fetch now has nowhere to go
+the marker after a transaction: present
+Job for iwd-alone-copies.service failed because the control process exited with error code.
+See "systemctl status iwd-alone-copies.service" and "journalctl -xeu iwd-alone-copies.service" for details.
+the refresh answered 1
+--- the service's own words, from its journal:
+warning: fatal error from mirrors.ustc.edu.cn, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from mirror.allthingslinux.org : Could not resolve host: mirror.allthingslinux.org
+warning: fatal error from mirror.allthingslinux.org, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from cachyos.next-works.it : Could not resolve host: cachyos.next-works.it
+warning: fatal error from cachyos.next-works.it, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from cachyos-mirror.m1k.cloud : Could not resolve host: cachyos-mirror.m1k.cloud
+warning: fatal error from cachyos-mirror.m1k.cloud, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from mirror.limda.net : Could not resolve host: mirror.limda.net
+warning: fatal error from mirror.limda.net, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from cachyos.doridian.net : Could not resolve host: cachyos.doridian.net
+warning: fatal error from cachyos.doridian.net, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from mirror.hb9hil.org : Could not resolve host: mirror.hb9hil.org
+warning: fatal error from mirror.hb9hil.org, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from archlinux.gay : Could not resolve host: archlinux.gay
+warning: fatal error from archlinux.gay, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from mirror.jura12.ru : Could not resolve host: mirror.jura12.ru
+warning: fatal error from mirror.jura12.ru, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from mirror.cachy-arch.ru : Could not resolve host: mirror.cachy-arch.ru
+warning: fatal error from mirror.cachy-arch.ru, skipping for the remainder of this transaction
+error: failed retrieving file 'gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst' from wan.metrosg.ru : Could not resolve host: wan.metrosg.ru
+warning: fatal error from wan.metrosg.ru, skipping for the remainder of this transaction
+warning: failed to retrieve some files
+error: failed to commit transaction (invalid url for server)
+Errors occurred, no packages were upgraded.
+nothing could be fetched, so no copy is replaced and the copies are exactly as they were;
+the marker stays, and the next boot tries again
+iwd-alone-copies.service: Main process exited, code=exited, status=1/FAILURE
+iwd-alone-copies.service: Failed with result 'exit-code'.
+Failed to start Refresh the way back's package copies and prepare the way back's transaction.
+iwd-alone-copies.service: Consumed 4.619s CPU time over 4.890s wall clock time, 92.2M memory peak.
+--- the line a person reads:
+refused 2026-12-01T01:05:15+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+--- the refusal file:
+refused 2026-12-01T01:05:15+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+--- the marker is still there for the next boot: present
+
+=== 3. a second refresh in the same state: the file is not emptied at the start of a run
+Job for iwd-alone-copies.service failed because the control process exited with error code.
+See "systemctl status iwd-alone-copies.service" and "journalctl -xeu iwd-alone-copies.service" for details.
+the second refresh answered 1
+--- the refusal file now holds 2 refusals:
+refused 2026-12-01T01:05:15+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+refused 2026-12-01T01:05:20+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+
+=== 4. a pacman transaction, at whose end the hook's program prints the refusal
+looking for conflicting packages...
+
+Package (1)  Old Version  New Version  Net Change
+
+libnewt      0.52.25-2.1  0.52.25-2.1    0.00 MiB
+
+Total Installed Size:  0.30 MiB
+Net Upgrade Size:      0.00 MiB
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+reinstalling libnewt...
+:: Running post-transaction hooks...
+(1/2) Arming ConditionNeedsUpdate...
+(2/2) Mark the way back's package copies, so iwd-alone-copies.path refreshes them
+the way back's copies were refused at the last refresh, and the cause is not mended yet:
+  refused 2026-12-01T01:05:15+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+  refused 2026-12-01T01:05:20+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+--- and the hook's own program, which is the part of that output that is this design's:
+the way back's copies were refused at the last refresh, and the cause is not mended yet:
+  refused 2026-12-01T01:05:15+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+  refused 2026-12-01T01:05:20+00:00: the copies no longer hold gpm, which the way back's reinstall needs, so a file went out of /var/cache/iwd-alone-way-back after the second moment made it.  Run the copy step again while the link is up.
+
+=== 5. the link, the copy and the cache put back, and one refresh that ends ready
+the folder and the cache hold gpm-1.20.7.r38.ge82d1a6-7.1-x86_64_v4.pkg.tar.zst again
+the refresh answered 0
+--- the line a person reads:
+ready 2026-12-01T01:05:25+00:00: the way back's transaction is 18 packages, every one of them a file in /var/cache/iwd-alone-way-back
+the refusal file holds 0 lines after a refresh that ended ready
+--- the hook's program, with nothing to say:
+--- the folder the way back reads is whole: 18 package files
+
+the cell ended with status 0

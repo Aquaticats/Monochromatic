@@ -36,7 +36,6 @@ export {
   mapQwenTokenPlanIndividualModelCost,
   projectQwenTokenPlanIndividualModel,
   projectQwenTokenPlanIndividualModels,
-  QWEN_TOKEN_PLAN_INDIVIDUAL_IMAGE_INPUT_LIMITS,
   type QwenTokenPlanIndividualPiModel,
 } from './projection.ts';
 export {

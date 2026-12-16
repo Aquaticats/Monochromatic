@@ -111,8 +111,7 @@ Limits:
   so the layout is not evidence for reproducibility of an install.
 
 The alternative,
-declaring the workspace package as a `workspace:` dependency of a real repository
-project and installing there,
+declaring the workspace package as a `workspace:` dependency of a real repository project and installing there,
 needs no workaround but changes the repository.
 
 ## Not established

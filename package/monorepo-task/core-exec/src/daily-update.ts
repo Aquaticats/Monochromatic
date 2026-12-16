@@ -1,19 +1,23 @@
 #!/usr/bin/env node
 
 /**
- Command-line entry of `mise run toolchain:update:daily`: updates the repository toolchain, the machine-global toolchain
+ Command-line entry of `mise run chromapm:update:daily`: updates the repository toolchain, the machine-global toolchain
  and the pnpm and Cargo dependency locks, and commits what moved.
 
- The systemd user service `toolchain-daily-update` runs it once a day (`mise run toolchain:timer:install` installs the
+ The systemd user service `toolchain-daily-update` runs it once a day (`mise run chromapm:timer:install` installs the
  units). A step that fails lands nothing from its group and the owner is told, on the desktop and in the journal.
+ A toolchain update that ends with the status `chromapm` uses for a tool it held is no failed step: the lock it wrote
+ lands, the install and the checks after the update run, and each held tool is named to the owner by its id and the
+ reason the command printed, with its first night kept in an issue of this repository. A night whose lookups all failed
+ is the step's failure instead, told once, because naming every tool of the plan would say less than naming that event.
  The sequencing rules are in {@link runDailyUpdate}; the steps are in {@link dailyUpdateGroups}.
 
  Options: `--repository <path>` (default: the current directory) and `--global-lock <path>` (default: the machine-global
- `toolchain.lock.json` under `$XDG_CONFIG_HOME` or `~/.config`).
+ `chromapm.lock.json` under `$XDG_CONFIG_HOME` or `~/.config`).
 
  @example
  ```bash
- mise run toolchain:update:daily
+ mise run chromapm:update:daily
  ```
  */
 

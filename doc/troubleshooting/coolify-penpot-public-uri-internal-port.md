@@ -170,8 +170,7 @@ The frontend prefers that global over the browser's actual origin at
                      (obj/get location "origin"))))
 ```
 
-The API repository joins requests onto that value at
-[`frontend/src/app/main/repo.cljs:173-195`][penpot-api-uri]:
+The API repository joins requests onto that value at [`frontend/src/app/main/repo.cljs:173-195`][penpot-api-uri]:
 
 ```clojure
 (let [id     (or rename-to id)

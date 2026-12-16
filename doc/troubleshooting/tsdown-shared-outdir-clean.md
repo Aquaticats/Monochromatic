@@ -2,27 +2,22 @@
 
 When a package builds two bundles into the same directory with two tsdown configs (here:
 Electron main process ESM and sandboxed preload CJS,
- both into `dist/app`),
- the second run's
-default clean pass removes the first run's artifacts.
+both into `dist/app`),
+the second run's default clean pass removes the first run's artifacts.
 The build reports success;
- the missing file is only discovered when the app fails to start or
-a later stage misses an input.
+the missing file is only discovered when the app fails to start or a later stage misses an input.
 
 This is not a tsdown defect.
 The repo's existing convention of one `dist/` subdir per bundling config
 (`dist/app`,
- `dist/tools`,
- `dist/final` in the electron packages) exists precisely to keep each
-config's clean scope disjoint;
- the collision happened because
-`package/file-manager/variant-electron`'s preload config was pointed at `dist/app`,
+`dist/tools`,
+`dist/final` in the electron packages) exists precisely to keep each config's clean scope disjoint;
+the collision happened because `package/file-manager/variant-electron`'s preload config was pointed at `dist/app`,
 which the main-process config already owns,
- instead of getting its own subdir.
+instead of getting its own subdir.
 
 Found while building `package/file-manager/variant-electron`:
- the preload build printed
-`Cleaning 1 files` and deleted `dist/app/main.mjs` produced seconds earlier.
+the preload build printed `Cleaning 1 files` and deleted `dist/app/main.mjs` produced seconds earlier.
 
 ## Symptom
 
@@ -33,22 +28,20 @@ Found while building `package/file-manager/variant-electron`:
 ```
 
 in the SECOND tsdown invocation,
- followed by the prior bundle being absent from the shared
-outDir.
- No error,
- no warning naming the deleted file.
+followed by the prior bundle being absent from the shared outDir.
+No error,
+no warning naming the deleted file.
 
 ## Root cause
 
 Two layers,
- and the actionable one is ours.
+and the actionable one is ours.
 
 The mechanical layer:
- tsdown resolves `clean` to `true` by default and expands `true` to the whole outDir.
+tsdown resolves `clean` to `true` by default and expands `true` to the whole outDir.
 From the installed package (tsdown 0.22.4 read from the pnpm store;
- behavior observed
-identically under 0.22.3,
- which the builds print):
+behavior observed identically under 0.22.3,
+which the builds print):
 
 `tsdown/dist/options-BFfWGQT3.mjs:720` (option defaults):
 
@@ -65,33 +58,31 @@ else if (!clean) clean = [];
 
 and `cleanOutDir` (`options-BFfWGQT3.mjs:30`) globs those paths and removes matches.
 Each tsdown invocation knows only its own config,
- so a sibling config's artifacts in the same
-outDir are indistinguishable from stale output.
+so a sibling config's artifacts in the same outDir are indistinguishable from stale output.
 
 The causal layer:
- the repo already structures electron packages so this cannot happen.
+the repo already structures electron packages so this cannot happen.
 `dist/app` is the staged runtime directory with several producers by design
 (the main-bundle tsdown config,
- the renderer `tsc` emit,
- and the `build:stage` copy step),
- but only ONE of those producers cleans:
- the main-bundle tsdown config,
- which runs first,
- immediately after the package's explicit `build:clean` task,
- so its clean is a no-op on an already-empty directory.
+the renderer `tsc` emit,
+and the `build:stage` copy step),
+but only ONE of those producers cleans:
+the main-bundle tsdown config,
+which runs first,
+immediately after the package's explicit `build:clean` task,
+so its clean is a no-op on an already-empty directory.
 Every other tsdown config gets its own subdir (`dist/tools` for package tools,
- and now `dist/preload` for the preload bundle),
- so each config's default clean only ever touches artifacts that config itself produced.
+and now `dist/preload` for the preload bundle),
+so each config's default clean only ever touches artifacts that config itself produced.
 Pointing the preload config at `dist/app` broke that invariant;
- the deletion followed from documented option behavior.
+the deletion followed from documented option behavior.
 
 ## Verification
 
 Environment:
- tsdown 0.22.3 at build time (catalog `>=0.22.3`),
- configs
-`tsdown.main.config.ts` (esm,
- `outDir: 'dist/app'`) and `tsdown.preload.config.ts` (cjs).
+tsdown 0.22.3 at build time (catalog `>=0.22.3`),
+configs `tsdown.main.config.ts` (esm,
+`outDir: 'dist/app'`) and `tsdown.preload.config.ts` (cjs).
 
 - Preload config pointed at `dist/app` with both configs on default clean:
    running main then preload leaves only `preload.cjs`;
@@ -128,30 +119,25 @@ Environment:
 
 - Relying on invocation order or timing:
    the clean is unconditional per run;
-   the second run
-  always wins.
+   the second run always wins.
 
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- no tsdown exemption exists.
+no tsdown exemption exists.
 
 1.  Really upstream's fault?
      No;
-     `clean: true` defaulting to the config's own outDir is
-    reasonable,
+     `clean: true` defaulting to the config's own outDir is reasonable,
      documented option behavior,
-     and the multi-config-one-outDir arrangement violated this repo's own
-    one-subdir-per-config convention.
+     and the multi-config-one-outDir arrangement violated this repo's own one-subdir-per-config convention.
 2.  Can upstream fix it?
      Conceivably (e.g. cleaning only files the config would emit),
-     but that
-    is a design change,
+     but that is a design change,
      not a defect fix.
 3.  Supported use case?
      Multiple configs are supported;
-     sharing one outDir between them with
-    default clean is not a documented pattern.
+     sharing one outDir between them with default clean is not a documented pattern.
 4.  Would the repo welcome the contribution?
      Not evaluated;
      constraint 1 fails.
@@ -162,4 +148,4 @@ Environment:
      the consumer-side arrangement recorded above removes the collision.
 
 Decision:
- nothing to file.
+nothing to file.

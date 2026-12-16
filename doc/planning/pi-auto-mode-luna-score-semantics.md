@@ -46,8 +46,7 @@ Its example has a selected probability of `0.88` and confidence `0.81`.
 That example establishes the distinction in its public wire shape,
 not calibration for our input.
 
-The [gateway source repository][gateway-source] was inspected at
-`ebbeaf029ec4fbddf1a23ae03e46bf7c1c7d9259`,
+The [gateway source repository][gateway-source] was inspected at `ebbeaf029ec4fbddf1a23ae03e46bf7c1c7d9259`,
 reconfirmed as public `main` during this refresh.
 In `apps/gateway/src/decisions/decisions.ts:198`,
 OpenAI selects the native Decisions branch.
@@ -65,14 +64,12 @@ The built `createNativeSemanticOperatingPolicies` consumer was called against ev
 the retained `baseline-1-response.json` with its original vocabulary on October 14,
 2026.
 The replay made no provider requests.
-`${HOME}/temp/agent/pi-luna-score-semantics-20261014/measurement.json`
-retains the original answer identifiers,
+`${HOME}/temp/agent/pi-luna-score-semantics-20261014/measurement.json` retains the original answer identifiers,
 selected probabilities,
 confidence fields,
 and actual built admission results.
 
-`package/pi-plugin/auto-mode/src/semantic-operating-choice.ts:143`
-selects `probabilities[choice]`;
+`package/pi-plugin/auto-mode/src/semantic-operating-choice.ts:143` selects `probabilities[choice]`;
 line 149 compares it with the `0.8` constant.
 The baseline contains 83 clause-operation questions and one whole-request content question.
 Only three clause answers and the content answer pass.

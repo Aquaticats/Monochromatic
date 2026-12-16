@@ -1,31 +1,30 @@
 # Rust 1.97 container: a login Bash shell removes `rustup` from `PATH`
 
 Status:
- **diagnosed and worked around**.
- This affected disposable parser-foundation cross-target checks,
- not a product build or an installed host toolchain.
+**diagnosed and worked around**.
+This affected disposable parser-foundation cross-target checks,
+not a product build or an installed host toolchain.
 
 ## Symptom
 
 In the locally inspected `docker.io/library/rust:1.97-bookworm` image,
- a container command ending in `bash -lc 'rustup target add ... && cargo check ...'` exited 127 with:
+a container command ending in `bash -lc 'rustup target add ... && cargo check ...'` exited 127 with:
 
 ```text
 bash: line 1: rustup: command not found
 ```
 
 The same image ran `rustup --version` directly and resolved it under non-login `bash -c`.
- The failure was not evidence that the image omitted Rustup.
+The failure was not evidence that the image omitted Rustup.
 
 ## Root cause
 
 The image used in the successful checks had local image ID
- `a0635962c16d5f26400703edd4317175cf9531f3285d632613f9da227f9c71d1`.
- Its inspected image configuration sets
- `PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`.
- The checked upstream source at `rust-lang/docker-rust` commit
- `c2b9aae5dfe895debfc0127f5eb794f98f8baef9`
- also places Cargo's binary directory first (`Dockerfile-debian.template:6-9`):
+`a0635962c16d5f26400703edd4317175cf9531f3285d632613f9da227f9c71d1`.
+Its inspected image configuration sets
+`PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`.
+The checked upstream source at `rust-lang/docker-rust` commit `c2b9aae5dfe895debfc0127f5eb794f98f8baef9`
+also places Cargo's binary directory first (`Dockerfile-debian.template:6-9`):
 
 ```dockerfile
 # Dockerfile-debian.template:6-9
@@ -36,10 +35,10 @@ ENV RUSTUP_HOME=/usr/local/rustup \
 ```
 
 That source checkout is corroboration of the image recipe,
- not a hash match to the exact built 1.97 image.
- The decisive installed image evidence is its configuration and `/etc/profile`.
- A login Bash reads the container's `/etc/profile`,
- whose lines 5 through 9 set a fresh root-user path and export it:
+not a hash match to the exact built 1.97 image.
+The decisive installed image evidence is its configuration and `/etc/profile`.
+A login Bash reads the container's `/etc/profile`,
+whose lines 5 through 9 set a fresh root-user path and export it:
 
 ```bash
 # /etc/profile:5-9 inside docker.io/library/rust:1.97-bookworm
@@ -49,10 +48,10 @@ export PATH
 ```
 
 The replacement omits `/usr/local/cargo/bin`,
- where a direct non-login invocation found `/usr/local/cargo/bin/rustup`.
- It is the selected `bash -l` startup mode,
- not a missing target installer,
- that changes the executable lookup.
+where a direct non-login invocation found `/usr/local/cargo/bin/rustup`.
+It is the selected `bash -l` startup mode,
+not a missing target installer,
+that changes the executable lookup.
 
 ## Verification
 
@@ -64,8 +63,7 @@ The replacement omits `/usr/local/cargo/bin`,
    then `login PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
    and `/etc/profile:5-9` path assignments.
 - The initial `mise run check:windows` used `bash -lc` and failed with the quoted diagnostic.
-   Replacing the image digest by the local `1.97-bookworm` tag while retaining `bash -lc`
-   reproduced the same failure.
+   Replacing the image digest by the local `1.97-bookworm` tag while retaining `bash -lc` reproduced the same failure.
 - Changing only the shell to `bash -c` let `rustup target add x86_64-pc-windows-gnu`
    and `cargo check --locked --target x86_64-pc-windows-gnu` both finish with status 0.
    The analogous `aarch64-apple-darwin` cross-check also finished with status 0.
@@ -80,7 +78,7 @@ podman run --memory=2g --cpus=2 --rm docker.io/library/rust:1.97-bookworm bash -
 ```
 
 The first command should print `/usr/local/cargo/bin/rustup`;
- the second reproduces the `bash: line 1: rustup: command not found` failure in this inspected image.
+the second reproduces the `bash: line 1: rustup: command not found` failure in this inspected image.
 
 ## Verified workarounds
 
@@ -106,9 +104,8 @@ that environment by another reviewed route;
 ## Upstream filing decision
 
 No matching entry under this repository's `.out-of-scope/` exempts this container-path investigation.
- A search of `rust-lang/docker-rust` issues and pull requests for login-shell Rustup `PATH`
- found no duplicate.
- No upstream report or patch was sent.
+A search of `rust-lang/docker-rust` issues and pull requests for login-shell Rustup `PATH` found no duplicate.
+No upstream report or patch was sent.
 
 1.  **Upstream fault**:
     no.

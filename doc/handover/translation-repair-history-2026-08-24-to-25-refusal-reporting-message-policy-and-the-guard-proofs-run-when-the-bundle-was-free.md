@@ -31,8 +31,7 @@ and four classes declare it:
 `LedgerShapeError`,
 `FrontMatterParseError`,
 `MdxParseError`.
-Wrapping a CLI therefore turns
-`ArtifactParseError: <what it says>` into `refused by ArtifactParseError` plus frames.
+Wrapping a CLI therefore turns `ArtifactParseError: <what it says>` into `refused by ArtifactParseError` plus frames.
 For a report CLI that is a small loss.
 For `corpus-pass`,
 the production driver,
@@ -51,16 +50,12 @@ and they are not equally good:
 
 -   Mark all seventy-five classes.
     Restores every message,
-    and makes the marker mean
-    "audited" rather than "constructed safe",
-    which is a weaker claim than the marker
-    currently makes.
+    and makes the marker mean "audited" rather than "constructed safe",
+    which is a weaker claim than the marker currently makes.
 -   Wrap only the report and probe CLIs,
-    and leave `corpus-pass` alone with its reason
-    recorded,
+    and leave `corpus-pass` alone with its reason recorded,
     the way `ledger-report` is already excluded for a reason of its own.
--   Wrap everything and accept that an unexpected fault is located by frames rather than
-    described by a message.
+-   Wrap everything and accept that an unexpected fault is located by frames rather than described by a message.
 
 ### The premise that it needed the suite was wrong
 
@@ -136,8 +131,7 @@ none in the 29 files touched.
 ## Which error messages may be repeated, decided by a rule rather than an audit (`#227`, 2026-08-25)
 
 `refusalText` repeats a message only from a class declaring `messageNamesOnly`,
-and four of
-eighty-five classes declared it.
+and four of eighty-five classes declared it.
 So an operator meeting a domain refusal at a CLI boundary
 read `refused by RosterConfigurationError` and learned nothing about what was wrong.
 
@@ -147,8 +141,7 @@ is the one to refuse.
 A 2026-08-25 scan did find that none of them quotes what it was handed,
 but marking on that basis makes the marker mean "audited on a Tuesday"
 rather than "constructed to name and never quote",
-which is a weaker claim than the marker
-already makes,
+which is a weaker claim than the marker already makes,
 and it decays silently.
 
 ### The rule
@@ -171,12 +164,10 @@ Fifty-one write their own sentence.
 ### What the scan found, reading every site rather than sampling
 
 Across 490 construction sites outside the suites,
-the free-text fields turned out to be
-authored phrases almost everywhere:
+the free-text fields turned out to be authored phrases almost everywhere:
 
 -   `ArtifactParseError` has 93 sites,
-    and all 77 distinct `reason` values are shape
-    descriptions written by us,
+    and all 77 distinct `reason` values are shape descriptions written by us,
     `a boolean`,
     `a record`,
     `distinct members`.
@@ -202,27 +193,22 @@ because an absent marker looks identical to an oversight:
     interpolates an excerpt of the provider response body,
     on purpose.
 -   `MislabelledArtifactError` takes `caughtValueText(error)`,
-    which renders a caught error's
-    own message.
+    which renders a caught error's own message.
 -   `StreamCutShortError` reaches the message through `String` of an unknown abort reason.
 -   `ArtifactProvenanceError` interpolates `expected` and `observed`,
-    whichever field
-    disagreed,
+    whichever field disagreed,
     which may be text.
 
 ### The guard, and why it is a source scan
 
 `src/message-names-only.unit.test.ts` reads the source and checks four things:
 the marked set equals the recorded list,
-every interpolation in a marked message is named in
-an inventory that says what it holds,
+every interpolation in a marked message is named in an inventory that says what it holds,
 no forwarding class carries the marker,
-and every
-owning-but-unmarked class has a recorded reason.
+and every owning-but-unmarked class has a recorded reason.
 
 A behavioural test would have pinned today's wording,
-which is not the property worth
-guarding:
+which is not the property worth guarding:
 rewording a sentence is fine,
 and interpolating a new value into it is the thing
 that needs a second look.
@@ -244,17 +230,14 @@ which is the isolation worth having.
 WHAT IT CANNOT CATCH.
 A field the inventory already names,
 such as `detail`,
-can be handed
-different text by a new throw site.
+can be handed different text by a new throw site.
 The inventory records what each field holds today,
 and
 that kind of change is caught by reading,
 not by this file.
 The stronger form would put the rule in the type system,
-with the message built through a
-tagged template whose interpolated values are a closed union rather than `string`.
-That is a large refactor across the domain primitives and is not proposed here as part of
-this landing;
+with the message built through a tagged template whose interpolated values are a closed union rather than `string`.
+That is a large refactor across the domain primitives and is not proposed here as part of this landing;
 it is written down as the direction if the inventory ever starts to strain.
 
 The guard imports no built artifact,
@@ -275,8 +258,7 @@ both providers.
 Replacing `verify: wholeMessage` with a comment fails exactly two cases per provider:
 `REFUSES a stream that ended without its terminator` reports `expected 1 to equal 3`,
 one attempt spent instead of three,
-and `ACCEPTS the retry when only the first attempt was cut short`
-lets a `MalformedCompletionError` escape.
+and `ACCEPTS the retry when only the first attempt was cut short` lets a `MalformedCompletionError` escape.
 Four failures across the two suites,
 no collateral.
 

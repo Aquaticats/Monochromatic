@@ -224,8 +224,7 @@ not an observed repository fact.
 
 ## Counterexample found: nested pseudo-packages
 
-The comparable Node scan found nested manifests under
-`package/test-fixture/oxlint-test-import/case/`.
+The comparable Node scan found nested manifests under `package/test-fixture/oxlint-test-import/case/`.
 
 Evidence:
 

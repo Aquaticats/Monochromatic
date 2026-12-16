@@ -319,8 +319,7 @@ these are its boundaries.
   The subscriber silently skips it.
 - Treating the toolkit's first reported value as proof that a frame exists.
   Slint applies the startup scheme before its first frame is committed;
-  a screenshot taken 400 ms after the first report showed only the compositor's empty screen
-  with the release binary.
+  a screenshot taken 400 ms after the first report showed only the compositor's empty screen with the release binary.
   `inspect:color-scheme` therefore waits until a screenshot differs from the empty screen.
 - Changing the host desktop theme.
   It works but mutates user state.
@@ -387,8 +386,7 @@ and the task only counts size reports that arrive after its first settled check.
 ### The private bus attempted D-Bus activation from host service files (closed 2026-10-05)
 
 Until 2026-10-05 the private daemon ran as `dbus-daemon --session`,
-which loads the stock `/usr/share/dbus-1/session.conf`
-with `<standard_session_servicedirs/>` and its includes.
+which loads the stock `/usr/share/dbus-1/session.conf` with `<standard_session_servicedirs/>` and its includes.
 When `slint-viewer` asked for the accessibility bus,
 the private daemon logged:
 
@@ -401,10 +399,8 @@ The same two lines appeared again on 2026-10-05
 when `inspect:scale` first ran against the release binary built before the fix.
 Nothing reached the host session bus,
 but a hosted client could ask the private daemon to start any service the host has a service file for.
-`man dbus-daemon` (1.16.2) says `--session` is equivalent to
-`--config-file=/usr/share/dbus-1/session.conf`,
-and lists `<standard_session_servicedirs/>` as
-`$XDG_RUNTIME_DIR/dbus-1/services`,
+`man dbus-daemon` (1.16.2) says `--session` is equivalent to `--config-file=/usr/share/dbus-1/session.conf`,
+and lists `<standard_session_servicedirs/>` as `$XDG_RUNTIME_DIR/dbus-1/services`,
 `$XDG_DATA_HOME/dbus-1/services`,
 and `dbus-1/services` under each `XDG_DATA_DIRS` entry.
 
@@ -414,8 +410,7 @@ the stock session elements that make it a session bus
 (`<type>session</type>`,
 `<keep_umask/>`,
 `<auth>EXTERNAL</auth>`,
-the allow-all default policy)
-and no `<servicedir>`,
+the allow-all default policy) and no `<servicedir>`,
 no `<standard_session_servicedirs/>`,
 no `<include>` or `<includedir>`.
 Measured with `dbus-send` against both configurations on 2026-10-05:
@@ -559,8 +554,7 @@ This verifies the correction at the original chooser boundary on the prepared De
 The job took 410 seconds,
 including a 185-second interaction step.
 
-The same captured stderr retains separate
-[accessibility-bus](https://github.com/Aquaticats/Monochromatic/issues/1041),
+The same captured stderr retains separate [accessibility-bus](https://github.com/Aquaticats/Monochromatic/issues/1041),
 [dconf-service](https://github.com/Aquaticats/Monochromatic/issues/1042),
 and [transient-parent](https://github.com/Aquaticats/Monochromatic/issues/1043) diagnostics.
 Those diagnostics did not fail this suite;

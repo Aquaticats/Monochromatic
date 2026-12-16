@@ -32,8 +32,7 @@ git remote set-url --push origin DISABLED
 
 A path `git worktree add` registers is a linked worktree and not a copy of the repository:
 its `.git` is a file naming the repository's `.git/worktrees/<name>`,
-and the configuration a plain Git command reads and writes there is the repository's one
-common file.
+and the configuration a plain Git command reads and writes there is the repository's one common file.
 `git-worktree(1)`,
 section CONFIGURATION FILE:
 
@@ -87,8 +86,7 @@ and that push is the proof the repair took.
   `git remote set-url` and every plain `git config` write still reach the common file.
 - Making the copy as a worktree wherever its directory sits.
   `git worktree add` registers the worktree in this repository,
-  so a path under `${HOME}/temp/agent` shares the one configuration exactly as a path beside the
-  checkout does,
+  so a path under `${HOME}/temp/agent` shares the one configuration exactly as a path beside the checkout does,
   and only a real clone has a `.git` directory of its own to write in.
 
 ## The rule that follows

@@ -79,8 +79,7 @@ Method:
   after three discarded warm-up commits per binary.
   The command is the same one file commit each time,
   `git commit --message ... -- notes.md`.
-- The raw figures are in
-  `package/git-policy/cli/perf/commit-alpha-10-against-alpha-11-2026-11-12-alternating.json`.
+- The raw figures are in `package/git-policy/cli/perf/commit-alpha-10-against-alpha-11-2026-11-12-alternating.json`.
 
 Thirty rounds,
 2026-11-12T02:06Z to 02:09Z,
@@ -207,8 +206,7 @@ between rounds:
 - Both were repeated four times each,
   alternating alpha.11 and alpha.12,
   and the first commit in each of the four worktrees after each write is the sample.
-- The raw figures are in
-  `package/git-policy/cli/perf/commit-changeover-2026-11-12-four-worktrees.json`.
+- The raw figures are in `package/git-policy/cli/perf/commit-changeover-2026-11-12-four-worktrees.json`.
 
 Sixteen commits after a change of release,
 15 landed:
@@ -249,8 +247,7 @@ The marker is not the noise though:
 every commit after a change met a service of the other release and no commit of the control did.
 
 Two commits failed during the run,
-one of them at the scratch `git commit` ceiling
-with `ssh-keygen` running for over ten seconds:
+one of them at the scratch `git commit` ceiling with `ssh-keygen` running for over ten seconds:
 signing a commit takes seconds on this machine at this load,
 which is what the ceiling and its branch are about.
 
@@ -303,14 +300,12 @@ in a linked worktree,
 which is where agents commit),
 the scan is not distinguishable from the noise:
 *wall time minus the record's own `totalMs`* was 13 ms (alpha.10),
-14 ms (alpha.11) and 7 ms (this branch)
-with 12 rounds each,
+14 ms (alpha.11) and 7 ms (this branch) with 12 rounds each,
 and a machine-readable command such as `git log --oneline` never runs the scan at all
 (11 to 14 ms on every binary).
 A queue of 525 small records whose blocks are in the page cache costs milliseconds;
 the same 525 opens on a saturated disk are what makes a command take seconds.
-The figures are in
-`package/git-policy/cli/perf/commit-queue-scan-2026-11-12-three-binaries.json` and
+The figures are in `package/git-policy/cli/perf/commit-queue-scan-2026-11-12-three-binaries.json` and
 `package/git-policy/cli/perf/commit-queue-worktree-2026-11-12-three-binaries.json`.
 
 ## The time the record did not name
@@ -372,8 +367,7 @@ go,
   so the wait is neither the units nor the bus;
   it is the client's reach for the new service (`startWaitMs`,
   `connectTries`,
-  `refusedConnects`)
-  and the new service's first answer (`answerWaitMs`),
+  `refusedConnects`) and the new service's first answer (`answerWaitMs`),
   which are what its change moves.
   The empty shadow pool a new service starts with (`buildParts.shadow pool` up to 6,604 ms)
   belongs to `perf/git-policy-cli-commit-service-hands-a-commit-its-shadow`.
@@ -405,3 +399,53 @@ go,
   What the service itself spends (its first answer,
   its empty pool) is the program's either way.
 - The 20 s provisioning ceiling and the scratch `git commit` ceiling are two other branches' work and were left alone.
+
+## Moved from the old handover
+
+From lines 8336 to 8377 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+- **Release `0.6.1-alpha.41`**
+  (pass 52):
+  published 07:57:03,
+  installed 07:58:14
+  (`git --version` names it),
+  lock commit `d28b29240c`.
+  The container gate started 07:59:08 on `d28b29240c`
+  (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-d28b29240c-20261115T075908-0500.log`;
+  its verdict is waited for in the background).
+  The fuzz sidecar's type check on `main` exited 0 at 07:59:48.
+- **The sample commit took 5,612 ms**
+  (5,577 ms in its timing line,
+  4,706 of them waiting for the service's answer),
+  where the five installs before took 1,366 to 2,452 ms.
+  It landed.
+  It is over the five seconds of the commit-time rule.
+- **Where the time went**,
+  from the `at_ms` of the service's own lines:
+  the new service was ready at 07:58:09.566 and warmed its rules by 09.575;
+  its line "removed the records of 10 old finished batches" came at 13.203,
+  3,628 ms later;
+  the batch was formed at 14.428.
+  The same span in the two starts before was 106 ms (47 records) and 40 ms (13 records).
+- **Read on `main`**
+  (`service/service_server.rs`,
+  the lines before that log line):
+  on the landing thread,
+  before it reads the queue,
+  the service restores its plan and watch,
+  settles open batches,
+  removes old finished records,
+  and reads what landed,
+  all in its state directory on the home drive;
+  a request that arrives meanwhile waits,
+  as the comment there says.
+  Which of those steps took the 3.6 s is not known,
+  no line says it.
+  The drive probe,
+  once a minute,
+  read the home drive at 23 ms and 2 ms on either side,
+  which neither shows nor rules out a stall of a few seconds.
+  Pass 52 changed no code on this path
+  (three test files and `foundation/lazy_runtime.rs`).

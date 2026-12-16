@@ -27,10 +27,22 @@
 /// Files,
 /// directories and links,
 /// and the device and inode of an open entry.
-use std::{fs, os::unix::fs::MetadataExt, path::{Path, PathBuf}};
+use std::{
+    fs,
+    os::unix::fs::MetadataExt,
+    path::{
+        Path,
+        PathBuf,
+    },
+};
 
-/// Device and inode of what a foreign-namespace process holds.
-use crate::lean_identity::{Identity, identity_of};
+/// Device and inode of what a foreign-namespace process holds,
+/// and the run's deadline.
+use crate::lean_identity::{
+    Deadline,
+    Identity,
+    identity_of,
+};
 
 /// The suffix `/proc` appends to the link of a file that was unlinked while open.
 const DELETED_SUFFIX: &str = " (deleted)";
@@ -97,7 +109,10 @@ impl ScanReport {
     /// Why only the uses it saw:
     /// a process whose entries could not be read is named by `describe` and is not judged here;
     /// `doc/handover/cargo-shadow-lean-build-folders.md` records that limit and the measurement under it.
-    pub fn blocks(&self, candidate: &Path) -> Option<&ProcessUse> {
+    pub fn blocks(
+        &self,
+        candidate: &Path,
+    ) -> Option<&ProcessUse> {
         for used in &self.uses {
             if used.how == FOREIGN_IDENTITY_HOW || used.path.starts_with(candidate) {
                 return Some(used);
@@ -205,11 +220,21 @@ fn map_path(line: &str) -> Option<PathBuf> {
 /// ```ts
 /// function noteIfUnder(report: ScanReport, pid: number, how: string, path: string, roots: string[]): void
 /// ```
-fn note_if_under(report: &mut ScanReport, pid: i32, how: &'static str, path: PathBuf, roots: &[PathBuf]) {
+fn note_if_under(
+    report: &mut ScanReport,
+    pid: i32,
+    how: &'static str,
+    path: PathBuf,
+    roots: &[PathBuf],
+) {
     let clean: PathBuf = without_deleted(path);
     for root in roots {
         if clean.starts_with(root) {
-            report.uses.push(ProcessUse { pid, how, path: clean });
+            report.uses.push(ProcessUse {
+                pid,
+                how,
+                path: clean,
+            });
             return;
         }
     }
@@ -232,18 +257,34 @@ fn note_if_under(report: &mut ScanReport, pid: i32, how: &'static str, path: Pat
 /// ```ts
 /// function scanForeign(report: ScanReport, pid: number, entry: string, identities: Identity[], roots: string[]): void
 /// ```
-fn scan_foreign(report: &mut ScanReport, pid: i32, entry: &Path, identities: &[Identity], roots: &[PathBuf]) {
-    let mut held: Vec<(&'static str, PathBuf)> = vec![("cwd", entry.join("cwd")), ("exe", entry.join("exe"))];
+fn scan_foreign(
+    report: &mut ScanReport,
+    pid: i32,
+    entry: &Path,
+    identities: &[Identity],
+    roots: &[PathBuf],
+) {
+    let mut held: Vec<(&'static str, PathBuf)> =
+        vec![("cwd", entry.join("cwd")), ("exe", entry.join("exe"))];
     if let Ok(descriptors) = fs::read_dir(entry.join("fd")) {
         for descriptor in descriptors.flatten() {
             held.push(("fd", descriptor.path()));
         }
     }
     for (how, link) in held {
-        let Ok(metadata) = fs::metadata(&link) else { continue };
-        let found: Identity = Identity { device: metadata.dev(), inode: metadata.ino() };
+        let Ok(metadata) = fs::metadata(&link) else {
+            continue;
+        };
+        let found: Identity = Identity {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+        };
         if identities.contains(&found) {
-            report.uses.push(ProcessUse { pid, how: FOREIGN_IDENTITY_HOW, path: link.clone() });
+            report.uses.push(ProcessUse {
+                pid,
+                how: FOREIGN_IDENTITY_HOW,
+                path: link.clone(),
+            });
         }
         if let Ok(target) = fs::read_link(&link) {
             note_if_under(report, pid, how, target, roots);
@@ -268,10 +309,17 @@ fn scan_foreign(report: &mut ScanReport, pid: i32, entry: &Path, identities: &[I
 /// ```ts
 /// const statusField = (status: string, name: string): string | undefined => status.split('\n').find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1).trim();
 /// ```
-fn status_field<'a>(status: &'a str, name: &str) -> Option<&'a str> {
+fn status_field<'a>(
+    status: &'a str,
+    name: &str,
+) -> Option<&'a str> {
     for line in status.lines() {
-        let Some(rest) = line.strip_prefix(name) else { continue };
-        let Some(value) = rest.strip_prefix(':') else { continue };
+        let Some(rest) = line.strip_prefix(name) else {
+            continue;
+        };
+        let Some(value) = rest.strip_prefix(':') else {
+            continue;
+        };
         return Some(value.trim());
     }
     return None;
@@ -333,7 +381,9 @@ fn real_uid_of(field: &str) -> Option<u32> {
 /// ```
 pub fn other_uids_can_reach(root: &Path) -> bool {
     for ancestor in root.ancestors() {
-        let Ok(metadata) = fs::metadata(ancestor) else { return true };
+        let Ok(metadata) = fs::metadata(ancestor) else {
+            return true;
+        };
         if metadata.mode() & 0o077 == 0 {
             return false;
         }
@@ -359,7 +409,12 @@ pub fn other_uids_can_reach(root: &Path) -> bool {
 /// ```ts
 /// function noteWithoutEntries(report: ScanReport, procRoot: string, pid: number, roots: string[]): void
 /// ```
-fn note_without_entries(report: &mut ScanReport, proc_root: &Path, pid: i32, roots: &[PathBuf]) {
+fn note_without_entries(
+    report: &mut ScanReport,
+    proc_root: &Path,
+    pid: i32,
+    roots: &[PathBuf],
+) {
     let Ok(status) = fs::read_to_string(proc_root.join(pid.to_string()).join("status")) else {
         // The process ended between the listing and this read, so it holds nothing.
         report.inert += 1;
@@ -387,8 +442,9 @@ fn note_without_entries(report: &mut ScanReport, proc_root: &Path, pid: i32, roo
 }
 
 /// What:
-/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32) -> ScanReport` reads
-/// every process of the procfs at `proc_root`.
+/// `pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32, deadline: &Deadline) -> Option<ScanReport>`
+/// reads every process of the procfs at `proc_root`,
+/// and answers nothing when the deadline passed before it read them all.
 /// Why:
 /// It finds the processes whose working directory,
 /// program,
@@ -398,12 +454,25 @@ fn note_without_entries(report: &mut ScanReport, proc_root: &Path, pid: i32, roo
 /// because `/proc` names a held file without a link in it.
 /// A process whose entries cannot be read is classified rather than counted as another user's:
 /// see `note_without_entries`.
+/// The scan reads a descriptor table and a mapping table for every process of the machine,
+/// which is over a thousand processes and tens of thousands of mappings on this host,
+/// so an unfinished scan is no proof of anything:
+/// the answer is nothing at all,
+/// never a report of the processes read so far,
+/// because a caller that read the part it saw as "no process uses this" would remove what a process it never
+/// reached is using.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number): ScanReport
+/// export function scanProcesses(procRoot: string, roots: string[], identities: Identity[], skipPid: number, deadline: Deadline): ScanReport | undefined
 /// ```
-pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity], skip_pid: i32) -> ScanReport {
+pub fn scan_processes(
+    proc_root: &Path,
+    roots: &[&Path],
+    identities: &[Identity],
+    skip_pid: i32,
+    deadline: &Deadline,
+) -> Option<ScanReport> {
     let mut report: ScanReport = ScanReport::default();
     let own_namespace: Option<PathBuf> = fs::read_link(proc_root.join("self/ns/mnt")).ok();
     // Both spellings of every root: the one a caller spelled, and the one the kernel holds.
@@ -415,10 +484,36 @@ pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity]
             compared.push(resolved);
         }
     }
-    let Ok(entries) = fs::read_dir(proc_root) else { return report };
+    // What: the deadline is asked once before the reading starts, and once per process after it.
+    // Why: a procfs holding no process would otherwise answer a proof it never made, and the state a pass reaches at the end of its
+    // bound is the one every caller must read as "nothing is proven".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (deadline.passed()) return undefined;
+    // ```
+    if deadline.passed() {
+        return None;
+    }
+    let Ok(entries) = fs::read_dir(proc_root) else {
+        return Some(report);
+    };
     for entry in entries.flatten() {
+        // What: `deadline.passed()` answers nothing at all, which every caller reads as "nothing is proven about this path".
+        // Why: the processes this scan never reached are the uncertain part of the proof, and a scan that reported the ones it read
+        // would count a use it did not see as no use.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (deadline.passed()) return undefined;
+        // ```
+        if deadline.passed() {
+            return None;
+        }
         let name: String = entry.file_name().to_string_lossy().to_string();
-        let Ok(pid) = name.parse::<i32>() else { continue };
+        let Ok(pid) = name.parse::<i32>() else {
+            continue;
+        };
         if pid == skip_pid {
             continue;
         }
@@ -457,7 +552,7 @@ pub fn scan_processes(proc_root: &Path, roots: &[&Path], identities: &[Identity]
             }
         }
     }
-    return report;
+    return Some(report);
 }
 
 /// What:
@@ -478,3 +573,10 @@ pub fn identities_of_existing(paths: &[PathBuf]) -> Vec<Identity> {
     }
     return found;
 }
+
+/// The tests of the process scan and of what it cannot read.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_proc_scan_tests.rs"]
+mod lean_proc_scan_tests;

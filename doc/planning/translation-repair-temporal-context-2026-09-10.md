@@ -30,8 +30,7 @@ named for that subject and listed here.
   and the selector evidence checks;
   the claim-extent and editor responsibility treatments were not integrated,
   while the evidence roles,
-  cluster packets and selector evidence they measured were implemented later
-  in the cluster panel file.
+  cluster packets and selector evidence they measured were implemented later in the cluster panel file.
   Sections:
   - [Next measured boundary](translation-repair-temporal-context-2026-09-10-conflicting-diagnosis-isolation-experiments.md#next-measured-boundary)
   - [Completed evidence-scope experiment](translation-repair-temporal-context-2026-09-10-conflicting-diagnosis-isolation-experiments.md#completed-evidence-scope-experiment)
@@ -115,10 +114,8 @@ nine critic,
 36 panel,
 three editor,
 24 candidate ballots and six checker calls.
-`~/temp/agent/temporal-authority-path-replay-20260910.json`
-replays all 78 with zero misses and identical final text.
-`~/temp/agent/temporal-authority-slates-20260910.out`
-records every editor draft and selection round.
+`~/temp/agent/temporal-authority-path-replay-20260910.json` replays all 78 with zero misses and identical final text.
+`~/temp/agent/temporal-authority-slates-20260910.out` records every editor draft and selection round.
 `~/temp/agent/temporal-authority-boundary-20260910.out`
 records valid strict grammar and preserved paragraph/list structure.
 Bedrock logged 0.00050104 USD;

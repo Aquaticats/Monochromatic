@@ -5,8 +5,7 @@
 In the `monochromatic-playwright` image (Playwright 1.65.0 with WebKit 27.2,
 Chromium 158.0.8127.18 and Firefox 159.0),
 inside the container that `mise run test:browser` starts,
-the repository's browser suite fails on the webkit project
-alone:
+the repository's browser suite fails on the webkit project alone:
 
 ```text
   1) [webkit] › package/logger/core/src/sink/opfs.browser.test.ts:36:3 › OPFS sink › verify detects OPFS availability
@@ -47,24 +46,19 @@ gives:
 `navigator.storage` exists,
 `getDirectory` is a function,
 and `estimate()` answers with a quota,
-so the Storage API is
-present and the origin is secure.
+so the Storage API is present and the origin is secure.
 Only the file system half refuses,
 and it refuses on `getDirectory`,
-on
-`getFileHandle` and on `createWritable` alike.
+on `getFileHandle` and on `createWritable` alike.
 
 ## Root cause
 
 WebKit implements the origin private file system on a directory under the session's website data store,
-and an
-ephemeral (non-persistent) website data store has no directory at all.
-Playwright Test creates every test context with
-`browser.newContext()`,
+and an ephemeral (non-persistent) website data store has no directory at all.
+Playwright Test creates every test context with `browser.newContext()`,
 which is ephemeral,
 so webkit gets no directory,
-and `getDirectory()` is where the absence
-surfaces.
+and `getDirectory()` is where the absence surfaces.
 
 The chain,
 each step a source citation:
@@ -79,8 +73,7 @@ each step a source citation:
     same file,
     lines 52 to 55).
 2.  A non-persistent data store is created without any directory.
-    The configuration constructor runs `initializePaths()`
-    only for a persistent store:
+    The configuration constructor runs `initializePaths()` only for a persistent store:
     [`WebsiteDataStoreConfiguration.cpp`](https://github.com/WebKit/WebKit/blob/3a2cd4ea9ef8700615250a918d28e5166a707876/Source/WebKit/UIProcess/WebsiteData/WebsiteDataStoreConfiguration.cpp#L53-L58)
 
     ```cpp
@@ -97,11 +90,9 @@ each step a source citation:
     WebKitGTK's public documentation states the same contract for its ephemeral manager:
     [`WebKitWebsiteDataManager.cpp`](https://github.com/WebKit/WebKit/blob/3a2cd4ea9ef8700615250a918d28e5166a707876/Source/WebKit/UIProcess/API/glib/WebKitWebsiteDataManager.cpp#L60-L62),
     "A WebKitWebsiteDataManager can be ephemeral,
-    in which case all the directory configuration is not needed because
-    website data will never persist".
+    in which case all the directory configuration is not needed because website data will never persist".
 3.  The network process keeps that empty string as its storage root and derives every origin directory from it,
-    returning
-    an empty path for an empty root:
+    returning an empty path for an empty root:
     [`NetworkStorageManager.cpp`](https://github.com/WebKit/WebKit/blob/3a2cd4ea9ef8700615250a918d28e5166a707876/Source/WebKit/NetworkProcess/storage/NetworkStorageManager.cpp#L124-L127)
 
     ```cpp
@@ -167,15 +158,13 @@ each step a source citation:
     ```
 
 The words "unknown transient reason (e.g. out of memory)" are a generic `UnknownError` message,
-not a report about this
-machine:
+not a report about this machine:
 a second `getDirectory()` in the same page throws the same error,
 at 2 GiB and at 8 GiB of container memory,
 and chromium and firefox pass the same pages in the same container.
 
 Upstream Playwright documents the same limitation in the `storageState({ opfs: true })` note,
-"OPFS is currently not
-supported in ephemeral WebKit contexts"
+"OPFS is currently not supported in ephemeral WebKit contexts"
 ([`class-browsercontext.md`](https://github.com/microsoft/playwright/blob/a1f35e1955976e84411f9c10358228a80b763ebe/docs/src/api/class-browsercontext.md#L1574-L1577)).
 
 ## Verification
@@ -183,15 +172,13 @@ supported in ephemeral WebKit contexts"
 Under test:
 the `monochromatic-playwright` image built from `playwright.Dockerfile` on top of
 `mcr.microsoft.com/playwright:v1.65.0-noble`,
-whose `@playwright/test` is 1.65.0 and whose
-`node_modules/@playwright/test` matches the store copy of that version.
+whose `@playwright/test` is 1.65.0 and whose `node_modules/@playwright/test` matches the store copy of that version.
 
 Harness:
 one node script in the container that serves a blank page on `127.0.0.1:4321` and asks each browser for the
 same page calls.
 Every step prints before it starts and is raced against a 15 s deadline,
-so a call that never settles
-names itself instead of holding the container open:
+so a call that never settles names itself instead of holding the container open:
 
 ```bash
 podman run --rm --security-opt label=disable \
@@ -235,27 +222,22 @@ measured the same way:
 
 - `webkit.launch()` with `newContext()`:
   `getDirectory` throws `UnknownError` with the message above,
-  and so do
-  `getFileHandle` and `createWritable` once a directory handle comes from anywhere else.
+  and so do `getFileHandle` and `createWritable` once a directory handle comes from anywhere else.
 - `firefox.launch()` with `newContext()`:
   `navigator.storage.persist()` never settled.
-  The step printed
-  `TIMEOUT firefox/ephemeral persist at 15000 ms` and the following steps ran,
-  so the promise neither resolved nor
-  rejected within 15 s.
+  The step printed `TIMEOUT firefox/ephemeral persist at 15000 ms` and the following steps ran,
+  so the promise neither resolved nor rejected within 15 s.
   That is a property of the probe's `persist()` call,
   not of OPFS:
   `getDirectory`,
-  the write
-  round-trip and `estimate()` all completed in the same firefox page first.
+  the write round-trip and `estimate()` all completed in the same firefox page first.
 
 The three repository tests that touch OPFS reproduce the same split:
 at `mise run test:browser -- --project=webkit`
 before the fix,
 `opfs.browser.test.ts` failed one of its five tests,
 the fs-path root discovery test skipped,
-and the
-fuzz OPFS property skipped;
+and the fuzz OPFS property skipped;
 chromium and firefox passed all of them.
 
 ## Verified workarounds
@@ -269,8 +251,7 @@ Test's `context` fixture with `launchPersistentContext` in a fresh temporary dir
 The logger sink's OPFS test imports it;
 the fs-path root discovery test and the fuzz OPFS property keep their own skip,
 because a shared fixture would need a private harness package both of them already depend on.
-Measured at
-`mise run test:browser` on 2026-11-08T23:40:35-05:00,
+Measured at `mise run test:browser` on 2026-11-08T23:40:35-05:00,
 host load average 55 on 8 CPUs:
 83 passed and 1 skipped in 48.1 s,
 the skip being the fuzz OPFS property,
@@ -283,69 +264,56 @@ Tradeoffs:
 
 - Each test pays one browser launch,
   about 2 s per test on webkit against 0.3 s for an ephemeral context,
-  because a
-  persistent context cannot be shared across tests without sharing its storage.
+  because a persistent context cannot be shared across tests without sharing its storage.
 - Storage written by one test survives only until that test's context closes,
   because the directory is fresh per test
   and removed with it.
   A test that needs to observe its own residue across two contexts cannot use it.
 - The context is no longer the runner's `browser.newContext()`,
-  so the runner's artifact hooks see a context it did
-  not create;
+  so the runner's artifact hooks see a context it did not create;
   screenshots and traces of a failure therefore arrive when the context closes.
 
 ### Keep the ephemeral default and declare OPFS unavailable to the sink
 
 The sink's `verify()` already returns `false` on any refusal,
-and the fuzz property already turns the refusal into a
-skip reason.
+and the fuzz property already turns the refusal into a skip reason.
 That is a workaround for the build,
 not for the test:
-it asserts that webkit cannot do what a real Safari
-session does,
+it asserts that webkit cannot do what a real Safari session does,
 and it is the skip this repository removed rather than kept.
 Tradeoff:
-coverage of the OPFS sink drops to
-two of the three browsers,
+coverage of the OPFS sink drops to two of the three browsers,
 and nothing notices a regression in the sink's webkit path.
 
 ## What does not work
 
 - **Retrying.**
   The message says "unknown transient reason",
-  but the second `getDirectory()` in the same page throws the
-  same `UnknownError`,
+  but the second `getDirectory()` in the same page throws the same `UnknownError`,
   and a fresh page in a fresh ephemeral context throws it too.
   Nothing is transient.
 - **A larger memory bound.**
-  The refusal is identical with the container at 8 GiB of memory and 8 CPUs and with it at
-  2 GiB and 2 CPUs.
+  The refusal is identical with the container at 8 GiB of memory and 8 CPUs and with it at 2 GiB and 2 CPUs.
   The error's "(e.g. out of memory)" wording is a fixed `UnknownError` message.
 - **`navigator.storage.persist()` first.**
-  It answers `false` in the ephemeral webkit context and changes nothing about
-  the following `getDirectory()`.
+  It answers `false` in the ephemeral webkit context and changes nothing about the following `getDirectory()`.
   Persistence of the origin's data is not what OPFS needs;
   a directory on disk is,
-  and
-  only the data store decides that.
+  and only the data store decides that.
 - **A different origin.**
   The refusal is not about `http://localhost` being insecure:
-  the page reports
-  `isSecureContext: true`,
+  the page reports `isSecureContext: true`,
   `estimate()` answers with a 1 GB quota,
-  and the same origin works in the same container once
-  the context is persistent.
+  and the same origin works in the same container once the context is persistent.
 - **Passing WebKit settings through Playwright.**
-  `launchPersistentContext` is the only lever Playwright exposes over
-  the data store;
+  `launchPersistentContext` is the only lever Playwright exposes over the data store;
   the browser type's launch arguments do not carry one.
 
 ## Upstream filing decision
 
 Nothing to file,
 and no draft is kept as fileable.
-The duplicate search found the behavior already documented and
-already reported:
+The duplicate search found the behavior already documented and already reported:
 
 - Playwright's own docs carry the note quoted under Root cause (v1.65.0,
   and it is still on `main`).
@@ -353,8 +321,7 @@ already reported:
   "[Bug]:
   storageState with opfs:
   [] cannot be restored in WebKit,
-  and capturing OPFS
-  there fails outright",
+  and capturing OPFS there fails outright",
   closed,
   quotes the same `Unable to restore OPFS: The operation failed for an unknown transient
   reason (e.g. out of memory).` and links the docs note.
@@ -371,28 +338,24 @@ already reported:
   WebKit Windows.
   That removed test is upstream's evidence,
   independent of this machine,
-  that a persistent webkit
-  context does serve OPFS on the other platforms.
+  that a persistent webkit context does serve OPFS on the other platforms.
 
 The six-constraint check:
 
 1.  **Upstream's fault?**
     It is WebKit's architectural restriction for ephemeral data stores,
-    surfaced through
-    Playwright's ephemeral-by-default test contexts.
+    surfaced through Playwright's ephemeral-by-default test contexts.
     Neither is a wording problem,
     and both are documented.
 2.  **Can upstream fix it?**
     A fix would mean an in-memory OPFS backend inside WebKit,
-    which is a design change to
-    WebKit's storage layer,
+    which is a design change to WebKit's storage layer,
     not a bug fix.
     Playwright cannot fix it from `launchPersistentContext` alone because its
     test runner has no persistent context fixture.
 3.  **Are they supporting the use case?**
     Playwright runs a persistent-context OPFS test upstream,
-    and documents the
-    limitation;
+    and documents the limitation;
     the combination we need,
     "assert OPFS through the test runner",
     is a supported library call.
@@ -406,12 +369,10 @@ The six-constraint check:
     a documented limitation.
 6.  **Prototyped minimal fix?**
     Not applicable upstream.
-    The consumer-side fix (a persistent context in our fixture) is
-    prototyped,
+    The consumer-side fix (a persistent context in our fixture) is prototyped,
     measured and committed in this repository.
 
 `microsoft/playwright` runs a trust system on issue authors;
 that risk is recorded here for completeness only,
-since
-nothing is filed and the decision to file would be the poster's,
+since nothing is filed and the decision to file would be the poster's,
 not this document's.

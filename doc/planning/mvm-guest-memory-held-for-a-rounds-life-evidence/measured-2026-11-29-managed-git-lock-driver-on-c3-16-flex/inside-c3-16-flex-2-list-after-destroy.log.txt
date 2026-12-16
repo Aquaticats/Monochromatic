@@ -1,0 +1,10 @@
+yo-probe-out-2           active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yd-o2                    active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yg-inside-2              build  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yp-z19-i1                active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yz-c2                    active  (2 vCPUs, 8 GiB)  in DE1
+ym-out1                  active  (2 vCPUs, 8 GiB)  in DE1
+yk-o1                    active  (2 vCPUs, 8 GiB)  in DE1
+yf-i2                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yi-inside-b3-16-flex-1   build  (4 vCPUs, 16 GiB)  in GRA11
+ys-inside-r2             active  (4 vCPUs, 8 GiB)  in BHS5

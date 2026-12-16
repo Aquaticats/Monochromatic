@@ -59,8 +59,7 @@ where the 23:11 UTC line carried `destinations-mdx-downgraded (page)`.
     which is the house rule on a work's official English title,
     by design.
 - **One ellipsis.**
-  The page carries one U+2026 ("no chance anymore…")
-    against eleven three-dot ellipses,
+  The page carries one U+2026 ("no chance anymore…") against eleven three-dot ellipses,
     on an archive that writes eleven three-dot ellipses and no U+2026,
     from a source that writes twenty U+2026.
     The third convention a page can mix,
@@ -76,8 +75,7 @@ where the 23:11 UTC line carried `destinations-mdx-downgraded (page)`.
     through the prose mask,
     called at the end of `restoreTypography` so every caller has it;
     where they show both forms or neither it says nothing.
-    Guard shown to fail neutralised and pass restored (the counts are in the section that follows the
-    launch).
+    Guard shown to fail neutralised and pass restored (the counts are in the section that follows the launch).
     The reading step gains the ellipsis count beside the apostrophe count.
 - **Recorded,
   not fixed.**
@@ -104,8 +102,7 @@ counted against the four entries whose pages were read on this line:
 `luxuanwen3`,
 `SS3B_0016`,
 `Uekawakuyuurei`,
-`yulianNyanner`)
-finds these shapes carried by no read page,
+`yulianNyanner`) finds these shapes carried by no read page,
 largest first:
 
 - footnote references,
@@ -225,8 +222,7 @@ no `mdx-downgraded`.
   The reference `[^1]` sits inside the quoted wish where the source and the archive put it,
     and the definition `[^1]:` closes the page on one line as the archive writes it.
     The judges read both slices as their own:
-    the translate slate over the definition argued the archive's "male pronouns" against the source's
-    broader 称呼,
+    the translate slate over the definition argued the archive's "male pronouns" against the source's broader 称呼,
     and the consolidation slate settled a rendering fuller than the archive's
     ("characters who are a kind of human made up of various minerals and gemstones",
     "and so in fact there is no gender distinction"),
@@ -260,8 +256,7 @@ no `mdx-downgraded`.
     both by the rules already recorded.
     The blank line after the front matter is dropped as on every page.
 - **The transport shape of the night.**
-  Five times across the last three runs a stream from `gemma-4-26b-a4b-it` on Hyper ended without
-    `message_stop`,
+  Five times across the last three runs a stream from `gemma-4-26b-a4b-it` on Hyper ended without `message_stop`,
     every one recovered on the first retry;
     that seat completed its other streams.
     Nothing to act on;
@@ -324,8 +319,7 @@ with the container's two tags and the poem's line endings first.
 At 02:54 UTC,
 70 minutes in and at the lane contest,
 the slice floor reported slice 9 as an original that could not be read
-(`MdxParseError at 1:1 (mdast-util-mdx-jsx/end-tag-mismatch)`)
-and at 02:55 UTC slice 12 the same
+(`MdxParseError at 1:1 (mdast-util-mdx-jsx/end-tag-mismatch)`) and at 02:55 UTC slice 12 the same
 (`3:2-3:3 (mdast-util-mdx-jsx/unexpected-closing-slash)`):
 slice 9 owns the `<details>` opener and slice 12 its `</details>` closer,
 by the design of `container-extents.ts`,
@@ -341,8 +335,7 @@ The class-five pattern for containers;
 30 of the pinned corpus's pages carry a disclosure element,
 and `Zha_Ke`,
 `SevenBird`,
-`mikaela_khara` and `XingZ60` are named in the extents record as the entries whose tags fall in
-different slices.
+`mikaela_khara` and `XingZ60` are named in the extents record as the entries whose tags fall in different slices.
 
 ## The ninth class fixed, 2026-09-07, 03:05 UTC
 
@@ -356,8 +349,7 @@ a comment or a line holding a whole element),
 pairs openers with closers of the same name innermost first,
 and masks each unpaired tag to same-length whitespace,
 reporting it.
-`readSliceSkeleton` applies it after the comment mask and carries each lone tag as a `container-tag`
-atom,
+`readSliceSkeleton` applies it after the comment mask and carries each lone tag as a `container-tag` atom,
 openers before the content atoms and closers after,
 which is where the extents put them;
 `container-tag` joins the atom kinds a translation must carry,
@@ -427,8 +419,7 @@ of the two references.
 It was written on 68 settled slice records
 (48 same,
 11 archive more,
-7 archive fewer)
-so that an archive which merged the original's paragraphs is not undone,
+7 archive fewer) so that an archive which merged the original's paragraphs is not undone,
 and it is pinned by a case in which the archive's blockquote says a passage was left by someone else.
 
 Measured now at the document level over the 92 pairs
@@ -456,8 +447,7 @@ which eight producers declined to do here.
 
 This is a design question,
 recorded for the owner rather than decided,
-because the floor's rule is a written decision with a pinned rationale and the alternatives trade
-against each other:
+because the floor's rule is a written decision with a pinned rationale and the alternatives trade against each other:
 
 - A,
   either rendering at the block level:
@@ -468,8 +458,7 @@ against each other:
   and leaves the choice between two faithful shapes to the judges,
   who see both texts.
   Con:
-  a paragraph the archive added with no source counterpart becomes droppable by a source-shaped
-  candidate,
+  a paragraph the archive added with no source counterpart becomes droppable by a source-shaped candidate,
   and the pinned blockquote case flips from refused to judged.
 - C,
   hard-break equivalence:
@@ -512,15 +501,13 @@ no page.
 
 The owner chose A,
 either rendering at the block level.
-Implementing it as asked flipped the case the suite `floor-holds-on-an-unparseable-page` was built
-to stop:
+Implementing it as asked flipped the case the suite `floor-holds-on-an-unparseable-page` was built to stop:
 its fixture is a one-paragraph original against a page span read as a paragraph,
 an html block and a blockquote,
 and the 164-character rendering that shipped on the sixth consolidation bed was shaped exactly as
 that original.
 So the rule is bounded where the two cases part:
-the original's shape counts only where every block of the page is of a kind and detail the original
-has,
+the original's shape counts only where every block of the page is of a kind and detail the original has,
 so the page's surplus is a split;
 a page adding a kind the original lacks keeps the page as the floor,
 which also keeps the pinned blockquote case refused.

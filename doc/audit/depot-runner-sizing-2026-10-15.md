@@ -151,8 +151,7 @@ The user's CAD $8.975/hour valuation and dated CAD $1.4196/USD conversion give a
 Combined cost adds that elapsed-time value to gross compute cost only when the build determines relevant completion.
 When a required Windows job finishes later,
 reducing Linux time may save none of the user's valued elapsed time.
-The [trial report](depot-trial-2026-10-15.md)
-records the valuation,
+The [trial report](depot-trial-2026-10-15.md) records the valuation,
 exchange-rate source,
 and exact-commit platform overlap measurements.
 
@@ -214,8 +213,7 @@ unchanged repetitions,
 and the production runtime assertion.
 Its elapsed times include downloading the artifact to the local client,
 so they are not directly comparable to the runner-local exports.
-The [initial trial report](depot-trial-2026-10-15.md)
-retains the original four-job observation and its scope.
+The [initial trial report](depot-trial-2026-10-15.md) retains the original four-job observation and its scope.
 
 The 16-job cold builds took 268.558 and 265.417 seconds,
 averaging 266.987 seconds with a 3.141-second spread.
@@ -250,5 +248,4 @@ or a reason to move from Developer to Startup.
 It also cannot decide whether newly enabled checks and experiments justify additional spending.
 That decision concerns the expanded target workload,
 not parity with today's GitHub jobs.
-The [full trial report](depot-trial-2026-10-15.md)
-retains broader coverage and account-access limits.
+The [full trial report](depot-trial-2026-10-15.md) retains broader coverage and account-access limits.

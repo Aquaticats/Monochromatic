@@ -76,8 +76,7 @@ const fn shell_rule(id: &'static str) -> RuleInfo {
 /// Why:
 ///  The listing is data,
 ///  checked against the configuration registry by a test,
-///  so a rule
-/// cannot be accepted by configuration yet missing from `--rules`.
+///  so a rule cannot be accepted by configuration yet missing from `--rules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,14 +122,14 @@ pub const RULES: &[RuleInfo] = &[
         id: "rust/folder-uses-links",
         fixable: false,
         fix_class: None,
-        options: &[],
+        options: &["allow"],
         suppressible: false,
     },
     RuleInfo {
         id: "rust/file-order-in-folder",
         fixable: false,
         fix_class: None,
-        options: &[],
+        options: &["allow"],
         suppressible: false,
     },
     RuleInfo {
@@ -218,10 +217,17 @@ pub const RULES: &[RuleInfo] = &[
         suppressible: true,
     },
     RuleInfo {
+        id: "markdown/semantic-line-breaks-at-no-boundary",
+        fixable: true,
+        fix_class: Some(FixClass::Content),
+        options: &[],
+        suppressible: true,
+    },
+    RuleInfo {
         id: "markdown/lfs-image-url",
         fixable: true,
         fix_class: Some(FixClass::Content),
-        options: &["exclude"],
+        options: &["exclude", "max-image-bytes"],
         suppressible: true,
     },
     shell_rule("shell/max-lines"),

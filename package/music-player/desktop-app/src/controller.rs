@@ -4,29 +4,33 @@
 //! It holds the queue,
 //!  the active decoder,
 //!  the audio output,
-//!  the shared true-peak
-//! cache,
+//!  the shared true-peak cache,
 //!  and the current-track peak swap state.
 //!  This file has the state struct,
-//! command handling,
+//! construction,
+//!  the playing flag,
 //!  and the background-measurement kickoff;
-//!  the loading and
-//! audio-pumping methods live in `controller_audio.rs` (a second `impl Controller`
-//! block,
-//!  kept separate so each file stays within the line budget).
-//!  The type
-//! stays crate-private because it holds the `!Send` `Output` and never leaves its
-//! thread.
+//!  the loading and audio-pumping methods live in `controller_audio.rs` (a second `impl Controller` block,
+//!  kept separate so each file stays within the line budget),
+//!  and the command dispatch lives in `controller/command_dispatch.rs` for the same reason.
+//!  The type stays crate-private because it holds the `!Send` `Output` and never leaves its thread.
+
+/// What:
+/// `mod command_dispatch;` the `impl Controller` block that answers every UI command
+/// (`src/controller/command_dispatch.rs`).
+/// Why:
+/// the dispatch is one long decision table,
+/// so it sits beside the state it mutates
+/// while `controller.rs` keeps the state and the small state changes.
+mod command_dispatch;
 
 /// What:
 ///      `use std::path::{Path, PathBuf};`.
-///  `Path` is the borrowed filesystem-path
-///           view;
+///  `Path` is the borrowed filesystem-path view;
 ///  `PathBuf` is the owned path buffer.
 /// Why:
 ///       `prepare_peak_for_path` borrows the current track path,
-///  and the controller
-///           now also OWNS the current Source Root path in a field.
+///  and the controller now also OWNS the current Source Root path in a field.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,7 +38,10 @@
 /// ```
 use std::collections::HashSet;
 /// Imports the path types that the controller's opened folder and tracks use.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///      `use std::thread;`.
@@ -62,17 +69,17 @@ use std::thread;
 use ringbuf::HeapProd;
 
 /// What:
-///      `use crate::command::{Command, Update};`.
-///  The UI->engine and engine->UI
-///           message enums.
+///      `use crate::command::Update;`.
+///  The engine->UI message enum.
 /// Why:
-///       We match `Command`s and emit `Update`s.
+///       We emit `Update`s and no longer match `Command`s here:
+///  the dispatch moved to `controller/command_dispatch.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Command, Update } from "./command";
+/// import { Update } from "./command";
 /// ```
-use crate::command::{Command, Update};
+use crate::command::Update;
 
 /// What:
 ///      `use crate::watch::SourceWatcher;`.
@@ -88,8 +95,7 @@ use crate::watch::SourceWatcher;
 
 /// What:
 ///      `use crate::decode::{AudioSpec, Source};`.
-///  `AudioSpec` describes a decoded
-///           stream;
+///  `AudioSpec` describes a decoded stream;
 ///  `Source` is the decoder trait (a `Box<dyn Source>` field).
 /// Why:
 ///       Struct fields name both types.
@@ -98,7 +104,10 @@ use crate::watch::SourceWatcher;
 /// ```ts
 /// import { AudioSpec, Source } from "./decode";
 /// ```
-use crate::decode::{AudioSpec, Source};
+use crate::decode::{
+    AudioSpec,
+    Source,
+};
 
 /// What:
 ///      `use crate::measure::spawn_queue_measurement;`.
@@ -116,9 +125,16 @@ use crate::measure::spawn_queue_measurement;
 use crate::sweep_gate::SweepGate;
 /// Imports the sweep job,
 /// the report sink and the sink that drops reports.
-use crate::sweep_report::{SweepJob, SweepSink, noop_sink};
+use crate::sweep_report::{
+    SweepJob,
+    SweepSink,
+    noop_sink,
+};
 /// Imports the shared ownership and lock types that share the cache and the gate with the sweep threads.
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// What:
 ///      `use crate::output::Output;`.
@@ -134,8 +150,7 @@ use crate::output::Output;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
-///  The synchronous handle to the
-///           persistent true-peak cache actor.
+///  The synchronous handle to the persistent true-peak cache actor.
 /// Why:
 ///       The `peaks` field's type.
 ///
@@ -147,19 +162,21 @@ use crate::peakcache::CacheHandle;
 
 /// What:
 ///      `use crate::peak_swap::{...};`.
-///  Import the current-track peak swap
-///           helper functions and state/result enums.
+///  Import the current-track peak swap helper functions and state/result enums.
 /// Why:
-///       The controller owns pending current-track measurements and applies
-///           measured gains when they arrive.
+///       The controller owns pending current-track measurements and applies measured gains when they arrive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { fallbackTrackGain, prepareTrackGain } from "./peak_swap";
 /// ```
 use crate::peak_swap::{
-    fallback_track_gain, prepare_track_gain, PeakGainResult, PendingPeakMeasurement,
-    PendingPeakStatus, TrackGainResolution,
+    PeakGainResult,
+    PendingPeakMeasurement,
+    PendingPeakStatus,
+    TrackGainResolution,
+    fallback_track_gain,
+    prepare_track_gain,
 };
 
 /// What:
@@ -202,15 +219,12 @@ use crate::queue::Queue;
 /// What:
 ///      `pub(crate) struct Controller { ... }`.
 ///  All mutable playback state,
-///  owned by
-///           the worker thread.
+///  owned by the worker thread.
 ///  Not `Send` (holds the `!Send` `Output`),
 ///  which is fine
 ///           because it never leaves this thread.
-///  `pub(crate)` so `engine::run` can drive
-///           it.
-///  Fields are `pub(crate)` too so the second `impl` block in
-///           `controller_audio.rs` can reach them.
+///  `pub(crate)` so `engine::run` can drive it.
+///  Fields are `pub(crate)` too so the second `impl` block in `controller_audio.rs` can reach them.
 /// Why:
 ///       Bundle the state so methods can mutate it.
 ///
@@ -221,8 +235,7 @@ use crate::queue::Queue;
 pub(crate) struct Controller {
     /// What:
     ///      `on_update: Box<dyn Fn(Update) + Send>`.
-    ///  The UI callback (a heap-boxed
-    ///           trait object).
+    ///  The UI callback (a heap-boxed trait object).
     /// Why:
     ///       Push state changes back to the UI.
     ///
@@ -257,17 +270,14 @@ pub(crate) struct Controller {
     pub(crate) queue: Queue,
     /// What:
     ///      `source_root: Option<PathBuf>`.
-    ///  The directory the current queue was scanned
-    ///           from (`Some`),
+    ///  The directory the current queue was scanned from (`Some`),
     ///  or `None` before anything is loaded.
     /// Why:
     ///       The session persists this,
     ///  the watcher watches it,
-    ///  and a rescan re-derives
-    ///           the queue from it.
+    ///  and a rescan re-derives the queue from it.
     ///  The queue holds files;
-    ///  this holds the one directory they
-    ///           came from,
+    ///  this holds the one directory they came from,
     ///  which `expand_paths` otherwise discards.
     ///
     /// In TS you'd write (pseudocode):
@@ -277,12 +287,10 @@ pub(crate) struct Controller {
     pub(crate) source_root: Option<PathBuf>,
     /// What:
     ///      `watcher: Option<SourceWatcher>`.
-    ///  The Source Root file watcher (`Some` in the
-    ///           running app,
+    ///  The Source Root file watcher (`Some` in the running app,
     ///  `None` in unit tests and if the OS watcher failed to start).
     /// Why:
-    ///       Re-pointed at the current root on open/restore so on-disk changes drive a
-    ///           `Rescan`;
+    ///       Re-pointed at the current root on open/restore so on-disk changes drive a `Rescan`;
     ///  `None` simply means no live updates.
     ///
     /// In TS you'd write (pseudocode):
@@ -350,8 +358,7 @@ pub(crate) struct Controller {
     /// What:
     ///      `track_gain: f32`.
     ///  The current track's normalization gain (<=1.0),
-    ///  from
-    ///           true-peak measurement.
+    ///  from true-peak measurement.
     ///  Multiplied with `volume` per sample.
     /// Why:
     ///       Per-track true-peak normalization to the -1 dBTP ceiling.
@@ -363,13 +370,10 @@ pub(crate) struct Controller {
     pub(crate) track_gain: f32,
     /// What:
     ///      `peak_generation: u64`.
-    ///  Monotonic identifier for each loaded
-    ///           current track.
-    ///  `u64` is used instead of `usize` so the value is
-    ///           independent of platform pointer width.
+    ///  Monotonic identifier for each loaded current track.
+    ///  `u64` is used instead of `usize` so the value is independent of platform pointer width.
     /// Why:
-    ///       Stale async peak results from older tracks must not change the
-    ///           current track's gain.
+    ///       Stale async peak results from older tracks must not change the current track's gain.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -378,12 +382,10 @@ pub(crate) struct Controller {
     pub(crate) peak_generation: u64,
     /// What:
     ///      `pending_peak: Option<PendingPeakMeasurement>`.
-    ///  Optional handle to
-    ///           the in-flight current-track measurement.
+    ///  Optional handle to the in-flight current-track measurement.
     /// Why:
     ///       Cache misses need to be polled later,
-    ///  while cache hits have no
-    ///           pending work.
+    ///  while cache hits have no pending work.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -392,8 +394,7 @@ pub(crate) struct Controller {
     pub(crate) pending_peak: Option<PendingPeakMeasurement>,
     /// What:
     ///      `peaks: CacheHandle`.
-    ///  The synchronous handle to the persistent true-peak
-    ///           cache actor.
+    ///  The synchronous handle to the persistent true-peak cache actor.
     /// Why:
     ///       Read on track load;
     ///  written by the current-track worker + background sweeps.
@@ -483,20 +484,18 @@ pub(crate) struct Controller {
 ///  The command/state half of the behaviour.
 /// Why:
 ///       Construction,
-///  command handling,
-///  and the measurement kickoff.
+///  the playing flag and the measurement kickoff.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Controller { /* new, emit, set_playing, start_queue_measurement, handle_command, after_move */ }
+/// class Controller { /* new, emit, set_playing, start_queue_measurement, after_move */ }
 /// ```
 impl Controller {
     /// What:
     ///      `pub(crate) fn new(on_update: Box<dyn Fn(Update) + Send>, output: Option<Output>, peaks: CacheHandle) -> Controller`.
     ///           Build initial state (empty queue,
     ///  nothing playing,
-    ///  full volume + gain) around
-    ///           an INJECTED cache handle.
+    ///  full volume + gain) around an INJECTED cache handle.
     ///  `pub(crate)` so `engine::run` can construct it.
     /// Why:
     ///       Starting point for the worker.
@@ -549,7 +548,7 @@ impl Controller {
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             pending: Vec::new(),
             pending_pos: 0,
-        }
+        };
     }
 
     /// What:
@@ -563,7 +562,10 @@ impl Controller {
     /// ```ts
     /// emit(update) { this.onUpdate(update); }
     /// ```
-    pub(crate) fn emit(&self, update: Update) {
+    pub(crate) fn emit(
+        &self,
+        update: Update,
+    ) {
         // What:     `(self.on_update)(update);`. Call the boxed closure. The parens make it
         //           call the field, not a method.
         // Why:      Deliver the update to the UI.
@@ -578,7 +580,10 @@ impl Controller {
         //           `debug` keeps the default `info` log quiet.
         match &update {
             Update::Position(secs) => tracing::debug!(secs = *secs, "position update emitted"),
-            Update::NowPlaying { name, .. } => tracing::debug!(name = %name, "now playing emitted"),
+            Update::NowPlaying {
+                name,
+                ..
+            } => tracing::debug!(name = %name, "now playing emitted"),
             _ => {}
         }
         (self.on_update)(update);
@@ -589,15 +594,17 @@ impl Controller {
     ///  Start
     ///           or resolve peak gain for a newly loaded current track.
     /// Why:
-    ///       Loading a track must never synchronously decode the whole file on a
-    ///           cache miss;
+    ///       Loading a track must never synchronously decode the whole file on a cache miss;
     ///  it sets fallback gain and stores a pending measurement instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// preparePeakForPath(path: string): void { ... }
     /// ```
-    pub(crate) fn prepare_peak_for_path(&mut self, path: &Path) {
+    pub(crate) fn prepare_peak_for_path(
+        &mut self,
+        path: &Path,
+    ) {
         // What:     `self.peak_generation = self.peak_generation.wrapping_add(1);`.
         //           Increment the generation with explicit wrap semantics.
         // Why:      Every loaded track gets a different id; wrapping is practically
@@ -658,15 +665,17 @@ impl Controller {
     ///           Apply a measured gain only when its generation matches the current track.
     /// Why:
     ///       Old measurement workers may finish after the user changes tracks;
-    ///  their
-    ///           cache writes are useful,
+    ///  their cache writes are useful,
     ///  but their playback result is stale.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// applyPeakResult(result: PeakGainResult): boolean { ... }
     /// ```
-    fn apply_peak_result(&mut self, result: PeakGainResult) -> bool {
+    fn apply_peak_result(
+        &mut self,
+        result: PeakGainResult,
+    ) -> bool {
         // What:     `if result.generation != self.peak_generation { return false; }`.
         //           Compare worker generation to the current track generation.
         // Why:      Ignore stale results without disturbing the current fallback or gain.
@@ -693,7 +702,7 @@ impl Controller {
         // ```ts
         // return true;
         // ```
-        return true
+        return true;
     }
 
     /// What:
@@ -706,7 +715,10 @@ impl Controller {
     /// ```ts
     /// handlePeakStatus(status: PendingPeakStatus): boolean { ... }
     /// ```
-    fn handle_peak_status(&mut self, status: PendingPeakStatus) -> bool {
+    fn handle_peak_status(
+        &mut self,
+        status: PendingPeakStatus,
+    ) -> bool {
         // What:     `match status { ... }`. Branch on ready, still pending, or closed.
         // Why:      Each state affects `pending_peak` differently.
         //
@@ -727,7 +739,7 @@ impl Controller {
             PendingPeakStatus::Ready(result) => {
                 self.pending_peak = None;
                 self.publish_decision_measure(&result.path, &result.decision);
-                return self.apply_peak_result(result)
+                return self.apply_peak_result(result);
             }
             // What:     `PendingPeakStatus::Pending => false`. No result yet.
             // Why:      Keep the pending handle and fallback gain unchanged.
@@ -748,15 +760,14 @@ impl Controller {
             // ```
             PendingPeakStatus::Closed => {
                 self.pending_peak = None;
-                return false
+                return false;
             }
         }
     }
 
     /// What:
     ///      `pub(crate) fn poll_pending_peak(&mut self) -> bool`.
-    ///  Poll the
-    ///           current-track measurement once without blocking.
+    ///  Poll the current-track measurement once without blocking.
     /// Why:
     ///       The engine loop calls this before pumping audio so a newly landed
     ///           measurement affects the next decoded chunk.
@@ -801,7 +812,7 @@ impl Controller {
         // ```ts
         // return this.handlePeakStatus(status);
         // ```
-        return self.handle_peak_status(status)
+        return self.handle_peak_status(status);
     }
 
     /// What:
@@ -814,7 +825,10 @@ impl Controller {
     /// ```ts
     /// setPlaying(on: boolean): void { ... }
     /// ```
-    pub(crate) fn set_playing(&mut self, on: bool) {
+    pub(crate) fn set_playing(
+        &mut self,
+        on: bool,
+    ) {
         // What:     No wait before marking playback on. A pending true-peak measurement
         //           keeps the fallback gain, and the engine loop swaps the exact gain in later.
         // Why:      Play from pause must not add up to a second of silence while the
@@ -859,17 +873,14 @@ impl Controller {
     /// What:
     ///      `fn emit_no_track(&self)`.
     ///  Tell the UI that NOTHING is current:
-    ///  a cleared
-    ///           now-playing label and a reset seek bar.
+    ///  a cleared now-playing label and a reset seek bar.
     ///  `&self` is a SHARED (read-only) borrow
     ///           (we only send messages,
     ///  never mutate state here).
     /// Why:
-    ///       The desktop's `current-index` and `track-name` UI properties change ONLY via a
-    ///           `NowPlaying` emit,
+    ///       The desktop's `current-index` and `track-name` UI properties change ONLY via a `NowPlaying` emit,
     ///  so clearing the queue cursor is not enough;
-    ///  we must also
-    ///           push the "nothing playing" view on a normal open or a no-selection restore.
+    ///  we must also push the "nothing playing" view on a normal open or a no-selection restore.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -908,14 +919,12 @@ impl Controller {
 
     /// What:
     ///      `fn start_queue_measurement(&mut self)`.
-    ///  Kick off the background sweep that
-    ///           pre-measures every non-current track in the current queue into the
+    ///  Kick off the background sweep that pre-measures every non-current track in the current queue into the
     ///           shared cache.
     ///  Read-only borrow (it only clones paths and the cache handle).
     /// Why:
     ///       Called on every queue load so later track changes hit the cache,
-    ///  while
-    ///           the dedicated current-track measurement owns the visible track.
+    ///  while the dedicated current-track measurement owns the visible track.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -968,520 +977,11 @@ impl Controller {
     }
 
     /// What:
-    ///      `pub(crate) fn handle_command(&mut self, command: Command)`.
-    ///  Apply one UI
-    ///           command.
-    ///  `pub(crate)` so `engine::run` can call it.
-    /// Why:
-    ///       The core of UI control.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// handleCommand(command: Command): void { ... }
-    /// ```
-    pub(crate) fn handle_command(&mut self, command: Command) {
-        // What:     `match command { ... }`. Dispatch on the command variant (exhaustive
-        //           over every `Command`).
-        // Why:      Each command does a different thing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // switch (command.kind) { ... }
-        // ```
-        match command {
-            // What:     `Command::OpenPaths { paths, play } => { ... }`. STRUCT-variant
-            //           pattern: destructure `paths` and `play`. Replace the queue with the
-            //           given files/folders, load the first track, and play it only when
-            //           `play` is true.
-            // Why:      Opening replaces the queue; the launch auto-load loads paused.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "openPaths": { const { paths, play } = command; ... }
-            // ```
-            Command::OpenRoot { root, select, play } => {
-                // What:     `self.scan_root_into_queue(root);`. Remember `root` as the Source
-                //           Root, re-point the watcher at it, and rebuild the queue by scanning
-                //           it (defined in `controller_audio.rs`). Consumes the owned `root`.
-                // Why:      Opening a folder replaces the queue with the scan of that root; this
-                //           shared projection lives in one place so Restore stays identical.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.scanRootIntoQueue(root);
-                // ```
-                self.scan_root_into_queue(root);
-                // What:     `self.emit(Update::Queue(self.queue.display_paths()));`. Send
-                //           the relative-path list to the UI.
-                // Why:      Render the queue list (grouped by folder / first letter).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "queue", names: this.queue.displayPaths() });
-                // ```
-                self.emit(Update::Library(self.queue.tracks().to_vec()));
-                self.emit(Update::Queue(self.queue.display_paths()));
-                self.emit_source_root();
-                // What:     `match select { Some(sel) => ..., None => ... }`. A single-file
-                //           launch carries `Some(file)` to preselect; a folder open or
-                //           auto-load carries `None`.
-                // Why:      Preselect the named file inside its folder, else fall back to the
-                //           normal open behavior (select nothing unless `--start-playing`).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (select) { /* preselect */ } else { /* normal open */ }
-                // ```
-                match select {
-                    // What:     `Some(sel) => match self.queue.position_of_path(&sel) { ... }`. Find `sel` in the
-                    //           scanned queue and select it; `position_of_path` returns the matching index or
-                    //           `None`.
-                    // Why:      Cue the file the launch named, loaded paused unless `play`.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const idx = tracks.indexOf(sel);
-                    // ```
-                    Some(sel) => match self.queue.position_of_path(&sel) {
-                        // What:     `Some(idx) => { ... }`. The file is in the scan: select,
-                        //           load, and play only when `play` AND the load succeeded.
-                        // Why:      A preselected file is cued; `--start-playing` plays it.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // this.queue.playIndex(idx); const ok = this.loadCurrent(); this.setPlaying(play && ok);
-                        // ```
-                        Some(idx) => {
-                            self.queue.play_index(idx);
-                            let ok = self.load_current();
-                            self.set_playing(play && ok);
-                        }
-                        // What:     `None => { ... }`. The named file is not in the scan (e.g.
-                        //           it vanished): open with nothing selected, paused.
-                        // Why:      Match the "selected track missing" rule: clear the cue.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // this.queue.clearSelection(); this.emitNoTrack(); this.setPlaying(false);
-                        // ```
-                        None => {
-                            self.queue.clear_selection();
-                            self.emit_no_track();
-                            self.set_playing(false);
-                        }
-                    },
-                    // What:     `None => { ... }`. No preselect. Only a `--start-playing`
-                    //           launch with a non-empty queue auto-plays the anchored first
-                    //           track; every other open selects and loads NOTHING.
-                    // Why:      A normal open must not auto-select or blast audio.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (play && this.queue.currentPath()) { ... } else { ... }
-                    // ```
-                    None => {
-                        if play && self.queue.current_path().is_some() {
-                            let ok = self.load_current();
-                            self.set_playing(ok);
-                        } else {
-                            self.queue.clear_selection();
-                            self.emit_no_track();
-                            self.set_playing(false);
-                        }
-                    }
-                }
-                // What:     `self.start_queue_measurement();`. Pre-measure the whole queue in the background (true-peak
-                //           normalization cache), AFTER the open has decided which track is current.
-                // Why:      Every queue load warms the peak cache, and the sweep skips the current track because the
-                //           playback path measures it. `set_tracks` leaves the cursor on the first track until the
-                //           branch above clears it, so a sweep started earlier skipped the first track of every
-                //           plain open and its row never got a true peak until it played (LS9).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.startQueueMeasurement(); // after the selection is settled
-                // ```
-                self.start_queue_measurement();
-            }
-            // What:     `Command::TogglePlay => self.toggle_playing()`. Pause when playing, otherwise start (see
-            //           `controller_flow.rs`).
-            // Why:      The play/pause button; with nothing loaded it starts the first track instead of flipping to Pause.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "togglePlay": this.setPlaying(!this.playing); break;
-            // ```
-            Command::TogglePlay => self.toggle_playing(),
-            // What:     `Command::Play => self.start_playing()`. Explicit play.
-            // Why:      Explicit play command; with nothing loaded it starts the first track.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "play": this.setPlaying(true); break;
-            // ```
-            Command::Play => self.start_playing(),
-            // What:     `Command::Pause => self.set_playing(false)`. Explicit pause.
-            // Why:      Explicit pause command.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "pause": this.setPlaying(false); break;
-            // ```
-            Command::Pause => self.set_playing(false),
-            // What:     `Command::Next => { ... }`. Advance (not a natural end) and load.
-            // Why:      Next button.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "next": { const moved = this.queue.advance(false); this.afterMove(moved); break; }
-            // ```
-            Command::Next => {
-                // What:     `let moved = self.queue.advance(false);`. Step forward. `false`
-                //           means "not a natural track end".
-                // Why:      Decide whether to load or stop.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const moved = this.queue.advance(false);
-                // ```
-                let moved = self.queue.advance(false);
-                // What:     `self.after_move(moved);`. Load the new current or stop.
-                // Why:      Shared follow-up.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.afterMove(moved);
-                // ```
-                self.after_move(moved);
-            }
-            // What:     `Command::Prev => { ... }`. Step backward and load.
-            // Why:      Previous button.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "prev": { const moved = this.queue.prev(); this.afterMove(moved); break; }
-            // ```
-            Command::Prev => {
-                // What:     `let moved = self.queue.prev();`. Step back.
-                // Why:      Get the previous index, if any.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const moved = this.queue.prev();
-                // ```
-                let moved = self.queue.prev();
-                // What:     `self.after_move(moved);`. Load or stop.
-                // Why:      Shared follow-up.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.afterMove(moved);
-                // ```
-                self.after_move(moved);
-            }
-            // What:     `Command::SelectIndex(index) => { ... }`. Tuple-variant pattern
-            //           binding `index`. Make a queue slot current and load it PAUSED,
-            //           without starting playback.
-            // Why:      A single click selects (and pauses); only a click on the
-            //           already-selected row plays it (via a follow-up `TogglePlay`).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "selectIndex": { const { index } = command; if (this.queue.playIndex(index) != null) { ... } break; }
-            // ```
-            Command::SelectIndex(index) => {
-                // What:     `if self.queue.play_index(index).is_some() { ... }`. Act only on
-                //           a valid index. (`Queue::play_index` only moves the cursor and
-                //           rebuilds the page scope; it does not start audio.)
-                // Why:      Ignore out-of-range clicks.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (this.queue.playIndex(index) != null) { ... }
-                // ```
-                if self.queue.play_index(index).is_some() {
-                    // What:     `self.load_selected();`. Load the chosen track, and only that track, so its
-                    //           name/duration show and its row highlights. The bool result
-                    //           is unused: we pause either way.
-                    // Why:      Make the track ready and current, without playing it. D128: an unreadable
-                    //           file keeps its row selected (reported, nothing loaded); `load_current`
-                    //           would have moved the selection to the next playable file.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.loadSelected();
-                    // ```
-                    self.load_selected();
-                    // What:     `self.set_playing(false);`. Force PAUSED. If audio was
-                    //           playing (this or another track), it stops here.
-                    // Why:      "Single click merely selects (if currently playing, set to
-                    //           paused)" — selecting never auto-plays.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.setPlaying(false);
-                    // ```
-                    self.set_playing(false);
-                }
-            }
-            // What:     `Command::Seek(secs) => self.seek(secs)`. Tuple-variant binding
-            //           `secs`; jump within the track.
-            // Why:      Seek bar drag.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "seek": this.seek(command.secs); break;
-            // ```
-            Command::Seek(secs) => self.seek(secs),
-            // What:     `Command::SetVolume(v) => { ... }`. Update the gain and mirror it.
-            // Why:      Volume slider.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "setVolume": { this.volume = command.volume; this.emit({ kind: "volume", v: command.volume }); break; }
-            // ```
-            Command::SetVolume(v) => {
-                // What:     `self.volume = v;`. Store the new gain.
-                // Why:      Applied to subsequently decoded samples.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.volume = v;
-                // ```
-                self.volume = v;
-                // What:     `self.emit(Update::Volume(v));`. Mirror to the UI.
-                // Why:      Keep the slider in sync.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "volume", v });
-                // ```
-                self.emit(Update::Volume(v));
-            }
-            // What:     `Command::SetPlaybackMode(mode) => { ... }`. Set the shuffle mode.
-            // Why:      Shuffle radio group.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "setShuffle": { this.queue.setShuffle(command.mode); this.emit({ kind: "shuffle", mode: command.mode }); break; }
-            // ```
-            Command::SetPlaybackMode(mode) => {
-                self.queue.set_playback_mode(mode);
-                self.emit(Update::PlaybackMode(mode));
-            }
-            Command::SetPageScope(indices) => {
-                self.queue.set_page_scope(indices);
-            }
-            // What:     `Command::Restore { tracks, current, position, volume, shuffle, repeat_track } => { ... }`.
-            //           STRUCT-variant pattern destructuring all six saved fields. Reinstate
-            //           a saved session, loading the current track PAUSED at the saved
-            //           position.
-            // Why:      Resume where the user left off, on launch.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "restore": { const { tracks, current, position, volume, shuffle, repeatTrack } = command; ... }
-            // ```
-            Command::Restore {
-                root,
-                selected,
-                position,
-                volume,
-                playback_mode,
-            } => {
-                // What:     `self.volume = volume;`. Restore the saved gain.
-                // Why:      Applied to decoded samples.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.volume = volume;
-                // ```
-                self.volume = volume;
-                // What:     `self.scan_root_into_queue(root);`. Remember `root` as the Source
-                //           Root, re-point the watcher at it, and rebuild the queue by SCANNING
-                //           it fresh from disk (defined in `controller_audio.rs`), not from a
-                //           saved track list. Consumes the owned `root`.
-                // Why:      The queue is a projection of the Source Root; re-scanning is the
-                //           restore auto-correction (added/removed/renamed files sort themselves
-                //           out), and it is the very same projection a normal open performs.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.scanRootIntoQueue(root);
-                // ```
-                self.scan_root_into_queue(root);
-                // Restore the single playback mode after the fresh queue scan.
-                self.queue.set_playback_mode(playback_mode);
-                // What:     `match selected { Some(sel) => ..., None => ... }`. Re-select the
-                //           saved track BY PATH: `Some(sel)` looks it up in the fresh scan,
-                //           `None` (nothing was cued) clears the anchored selection.
-                // Why:      Resume on the saved track when the scan still contains it; if it
-                //           moved or vanished, clear the cue (the "selected track missing"
-                //           rule). Done before the background sweep so it skips the current.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const idx = selected ? tracks.indexOf(selected) : -1;
-                // if (idx >= 0) this.queue.playIndex(idx); else this.queue.clearSelection();
-                // ```
-                let saved_position: Option<usize> = match selected {
-                    Some(sel) => self.queue.position_of_path(&sel),
-                    None => None,
-                };
-                match saved_position {
-                    // What:     `Some(idx) => { self.queue.play_index(idx); }`. The saved track
-                    //           is present: select it (rebuilding the scope around it).
-                    // Why:      Resume where the user left off.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.queue.playIndex(idx);
-                    // ```
-                    Some(idx) => {
-                        self.queue.play_index(idx);
-                    }
-                    // What:     `None => { self.queue.clear_selection(); }`. No saved track, or
-                    //           it is absent from the fresh scan: deselect.
-                    // Why:      A never-cued or moved-away selection reopens with nothing
-                    //           selected, not auto-selecting the first track.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.queue.clearSelection();
-                    // ```
-                    None => {
-                        self.queue.clear_selection();
-                    }
-                }
-                // What:     `self.start_queue_measurement();`. Pre-measure the restored
-                //           queue in the background, like any other queue load.
-                // Why:      Warm the peak cache for restored tracks while leaving the
-                //           current track to its dedicated swap measurement.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.startQueueMeasurement();
-                // ```
-                self.start_queue_measurement();
-                // What:     `self.emit(Update::Queue(self.queue.display_paths()));`. Push the
-                //           relative-path list to the UI.
-                // Why:      Render the restored queue (grouped by folder / first letter).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "queue", names: this.queue.displayPaths() });
-                // ```
-                self.emit(Update::Library(self.queue.tracks().to_vec()));
-                self.emit(Update::Queue(self.queue.display_paths()));
-                self.emit_source_root();
-                // What:     `self.emit(Update::Volume(volume));`. Mirror volume.
-                // Why:      Sync the slider.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "volume", volume });
-                // ```
-                self.emit(Update::Volume(volume));
-                // What:     `self.emit(Update::Shuffle(self.queue.playback_mode()));`. Mirror
-                //           the shuffle mode.
-                // Why:      Sync the radio group.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "shuffle", mode: this.queue.shuffleMode() });
-                // ```
-                self.emit(Update::PlaybackMode(self.queue.playback_mode()));
-                // What:     `self.playing = false;`. Restore PAUSED.
-                // Why:      Resuming should not blast audio on launch.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.playing = false;
-                // ```
-                self.playing = false;
-                // What:     `let loaded = self.load_current();`. Load the current track.
-                // Why:      Make it ready to play from the saved position.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const loaded = this.loadCurrent();
-                // ```
-                let loaded = self.load_current();
-                // What:     `if !loaded { self.emit_no_track(); }`. When NO track loaded (the
-                //           session had no current track, or every saved file was unreadable),
-                //           push the cleared now-playing view. `!` negates the bool.
-                // Why:      `load_current` emits `NowPlaying` only when it actually loads a
-                //           track, so a no-current restore would otherwise leave a stale label
-                //           and row highlight on screen.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (!loaded) this.emitNoTrack();
-                // ```
-                if !loaded {
-                    self.emit_no_track();
-                }
-                // What:     `self.emit(Update::Playing(false));`. Mirror paused state.
-                // Why:      Show the Play button.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "playing", on: false });
-                // ```
-                self.emit(Update::Playing(false));
-                // What:     `if loaded && position > 0.0 { self.seek(position); }`. Jump to
-                //           the saved position if a track loaded. `&&` short-circuits.
-                // Why:      Resume mid-track.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (loaded && position > 0) this.seek(position);
-                // ```
-                if loaded && position > 0.0 {
-                    self.seek(position);
-                }
-            }
-            // What:     `Command::Rescan => self.rescan_everything()`. Walk the Source Root again and refresh every track.
-            // Why:      The watcher sends it after lost events and after a registration; see `controller_refresh.rs`.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "rescan": this.rescanEverything(); break;
-            // ```
-            Command::Rescan => self.rescan_everything(),
-            // What:     `Command::SourceChanged(change) => self.handle_source_changed(change)`. Refresh what the watcher named.
-            // Why:      D113: the cost of a refresh follows what changed, not the size of the library.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "sourceChanged": this.handleSourceChanged(command.change); break;
-            // ```
-            Command::SourceChanged(change) => self.handle_source_changed(change),
-            // What:     `Command::Quit => {}`. Empty arm: handled in `run`'s drain loop;
-            //           this keeps the match exhaustive.
-            // Why:      Rust requires every variant to be matched.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "quit": break; // handled in run()'s drain loop
-            // ```
-            Command::SweepReport(report) => self.handle_sweep_report(report),
-            // What:     `Command::NoLibrary => self.emit_source_root()`. Say that no folder is open.
-            // Why:      The launch found neither a saved folder nor a music folder; the window then offers to open one.
-            Command::NoLibrary => self.emit_source_root(),
-            Command::Quit => {}
-        }
-    }
-
-    /// What:
     ///      `pub(crate) fn after_move(&mut self, moved: Option<usize>)`.
-    ///  Shared
-    ///           follow-up for Next/Prev/natural-end:
+    ///  Shared follow-up for Next/Prev/natural-end:
     ///  load the new current track,
-    ///  or stop at
-    ///           the end.
-    ///  `pub(crate)` so `on_track_end` (in `controller_audio.rs`) can call
-    ///           it.
+    ///  or stop at the end.
+    ///  `pub(crate)` so `on_track_end` (in `controller_audio.rs`) can call it.
     /// Why:
     ///       Avoid duplicating the load-or-stop logic.
     ///
@@ -1489,7 +989,10 @@ impl Controller {
     /// ```ts
     /// afterMove(moved: number | null): void { ... }
     /// ```
-    pub(crate) fn after_move(&mut self, moved: Option<usize>) {
+    pub(crate) fn after_move(
+        &mut self,
+        moved: Option<usize>,
+    ) {
         // What:     `match moved { ... }`. `Some` = a track to load; `None` = end.
         // Why:      Two outcomes.
         //
@@ -1528,8 +1031,7 @@ impl Controller {
 ///      `#[cfg(test)] #[path = "controller_tests.rs"] mod tests;` declares a
 ///           test-only child module loaded from the sibling file.
 /// Why:
-///       Keep controller peak-swap tests beside the controller without adding
-///           production code.
+///       Keep controller peak-swap tests beside the controller without adding production code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

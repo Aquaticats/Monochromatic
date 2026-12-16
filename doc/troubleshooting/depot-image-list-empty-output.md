@@ -12,8 +12,7 @@ This affects registry cleanup automation that expects the requested serializatio
 
 The inspected upstream CLI checkout is `1f96d6d488f938de97ea640b115e9567ebfd6fbf`,
 the source for installed version `2.102.23`.
-Current upstream `pkg/cmd/image/list.go` also has Git blob
-`1b15d0e0b89cc892e8966f082e416faf18386114`.
+Current upstream `pkg/cmd/image/list.go` also has Git blob `1b15d0e0b89cc892e8966f082e416faf18386114`.
 These are source identities,
 not a claim that every later CLI release behaves identically.
 

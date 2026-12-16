@@ -1,0 +1,179 @@
+== the machine
+os: Ubuntu 26.04 LTS
+kernel: 7.0.0-28-generic
+user id: 0
+cpus: 8
+== the user namespace knobs this machine sets
+/proc/sys/kernel/apparmor_restrict_unprivileged_userns=1
+/proc/sys/kernel/unprivileged_userns_clone=1
+/proc/sys/user/max_user_namespaces=55373
+/proc/sys/kernel/apparmor_restrict_unprivileged_profiles=absent
+== the container engine the gate preparation installs
+installation=needed
+download exit=0
+/root/podman-static.tar.gz: OK
+digest exit=0
+extract exit=0
+podman version 6.2.1
+crun version 1.31
+commit: a84965e1278d08d6c75d5b8a41a3e72a7a11fa5b
+rundir: /run/crun
+spec: 1.0.0
++SELINUX +APPARMOR +CAP +SECCOMP +EBPF +JSON_C
+== the arms on the machine own kernel, outside any container
+== context: the machine own kernel, no container
+== kernel: 7.0.0-28-generic
+== the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/sys/fs/binfmt_misc autofs rw,relatime,fd=36,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=11404
+/proc/sys/fs/binfmt_misc binfmt_misc rw,nosuid,nodev,noexec,relatime
+== a: the crate own line: user+pid+mount, subset=pid at /proc
+SUBSET_MOUNTED
+a exit=0
+== b: user+pid+mount, a full procfs at /proc
+FULL_MOUNTED
+b exit=0
+== c: user+pid+mount, a full procfs at a folder of the process own
+FULL_ELSEWHERE_MOUNTED
+c exit=0
+== d: a tmpfs in a user and mount namespace of the process own
+TMPFS_MOUNTED
+d exit=0
+== e: unshare --mount-proc, the way the four controls failed before
+e exit=0
+== f: the namespace counter written from a namespace of the process own
+COUNTER_WRITTEN
+f exit=0
+== g: the restricted view at /proc, then what it shows
+1
+3
+self
+thread-self
+g exit=2
+== the image the container arms run in
+e0d5992d1a67599eab9ff5762571b90f14154addadbba9838e2073897de7e1f0
+pull exit=0
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+== the arms inside a container of the gate own bounds
+== context: a container of the gate own bounds
+== kernel: 7.0.0-28-generic
+== the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+== a: the crate own line: user+pid+mount, subset=pid at /proc
+a exit=1
+== b: user+pid+mount, a full procfs at /proc
+b exit=1
+== c: user+pid+mount, a full procfs at a folder of the process own
+c exit=1
+== d: a tmpfs in a user and mount namespace of the process own
+d exit=1
+== e: unshare --mount-proc, the way the four controls failed before
+e exit=1
+== f: the namespace counter written from a namespace of the process own
+f exit=1
+== g: the restricted view at /proc, then what it shows
+g exit=1
+container exit=0
+== the same container with the engine own AppArmor profile on
+== context: a container with the engine profile on
+== kernel: 7.0.0-28-generic
+== the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+== a: the crate own line: user+pid+mount, subset=pid at /proc
+a exit=1
+== b: user+pid+mount, a full procfs at /proc
+b exit=1
+== c: user+pid+mount, a full procfs at a folder of the process own
+c exit=1
+== d: a tmpfs in a user and mount namespace of the process own
+d exit=1
+== e: unshare --mount-proc, the way the four controls failed before
+e exit=1
+== f: the namespace counter written from a namespace of the process own
+f exit=2
+== g: the restricted view at /proc, then what it shows
+g exit=1
+confined container exit=0
+== the kernel packages this machine own archive offers
+linux-image-generic:
+  Installed: (none)
+  Candidate: 7.0.0-44.44
+  Version table:
+     7.0.0-44.44 500
+        500 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     7.0.0-14.14 500
+linux-image-7.0.0-1003-gcp - Signed kernel image gcp
+linux-image-7.0.0-1003-oracle - Signed kernel image oracle
+linux-image-7.0.0-1004-aws - Signed kernel image aws
+linux-image-7.0.0-1004-azure - Signed kernel image azure
+linux-image-7.0.0-1004-azure-fde - Signed kernel image azure-fde for CVM
+linux-image-7.0.0-1005-ibm - Signed kernel image ibm
+linux-image-7.0.0-14-generic - Signed kernel image generic
+linux-image-7.0.0-14-realtime - Signed kernel image realtime
+linux-image-7.0.0-1002-gke - Signed kernel image gke
+linux-image-7.0.0-1003-gke - Signed kernel image gke
+linux-image-7.0.0-1005-gcp - Signed kernel image gcp
+linux-image-7.0.0-1005-gke - Signed kernel image gke
+linux-image-7.0.0-1005-oem - Signed kernel image oem
+linux-image-7.0.0-1005-oracle - Signed kernel image oracle
+linux-image-7.0.0-1006-aws - Signed kernel image aws
+linux-image-7.0.0-1006-azure-fde - Signed kernel image azure-fde for CVM
+linux-image-7.0.0-1006-gke - Signed kernel image gke
+linux-image-7.0.0-1006-nvidia - Signed kernel image nvidia
+linux-image-7.0.0-1006-vmware - Signed kernel image vmware
+linux-image-7.0.0-1007-azure - Signed kernel image azure
+linux-image-generic - Generic Linux kernel image
+linux-image-generic-7.0 - Generic Linux kernel image
+linux-image-generic-hwe-24.04 - Generic Linux kernel image (transitional package)
+linux-image-generic-hwe-24.04-edge - Generic Linux kernel image (transitional package)
+linux-image-generic-hwe-26.04 - Generic Linux kernel image
+linux-image-generic-hwe-26.04-edge - Generic Linux kernel image  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0100 33.84M 100 33.84M   0      0 29.99M      0   00:01   00:01              0100 33.84M 100 33.84M   0      0 29.99M      0   00:01   00:01              0100 33.84M 100 33.84M   0      0 29.99M      0   00:01   00:01              0
+ls: cannot access '/proc/sys': No such file or directory
+Trying to pull docker.io/library/debian:stable-slim...
+Getting image source signatures
+Copying blob sha256:<a digest>
+Copying config sha256:<a digest>
+Writing manifest to image destination
+unshare: write failed /proc/self/uid_map: Operation not permitted
+unshare: write failed /proc/self/uid_map: Operation not permitted
+unshare: write failed /proc/self/uid_map: Operation not permitted
+unshare: write failed /proc/self/uid_map: Operation not permitted
+unshare: write failed /proc/self/uid_map: Operation not permitted
+unshare: write failed /proc/self/uid_map: Operation not permitted
+unshare: write failed /proc/self/uid_map: Operation not permitted
+unshare: cannot change root filesystem propagation: Permission denied
+unshare: cannot change root filesystem propagation: Permission denied
+unshare: cannot change root filesystem propagation: Permission denied
+unshare: cannot change root filesystem propagation: Permission denied
+unshare: cannot change root filesystem propagation: Permission denied
+/bin/sh: 1: cannot create /proc/sys/kernel/ns_last_pid: Read-only file system
+unshare: cannot change root filesystem propagation: Permission deniedstep exit=0

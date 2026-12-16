@@ -157,8 +157,7 @@ and that slice is re-read by the main session.
 ## Mechanical layers, swept over the whole package
 
 Each sweep was run with `rg` over `src` excluding `*.test.ts`,
-and each null result was checked
-against a pattern known to match,
+and each null result was checked against a pattern known to match,
 so a zero is a measured zero rather than a silent one.
 
 - Provider request fields the owner forbade (`thinking`,
@@ -219,11 +218,9 @@ so a zero is a measured zero rather than a silent one.
 ## How the test mass is covered
 
 The 146083 test lines sit outside every slice,
-and that exclusion is deliberate and named here
-rather than silent.
+and that exclusion is deliberate and named here rather than silent.
 Branch coverage of the implementation was measured by mutation in `#233` (73 branches,
-19 gaps closed)
-and `#234` (twenty depth-two rounds,
+19 gaps closed) and `#234` (twenty depth-two rounds,
 eight gaps closed),
 reachability from the built bundle in `#208`,
 `#209`,
@@ -232,8 +229,7 @@ and throw assertions were rewritten to check classes in `#127`.
 This audit reads a test file when a finding lands in the module it covers,
 when a reviewer names a branch as untested,
 or when the mechanical sweeps single it out (the four files listed under the mechanical layer).
-A full test-side reading pass is not part of this audit unless a slice report shows the prior
-measurements to be wrong,
+A full test-side reading pass is not part of this audit unless a slice report shows the prior measurements to be wrong,
 in which case it is scheduled as its own item.
 
 ## Documentation and decisions layers
@@ -246,8 +242,7 @@ in which case it is scheduled as its own item.
   `translation-repair-runaway-call-termination.md`).
   Drift,
   not a defect:
-  a reader starting from the planning document is told to decide things
-  already decided.
+  a reader starting from the planning document is told to decide things already decided.
 - `doc/handover/translation-repair.md` is 3440 lines against the 2000-line cap it sets for itself.
 - `package/module/translation-repair/README.md:418-423` (moved on 2026-10-18 to `package/translation-repair/README.md`)
   documents the `#235` defect as a feature:
@@ -287,17 +282,14 @@ verified where cited and queued after the MAJORs.
 
 Closing tally,
 measured 2026-08-26 after the last landing (`8bffaba9b`):
-every entry under this heading carries a
-FIXED,
+every entry under this heading carries a FIXED,
 CLOSED,
 folded or tracked marker;
 counted by heading,
 3 BLOCKER,
-28 MAJOR and 35 MINOR (a grouped heading
-such as `document-5 to document-12` counts once).
+28 MAJOR and 35 MINOR (a grouped heading such as `document-5 to document-12` counts once).
 The measurement found three entries without a marker,
-all fixed
-in fact and recorded since:
+all fixed in fact and recorded since:
 `provider-1` (with A-1),
 `provider-14` (CLOSED by the MAJOR landings) and `calibrate-1`,
 whose pointer half was the one piece still owed and landed in `8bffaba9b`.
@@ -312,10 +304,8 @@ and probes-11,
 calibrate-5 and calibrate-8,
 repair-2,
 document-11,
-slices-5 and slices-8 as type-checked only) are
-not defects;
-they are the places where the landing is proven by the type check or by measurement rather than by a
-mutation,
+slices-5 and slices-8 as type-checked only) are not defects;
+they are the places where the landing is proven by the type check or by measurement rather than by a mutation,
 and each says so under its entry.
 
 Severity:
@@ -349,8 +339,7 @@ then what the main session verified.
   8 MINOR;
   all fourteen re-verified at the cited lines and recorded;
   it named the `#235` fallback,
-  the missing
-  catalog check,
+  the missing catalog check,
   and the `RunConfigError` gap unprompted.
 - `translate`:
   reviewer read 66 of 66 files (16700 lines),
@@ -359,16 +348,14 @@ then what the main session verified.
   4 MINOR,
   all six re-verified and recorded.
   Answered calibrate's question:
-  `producer-calibrate.ts:120` also builds
-  a client per slice.
+  `producer-calibrate.ts:120` also builds a client per slice.
 - `repair`:
   reviewer read 65 of 65 files (17544 lines),
   none unread;
   reported 3 MAJOR,
   6 MINOR;
   eight re-verified as reported,
-  one (repair-2) downgraded after the abort path was traced through
-  `stage-round.ts`,
+  one (repair-2) downgraded after the abort path was traced through `stage-round.ts`,
   `stage-call.ts`,
   and `stream-drain.ts`.
 - `probes`:
@@ -435,8 +422,7 @@ then what the main session verified.
   Its open questions:
   whether `PreparationIdentity` is a branded primitive
   (`lane-comparison.ts:403` compares with identity),
-  whether a full-pass ledger reaches the open-file limit
-  under one `Promise.all`,
+  whether a full-pass ledger reaches the open-file limit under one `Promise.all`,
   and whether an entry id may appear in a boundary refusal at all.
 - `rendering`:
   reviewer read 32 of 32 files (19 source,

@@ -1,10 +1,10 @@
 # Tech debt: Catalan translations in ssg-test
 
 Created 2026-05-12.
- The Catalan content shipped today is intentionally rough;
- it went out under a same-day deadline and has not received the quality bar applied to the English source
+The Catalan content shipped today is intentionally rough;
+it went out under a same-day deadline and has not received the quality bar applied to the English source
 or the existing Chinese translations.
- This note records what to revisit when there is time to do the work properly.
+This note records what to revisit when there is time to do the work properly.
 
 ## What shipped
 
@@ -19,13 +19,13 @@ Commit `d0ad7a50` translated the 17 ssg-test posts to Catalan and registered `ca
    `i18n-util.sync.ts`).
 
 Today's follow-up commit `68c3930d` adds a `langSwitcher` UI string for the new dropdown;
- the Catalan string `Canvia d'idioma` was written in the same rushed pass and is subject to the same caveat.
+the Catalan string `Canvia d'idioma` was written in the same rushed pass and is subject to the same caveat.
 
 ## Why it is dirty
 
 The translations were produced under shipping pressure on the same day,
- without a native or fluent reviewer in the loop.
- Concretely:
+without a native or fluent reviewer in the loop.
+Concretely:
 
 - Wording was not vetted by a Catalan speaker.
 - Technical terminology (CSS / HTML / web platform terms) was translated literally
@@ -49,7 +49,7 @@ that does not transfer mechanically.
 ## What "looking back" should cover
 
 When time allows,
- walk this list:
+walk this list:
 
 - Native or fluent review pass over all 17 posts.
    Prioritise `link-vs-button-quiz.mdx`,

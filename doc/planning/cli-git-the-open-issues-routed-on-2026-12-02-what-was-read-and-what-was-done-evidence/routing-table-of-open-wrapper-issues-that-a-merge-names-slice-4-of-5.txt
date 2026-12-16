@@ -1,0 +1,568 @@
+<!-- monochromatic-lint-disable markdown/semantic-line-breaks, markdown/semantic-line-breaks-at-no-boundary -- the line that names an issue and its verdict is one line a script reads, and every quotation keeps the line breaks of the text it copies -->
+# Routing of the nine open Git-wrapper issues that a merge on `main` names
+
+Unapproved and non-final: the owner declares completion.
+Written 2026-12-02T05:57:31-05:00 by a reading round,
+in worktree `pi-routing-open-wrapper-issues-that-a-merge-names-slice-4-of-5-each-sized-by-whether-a-run-met-it-and-what-is-lost`.
+Every line and every quotation below was checked against `main` as this branch holds it,
+which is `1fa27a3f5b` (`git rev-parse HEAD`),
+and the branch was fast-forwarded to that commit before the checks ran.
+The branch holds no commit of its own and nothing in the repository was changed.
+
+## The count by verdict
+
+- `DONE`: eight issues (6382, 6351, 6350, 6349, 6348, 6332, 6325, 6324).
+- `PART`: one issue (6321), and what is left of it is `BLOCKED` on the owner.
+- `ROUND`: none.
+- `SENTENCE`: none.
+- `GONE`: none.
+
+## What this round ran, and what it did not
+
+- No build, no test, no `cargo`, no `mise run`, no rented machine and no guest.
+  Every verdict rests on the code and the records read in this worktree,
+  and on the controls' own text,
+  never on a run of mine.
+- One script, `verify-citations.ts`, checked all 67 file-and-line citations below against the files they name:
+  `keep/citations.tsv` holds the list and `keep/citations-check.txt` the run, which answered
+  `67 citations, 67 matched, 0 failed`.
+- The nine issues were read whole with their comments through `gh issue view <number> --comments --json`;
+  the copies are `keep/issues-as-read/<number>.json`.
+- No probe on a throwaway repository was run: no point this round could not settle by reading needed one.
+- `monochromatic-lint` was run from the worktree's root on this table and on each closing comment,
+  as `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config ./monochromatic-lint.config.jsonc <path>`,
+  and every one of the nine files exits 0 with no finding (`keep/lint-all.txt`).
+  Each file carries one `monochromatic-lint-disable` and its `monochromatic-lint-enable` as HTML comments,
+  with the reason: the linter's `markdown/semantic-line-breaks` splits both the one line that names an issue
+  and a comment's one-paragraph-per-line text, which `AGENTS.md` rule `GLB` requires of text posted to GitHub.
+  The two comment lines do not render.
+
+## 6382 | DONE | the shutdown's steps after its line are bounded, and the gate passed
+
+#6382 | DONE | the shutdown's steps after its line are bounded, and the gate passed
+
+### Read whole with its comments
+
+The issue and its one comment of 2026-11-24 are in `keep/issues-as-read/6382.json`.
+
+### What `main` does today
+
+`shut_down_after_a_stop` (`package/git-policy/cli/src/native/service/service_server_shutdown_after_a_stop.rs:119`)
+now runs every step after the stop line inside a bound of its own:
+the sweep of the markers made ahead is started before the settle wait (`:124`),
+asked for as a future (`:146`) within `SWEEP_CEILING`,
+and the line that reports a given-up removal is written through `say_the_line` (`:193`),
+which waits for it no longer than `WARNING_WRITE_CEILING`.
+`end_by_the_signal(signal)` is the last step (`:157`) and cannot wait.
+The sums are held by `service::wait_ceilings::tests::the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leaves`
+(`package/git-policy/cli/src/native/service/wait_ceilings_tests.rs:249`).
+
+### Has a real run met it
+
+Yes, and the issue says so with its own run:
+the full container gate on release `0.6.1-alpha.44` (commit `0f07c4f0ee`, 2026-11-15) failed two controls of
+`binary_service_stop_ends_its_gits`, each reading signal 14 where it expects 15,
+after the service printed "stopped: 2 pieces of work were still unfinished after 24 seconds, so the service ends now".
+The merge `8366ee9c30` names the issue, and its round forced the same order with a plant instead of memory pressure:
+`commit_timing::a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service`
+(`package/git-policy/cli/src/native/binary/binary_commit_timing_tests.rs:2296`)
+was red on `main`'s shutdown at `LAST_RESORT` and `SIGALRM` (`29.007700242s`)
+and green with the bound.
+The cause is written as cause R of the gate's record,
+`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md:4649`.
+
+### What is lost
+
+While the cause stood, a stop that reached its bound lost the signal the person's `SIGTERM` asked for,
+and the service ended on its last-resort alarm about five seconds late,
+with the two controls red in a whole gate.
+Nothing a person could make again was lost; the line the service prints is now given up rather than waited on,
+which the record states.
+
+### Verdict
+
+`DONE`. Each thing the issue's "What would count as done" asks, one by one:
+
+- "The cause is named with a measurement (not host load)": holds, in cause R,
+  which measures the two steps and the two-GiB runs, and names the six-second hold the plant forces.
+- "a control fails without the fix and passes with it": holds,
+  `a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service` (red at `SIGALRM` after 29.0077 s)
+  and `service_stop_ends_its_gits::a_stop_that_reaches_its_bound_says_what_it_left_and_ends_by_the_signal_inside_the_grace`
+  (`package/git-policy/cli/src/native/binary/binary_service_stop_ends_its_gits_tests.rs:554`).
+- "the gate on the next release passes these tests": holds.
+  The merge `8366ee9c30` is an ancestor of `29d6cbedc4`, the commit the wrapper's gate ran on,
+  which passed every Rust test (`doc/handover/cli-git-rust-implementation.md:8014` and `:8015`);
+  `git merge-base --is-ancestor 8366ee9c30 29d6cbedc4` exits 0.
+
+The comment of 2026-11-24 that says the two controls "need memory pressure" is a reading of a 2026-11-24 draft,
+and cause R measured the same failure with a plant and no pressure at all.
+
+### Closing comment
+
+`keep/closing-comments/6382.md`.
+
+## 6351 | DONE | the fixture keeps no maintenance child, and a plant shows the control's red
+
+#6351 | DONE | the fixture keeps no maintenance child, and a plant shows the control's red
+
+### Read whole with its comments
+
+The issue is in `keep/issues-as-read/6351.json`; it carries no comment.
+
+### What `main` does today
+
+The control is `doctor::tests::the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder`
+(`package/git-policy/cli/src/native/health/doctor_tests.rs:730`),
+and its fixture is now `repository_without_automatic_maintenance` (`:732`),
+one of two makers whose difference is what `package/git-policy/cli/src/native/testing/fixture_repository_makers.rs:57`
+states: the fixture's own commit starts no `git maintenance run --auto`,
+so no child of the fixture can write `objects/maintenance.lock` after the commit returns.
+The control then plants that lock itself (`take_the_lock_a_maintenance_run_takes`, `:677`),
+proves the listing meets it while it stands (`:759`),
+removes it (`:769`), and only then compares the listings,
+so "doctor wrote nothing" (`:784`) is compared against a directory holding every name the doctor could write.
+
+### Has a real run met it
+
+Yes, once, in the issue's own words:
+`the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder` failed once in a whole container gate on 2026-11-22,
+in an integration pass of a branch that touches neither `health/` nor `test_support.rs`,
+with `objects/maintenance.lock 0 bytes` the only differing line,
+and passed alone (5 of 5 on that merge, once on `main`).
+The reviewer's plant that forced it was not committed, and the merge `f30b3af7f2` committed one.
+
+### What is lost
+
+When the state was met, a whole gate lost a test result: the run was red for a file no command wrote,
+which costs a re-run of the gate and the reading of a failure that is not one.
+No work was lost, and the control's own subject (that the doctor writes nothing) was never wrong.
+
+### Verdict
+
+`DONE`. Each thing the issue asks, one by one:
+
+- "Narrowest fix: Either the control's fixture turns automatic maintenance off, or the listing leaves out
+  `objects/maintenance.lock`": holds, by the first of the two, at `fixture_repository_makers.rs:57`.
+- The issue's "Cause, shown" holds and is recorded in the code's own doc block (`doctor_tests.rs:600` to `:614`),
+  which names `builtin/gc.c`'s lock and the commit that starts the run.
+- "Not known: How often this happens in a whole gate": answered by removing the state rather than by counting it,
+  and the plant holds the control's own red so a listing that stopped meeting a real write is red too.
+
+The other listing controls were examined, and this is the only one that lists a whole Git directory:
+`rg -n "written_tree\(" package/git-policy/cli/src/native/health/` finds the helper and its three uses in this one control.
+
+### Closing comment
+
+`keep/closing-comments/6351.md`.
+
+## 6350 | DONE | the stall window begins at the look that finds the connection shut
+
+#6350 | DONE | the stall window begins at the look that finds the connection shut
+
+### Read whole with its comments
+
+The issue is in `keep/issues-as-read/6350.json`; it carries no comment.
+
+### What `main` does today
+
+The control is `push::push_wait_tests::a_wait_ends_when_the_connection_closes_and_the_stall_window_runs_again`
+(`package/git-policy/cli/src/native/push/push_wait_tests.rs:317`).
+It reads the moment the clock began the window it stopped the push by (`clock.window_began()`,
+`package/git-policy/cli/src/native/push/push_progress.rs:349`),
+requires that moment not to be before the close (`:345`),
+and requires a full `STALL_WINDOW` from the close (`:350`).
+The clock answers what a look found as open, shut or unread, and the look that finds it shut after one that found it open
+is the close.
+
+### Has a real run met it
+
+Yes, in the issue's own words:
+once, on 2026-11-22 at 18:49:06-05:00, in the whole gate of the integration pass for issue 6342
+(gate run `native-oooOcI`, test 4977 of 9880), with
+`push_wait_tests.rs:269:5: a full window after the close, not before: 5.537408ms`,
+and passing alone in the gate's own image (`1 test run: 1 passed`, 5.8 s).
+The merge `1d7e41cbf4` names it and adds cause P to the gate's record
+(`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md:4314`).
+
+### What is lost
+
+When the state is met, a whole gate is red for a control whose subject holds,
+so the gate's verdict has to be read rather than taken, and the run is repeated.
+A push that stalls after its connection closes is stopped up to one sampling interval early,
+which loses no work: the push is refused with its reason and made again.
+
+### Verdict
+
+`DONE`. The issue's "What a fix has to show", one by one:
+
+- "A plant that makes the wait end early on demand": holds, and cause P records two plants:
+  one taking the look that finds the connection shut out of the window's start
+  (`the window begins at the close, not before: it began 389.525194ms before it`),
+  and one ending the push at that look instead of a window after it
+  (`a full window after the close, not before: 343.626438ms`), which is the shape of the gate's own line.
+- "the control red under it with this message": holds, by the second plant.
+- "and green after the change": holds, and the control's former allowance of one `SAMPLE_INTERVAL` is gone,
+  so a stop by the connected window cannot be taken for a stop by the stall window.
+
+The comment of 2026-11-22 that names the cause unknown is superseded by cause P,
+which reads the two halves in the code (`push_progress.rs` and coreutils' `src/timeout.c`) and measures the order.
+
+### Closing comment
+
+`keep/closing-comments/6350.md`.
+
+## 6349 | DONE | the group control holds its child, and a second control forces the other order
+
+#6349 | DONE | the group control holds its child, and a second control forces the other order
+
+### Read whole with its comments
+
+The issue is in `keep/issues-as-read/6349.json`; it carries no comment.
+
+### What `main` does today
+
+`start_probe::probe_processes::tests::a_process_group_is_made_and_its_kill_is_a_signal`
+(`package/git-policy/cli/src/native/start_probe/probe_processes_tests.rs:95`)
+holds its child on a pipe whose only writing end is the parent's,
+and closes that end after the kill,
+so the end of file that would let the child exit with status 0 comes after the kill.
+The other order is a control of its own,
+`a_kill_after_the_child_ended_leaves_its_exit_status` (`:201`),
+which has the child end first and the kill find the ended group.
+
+### Has a real run met it
+
+Yes, in the issue's own words:
+once, on 2026-11-22, in the whole gate of the fix round for issue 6345
+(unit `wrh6345-gate-4.service`, test 6393 of 9879, 0.057 s), with
+`Ok(Exited { status: 0 })` read where a signal was expected,
+and passing in the gate the integration pass of the same branch ran afterwards.
+The merge `2ffaa44c9d` names it.
+
+### What is lost
+
+When the state is met, a whole gate loses a test result and the run is repeated;
+the product was never wrong here, since the order the test read was its own child's exit.
+
+### Verdict
+
+`DONE`. The issue's "What a fix has to show", one by one:
+
+- "The order forced by a plant (the child made to exit before the kill)": holds,
+  `a_kill_after_the_child_ended_leaves_its_exit_status` makes that order and states what the product does with it
+  (`probe_mode.rs` reaps the worker and then kills its group, and throws both answers away).
+- "the test red under it": holds, since the held child can no longer exit before the kill;
+  the merge's own record says the plant was shown red and then green.
+- "either the test changed to hold its child until the kill, or the product shown to handle a child that exits first":
+  holds, and both were done: the child is held, and the second control states the other order.
+
+### Closing comment
+
+`keep/closing-comments/6349.md`.
+
+## 6348 | DONE | the wait watches the queue, so a record between two reads is no failure
+
+#6348 | DONE | the wait watches the queue, so a record between two reads is no failure
+
+### Read whole with its comments
+
+The issue is in `keep/issues-as-read/6348.json`; it carries no comment.
+
+### What `main` does today
+
+`package_filling_guard::a_filling_the_queue_holds_is_waited_for_rather_than_called_a_failure`
+(`package/git-policy/cli/src/native/binary/binary_support_package_filling_tests.rs:572`)
+reads the work directory through `a_filling_that_did_not_run_to_its_end`
+(`package/git-policy/cli/src/native/binary/binary_support_package_filling.rs:164`),
+whose wait is `the_standing_the_wait_found` (`:279`).
+That wait keeps a watch on the queue (`TheRecordsMoves::watching`,
+`package/git-policy/cli/src/native/binary/binary_support_a_fillings_record_moves.rs:480`)
+and a look that finds the record in no state is an answer only when the watch proves nothing moved while it read,
+so a record that moves between two reads is waited for rather than reported as in no state.
+
+### Has a real run met it
+
+Yes, in the issue's own words:
+once, on 2026-11-22, in the whole gate of a branch's fix round (gate run `native-M5BZ67`, test 9342 of 9908, 5.581 s),
+with the message that the filling "did not run to its end, so no byte was ever displaced ... its record stands in no state of
+the work directory", and passing in every other gate run of that day.
+The merge `4e402c3653` names it.
+
+### What is lost
+
+When the state is met, a whole gate is red for a filling that was still moving through its queue,
+and the gate is repeated; no work is lost, since the control reads bytes the clean displaced and the clean had not run.
+
+### Verdict
+
+`DONE`. The issue's "What a fix has to show", one by one:
+
+- "A plant that produces this message on demand": holds, by plants that move the record before a numbered read of the wait
+  (`a_record_that_settles_while_a_look_reads_the_queue_is_seen_settled_by_that_look`, `:523`) and by one that moves it
+  while the wait is asleep (`a_record_that_settles_while_the_wait_is_asleep_is_woken_by_the_move`, `:617`),
+  and the reader's own doc no longer holds the sentence the issue quoted.
+- "the control red under it": holds, since a look that reads each state once and finds none is now refused
+  unless the watch answers that nothing moved.
+- "and green after the change": holds, and the merge's record names the one branch without a control:
+  a host where no watch can be made, which falls back to requiring two looks in a row that found no state
+  (`a_move_within`, `:612`).
+
+The issue's second question, "Whether it happens outside a whole gate", is not answered by a run,
+and the fix does not rest on it: a record that moves is waited for wherever the wait runs.
+
+### Closing comment
+
+`keep/closing-comments/6348.md`.
+
+## 6332 | DONE | a push record names the command whose programs have not arrived
+
+#6332 | DONE | a push record names the command whose programs have not arrived
+
+### Read whole with its comments
+
+The issue is in `keep/issues-as-read/6332.json`; it carries no comment.
+
+### What `main` does today
+
+A moved branch's push record is written with the identity of the command that owes it the programs,
+in a field of its own (`enqueue_waiting_for_its_programs`,
+`package/git-policy/cli/src/native/landing/push_record_of_a_moved_branch.rs:126`,
+`with_programs_from`, `package/git-policy/cli/src/native/landing/push_record_waiting_for_its_programs.rs:107`).
+A round's look reads the record through `reading_in_the_service` (`:175`) and leaves it where it is while that command lives
+and this service's memory holds nothing for it (`waiting_push_record`,
+`package/git-policy/cli/src/native/landing/work_item_claim_taking.rs:261`).
+`package/git-policy/cli/SPEC.md:18913` states the rule and names this issue as the window it closes,
+and the field holds a process identity and no value of an environment, so the owner's "Memory only" decision stands.
+
+### Has a real run met it
+
+The state was built by a review and a reading, and no run reached the failure:
+the issue's own words are that the reviewer "ran 100 fast-forward merges against a warm service and 100 against a cold one
+in the gate image: all 200 reached the remote, none stopped; production cold start (socket activation) is unmeasured".
+The window is real in the code the merge `541090e482` left, which is what named the issue.
+The fix is `5af75c3876`, merged as `8175ce7ee1`, and its own body records that no production cold start ran.
+
+### What is lost
+
+When the state would be met, the push runs with the service's own list, or a push whose command chose a transport stops
+and names the one command that pushes. Either way the push is made again from a shell that holds the program,
+which costs one push retry and no work: the commit is already landed.
+
+### Verdict
+
+`DONE`. Each thing the issue's text asks, one by one:
+
+- The commit service can no longer claim the record first: holds, by the field and the round's own reading,
+  and the record a command killed in between leaves is still claimed once that command is proven gone,
+  so a killed command loses the push nothing.
+- The values reach the service in its memory alone: holds, since the field holds `<boot id>/<pid>/<birth identity>` and no value,
+  and `SPEC.md:18906` says so.
+- The window is made and closed by a control without a race:
+  holds, `binary_push_programs_end_to_end_tests::a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel`
+  (`package/git-policy/cli/src/native/binary/binary_push_programs_end_to_end_tests.rs:1122`),
+  which holds the merge at the `push-record-written` marker and waits for the service's own look,
+  beside `the_look_leaves_a_record_that_waits_and_takes_it_once_the_programs_arrive`
+  (`package/git-policy/cli/src/native/landing/push_record_waiting_for_its_programs_tests.rs:166`).
+
+Stated limits, which the merge records and `SPEC.md:18913` to `:18916` keeps:
+production socket activation is unmeasured,
+and a record of an earlier release, one a service was restarted after,
+and one whose command died still leave the push to the service's own list or to the stop that names the command.
+
+### Closing comment
+
+`keep/closing-comments/6332.md`.
+
+## 6325 | DONE | Git's own upkeep took the folder, and the fixture now runs none
+
+#6325 | DONE | Git's own upkeep took the folder, and the fixture now runs none
+
+### Read whole with its comments
+
+The issue and its comment of 2026-11-21 are in `keep/issues-as-read/6325.json`.
+
+### What `main` does today
+
+The fixture's repository is made by `repository_of`
+(`package/git-policy/cli/src/native/shadow/shadow_pool_member_tests.rs:39`),
+which states `maintenance.auto=false` and `gc.auto=0` before its first commit (`:46`, `:47`),
+so no child of the fixture's Git outlives the commit.
+`write_unread_state` (`:121`) registers a real linked worktree instead of a folder a person wrote by hand,
+and two controls force the upkeep in the foreground and prove it ran:
+`an_upkeep_of_the_repository_takes_a_folder_that_holds_no_gitdir` (`:562`)
+and `the_state_the_member_control_writes_is_state_the_upkeep_keeps` (`:594`).
+`package/git-policy/cli/SPEC.md:22934` states the same fact of Git 2.56.1 for the shadow pool's members.
+
+### Has a real run met it
+
+Yes, in the issue's own words:
+in two full container gates on 2026-11-19 and 2026-11-20 (branches that do not touch this code) it failed at the removal,
+the second time with `gone: Os { code: 2, kind: NotFound }` at line 362,
+and it passed alone and in 222 `shadow::` tests.
+The comment of 2026-11-21 gives the cause and the fix, merged as `e72caf6c0d`.
+
+### What is lost
+
+When the state was met, a whole gate was red and the run repeated, and the issue's own worry was larger than the test:
+if the wrapper had deleted state in a person's common Git directory, work could have gone.
+It had not: Git's detached automatic maintenance after the fixture's own commit runs `worktree-prune`,
+which removes a `worktrees/<id>` with no `gitdir`, and no wrapper code removed it.
+
+### Verdict
+
+`DONE`. Each thing the issue asks, one by one:
+
+- "Which entry, and what removed it, is not known yet": known, and the doc block above `repository_of` says it
+  (`shadow_pool_member_tests.rs:25`, `maintenance run --auto` behind every commit, and `:36`, which task takes the folder).
+- "If it is the wrapper's own code ... that code deletes state in a person's common Git directory, which matters beyond
+  the test": does not hold, and the comment says why.
+- The test no longer depends on state Git takes: holds, by the two config keys and the linked registration.
+- The fix is not an attempt: `git merge-base --is-ancestor e72caf6c0d HEAD` exits 0,
+  the member control is `an_entry_no_commit_reads_that_the_repository_lost_is_no_refusal` (`:524`),
+  and the two controls that force the upkeep fail if the run took nothing.
+
+The four Lows the issue's comment says follow are outside what this issue asks and are not settled here.
+
+### Closing comment
+
+`keep/closing-comments/6325.md`.
+
+## 6324 | DONE | an exit read first is the bound's when the line's own timeout killed it
+
+#6324 | DONE | an exit read first is the bound's when the line's own timeout killed it
+
+### Read whole with its comments
+
+The issue and its two comments of 2026-11-20 are in `keep/issues-as-read/6324.json`.
+
+### What `main` does today
+
+`wait_under_bound` reads the bound a command's own line states as one value
+(`line_bound_of`, `package/git-policy/cli/src/native/binary/binary_support_observation_bound.rs:512`),
+and an exit that reaches the wait before its own deadline is judged by
+`ending_of_an_exit_read_first` (`:308`):
+a death by `SIGKILL` in a line of the harness's bounded form is the bound's once that line's own bound has been reached,
+and a command's own `SIGKILL` before that bound stays its own.
+The module doc states the rule at its lines 18 to 24.
+
+### Has a real run met it
+
+Yes, in the issue's own words:
+in the container gate of ZFS step 3's branch at `477975e732` (a branch that does not touch the file), under a loaded host,
+`resolution::a_version_query_that_never_answers_ends_at_its_bound` failed with
+`the 'git --version' query failed: ""` (`left: None`, `right: Some(0)`),
+and the same test passed alone in the same image (`1 passed`, 1.51 s).
+The merge `9f2fccf6d4` names it.
+
+### What is lost
+
+When the state is met, a whole gate is red for a harness verdict, and the run is repeated;
+a command that really died by the bound was reported as having ended by itself with no code,
+so a refusal that names the bound was not written.
+
+### Verdict
+
+`DONE`. The issue's own asks, one by one:
+
+- "A fix needs a red control that forces the order (the exit seen before the wait's deadline, the death by `SIGKILL` of the
+  bounded line's own `timeout`) without host load": holds,
+  `a_death_by_the_lines_own_timeout_at_its_bound_is_the_bounds_ending`
+  (`package/git-policy/cli/src/native/binary/binary_support_observation_tests.rs:471`),
+  which gives the wait a bound longer than the one the line states, so the line's timer fires while the wait still waits.
+- The two halves of the cause the comments read are both closed in the code: the `LineBound` the wait takes,
+  and the arm that reads an exit first.
+- The control the gate failed is the control the merge kept, and its verdict names the `1s wall-clock bound`.
+
+The four Lows the issue's comment lists were checked and none still stands in the code:
+`rg -n -i "reads no status|no shipped caller" package/git-policy/cli/src package/git-policy/cli/SPEC.md`
+finds neither sentence.
+
+### Closing comment
+
+`keep/closing-comments/6324.md`.
+
+## 6321 | PART | the mount namespace is evidence now; a hidden process in this namespace still keeps the worktree
+
+#6321 | PART | the mount namespace is evidence now; a hidden process in this namespace still keeps the worktree
+
+What is left of it is `BLOCKED` on the owner, and the record that leaves it open is named under "Verdict".
+
+### Read whole with its comments
+
+The issue and its comment of 2026-11-21 are in `keep/issues-as-read/6321.json`.
+
+### What `main` does today
+
+The landed sweep asks whether any process is working in the worktree
+(`process_working_inside`, `package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:467`,
+called at `package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:161`),
+and a process of this account whose working folder the kernel refuses is placed by its start alone:
+one that did not start before the worktree was made may be inside, so the worktree stays.
+The merge `c54095e2e0` added one fact to that judgement:
+a process whose mount table reaches this worktree through another device or another root stands outside
+(`stands_in_its_own_mount_namespace`,
+`package/git-policy/cli/src/native/worktree/worktree_process_mount_namespace.rs:93`).
+The words a person reads name the program and the way on, and they end "unlocking the screen ends the screen locker"
+(`worktree_process_inside.rs:205`).
+
+### Has a real run met it
+
+Yes, twice, in the issue's own words.
+On 2026-11-20 the merge of a ZFS step 2 branch left its worktree because the process named was
+`kscreenlocker_greet --immediateLock --graceTime 5000`, about two hours old and younger than the worktree.
+The comment of 2026-11-21 reports it again at 2026-11-20T21:00:35-05:00:
+merging `docs/planning-cli-git-zfs-layout-checker-reader-validation` into `main` (`d498b79010`) kept
+`.claude/worktrees/zfs-layout-checker-reader-validation` because process 1422841, `kscreenlocker_greet` started
+5 min 48 s earlier, "belongs to this account, hides its working folder, and nothing shows it started before this worktree
+was made", and the coordinator removed the worktree by hand with `git worktree remove`.
+
+### What is lost
+
+Time, not work: while the screen stays locked, every merge that lands a branch leaves that branch's worktree,
+and the person removes each by hand, which succeeded both times the issue reports.
+Each occurrence costs one `git worktree remove` and the reading of the refusal line,
+and a person who does not read it may not notice the worktree standing there.
+
+### Verdict
+
+`PART`, and what is left is `BLOCKED` on the owner.
+
+What the merge `c54095e2e0` did: one of the three evidences the issue proposes, the process's mount namespace or root
+differing, is now read and decides the removal, with five controls red and then green.
+What is left: the screen locker's own shape, a hidden process standing in this command's mount namespace,
+which the kernel shows by `comm`, `cmdline`, `mountinfo`, `stat` and `status` and by nothing that says where it stands.
+The round's own measure says so:
+"The screen locker of 2026-11-20 is one of those, so it keeps the worktree still, and the miss the module doc leaves open
+stays open"
+(`package/git-policy/cli/doc/what-proc-answers-about-a-process-that-hides-its-working-folder-2026-11-30.md:207`),
+and the merge's body says the same.
+
+Why no round can settle it: judging such a process outside would be judging by what program it is and not by where it
+stands, and the project's decided rule is the other way. The owner's "Skip own parent chain" of 2026-11-14 and
+"Accept the gap" of 2026-11-15 are recorded as
+"by which a process the wrapper cannot place keeps its worktree"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5787`),
+and the age rule and its miss are stated as decided in
+`doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md:530`:
+"the rule stays as written here, and the docs and the notice say the gap in these words instead of calling such a process
+outside".
+The module doc states the same rule is "a guess at which processes change into a worktree, not a proof"
+(`worktree_process_inside.rs:81`) and calls the acceptance an open question for the owner.
+No record under `doc/decision/` speaks of the other way the issue proposes, a known system program or an executable path
+that the process table shows:
+`rg -n -i "known system program|executable path outside|screen locker" doc/decision/` finds nothing.
+
+What would unblock it: an owner's word that a named class of programs, or a program's own name or `cmdline`,
+may place a hidden process outside a worktree, with the miss that would widen stated in the same answer.
+The smallest change that would carry such an answer is one more fact in `process_working_inside` beside
+`stands_in_its_own_mount_namespace`, one sentence in `worktree_process_inside.rs`'s doc block, and controls in
+`worktree_process_inside_tests.rs` for the screen locker's shape and for a process that really is inside.
+No rented machine and no real file system is needed for those controls, whose process tables the file already writes itself;
+a control on a real hidden process of this host already exists (`a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_program_named`).
+Until then the refusal is the decided one, and the way on it prints is the one the issue's own comment took.
+
+### Closing comment
+
+None: the issue is not `DONE`, `SENTENCE` or `GONE`.
+
+<!-- monochromatic-lint-enable markdown/semantic-line-breaks, markdown/semantic-line-breaks-at-no-boundary -- the whole record, quoted and read as written, ends here -->

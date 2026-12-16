@@ -26,8 +26,7 @@ This is what agent runs under `${HOME}/temp/agent/pi-runs` logged:
 287 of the 1 513 `stderr.log` files there carry the message,
 counted on 2026-11-12.
 It is also what the settled-agent notification extension in
-`package/pi-plugin/agent-settled-notification` hit on every settlement after the
-first inside a burst,
+`package/pi-plugin/agent-settled-notification` hit on every settlement after the first inside a burst,
 because it passed `--app-name=Pi 'Pi agent finished' 'Agent is idle and ready for input.'`
 and discarded the subprocess standard error.
 
@@ -43,8 +42,7 @@ Variants:
   both accepted,
   exit 0.
 - No session bus at all:
-  exit 1 with
-  `Failed to show notification: Could not connect: No such file or directory`,
+  exit 1 with `Failed to show notification: Could not connect: No such file or directory`,
   a different variant that this document does not cover.
 
 ## Root cause
@@ -52,12 +50,10 @@ Variants:
 Walked from the caller to the server reply.
 
 1. `notify-send` builds one `Notify` call and waits for its reply synchronously.
-   `tools/notify-send.c:533` in libnotify 0.8.9 calls
-   `retval = notify_notification_show (notify, &error);`.
+   `tools/notify-send.c:533` in libnotify 0.8.9 calls `retval = notify_notification_show (notify, &error);`.
 2. That call is a blocking D-Bus call with no client timeout of its own:
    `libnotify/notification.c:1248` sends `Notify` through `g_dbus_proxy_call_sync`,
-   and its timeout argument is `-1 /* FIXME ? */` at
-   `libnotify/notification.c:1258`,
+   and its timeout argument is `-1 /* FIXME ? */` at `libnotify/notification.c:1258`,
    which GLib reads as `G_DBUS_DEFAULT_TIMEOUT_MSEC` (25 000 ms).
    A desktop that never answers therefore holds `notify-send` for 25 s,
    which is the reason a caller needs its own bound rather than relying on this one.
@@ -78,17 +74,14 @@ Walked from the caller to the server reply.
    }
    ```
 
-   The block is `libnotificationmanager/server_p.cpp:220-231` in
-   plasma-workspace 6.8.2,
+   The block is `libnotificationmanager/server_p.cpp:220-231` in plasma-workspace 6.8.2,
    [commit `30beb0095873`](https://github.com/KDE/plasma-workspace/blob/30beb0095873364c6b34ebcfd292ecafd4db7f61/libnotificationmanager/server_p.cpp#L220-L231).
    Eight fields must match and the gap must be under 1000 ms.
    `m_lastNotification` is the last notification the server accepted or refused,
    not the last one from the same application,
-   so an unrelated notification in between breaks the comparison and the next
-   identical request is accepted.
+   so an unrelated notification in between breaks the comparison and the next identical request is accepted.
 4. The D-Bus error reply makes `notify_notification_show` return `FALSE`,
-   so `tools/notify-send.c:538` builds
-   `msg = g_strdup_printf ("Failed to show notification: %s", error->message)`,
+   so `tools/notify-send.c:538` builds `msg = g_strdup_printf ("Failed to show notification: %s", error->message)`,
    prints it to standard error,
    and `tools/notify-send.c:573` runs `if (hint_error || show_error) exit (1);`.
 
@@ -118,8 +111,7 @@ Versions under test:
   [source](https://github.com/KDE/plasma-workspace/blob/30beb0095873364c6b34ebcfd292ecafd4db7f61/libnotificationmanager/server_p.cpp#L220-L231).
 
 Runnable harness,
-in one Node script that spawns the real binary and records exit
-code,
+in one Node script that spawns the real binary and records exit code,
 duration and standard error:
 
 ```ts
@@ -161,8 +153,7 @@ Catalog:
 patterns that fail.
 
 - The same payload sent twice within 1000 ms:
-  the second exits 1 in 8 to 133 ms
-  with `ExcessNotificationGeneration`,
+  the second exits 1 in 8 to 133 ms with `ExcessNotificationGeneration`,
   quoted above.
 - Retrying the identical payload every 100 ms after a refusal:
   nine refusals,
@@ -172,21 +163,17 @@ patterns that fail.
 ## Verified workarounds
 
 1. Make the payload identify the occurrence.
-   Sending the settled agent's working folder as the body makes two agents'
-   notifications differ,
+   Sending the settled agent's working folder as the body makes two agents' notifications differ,
    so the comparison fails and the server accepts both.
    Verified:
-   two concurrent sends differing only in the body were both accepted in
-   328 ms and 373 ms.
+   two concurrent sends differing only in the body were both accepted in 328 ms and 373 ms.
    Tradeoff:
    the body reveals a local path to the desktop,
-   and two settlements of
-   the same agent in the same folder still collide.
+   and two settlements of the same agent in the same folder still collide.
 2. Retry a refusal after more than the 1000 ms window.
    Verified:
    a second identical send was refused,
-   then accepted 1 916 ms after it
-   started with a 1 500 ms wait between attempts.
+   then accepted 1 916 ms after it started with a 1 500 ms wait between attempts.
    Tradeoff:
    the caller must bound the whole retry sequence,
    or a permanently refusing desktop keeps it alive.
@@ -200,8 +187,7 @@ patterns that fail.
 
 - Ignoring the exit code or the standard error.
   The notification is not shown either way,
-  and a caller that discards standard error cannot tell this refusal from a
-  missing session bus.
+  and a caller that discards standard error cannot tell this refusal from a missing session bus.
 - Raising the caller's timeout.
   The refusal is a fast error reply (8 to 133 ms),
   never a slow answer,
@@ -245,16 +231,13 @@ so filing was decided on the six constraints alone.
    A GitHub search for the message found no KDE report to comment on
    (`gh search issues "ExcessNotificationGeneration"`,
    15 results,
-   none in
-   KDE/plasma-workspace or KDE/plasma-desktop).
+   none in KDE/plasma-workspace or KDE/plasma-desktop).
 5. Will they likely fix it?
    No signal either way,
-   and bugs.kde.org was not queried because this session has
-   no account there.
+   and bugs.kde.org was not queried because this session has no account there.
 6. Minimal prototype compatible with their architecture?
    Not attempted,
-   because constraints 1 and 5 already say the change belongs at the
-   caller:
+   because constraints 1 and 5 already say the change belongs at the caller:
    the guard is intentional,
    and a consumer-side distinct payload solves it.
 
@@ -266,11 +249,9 @@ follow the poster's account across projects.
 ## Citation check
 
 Every source link above was fetched and matched against the quoted lines.
-`agent-browser` could not confirm them because it cannot reach the network from
-this host:
+`agent-browser` could not confirm them because it cannot reach the network from this host:
 both `https://invent.kde.org/...` and `https://github.com/...` failed
 with `client error (Connect): tcp connect error: Software caused connection abort
 (os error 103)`.
 The same URLs were fetched with the repository's `web_fetch` tool instead,
-and the cited line ranges were confirmed against the file contents at those
-commits.
+and the cited line ranges were confirmed against the file contents at those commits.

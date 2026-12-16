@@ -1,13 +1,25 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
+import {
+  DEFAULT_FLOOR_MEMORY_GIB,
+  DEFAULT_FLOOR_VCPUS,
+} from './backend/size-request.ts';
+import { userCacheHome, } from './user-cache-home.ts';
+
 /**
  Prefix applied to all VM names in libvirt to avoid collisions.
  */
 export const VM_PREFIX = 'mvm-';
 
 /**
- Root data directory for VM images and disks.
+ Root data directory for the files mvm must not lose: a machine's disk, and the
+ key that reaches a rented machine.
+
+ Not a cache: a guest's disk is its data, and a keypair cannot be fetched again,
+ so neither goes where a cache wipe reaches. Images do not live here any more
+ ({@link IMAGES_DIR}); `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "Where mvm's images and the VM builder's output live", decides the split.
  */
 export const DATA_DIR: string = join(
   homedir(),
@@ -17,15 +29,55 @@ export const DATA_DIR: string = join(
 );
 
 /**
- Directory for cached base cloud images.
+ The account's cache folder for this program: `$XDG_CACHE_HOME/mvm`, which is
+ `~/.cache/mvm` when that variable holds no absolute path.
+
+ A relative `XDG_CACHE_HOME` is ignored, as the XDG base directory rules say
+ ({@link userCacheHome}).
+ */
+export const CACHE_DIR: string = join(
+  userCacheHome({
+    home: homedir(),
+    xdgCacheHome: process.env
+      .XDG_CACHE_HOME
+      ?? '',
+  },),
+  'mvm',
+);
+
+/**
+ Directory for the images mvm downloads and the templates it bakes: cloud
+ images, installer ISOs, the WinFsp installer, mise for Windows guests, and one
+ `template-*.qcow2` per baked image.
+
+ Everything here can be made again by mvm, so it sits where a cache wipe
+ reaches and costs a download and a bake, never a file only a person can make.
+ A hand-built template is such a file and stays in {@link DATA_IMAGES_DIR}.
  */
 export const IMAGES_DIR: string = join(
+  CACHE_DIR,
+  'images',
+);
+
+/**
+ `images` under {@link DATA_DIR}: where mvm kept every image before the move into
+ {@link IMAGES_DIR}, and where a template a person built by hand stays.
+
+ mvm finds its own images here once and copies them to {@link IMAGES_DIR}
+ (`move-images-into-the-cache-folder.ts`), and it keeps looking here for a custom
+ template name, which the README's "Custom templates" section tells people to
+ place here.
+ */
+export const DATA_IMAGES_DIR: string = join(
   DATA_DIR,
   'images',
 );
 
 /**
  Directory containing per-VM subdirectories with disks and metadata.
+
+ Under {@link DATA_DIR} and not the cache folder: a running guest's disk is the
+ guest's own state.
  */
 export const VMS_DIR: string = join(
   DATA_DIR,
@@ -33,14 +85,29 @@ export const VMS_DIR: string = join(
 );
 
 /**
- Default VM memory allocation in MiB. Making it large for builds.
+ Mebibytes in one gibibyte.
+
+ A create states memory in gibibytes, the unit the owner's sentence and every
+ provider's own size list use, and libvirt's domain XML states it in mebibytes.
  */
-export const DEFAULT_MEMORY_MIB = 8_192;
+export const MEBIBYTES_PER_GIBIBYTE = 1_024;
 
 /**
- Default number of virtual CPUs.
+ Default VM memory allocation in MiB. Making it large for builds.
+
+ The number is the floor every backend gives a create that wrote no `--memory`
+ ({@link DEFAULT_FLOOR_MEMORY_GIB}), stated in the unit a domain takes. The local
+ backend keeps its own constant rather than reading the shared floors at call
+ time because a domain must be defined with both numbers: a create that wrote
+ only `--vcpus` still needs a memory figure, and it takes this one.
  */
-export const DEFAULT_VCPUS = 4;
+export const DEFAULT_MEMORY_MIB: number = DEFAULT_FLOOR_MEMORY_GIB * MEBIBYTES_PER_GIBIBYTE;
+
+/**
+ Default number of virtual CPUs, which is the floor every backend gives a create
+ that wrote no `--vcpus` ({@link DEFAULT_FLOOR_VCPUS}).
+ */
+export const DEFAULT_VCPUS: number = DEFAULT_FLOOR_VCPUS;
 
 /**
  Default root disk size for new Linux VMs.
@@ -71,6 +138,25 @@ export const WINDOWS_GUEST_MOUNT_POINT = 'Z:\\';
  libvirt connection URI targeting the user session QEMU/KVM daemon.
  */
 export const LIBVIRT_URI = 'qemu:///session';
+
+/**
+ Name of the user unit mvm runs libvirt's session daemon in, without `.service`.
+
+ The name is what makes one daemon: a second `systemd-run` for the same name
+ fails, and mvm then waits for the daemon the first starter began.
+ */
+export const SESSION_DAEMON_UNIT = 'mvm-libvirt-session';
+
+/**
+ Seconds the session daemon may stay idle before it exits.
+
+ Basis: libvirt forks its own session daemon with `--timeout=120` (libvirt 12.9
+ `src/rpc/virnetsocket.c`, `virNetSocketForkDaemon`), so a daemon mvm starts
+ behaves like the one `virsh` used to start. The daemon does not count a
+ running domain as idle (`virNetDaemonAddShutdownInhibition`,
+ `src/rpc/virnetdaemon.c`), so guests keep it up.
+ */
+export const SESSION_DAEMON_IDLE_TIMEOUT_SECONDS = 120;
 
 /**
  Timeout for guest agent during Windows template creation (40 minutes).

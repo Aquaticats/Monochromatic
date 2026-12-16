@@ -25,19 +25,15 @@ result captions remain unimplemented examples.
 The debug-only
 `package/music-player/android-app/app/src/debug/kotlin/dev/monochromatic/musicplayer/SearchPersistentDeckStudy.kt`
 on `prototype/music-player-theme-compose` renders unclickable result lines.
-An earlier two-row `cam` fixture displayed `Another Xronixle` through its
-parent name;
+An earlier two-row `cam` fixture displayed `Another Xronixle` through its parent name;
 D60 later excluded that parent-only track result.
-The corrected D/M fixture instead shows directly named `Cam` and
-`Camellia` results in mixed order,
+The corrected D/M fixture instead shows directly named `Cam` and `Camellia` results in mixed order,
 but it still has no result click handler.
-Its visible current deck track `Another Xronixle` is not a selected
-`cam` hit.
+Its visible current deck track `Another Xronixle` is not a selected `cam` hit.
 No native screenshot or hierarchy proves a folder tap,
 track tap,
 queue effect or focus transition.
-The installed corrected fixture APK had SHA-256
-`1caee7060acfb5bbcd9a02142b4c9bada6b5886517157d25fef4a48b9b1e9c05`;
+The installed corrected fixture APK had SHA-256 `1caee7060acfb5bbcd9a02142b4c9bada6b5886517157d25fef4a48b9b1e9c05`;
 its static Search-status captures likewise do not test result activation.
 
 ## Existing player actions supplied the Search-design precedent
@@ -57,8 +53,7 @@ the queue scope could change even while the current audio keeps playing;
 “opens folder” must not be described as “plays folder.”
 `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/Queue.kt`
 changes page scope when `playIndex` receives an index outside that scope.
-`PlayerController.playCurrent()` loads and plays the track and calls
-`refresh(followCurrent = true)`,
+`PlayerController.playCurrent()` loads and plays the track and calls `refresh(followCurrent = true)`,
 which selects the containing page and refreshes visible items.
 This source path supports an owning-folder selection in player state;
 it does **not** establish scroll-to-row,
@@ -69,8 +64,7 @@ D51's left browser remains visible on the inner panel,
 but the cover Search occupies the full width.
 A folder result updating the left browser **without closing Search** would
 therefore have no simultaneous counterpart on the cover.
-Returning to the player and selecting the folder would work consistently
-across panels,
+Returning to the player and selecting the folder would work consistently across panels,
 at the cost of leaving the Search result list.
 D66 already says opening a new Search visit starts with an empty query;
 that rule alone does not choose whether activation ends the current visit.
@@ -88,32 +82,25 @@ The visible Back arrow is a separate explicit exit (D64).
   This coherence recommendation is now the D72 design direction,
   not evidence of an existing Search handler.
 - **Other track (D73):**
-  start the directly named track using the
-  existing non-current player-row semantics.
-  `playIndex` and `playCurrent` also select the track's owning page in
-  source;
+  start the directly named track using the existing non-current player-row semantics.
+  `playIndex` and `playCurrent` also select the track's owning page in source;
   they do not prove a scroll or focus jump to its row.
-  A “reveal but do not play” workflow would be new behavior without a
-  prior user signal.
+  A “reveal but do not play” workflow would be new behavior without a prior user signal.
 - **Already-current track (D73):**
-  carry the existing player-row
-  play/pause distinction into a Search result for a query that actually
+  carry the existing player-row play/pause distinction into a Search result for a query that actually
   matches that track.
   `togglePlay()` pauses when playing,
   resumes the already-loaded current URI when paused,
   or loads it when necessary.
-  Passing the current index to `playIndex` would instead follow its load
-  path;
+  Passing the current index to `playIndex` would instead follow its load path;
   do not label that route a toggle.
-  The historical `cam` fixture's current deck track is **not** a valid
-  result to test this case.
+  The historical `cam` fixture's current deck track is **not** a valid result to test this case.
 - **Track navigation (D74):**
   after a successful **track** result action,
   the user selected **Return to player**.
   The normal folder track view appears;
   a later Search visit begins with an empty query under D66.
-  This applies to a different track starting and the current track
-  toggling,
+  This applies to a different track starting and the current track toggling,
   as previewed by the logic comparison.
   D51's retained deck made Stay coherent but did not make it mandatory.
   A failed/stale tap does not count as a successful action.
@@ -123,30 +110,23 @@ The visible Back arrow is a separate explicit exit (D64).
   not another user-preference axis.
   Do not substitute a different item,
   claim playback started or turn a failure into a no-match diagnosis.
-  D9 already drops a vanished file from the list and uses a dismissible
-  bar rather than leaving a dead row in place;
+  D9 already drops a vanished file from the list and uses a dismissible bar rather than leaving a dead row in place;
   that is the incumbent presentation to reuse where its cause matches.
   The actual Search action failure,
-  bar timing and collision with another transient message still need
-  implementation-boundary verification.
+  bar timing and collision with another transient message still need implementation-boundary verification.
 
-A visual/logic comparison must start from selected A with its real left
-browser and full deck,
+A visual/logic comparison must start from selected A with its real left browser and full deck,
 not the obsolete blank-left or two-row parent-only `cam` fixture.
 The [archived logic-only interaction comparison](../questions/archive/search-result-activation-before-return.html)
 models a directly named `Cam` track,
-a `Camellia` folder and an `Another Xronixle` current-track hit
-under an `Another` query.
+a `Camellia` folder and an `Another Xronixle` current-track hit under an `Another` query.
 The user selected Return from its historical Stay/Return comparison;
-D72/D73 carry incumbent folder/current-track meanings and show an
-illustrative D9-style stale-result notice.
+D72/D73 carry incumbent folder/current-track meanings and show an illustrative D9-style stale-result notice.
 Its player,
 queue and navigation outputs are a model,
 not Android verification;
 it does not simulate keyboard edit focus,
 TalkBack,
 file loading or a real tap handler.
-Native TalkBack traversal and announcements remain the separate Search
-accessibility review;
-no further IME study is authorized without first making a compelling case
-to the user.
+Native TalkBack traversal and announcements remain the separate Search accessibility review;
+no further IME study is authorized without first making a compelling case to the user.

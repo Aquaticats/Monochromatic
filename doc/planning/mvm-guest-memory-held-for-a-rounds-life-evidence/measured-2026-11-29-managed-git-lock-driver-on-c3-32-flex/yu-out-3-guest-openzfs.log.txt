@@ -1,0 +1,4 @@
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+module=2.4.4-1
+memtotal-kib=32089144

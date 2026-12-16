@@ -5,7 +5,7 @@
  Items can be file globs or `sh:` prefixed shell commands.
  
  Shell commands must output a parseable timestamp on stdout:
- unix epoch (seconds or ms), ISO 8601, `Infinity`, or `-Infinity`.
+ unix epoch (seconds or ms), a date `Date.parse` accepts, `Infinity`, or `-Infinity`.
  Non-zero exit codes and unparseable output are treated as errors,
  preventing silent misinterpretation of unexpected command failures.
  

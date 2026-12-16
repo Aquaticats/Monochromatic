@@ -140,8 +140,7 @@ Pointer-input and native-print verification were performed separately in Chromiu
 ## Wait for content fit, not only the first height report
 
 After the workshop gained automatic height allocation,
-Node's assertion in the verifier's `load()` function failed in `proc_7b59` with
-`{"content":1288,"viewport":1007}`.
+Node's assertion in the verifier's `load()` function failed in `proc_7b59` with `{"content":1288,"viewport":1007}`.
 The first accepted height report had arrived,
 but it was not evidence that all subsequent layout changes had finished.
 

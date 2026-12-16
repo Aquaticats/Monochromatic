@@ -21,8 +21,7 @@ kept with the value each one carries now:
   the same colour in the uniform shape),
   while every other colour in the same file is six digits,
   and a review read that as a malformed literal that either fails to load or means black;
-- `META-INF/plugin.xml` declared `since-build='233'` (2023.3)
-  (`since-build='252'` since commit `b118c84a8c`),
+- `META-INF/plugin.xml` declared `since-build='233'` (2023.3) (`since-build='252'` since commit `b118c84a8c`),
   and the theme JSON says `"parentTheme": "Islands Dark"`,
   which asks an IDE older than that theme family for a parent it cannot have.
 
@@ -149,8 +148,7 @@ A `parentTheme` names a theme some other provider registers,
 so it resolves only on IDE lines that ship that provider.
 Release branches `233`,
 `241`,
-`243` and `251` have no
-`platform/platform-resources/src/themes/islands/` directory at all,
+`243` and `251` have no `platform/platform-resources/src/themes/islands/` directory at all,
 while branch `252` has it,
 with the dark member naming itself:
 
@@ -217,8 +215,7 @@ private fun findParentTheme(themes: Collection<LafEntry>, parentId: String?): UI
 [`UiThemeProviderListManager.kt#L180-L182`](https://github.com/JetBrains/intellij-community/blob/4f7a2fa69cf0d5ec94e7baab73ace3d2ec19a06e/platform/platform-impl/src/com/intellij/ide/ui/laf/UiThemeProviderListManager.kt#L180-L182)
 
 The same file filters the theme *chooser* by `targetUi`,
-so a plugin theme that declares none is grouped with the classic themes and shown
-under either UI.
+so a plugin theme that declares none is grouped with the classic themes and shown under either UI.
 That is why a third-party theme can inherit `Islands Dark` on 2025.2 and still
 appear in the list of an Islands session on 2025.3.
 
@@ -266,8 +263,7 @@ by what `Integer.parseInt(value, 16)` does with them:
   a blue rather than white;
 - `#FFF`,
   `#000000`,
-  an empty string and any non-hex text throw `InvalidDataException` with
-  `Wrong color value: <value>`,
+  an empty string and any non-hex text throw `InvalidDataException` with `Wrong color value: <value>`,
   so a `#` prefix never reaches a colour in a scheme file;
 - an absent colour option is not an error:
   the slot stays unset,
@@ -284,8 +280,7 @@ Write every scheme colour as six hex digits.
 There is no correctness tradeoff,
 because six digits is the only length that means exactly the red,
 green and blue bytes named;
-the gain is that a reader never has to reconstruct `Integer.parseInt`
-to know what a value is.
+the gain is that a reader never has to reconstruct `Integer.parseInt` to know what a value is.
 The plugin applies this in `package/intellij-plugin/islands-black/scheme/Islands_Black.xml`.
 
 State the theme's real floor in `since-build`,

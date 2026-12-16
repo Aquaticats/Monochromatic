@@ -11,8 +11,7 @@ and continues naturalness correction without finite quality ceiling.
 Historical statement that grace buys every seat no longer describes required participation.
 Grace can still retain additional usable evidence until bound expires.
 
-Current entry-level performance measurement is
-`doc/planning/translation-repair-entry-time-to-complete.md`.
+Current entry-level performance measurement is `doc/planning/translation-repair-entry-time-to-complete.md`.
 Generation-12 `Weideriche_` and pull-request 386 runs were stopped and are partial traces,
 not matched completion arms.
 Fresh Carena median below two hours is objective without weakening quality.
@@ -55,31 +54,25 @@ nothing else queued.
 
 ## So fan-out inside a round is not the lever
 
-`#213` opened on eleven `no-await-in-loop` disables resting on a premise about per-model
-concurrency,
+`#213` opened on eleven `no-await-in-loop` disables resting on a premise about per-model concurrency,
 and asked whether removing the serialization would speed the pipeline up.
 
 For the stage round itself the answer is no,
-and the reason is that the serialization
-was never there:
+and the reason is that the serialization was never there:
 a round already dispatches all ten seats at once.
 Raising per-model concurrency cannot help a round that is waiting on one model's single call.
 
 The lever is between INDEPENDENT UNITS OF WORK,
-so that one unit's straggler wait is
-another unit's dispatch window.
+so that one unit's straggler wait is another unit's dispatch window.
 That is the same site `#213` had already singled out as having a clean argument,
 `editor-ensemble.ts:248`,
 on grounds that survive this measurement:
 envelopes within a slice are independent,
-nothing in the loop reads back what an earlier
-envelope decided,
+nothing in the loop reads back what an earlier envelope decided,
 and `Promise.all` preserves order,
-so folding the outcomes in index
-order afterwards gives byte-identical output.
+so folding the outcomes in index order afterwards gives byte-identical output.
 It is a pure latency change with no quality risk,
-which under a max-quality guideline is
-the only kind worth taking.
+which under a max-quality guideline is the only kind worth taking.
 
 ## The straggler window is close to right, and shortening it is expensive
 
@@ -147,11 +140,9 @@ Recounted at 54 rounds the numbers are 16 and 11,
 and the gap of five closes exactly against the warning lines:
 
 -   3 `MalformedCompletionError` on `panel gemma-4-26b-a4b-it`,
-    a body that failed the
-    protocol contract rather than a stream that ran out of time.
+    a body that failed the protocol contract rather than a stream that ran out of time.
 -   2 schema mismatches at `critic`:
-    one on `qwen3.8-max` where the content was not valid
-    JSON,
+    one on `qwen3.8-max` where the content was not valid JSON,
     one on `gemma-4-26b-a4b-it` where it parsed and failed the caller's guard.
 
 So a voice is lost three ways,
@@ -173,8 +164,7 @@ and documents throwing `MalformedCompletionError`.
 Both providers throw both classes,
 and both messages named one of them.
 
-`hyper-client.ts` already records why it reuses the class and that the rename is held
-with the `SyntheticClient` rename
+`hyper-client.ts` already records why it reuses the class and that the rename is held with the `SyntheticClient` rename
 (`SyntheticClient` was renamed `ModelClient` on 2026-10-19),
 so nothing was renamed.
 That note covers the NAME,
@@ -237,32 +227,27 @@ BOTH ARE THE SAME TRAP,
 a pattern that matched less than it appeared to.
 
 A first pass counted stream outcomes with `stream [^:]+:`,
-which cannot cross the colon
-in `hf:zai-org/GLM-5.2`,
+which cannot cross the colon in `hf:zai-org/GLM-5.2`,
 so every Hyper-side seat was silently excluded.
 It reported five cuts across five models rather than ten across ten,
 and the missing half was exactly the half carrying the most cuts.
 The tell was arithmetic that did not close:
-rounds reported ten seats and the model
-table listed five.
+rounds reported ten seats and the model table listed five.
 
 A first pass at grace also grepped `[0-9]+ ms in grace`,
 with a space.
 The emitter writes `30001ms in grace`,
 so nothing matched,
-and the surrounding
-`round` grep instead matched judges' prose containing the word.
+and the surrounding `round` grep instead matched judges' prose containing the word.
 Anchoring on the emitter's own template rather than on remembered wording fixed it.
 
 ## The zero-content count is zero, and the probe was proven able to see one
 
 `#221` was opened to recount zero-content streams,
-with `deepseek-v4-pro-0813` at
-36 of 356 completed streams as the number to beat,
+with `deepseek-v4-pro-0813` at 36 of 356 completed streams as the number to beat,
 and an expectation that `qwen3.8-max` would stay high as an accounting artifact:
 it is the sole `toolChoice: 'auto'` seat,
-and an answer arriving as tool-call arguments
-is not counted by `generatedChars.content`.
+and an answer arriving as tool-call arguments is not counted by `generatedChars.content`.
 
 Both halves are refuted on this workload.
 Across 527 model streams,
@@ -299,11 +284,9 @@ which is where the old count was going wrong:
 
 `deepseek-v4-pro-0813`,
 the model that was 36 of 356,
-is the one that now emits a
-reasoning channel on 3 calls out of 54.
+is the one that now emits a reasoning channel on 3 calls out of 54.
 That is consistent with `#211`:
-a ballot filed as reasoning leaves the content counter
-at zero while the model in fact answered.
+a ballot filed as reasoning leaves the content counter at zero while the model in fact answered.
 `qwen3.8-max` answers on the content channel every time despite being the `auto` seat,
 so the predicted accounting artifact is not present here either.
 
@@ -311,8 +294,7 @@ WHAT THIS DOES NOT SHOW.
 One workload.
 An editor calibration asks for short ballots,
 median 350 content characters,
-where a corpus pass asks for whole slices and runs
-stages this calibration never touches.
+where a corpus pass asks for whole slices and runs stages this calibration never touches.
 A clean count here is not a clean count for the pass.
 
 ## What is still owed
@@ -322,8 +304,7 @@ A clean count here is not a clean count for the pass.
 -   Prototype the `editor-ensemble.ts` change and measure it,
     rather than reasoning about it.
 -   Recount zero content on a corpus pass,
-    which asks for whole slices
-    rather than short ballots and runs stages this calibration never touches.
+    which asks for whole slices rather than short ballots and runs stages this calibration never touches.
 -   Recount the three loss classes on a run built after `38a5178d7`.
     The truncation class should fall to whatever survives four retries,
     and any residue is a different defect than the one just fixed.
@@ -352,8 +333,7 @@ The abandon line reads `cut-mid-reply after 306685 delivered chars`,
 which looks like a model that would not stop.
 It is not:
 `partialText.length` counts RAW WIRE characters,
-frames and JSON envelopes
-included,
+frames and JSON envelopes included,
 and a completed stream's median is 49595 with a maximum of 3627449.
 Every cut stream is smaller than the largest completed one.
 Raw volume does not separate the two populations at all.
@@ -370,13 +350,11 @@ a bound would catch them:
 The distributions overlap almost entirely.
 A bound low enough to catch the cut ones kills more than one percent of completed streams,
 and a bound high enough to be safe catches none of them.
-So `#156`'s decision to decline a reasoning bound is CONFIRMED by this workload
-rather than overturned.
+So `#156`'s decision to decline a reasoning bound is CONFIRMED by this workload rather than overturned.
 
 ### A recorded prediction that did not hold
 
-`doc/handover/translation-repair.md` records `#211` predicting that post-fix bytes would
-meet `contentCap`,
+`doc/handover/translation-repair.md` records `#211` predicting that post-fix bytes would meet `contentCap`,
 cutting a runaway at roughly 32000 rather than 300000,
 and it says in the same breath to record the outcome rather than the prediction.
 
@@ -384,8 +362,7 @@ The outcome:
 `qwen3.8-max` is still abandoned after 283620 to 345064 raw characters,
 the same tight cluster as before the fix.
 The reason is legible in the source rather than the log.
-`maxAnswerChars` is passed by `translate-produce.ts` and `translate-repair.ts` and by nobody
-else,
+`maxAnswerChars` is passed by `translate-produce.ts` and `translate-repair.ts` and by nobody else,
 so `contentCap` is undefined for every judging stage,
 and the 32000 bound `#156` set has never applied to a panel,
 editor,
@@ -396,8 +373,7 @@ critic or select call.
 Neither request builder sends any reasoning control.
 Searching `src` for `thinking`,
 `reasoning_effort`,
-`reasoningEffort` and `budget_tokens`
-returns scanners and comments only.
+`reasoningEffort` and `budget_tokens` returns scanners and comments only.
 This pipeline has never asked a model to think less.
 
 Filed as `#229`,
@@ -405,8 +381,7 @@ with the provider research owed first,
 and with the measurement that decides it named in advance:
 ballot agreement with and without a budget on the same slices.
 Those seats contribute nothing today,
-so the comparison is a possibly shallower vote
-against no vote at all,
+so the comparison is a possibly shallower vote against no vote at all,
 but that is a thing to measure rather than to assume.
 
 ### The parameter is real, and `low` is not the setting to reach for
@@ -435,8 +410,7 @@ So Synthetic honours it.
 That was the question this needed answered and it is answered.
 
 On a JUDGING-SHAPED task,
-choosing between three renderings of an invented cat-themed
-sentence,
+choosing between three renderings of an invented cat-themed sentence,
 which is the kind of question a panel seat actually gets:
 
 ```text
@@ -462,8 +436,7 @@ faster and for a different reason.
 WHAT IS NOT ESTABLISHED,
 and must not be read off this table.
 Every cell is one call.
-`hf:zai-org/GLM-5.2` produced less reasoning at `high` than at
-`medium` or absent,
+`hf:zai-org/GLM-5.2` produced less reasoning at `high` than at `medium` or absent,
 which is either indifference to the value above the on switch
 or ordinary per-call variance,
 and one sample cannot tell those apart.
@@ -478,10 +451,8 @@ on repeated calls,
 against ballots the pipeline already trusts.
 
 The Charm Hyper half is unprobed:
-its docs say only that "all standard Anthropic
-parameters are accepted" without naming `thinking`,
-and the key for it is not in
-this session's environment.
+its docs say only that "all standard Anthropic parameters are accepted" without naming `thinking`,
+and the key for it is not in this session's environment.
 
 ### The owner ruled the parameter out, so the lever is closed
 
@@ -497,8 +468,7 @@ The probe scripts were discarded;
 nothing in `src` ever carried them,
 which a search for `reasoning_effort`,
 `reasoningEffort`,
-`budget_tokens` and `thinking:`
-confirms returns nothing.
+`budget_tokens` and `thinking:` confirms returns nothing.
 
 The measurements above stay because they are about the pipeline rather than about the lever:
 18 of 19 cut streams had produced no content,
@@ -510,8 +480,7 @@ WHAT IS LEFT TO TRY,
 none of which touches a request parameter:
 
 -   LENGTHEN the window rather than shorten it.
-    `#214` measured only the cost of
-    shortening.
+    `#214` measured only the cost of shortening.
     A voice lost while still thinking is a voice a longer window might hear,
     and nobody has measured what a 240s or 300s window would recover.
     The honest limit:
@@ -524,10 +493,8 @@ none of which touches a request parameter:
     rather than counting the round complete without it.
 
 -   DROP a seat that loses voices repeatedly.
-    The owner has already authorised dropping
-    models that are exceptionally bad,
-    and `qwen3.8-max` plus `hf:zai-org/GLM-5.2`
-    are most of every cut list measured so far.
+    The owner has already authorised dropping models that are exceptionally bad,
+    and `qwen3.8-max` plus `hf:zai-org/GLM-5.2` are most of every cut list measured so far.
 
 ## The re-ask exists, is gated on quorum, and has never run (`#230`, 2026-08-25)
 
@@ -567,8 +534,7 @@ and they are not.
 
 ### The benchmark's predicate would have recovered none of them
 
-`isTruncatedAttempt` fires on three detail markers and on a completion count
-at the 65536 ceiling.
+`isTruncatedAttempt` fires on three detail markers and on a completion count at the 65536 ceiling.
 Every one of those four strings appears zero times in the run log,
 so lifting that predicate into production recovers nothing here.
 The option is refuted on data rather than argued against.
@@ -603,8 +569,7 @@ so "the model answered and we could not read it" is decidable at the call site:
 -   a non-`ok` outcome carries `rawText`,
     so the model finished;
 -   a thrown failure,
-    a grace abandonment and an unfilled roster position
-    all mean it never got there.
+    a grace abandonment and an unfilled roster position all mean it never got there.
 
 ### What is decided, and what is still owed
 
@@ -636,8 +601,7 @@ each failing only the cases it owns:
 
 -   recovery round removed:
     four cases fail,
-    including `RECOVERS a voice quorum did not
-    need`,
+    including `RECOVERS a voice quorum did not need`,
     while the silent-voice case correctly still passes;
 -   the `answered` split removed so both populations are re-asked:
     exactly one case fails,
@@ -771,8 +735,7 @@ It requires a second slice in flight while the first one waits,
 and the calibration driver deliberately does not do that,
 with a comment saying so.
 
-The owner's note that Charm Hyper appears to have no concurrency limit
-points at the same place from the provider side.
+The owner's note that Charm Hyper appears to have no concurrency limit points at the same place from the provider side.
 
 ## The reader agrees with an independent parse, and hands `#215` its number
 
@@ -826,8 +789,7 @@ with a comment saying slices run one at a time on purpose.
 It now maps them through `pLimit`,
 keeping `Promise.all` so the results stay in SAMPLE order rather than completion order,
 because every standing the run prints is computed off that array
-and a report that depended on which slice finished first
-would not be comparable between the two arms.
+and a report that depended on which slice finished first would not be comparable between the two arms.
 
 THE DIAL REFUSES RATHER THAN FALLS BACK.
 `TRANSLATION_REPAIR_SLICE_OVERLAP` is read by `readOverlap`,
@@ -848,8 +810,7 @@ at no quota cost.
 
 THE CONTROL IS THE SAME BINARY.
 `TRANSLATION_REPAIR_SLICE_OVERLAP=1` reproduces the sequential driver exactly,
-so the control arm is the program under test with its dial at one
-rather than a different program.
+so the control arm is the program under test with its dial at one rather than a different program.
 Each arm gets its own `TRANSLATION_REPAIR_RUNS_DIR`,
 so neither can read the other's cache and finish early on work it did not do.
 The sample is drawn by `pickSpreadSample`,
@@ -884,12 +845,10 @@ its own logger,
 its own `AbortController`.
 The overlap changes when work runs,
 not what it computes,
-which is why `Promise.all` over the sample is enough
-to keep the standings identical to the sequential arm's.
+which is why `Promise.all` over the sample is enough to keep the standings identical to the sequential arm's.
 
 AND THE PROTOTYPE REALLY DOES TEST THE CLAIM IT SAYS IT TESTS.
-The comments this change edits say aggregate concurrency beyond one stream per model
-collapses throughput on this plan.
+The comments this change edits say aggregate concurrency beyond one stream per model collapses throughput on this plan.
 Because the limiter is per client and the client is per slice,
 overlapping slices does not queue behind that gate,
 it multiplies it:
@@ -913,8 +872,7 @@ about twenty-one minutes,
 clean exit at 02:15:58 UTC,
 log at `~/temp/agent/overlap-arm-serial.log`.
 It measures nothing this audit can use,
-because every one of its 22 rounds heard
-five voices out of ten.
+because every one of its 22 rounds heard five voices out of ten.
 
 The five it lost were the same five every round,
 the Charm Hyper endpoint labels that carry no `hf:` prefix,
@@ -924,8 +882,7 @@ The routing defect is filed as `#235` and is not yet located in the source.
 
 WHY THIS IS FATAL TO THE MEASUREMENT rather than merely unfortunate.
 The instrument this audit cares about is voices heard against wall clock.
-An arm that lost half its roster before the first slice
-has a wall clock shaped by five models rather than ten,
+An arm that lost half its roster before the first slice has a wall clock shaped by five models rather than ten,
 and a voices-heard column pinned at five by a cause that has nothing to do with overlap.
 Both axes are compromised,
 so neither the arm nor the comparison survives.
@@ -943,8 +900,7 @@ This is the ordinary trap of measuring while a second variable moves.
 
 WHAT THE ARM DOES ESTABLISH,
 and it is not nothing:
-the pipeline runs a full four-slice calibration to a clean exit
-with half its roster returning nothing but errors,
+the pipeline runs a full four-slice calibration to a clean exit with half its roster returning nothing but errors,
 and reports success without ever saying so above `warn`.
 That is a finding about resilience and about silence,
 filed as the second half of `#235`.

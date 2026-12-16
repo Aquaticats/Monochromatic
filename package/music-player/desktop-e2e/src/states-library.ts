@@ -59,8 +59,8 @@ export async function writeTone(
 const FOLDER_TRACK_SECONDS = 3;
 
 /**
- Builds the main states library: one folder of two one-second tracks that share a prefix, and three loose files that
- sit in the virtual folders of their letters.
+ Builds the main states library: a folder of tracks `FOLDER_TRACK_SECONDS` seconds long that share a prefix, and
+ one-second loose files that sit in the virtual folders of their letters.
 
  @param root - scratch directory
 

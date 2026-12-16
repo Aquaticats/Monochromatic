@@ -117,8 +117,7 @@ from line 210 (13:45:02.299 UTC) to line 14514 (14:46:58.577 UTC).
   3811 and 3824;
   `refused.ts`).
   `METERS` printed `hyper=dry` with `hyperBalance=44` for those holds (lines 3779,
-  3809 and 3823)
-  and wet again at line 4275.
+  3809 and 3823) and wet again at line 4275.
 - Exhaustion.
   Hyper's own refusal lines are four `chatText <- <model>: HTTP 402` warnings at 14:28:13.844 to 14:28:14.367 UTC:
   `qwen3.8-27b` (line 6705),
@@ -131,8 +130,7 @@ from line 210 (13:45:02.299 UTC) to line 14514 (14:46:58.577 UTC).
   14:27:33 UTC) read 2.
   Then came `markRefused hyper: refused us for payment while its meter reads dry (hyperBalance=0); reads dry until that
   meter moves` (line 6721,
-  four identical lines)
-  and four `routedText ... hyper refused us, asking the next provider`.
+  four identical lines) and four `routedText ... hyper refused us, asking the next provider`.
   From then on every Hyper-served model went to OpenRouter.
 - Spend after the mark:
   4 `SPEND provider=hyper` lines (6732,
@@ -165,8 +163,7 @@ from line 210 (13:45:02.299 UTC) to line 14514 (14:46:58.577 UTC).
   1392,
   1451,
   6184,
-  10285 and 11696)
-  and 6 `minimax/minimax-m3` lines
+  10285 and 11696) and 6 `minimax/minimax-m3` lines
   (five content-bound overruns,
   lines 3606,
   8999,
@@ -198,15 +195,13 @@ from line 210 (13:45:02.299 UTC) to line 14514 (14:46:58.577 UTC).
   The meter lags the booked costs:
   the difference swung between -0.15 (line 4275) and +0.03 (line 12214) during the run,
   so the final +0.036 (the reading at line 14514,
-  one second after the last `SPEND`) is inside what the meter showed
-  earlier and says nothing by itself;
+  one second after the last `SPEND`) is inside what the meter showed earlier and says nothing by itself;
   each reading is rounded to a cent (`reconcile.ts`).
 - The first 402.
   Four `chatText <- <model>: HTTP 402` warnings came at 14:45:42.292 to 14:45:42.341 UTC
   (`minimax/minimax-m3` 14065,
   `google/gemma-4-26b-a4b-it` 14067,
-  `deepseek/deepseek-v4.1-flash-1017` 14069 and
-  `inception/mercury-2.5` 14072),
+  `deepseek/deepseek-v4.1-flash-1017` 14069 and `inception/mercury-2.5` 14072),
   and a fifth,
   `typesafe/jev-1.13`,
   has only its stream line (14070);
@@ -228,8 +223,7 @@ from line 210 (13:45:02.299 UTC) to line 14514 (14:46:58.577 UTC).
   at lines 9547 and 12036,
   are `402 content chars`).
   The router then read the meters at 14:45:44.316 UTC (line 14096,
-  `openrouter=dry openrouterUsd=-0.03`)
-  and marked OpenRouter refused (line 14097,
+  `openrouter=dry openrouterUsd=-0.03`) and marked OpenRouter refused (line 14097,
   five identical lines).
   The last balance before that,
   at line 13645 (14:44:59 UTC),
@@ -250,8 +244,7 @@ from line 210 (13:45:02.299 UTC) to line 14514 (14:46:58.577 UTC).
 
 - Wire 402 responses:
   5 on OpenRouter (lines 14065 to 14072,
-  and the body quoted at 14105)
-  and 4 on Hyper (6705 to 6715).
+  and the body quoted at 14105) and 4 on Hyper (6705 to 6715).
 - From line 14105 to the end (`after.ts`,
   `refusals.ts`,
   and the second reader's recount):
@@ -267,8 +260,7 @@ from line 210 (13:45:02.299 UTC) to line 14514 (14:46:58.577 UTC).
     the first at 14107 and the last at 16205:
     903 before the stop at line 15797 and 89 in the two re-entries.
     Of those 992,
-    990 are `voice lost` lines and two (lines 16010 and 16011) are picture-reader `failed outright`
-    lines.
+    990 are `voice lost` lines and two (lines 16010 and 16011) are picture-reader `failed outright` lines.
   - By stage,
     the 990:
     refiner 720,
@@ -321,8 +313,7 @@ What worked as designed:
   After the OpenRouter 402 the checker found 4 `credits`,
   3 `quota`,
   2 `quotas`,
-  2 `models` and 2 `usage-by-model`
-  streams started,
+  2 `models` and 2 `usage-by-model` streams started,
   and between the two marks 32 `credits` and 16 each of `models`,
   `quota`,
   `quotas` and `usage-by-model`.
@@ -406,8 +397,7 @@ the percentiles and the maximum from the log.
     13,667 ms (line 6402,
     slice 34),
     13,209 ms (line 1601,
-    slice 5)
-    and 13,208 ms (line 6406,
+    slice 5) and 13,208 ms (line 6406,
     slice 35).
     The sixth and seventh are 13,110 ms (line 393) and 12,581 ms (line 8080).
   - The longest elapsed time was 15,475 ms (line 4544),
@@ -444,8 +434,7 @@ the percentiles and the maximum from the log.
   - 1 is the HTTP 402 stream (line 14071,
     414 ms).
   - 1 is an empty reply with 2,513 completion tokens billed and 0 content characters after 6,250 ms (line 801),
-    followed by a `schema-mismatch` re-ask (line 803)
-    and a `voice lost` for an empty raw reply in the coverage stage.
+    followed by a `schema-mismatch` re-ask (line 803) and a `voice lost` for an empty raw reply in the coverage stage.
     It is the only stream that sent bytes and no content;
     it ended in 6.3 s,
     so it is not the stall shape.
@@ -481,8 +470,7 @@ the percentiles and the maximum from the log.
     none cut or abandoned.
     This run alone is five times the sample of the first recheck and 62 minutes long;
     the busiest ten minutes (14:30 to 14:40 UTC,
-    189 streams with first content)
-    had a median of 6,758 ms and a maximum of 12,581 ms.
+    189 streams with first content) had a median of 6,758 ms and a maximum of 12,581 ms.
 - What it shows and what it does not:
   Mercury answered within 15.5 s on every one of 594 streams across 62 minutes,
   with a median the same as the model card's (6.7 s,
@@ -568,8 +556,7 @@ the second reader did not recount these):
 - Kimi was not cut at the grace this run.
   `hf:moonshotai/Kimi-K3` (Hyper `kimi-k3`) has 82 streams,
   all `completed`,
-  the longest 98,913 ms (line 1661)
-  and the slowest first content 37,025 ms (line 2224,
+  the longest 98,913 ms (line 1661) and the slowest first content 37,025 ms (line 2224,
   slice 4);
   `CuspariaKLSY23` had one cut and `zheermao23` none.
 - Qwen was cut at the grace once.
@@ -617,8 +604,7 @@ the second reader did not recount these):
   preparation);
   four are in the preparation (lines 314,
   752,
-  812 and 870)
-  and four in the first three minutes of the repair lane (lines 1224,
+  812 and 870) and four in the first three minutes of the repair lane (lines 1224,
   1228,
   1346 and 1363);
   4 `schema-mismatch` voice losses.
@@ -630,8 +616,7 @@ the second reader did not recount these):
 - `glm-5.3` on Hyper:
   66 streams,
   the longest 178,925 ms (line 986,
-  completed)
-  and the slowest first content 9,192 ms (line 4417).
+  completed) and the slowest first content 9,192 ms (line 4417).
 - The slowest first content per model (`slow.ts`):
   Hyper `gemma-4-26b-a4b-it` 60,654 ms (870);
   Hyper `kimi-k3` 37,025 (2224);
@@ -668,5 +653,4 @@ the second reader did not recount these):
   `Morph` (deepseek),
   `Makora` (gemma,
   mimo),
-  `Together` (minimax)
-  and `Wafer` (glm-5.3-flash).
+  `Together` (minimax) and `Wafer` (glm-5.3-flash).

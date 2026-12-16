@@ -1,0 +1,41 @@
+What `rustup 1.29.3` on this machine printed on 2026-11-30, for the questions
+the `rustup-components` row's reading asks.
+Every command ran with `RUSTUP_AUTO_INSTALL=0` and `RUSTUP_TERM_COLOR=never`.
+`$ rustup --version` printed `rustup 1.29.3 (2026-11-11)`.
+
+$ rustup toolchain list
+nightly-x86_64-unknown-linux-gnu (active, default)
+nightly-2026-11-16-x86_64-unknown-linux-gnu
+nightly-2026-11-28-x86_64-unknown-linux-gnu
+nightly-2026-11-29-x86_64-unknown-linux-gnu
+nightly-2026-11-30-x86_64-unknown-linux-gnu
+
+$ rustup component list --installed --toolchain nightly-x86_64-unknown-linux-gnu
+cargo-x86_64-unknown-linux-gnu
+clippy-x86_64-unknown-linux-gnu
+llvm-tools-x86_64-unknown-linux-gnu
+rust-std-x86_64-unknown-linux-gnu
+rustc-x86_64-unknown-linux-gnu
+rustc-dev-x86_64-unknown-linux-gnu
+rustfmt-x86_64-unknown-linux-gnu
+
+$ rustup target list --installed --toolchain nightly-x86_64-unknown-linux-gnu
+x86_64-unknown-linux-gnu
+
+$ rustup component list --installed --toolchain nightly-1970-01-01
+error: toolchain 'nightly-1970-01-01-x86_64-unknown-linux-gnu' is not installed
+help: run `rustup toolchain install nightly-1970-01-01-x86_64-unknown-linux-gnu` to install it
+exit status 1
+
+$ rustup which --toolchain nightly-1970-01-01 rustc
+error: toolchain 'nightly-1970-01-01-x86_64-unknown-linux-gnu' is not installed
+help: run `rustup toolchain install nightly-1970-01-01-x86_64-unknown-linux-gnu` to install it
+exit status 1
+
+$ rustup component list --toolchain nightly-x86_64-unknown-linux-gnu
+cargo-x86_64-unknown-linux-gnu (installed)
+clippy-x86_64-unknown-linux-gnu (installed)
+enzyme-x86_64-unknown-linux-gnu
+gcc-x86_64-unknown-linux-gnu-x86_64-unknown-linux-gnu
+llvm-bitcode-linker-x86_64-unknown-linux-gnu
+(and the rest of that listing, which the route never reads)

@@ -23,7 +23,7 @@ Measuring its device pixels described the screenshot,
 not Chromium's density-independent layout.
 
 Chromium commit `77586a34f65c0d6393e8034e28c75477da86beae` defines tab height in
-`chrome/browser/ui/layout_constants.cc:102-117`:
+`chrome/browser/ui/layout_constants.cc:102-120`:
 
 ```cpp
 case LayoutConstant::kTabHeight:
@@ -33,6 +33,7 @@ case LayoutConstant::kTabStripHeight:
          GetLayoutConstant(LayoutConstant::kTabStripPadding);
 case LayoutConstant::kTabStripPadding:
   return 6;
+// ...
 case LayoutConstant::kTabHorizontalPadding:
   return 8;
 case LayoutConstant::kTabstripToolbarOverlap:
@@ -85,12 +86,13 @@ The earlier `24`-unit inset made every content-width tab `8` units wider than th
 
 The file-folder silhouette is source behavior,
 not a rounded rectangle approximation.
-`chrome/browser/ui/views/tabs/tab_style_views.cc:369-408` starts at the lower edge,
+`chrome/browser/ui/views/tabs/tab_style_views.cc:368-408` starts at the lower edge,
 draws the bottom shoulder,
 then draws the ascender and top corner:
 
 ```cpp
 path.moveTo(left, extended_bottom);
+// ...
 path.lineTo(tab_left - left_extension_corner_radius, tab_bottom);
 path.arcTo(
     SkVector(left_extension_corner_radius, left_extension_corner_radius), 0,
@@ -104,21 +106,23 @@ path.arcTo(SkVector(top_left_corner_radius, top_left_corner_radius), 0,
 
 ## Verification
 
-The source trace used the official Chromium GitHub mirror at
-`77586a34f65c0d6393e8034e28c75477da86beae`.
+The source trace used the official Chromium GitHub mirror at `77586a34f65c0d6393e8034e28c75477da86beae`.
 Its verified origin was `https://github.com/chromium/chromium.git`.
 
 A minimal source checkout is:
 
 ```sh
-gh repo clone chromium/chromium /tmp/chromium-tabs -- --depth 1 --filter=blob:none --sparse
-git -C /tmp/chromium-tabs sparse-checkout set --no-cone \
+mkdir --parents "${HOME}/temp/agent"
+chmod 700 "${HOME}/temp/agent"
+SCRATCH="$(mktemp --directory "${HOME}/temp/agent/chromium-tabs.XXXXXXXX")"
+gh repo clone chromium/chromium "$SCRATCH" -- --depth 1 --filter=blob:none --sparse
+git -C "$SCRATCH" sparse-checkout set --no-cone \
   /chrome/browser/ui/layout_constants.cc \
   /chrome/browser/ui/tabs/tab_style.cc \
   /chrome/browser/ui/views/tabs/tab_style_views.cc
 rg --line-number 'kTabHeight:|kTabStripPadding:|kTabHorizontalPadding:|GetTopCornerRadius|GetBottomCornerRadius' \
-  /tmp/chromium-tabs/chrome/browser/ui/layout_constants.cc \
-  /tmp/chromium-tabs/chrome/browser/ui/tabs/tab_style.cc
+  "$SCRATCH/chrome/browser/ui/layout_constants.cc" \
+  "$SCRATCH/chrome/browser/ui/tabs/tab_style.cc"
 ```
 
 The consumer verification commands are:
@@ -161,6 +165,19 @@ Use Chromium's logical geometry as source geometry in both renderers:
 - `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt`
   scales the `10:35` corner and `12:35` shoulder ratios onto a visibly `48dp` face.
   Its total row is `54dp` after Chromium's `6dp` strip inset.
+
+Note added 2026-12-15T17:53:09-05:00:
+the page-tab implementation these two bullets name is no longer in the tree.
+Commit `f36cef6b43` replaced the desktop page-tab window on 2026-10-11,
+and commit `1635237e73` deleted the unused Android page-control chain on 2026-10-12
+(D120 in `package/music-player/design/decisions.md`).
+At the commit before the desktop removal,
+the geometry lived in `ChromiumTab` in `app.slint`;
+in `MainActivity.kt` it lived in `chromiumTabInlinePadding`,
+`chromiumTabVisibleHeight`,
+`chromiumTabStripInset`,
+`chromiumTabShoulder`,
+and `chromiumTabPath`.
 
 Keep project-specific behavior explicit:
 

@@ -85,6 +85,16 @@ const LEAF_EXCLUDED_CASES = [
     expected: true,
     reason: 'the generated stylesheet, which the HTML references by hash',
   },
+  {
+    path: 'dist/resume-no-pii.pdf',
+    expected: true,
+    reason: 'a document the resume and contact page links at a stable name',
+  },
+  {
+    path: 'dist/cv-no-pii.pdf',
+    expected: true,
+    reason: 'a document the resume and contact page links at a stable name',
+  },
 ] as const;
 
 await describe({

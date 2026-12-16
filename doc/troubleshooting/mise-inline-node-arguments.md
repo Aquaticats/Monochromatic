@@ -49,8 +49,7 @@ full_args.push(script);
 
 The forwarded paths therefore become part of the string Node parses as TypeScript,
 not arguments handled by `runWorkspaceNode`.
-Mise's [argument documentation][arguments] links to
-[inline argument forwarding][running],
+Mise's [argument documentation][arguments] links to [inline argument forwarding][running],
 which documents appending arguments for regular inline tasks without a `usage` specification.
 
 The source was read in an unmodified private clone of the release tag.
@@ -218,8 +217,7 @@ The `.out-of-scope/` inventory had no matching Mise exemption.
 The low-impact TypeScript-formatting exemption concerns formatting rules,
 not task argument handling.
 Issue searches for `node shell arguments` and `shell arguments` returned no matches.
-The broader PR search for `inline arguments` found
-[PR 11344][display-pr],
+The broader PR search for `inline arguments` found [PR 11344][display-pr],
 whose full body and comments describe task-header display,
 not this Node parse failure.
 Its display handling is already present in the inspected release.

@@ -9,12 +9,9 @@ Both products first passed a separate same-branch restore control.
 This matches the respective current documentation.
 It is not an application failure or a cache client defect established by this experiment.
 
-The GitHub sibling log emitted
-`Cache not found for input keys: monochromatic-cache-scope-79189ea4841acfbebdeb-github`.
-The Depot sibling log emitted
-`Cache restored from key: monochromatic-cache-scope-79189ea4841acfbebdeb-depot`.
-The [receipt](../audit/depot-cache-trust-scope-2026-10-18.evidence.json)
-links the original ZIP bytes,
+The GitHub sibling log emitted `Cache not found for input keys: monochromatic-cache-scope-79189ea4841acfbebdeb-github`.
+The Depot sibling log emitted `Cache restored from key: monochromatic-cache-scope-79189ea4841acfbebdeb-depot`.
+The [receipt](../audit/depot-cache-trust-scope-2026-10-18.evidence.json) links the original ZIP bytes,
 source bodies,
 API metadata,
 and marker hashes.
@@ -80,8 +77,7 @@ function getCacheVersion(paths, compressionMethod, enableCrossOsArchive = false)
 
 The source defines `versionSalt = '1.0'` at `dist/restore-only/index.js:43278`.
 All six jobs observed `zstd` version `1.5.7`
-and independently derived cache version
-`d1b6c275328408c4360cae9ac893fcf5f899e752e5f442df4f1389e905cdadb0`.
+and independently derived cache version `d1b6c275328408c4360cae9ac893fcf5f899e752e5f442df4f1389e905cdadb0`.
 `src/restoreImpl.ts:54` intentionally leaves `cache-hit` unset on a miss.
 The GitHub sibling's empty output therefore agrees with the pinned implementation;
 it is not treated as an exact hit or a failed action.
@@ -115,8 +111,7 @@ and does not establish that GitHub can never support cache sharing across reposi
 
 ## Verification
 
-Both research refs identified identical workflow commit
-`62de6a858d059b20a43c04f103c45dc8116e4f37`.
+Both research refs identified identical workflow commit `62de6a858d059b20a43c04f103c45dc8116e4f37`.
 The literal cache path was `cache-scope-marker-79189ea4841acfbebdeb`.
 Each provider used its own exact nonce key;
 the key and path stayed unchanged across that provider's three runs.
@@ -147,10 +142,8 @@ Actual Depot GitHub controls were:
   job `117718537533`:
   exact-key hit and the same expected 53-byte marker.
 
-The GitHub marker SHA-256 was
-`d8d6275ac443ff96981ac25193ded30fd84aac41a2613a005224cfdfc44a5303`.
-The Depot marker SHA-256 was
-`23ddb91abfb44c16158dbbf775ad6ce87eb8b583ae13b2979572cdf1bb218fd6`.
+The GitHub marker SHA-256 was `d8d6275ac443ff96981ac25193ded30fd84aac41a2613a005224cfdfc44a5303`.
+The Depot marker SHA-256 was `23ddb91abfb44c16158dbbf775ad6ce87eb8b583ae13b2979572cdf1bb218fd6`.
 These hashes measure downloaded file bytes,
 not merely the cache action's output flag.
 
@@ -215,11 +208,9 @@ or a production dependency-cache migration.
 - Comparing these job durations would not establish a performance advantage.
   No repeated timing experiment was performed.
 
-The first local container command returned Podman's
-`workdir "/work" does not exist` before executing the probe.
+The first local container command returned Podman's `workdir "/work" does not exist` before executing the probe.
 An explicit disposable tmpfs supplied that directory.
-The first local recorder then returned Node.js
-`TypeError: Cannot read properties of undefined (reading 'trim')`
+The first local recorder then returned Node.js `TypeError: Cannot read properties of undefined (reading 'trim')`
 because optional `zstd` was absent.
 Normalizing an absent stdout to an empty string corrected our recorder.
 Both local prerequisite failures preceded every cloud allocation;
@@ -270,8 +261,7 @@ The repository's `.out-of-scope/` inventory and cache-related matches were check
 none names this Actions/Depot behavior as an exemption.
 Tracker searches covered open and closed issues and pull requests for branch scope.
 The issue result was capped at thirty and is not an exhaustive absence claim.
-Full bodies and comments were read for
-[issue 1175][issue-1175],
+Full bodies and comments were read for [issue 1175][issue-1175],
 [issue 1543][issue-1543],
 and [pull request 307][pr-307].
 They already discuss repository-wide cache requests and branch-scope documentation.

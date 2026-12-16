@@ -1,0 +1,14 @@
+2026-11-30T02:10:04-05:00 the listing before the create: 7 machines, 0 of this round's
+step create: 2026-11-30T02:10:04-05:00 to 2026-11-30T02:11:14-05:00
+step machine-facts: 2026-11-30T02:11:14-05:00 to 2026-11-30T02:11:24-05:00
+step harness-check: 2026-11-30T02:11:24-05:00 to 2026-11-30T02:12:31-05:00
+step prepare: 2026-11-30T02:12:31-05:00 to 2026-11-30T02:18:48-05:00
+step guest-facts-after-prepare: 2026-11-30T02:18:48-05:00 to 2026-11-30T02:18:55-05:00
+step source-push: 2026-11-30T02:18:55-05:00 to 2026-11-30T02:19:09-05:00
+2026-11-30T02:19:09-05:00 the job count derived: MemTotal 15989964 kB, one-job peak 7220896 kB, reserve 2097152 kB, 4 vCPUs, so 1 by memory and 1 by the cap
+step build: 2026-11-30T02:19:09-05:00 to 2026-11-30T02:44:48-05:00
+step binary-starts-check: 2026-11-30T02:44:48-05:00 to 2026-11-30T02:44:56-05:00
+step pull: 2026-11-30T02:44:56-05:00 to 2026-11-30T02:45:34-05:00
+step destroy: 2026-11-30T02:45:34-05:00 to 2026-11-30T02:46:00-05:00
+2026-11-30T02:46:06-05:00 the listing after the destroy: 11 machines, 0 of this round's
+2026-11-30T02:46:06-05:00 summary	inside-b3-16-flex	run2	b3-16-flex	1	2156.000	2173.667	1487.000	7444148	not-run		

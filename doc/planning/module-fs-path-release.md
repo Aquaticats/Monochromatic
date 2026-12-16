@@ -1,26 +1,26 @@
 # module-fs-path first npm release
 
 Status:
- done (2026-09-07);
- 0.1.0 is published,
- the trusted publisher exists,
- and the release is tagged.
+done (2026-09-07);
+0.1.0 is published,
+the trusted publisher exists,
+and the release is tagged.
 Owner decisions from the release grilling are recorded here as they land;
- this file is canonical for the release.
+this file is canonical for the release.
 Mechanism and prior art:
- `doc/decision/npm-publishing.md` and `doc/planning/module-logger-release.md`.
+`doc/decision/npm-publishing.md` and `doc/planning/module-logger-release.md`.
 
 ## Driver
 
 `@monochromatic-dev/test-harness-core` cannot publish while it depends on private packages.
 The logger shipped on 2026-09-06 (0.4.0 today);
- `module-fs-path` is the other private dependency,
- so it gets the same treatment next.
+`module-fs-path` is the other private dependency,
+so it gets the same treatment next.
 After this release,
- `module-test` still waits on `module-async-time`,
- `module-caught-value`,
- `module-const`,
- and `module-numeric-format`.
+`module-test` still waits on `module-async-time`,
+`module-caught-value`,
+`module-const`,
+and `module-numeric-format`.
 
 ## Settled decisions (2026-09-07)
 
@@ -43,15 +43,13 @@ After this release,
    The owner rejected a Node-only 0.1.0 (the package was created to run in browsers,
    confirmed by the extraction commit `894c84a5d`,
    the `dom` tsconfig,
-   and the OPFS backend)
-   and a single entry with dynamic imports
+   and the OPFS backend) and a single entry with dynamic imports
    (the logger decision measured that every `import()` leaks into every downstream bundle).
 - Backends are chosen at resolution time through `package.json` `imports` entries:
    `#posix-path` (`node`:
    `node:path/posix`;
    `default`:
-   the pure-JS implementation)
-   and `#root-filesystem` (`node`:
+   the pure-JS implementation) and `#root-filesystem` (`node`:
    `node:fs/promises`;
    `default`:
    OPFS or an empty backend).
@@ -77,8 +75,7 @@ After this release,
 - A real Chromium run is a release gate:
    the Playwright harness (podman,
    local only,
-   no browser CI job yet)
-   loads the neutral artifact in the page,
+   no browser CI job yet) loads the neutral artifact in the page,
    writes marker files into OPFS,
    and calls the finders.
    Firefox and WebKit run too and may report skipped where the platform refuses OPFS.
@@ -294,9 +291,9 @@ None for this release.
 The next changeset merged to `main` for this package exercises the CI publish path
 with provenance for the first time and proves the trusted publisher.
 `module-test` still waits on `module-async-time`,
- `module-caught-value`,
- `module-const`,
- and `module-numeric-format`.
+`module-caught-value`,
+`module-const`,
+and `module-numeric-format`.
 
 ## Trusted publisher validation release, 2026-10-16
 

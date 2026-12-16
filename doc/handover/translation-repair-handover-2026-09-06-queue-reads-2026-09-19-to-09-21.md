@@ -34,14 +34,11 @@ the publish weight check silent,
 9 abstention lines.
 Two bench choices recorded as observations,
 not classes:
-吃不上饭 ships as "could not afford a meal"
-(the ballots faulted repair's "can't afford to eat" on the same reading),
-and 起的 on the circle name ships as "was given to her"
-where `CuspariaKLSY4` and the archive have her coining it;
+吃不上饭 ships as "could not afford a meal" (the ballots faulted repair's "can't afford to eat" on the same reading),
+and 起的 on the circle name ships as "was given to her" where `CuspariaKLSY4` and the archive have her coining it;
 the archive's translator gloss
 ("means fish in clear water",
-not in the original)
-is dropped as on `CuspariaKLSY4`.
+not in the original) is dropped as on `CuspariaKLSY4`.
 CLASS SEVENTY-SIX WAS FOUND ON CUSPARIAKLSY4
 (the pass log's heading dated 2026-09-21 22:40 UTC):
 `CuspariaKLSY4` (frozen `c5470163d`) SETTLED at 22:24 UTC in 38 minutes,
@@ -50,12 +47,10 @@ class seventy-five live (no double blank line,
 the publish weight check silent),
 but the seven present-tense lines of the life shipped as the archive has them:
 the repair lane left slice 0 unchanged,
-the contest split 2 to 2 to 1 with one ballot citing
-"the tense rule that holds narrative in the present",
+the contest split 2 to 2 to 1 with one ballot citing "the tense rule that holds narrative in the present",
 and the unendorsed standing shipped.
 That ballot read the judge tail's own sentence
-("the tense the text being replaced had already chosen")
-against the house rule's past-tense line;
+("the tense the text being replaced had already chosen") against the house rule's past-tense line;
 fixed in `d70087757` (both tails in `house-policy.ts` put the house rule's past tense first),
 guard red first at `20f344da3`,
 lint and types clean,
@@ -89,15 +84,12 @@ HULICAIJIA9 CONFIRMED THE HEADING EVIDENCE
 `hulicaijia9` (frozen `574fce2d1`) SETTLED at 20:53 UTC in 82 minutes on one attempt,
 4.10 USD by the meters,
 every check as the archive,
-and the fifth heading ships as the archive's "Conflict"
-where `hulicaijia7` and `hulicaijia8` shipped "Left and Right":
-no candidate proposed the literal heading once the identity block listed
-`左右 (heading): "Conflict"`,
+and the fifth heading ships as the archive's "Conflict" where `hulicaijia7` and `hulicaijia8` shipped "Left and Right":
+no candidate proposed the literal heading once the identity block listed `左右 (heading): "Conflict"`,
 and the one critic claim against it lost 1 to 3.
 `CuspariaKLSY2` (frozen `574fce2d1`,
 pid 1637234,
-launched 20:56 UTC)
-runs to read the tense line against `Cusparia1`:
+launched 20:56 UTC) runs to read the tense line against `Cusparia1`:
 read the life narrative's tense first
 (the archive's present-tense lines that `Cusparia1` kept),
 then the seven steps and three checks,
@@ -119,8 +111,7 @@ the house policy tells the life on these memorial pages in the past tense
 guard `0262bf031`).
 `hulicaijia9` (frozen `574fce2d1`,
 pid 1612708,
-launched 2026-09-21 19:31 UTC)
-runs to read the heading evidence live;
+launched 2026-09-21 19:31 UTC) runs to read the heading evidence live;
 read it against `hulicaijia8`,
 the 左右 heading and the judge reasons citing the heading line first,
 then launch `CuspariaKLSY` on `.frozen-dist-574fce2d1` to read the tense line against `Cusparia1`.
@@ -284,8 +275,7 @@ the inline code span and the `CapDownQuote` component ship as the archive has th
 the shape census is exhausted.
 Class seventy
 (a possessive apostrophe after a link,
-an emphasis span or a tag stays straight)
-is fixed in `f664e1165`,
+an emphasis span or a tag stays straight) is fixed in `f664e1165`,
 guard `5599f4752`.
 `mikaela2` (frozen `f664e1165`) was launched at 21:20 UTC to read it live and killed at 21:29 UTC for class seventy-one;
 `mikaela3` reads both.
@@ -344,8 +334,7 @@ then the funeral and teachers paragraphs
 (no TA left standing,
 the `consolidate gate ballot` lines with their reasons),
 then Jev's select ballots
-(reason prefix `typed decision`)
-against the chat judges' on the same rounds,
+(reason prefix `typed decision`) against the chat judges' on the same rounds,
 then the pictures line
 (`image0.webp` corroborated by 4 of 4 readers at 0.570 on XingZ602),
 then the nine definitions' labels

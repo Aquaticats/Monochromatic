@@ -53,6 +53,9 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       'explicit-credit',
       'collect',
       'straggler',
+      'size-retry',
+      'no-text-recovery',
+      'slow-provider',
       'slash',
       'slash-error',
     ].includes(mode ?? '',)))
@@ -76,13 +79,26 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
 
   /**
    Record only synthetic dispatch metadata, never prompts or credentials.
-   
+
    @param event - fixed fixture event label
+
+   @param facts - reasoning level the request asked at, when it asked at one
    */
-  async function trace(event: string,): Promise<void> {
+  async function trace(
+    {
+      event,
+      facts = {},
+    }: {
+      readonly event: string;
+      readonly facts?: Readonly<{ readonly reasoning?: string }>;
+    },
+  ): Promise<void> {
     await appendFile(
       tracePath,
-      `${JSON.stringify({ event, },)}\n`,
+      `${JSON.stringify({
+        event,
+        ...facts,
+      },)}\n`,
     );
   }
 
@@ -110,6 +126,17 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
     fauxAssistantMessage('HOST_FIXTURE_COMPLETE',),
   ],);
   /**
+   Refusal this fixture's initial reviewer answers a request for its size with.
+
+   pi-ai's own OpenAI-compatible wording (`@earendil-works/pi-ai`
+   `dist/utils/overflow.js`), which the pi adapter's size-refusal port reads.
+   */
+  const SIZE_REFUSAL = '400 "Requested token count exceeds the model\'s maximum context length of 2000 tokens"';
+  /**
+   Requests the initial reviewer has answered, so the retry is its second one.
+   */
+  const initialRequests = { count: 0, };
+  /**
    Initial reviewer and a sibling whose dispatch must be blocked after exhausted credits.
    */
   const initial = fauxProvider({
@@ -119,6 +146,9 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       {
         id: 'a',
         maxTokens: 1_000,
+        // Reasoning levels, so an empty answer can be asked again one level
+        // down: the ladder below `max` is `high`, and the step below is `medium`.
+        reasoning: true,
         cost: {
           input: 10,
           output: 10,
@@ -138,54 +168,103 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       },
     ],
   },);
+  /**
+   Supply the initial review, explicit credit failure, or cancellable straggler.
+   
+   @param options - operation cancellation supplied by Advisor
+   
+   @returns scripted terminal provider response
+   
+   @mutates options - cancellation observation retains its signal until abort
+   */
+  async function answerInitialRequest(options?: ForeignHostCapability<SimpleStreamOptions>,): Promise<AssistantMessage> {
+    initialRequests.count += 1;
+    await trace({
+      event: initialRequests.count === 1 ? 'initial-dispatch' : 'initial-retry-dispatch',
+      facts: options?.reasoning === undefined ? {} : { reasoning: options.reasoning, },
+    },);
+    if (mode === 'no-text-recovery') {
+      // A successful answer carrying no visible text, then the review the
+      // recovery request asks for one reasoning level lower.
+      if (initialRequests.count === 1)
+        return fauxAssistantMessage('',);
+      return fauxAssistantMessage('INITIAL_REVIEW',);
+    }
+    if (mode === 'size-retry') {
+      if (initialRequests.count === 1) {
+        return fauxAssistantMessage(
+          '',
+          {
+            stopReason: 'error',
+            errorMessage: SIZE_REFUSAL,
+          },
+        );
+      }
+      return fauxAssistantMessage('INITIAL_REVIEW',);
+    }
+    if ((mode === 'serial-credit') || (mode === 'explicit-credit')
+      || (mode === 'slash-error')) {
+      return fauxAssistantMessage(
+        '',
+        {
+          stopReason: 'error',
+          errorMessage: '402: {"message":"You are out of credits. PRIVATE_PROVIDER_PAYLOAD","type":"billing_error"}',
+        },
+      );
+    }
+    if ((mode === 'straggler') || (mode === 'slow-provider')) {
+      if (options?.signal === undefined)
+        throw new AdvisorCompletionError('fixture expected an operation cancellation signal',);
+      if (!options.signal
+        .aborted)
+        await once(
+          options.signal,
+          'abort',
+        );
+      await trace({ event: 'initial-cancelled', },);
+      return fauxAssistantMessage(
+        '',
+        {
+          stopReason: 'aborted',
+          errorMessage: 'fixture cancellation acknowledged',
+        },
+      );
+    }
+    if (mode === 'collect')
+      await alternateStarted.promise;
+    return fauxAssistantMessage('INITIAL_REVIEW',);
+  }
+
   initial.setResponses([
     /**
-     Supply the initial review, explicit credit failure, or cancellable straggler.
+     First request: the review, a credit failure, or a cancellable straggler.
      
      @param _context - unused synthetic request
      
      @param options - operation cancellation supplied by Advisor
      
      @returns scripted terminal provider response
-     
-     @mutates options - cancellation observation retains its signal until abort
      */
     async function initialResponse(
       _context: unknown,
       options?: ForeignHostCapability<SimpleStreamOptions>,
     ): Promise<AssistantMessage> {
-      await trace('initial-dispatch',);
-      if ((mode === 'serial-credit') || (mode === 'explicit-credit')
-        || (mode === 'slash-error')) {
-        return fauxAssistantMessage(
-          '',
-          {
-            stopReason: 'error',
-            errorMessage: '402: {"message":"You are out of credits. PRIVATE_PROVIDER_PAYLOAD","type":"billing_error"}',
-          },
-        );
-      }
-      if (mode === 'straggler') {
-        if (options?.signal === undefined)
-          throw new AdvisorCompletionError('fixture expected an operation cancellation signal',);
-        if (!options.signal
-          .aborted)
-          await once(
-            options.signal,
-            'abort',
-          );
-        await trace('initial-cancelled',);
-        return fauxAssistantMessage(
-          '',
-          {
-            stopReason: 'aborted',
-            errorMessage: 'fixture cancellation acknowledged',
-          },
-        );
-      }
-      if (mode === 'collect')
-        await alternateStarted.promise;
-      return fauxAssistantMessage('INITIAL_REVIEW',);
+      return await answerInitialRequest(options,);
+    },
+    /**
+     Second request: the shorter one a size refusal asks for.
+     
+     @param _context - unused synthetic request
+     
+     @param options - operation cancellation supplied by Advisor
+     
+     @returns scripted terminal provider response
+     */
+    async function initialRetryResponse(
+      _context: unknown,
+      options?: ForeignHostCapability<SimpleStreamOptions>,
+    ): Promise<AssistantMessage> {
+      return await answerInitialRequest(options,);
     },
   ],);
   /**
@@ -214,7 +293,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
      @returns synthetic alternate review
      */
     async function alternateResponse(): Promise<AssistantMessage> {
-      await trace('alternate-dispatch',);
+      await trace({ event: 'alternate-dispatch', },);
       alternateStarted.resolve();
       return fauxAssistantMessage('ALTERNATE_REVIEW',);
     },

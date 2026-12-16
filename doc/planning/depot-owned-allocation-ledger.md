@@ -8,8 +8,7 @@
 > it stays as the record of the Depot evaluation.
 
 The [normalized baseline](../audit/depot-owned-allocation-ledger-2026-10-18.evidence.json)
-reconciles expanded research targeting application
-`e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
+reconciles expanded research targeting application `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 Input captures start at `2026-10-18T13:59:27.911853+00:00`;
 the latest inventory refresh is `2026-10-18T14:47:19.720513+00:00`.
 This is a captured owned-ID inventory,
@@ -88,16 +87,14 @@ The known subtotal is exactly `61999959/10000000` dollars;
 the separate BuildKit request proxy is exactly `67323/125000` dollars.
 Post-baseline attempts still require measured appendices before a final combined total.
 
-The new guest cohort's
-[independent review](../audit/depot-independent-policy-process-mvm-review-2026-10-18.md)
+The new guest cohort's [independent review](../audit/depot-independent-policy-process-mvm-review-2026-10-18.md)
 passed original-byte,
 CRC/member,
 source,
 command and exact transformed-payload joins.
 The original queue attribution to `39132577785` at `3829831039cc43aa717c6c927f835b867e9313b6`
 is retained as a corrected cancelled-generator control.
-Actual guest consumers are native `25jpltfpkq` and GitHub `39134227406`
-at `1373e624739fbc93502b0c8ca502820c6ff99b45`.
+Actual guest consumers are native `25jpltfpkq` and GitHub `39134227406` at `1373e624739fbc93502b0c8ca502820c6ff99b45`.
 
 ## Publication checks
 

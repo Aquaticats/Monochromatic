@@ -12,8 +12,7 @@ so that nothing here overclaims.
 
 ## Resolution update on 2026-08-30
 
-The stall did not reproduce against the current account and active model roster
-with short structured requests.
+The stall did not reproduce against the current account and active model roster with short structured requests.
 Two zero-retry arms each completed 20 of 20 concurrent calls,
 5 on every active model,
 in 4,113 ms and 3,943 ms.
@@ -33,8 +32,7 @@ It does not prove that 20 corpus-sized generations have the same behavior.
 Method,
 current results,
 source impact,
-and evidence digests are recorded in
-`doc/troubleshooting/translation-repair-provider-concurrency.md`.
+and evidence digests are recorded in `doc/troubleshooting/translation-repair-provider-concurrency.md`.
 
 ## Summary
 
@@ -46,10 +44,8 @@ return no error status,
 and produce no completion within a 5 minute client cap.
 The same requests complete in seconds to about a minute
 when sent one-per-model.
-Both `zai-org` models keep completing under load (slowed 2x to 4x)
-while every other vendor's backend stalls,
-which is why this looks like prioritization or queuing rather than
-client-side networking.
+Both `zai-org` models keep completing under load (slowed 2x to 4x) while every other vendor's backend stalls,
+which is why this looks like prioritization or queuing rather than client-side networking.
 We would like to know whether this is expected plan behavior,
 and if so,
 how the documented per-pack concurrency is intended to be used.
@@ -59,22 +55,19 @@ how the documented per-pack concurrency is intended to be used.
 - Subscription:
   5.5 pack-equivalents throughout the observation window
   (2026-07-16 through 2026-07-17 04:15 UTC):
-  one founder's pack (worth 1.5 normal packs)
-  plus 4 normal packs purchased on 2026-07-16.
+  one founder's pack (worth 1.5 normal packs) plus 4 normal packs purchased on 2026-07-16.
   The live `/v2/quotas` five-hour ceiling moved from 750 to 2750 with
   that purchase,
   consistent with 1.5 plus 4 pack-equivalents at 500 each.
 - Quota pressure is not a factor:
-  immediately before the largest test the five-hour block read
-  2748.5 of 2750 remaining,
+  immediately before the largest test the five-hour block read 2748.5 of 2750 remaining,
   and weekly credits were similarly untouched.
 - Documented concurrency expectation
   (from the public plan description as we understand it):
   one concurrent request per model per subscribed pack,
   different models fully parallel,
   same-model excess queued server-side.
-  With 5.5 pack-equivalents we expected about 5 concurrent requests per
-  model to be servable.
+  With 5.5 pack-equivalents we expected about 5 concurrent requests per model to be servable.
 
 ## Client environment
 
@@ -82,14 +75,12 @@ how the documented per-pack concurrency is intended to be used.
   single process per test run).
 - Requests issued through the global `fetch`;
   the negotiated transport to this origin is HTTP/2
-  (evidenced by `ERR_HTTP2_STREAM_ERROR` from `node:internal/http2`
-  during one mass teardown,
+  (evidenced by `ERR_HTTP2_STREAM_ERROR` from `node:internal/http2` during one mass teardown,
   noted under client-side factors).
 - All chat calls stream (`stream: true`) and are drained to completion;
   transient statuses (408,
   429,
-  5xx) are retried with jittered
-  exponential backoff.
+  5xx) are retried with jittered exponential backoff.
 - No proxy or VPN on our side;
   one source IP.
 
@@ -119,8 +110,7 @@ Models exercised:
 - `hf:nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4`
 - `hf:openai/gpt-oss-120b`
 
-The two documents in each prompt are a Chinese source text and its
-English translation,
+The two documents in each prompt are a Chinese source text and its English translation,
 0.7 KB to 2.6 KB per side for the controlled sweep below.
 
 ## Healthy baselines (same account, same client)
@@ -147,11 +137,9 @@ English translation,
 2026-07-17,
 about 03:52 UTC.
 35 tiny prompts (5 per model,
-answer expected to be one character)
-dispatched simultaneously:
+answer expected to be one character) dispatched simultaneously:
 
-- 27 of 35 first attempts returned HTTP 502 within roughly 3 seconds
-  of dispatch (03:52:29 to 03:52:32).
+- 27 of 35 first attempts returned HTTP 502 within roughly 3 seconds of dispatch (03:52:29 to 03:52:32).
 - Backoff retries recovered 21 of the 35 calls overall.
 - Completions were extremely slow for one-character answers:
   78 s to 119 s.
@@ -198,8 +186,7 @@ two per model):
   `GLM-5.2` 102 s and 160 s,
   `GLM-4.7-Flash` 216 s and 278 s.
 - All ten calls to the other five vendors hit the 300 s cap,
-  including `MiniMax-M3` on the exact document it had answered in 3 s
-  five minutes earlier.
+  including `MiniMax-M3` on the exact document it had answered in 3 s five minutes earlier.
 
 Level 3 (21 calls,
 three per model):
@@ -242,11 +229,9 @@ Effective throughput by level:
   `GLM-4.7-Flash` drops out at level 5,
   and no other vendor completes anything at level 2 or above.
 - The collapse is immediate and reversible:
-  level 1 ran perfectly in the same process minutes before level 2
-  collapsed,
+  level 1 ran perfectly in the same process minutes before level 2 collapsed,
   and level 1 performance had also been normal earlier in the day.
-- Documented per-pack concurrency suggests 5 concurrent per model should
-  queue at worst,
+- Documented per-pack concurrency suggests 5 concurrent per model should queue at worst,
   not stall to zero output.
 
 ## Client-side factors we considered
@@ -259,37 +244,31 @@ Listed so the report does not overclaim.
   That run is excluded as evidence;
   its dispatches did reach the API,
   so it may be visible on your side around those timestamps.
-- All streams from one process share what appears to be one HTTP/2
-  session.
+- All streams from one process share what appears to be one HTTP/2 session.
   We considered client-side session limits or flow-control exhaustion,
   but during the stalled levels the `zai-org` streams kept flowing on
   the same connection while other vendors' streams stayed silent,
   and level 1 on the identical stack was fast,
   which does not match a client-side head-of-line explanation.
 - During one mass teardown of aborted streams the process observed
-  `ERR_HTTP2_STREAM_ERROR` (`NGHTTP2_PROTOCOL_ERROR`) from
-  `node:internal/http2`.
+  `ERR_HTTP2_STREAM_ERROR` (`NGHTTP2_PROTOCOL_ERROR`) from `node:internal/http2`.
   Later levels of the sweep may additionally have been affected by
   earlier levels' aborted calls still generating server-side;
   this cannot explain level 2,
   which followed a fully clean level 1.
 - Client caps in the sweep were generous relative to healthy latencies:
-  300 s per exchange versus 3 s to 71 s healthy completions on the same
-  documents.
+  300 s per exchange versus 3 s to 71 s healthy completions on the same documents.
 
 ## Questions for Synthetic
 
 1.  Is per-account aggregate concurrency (across different models)
-    limited or deprioritized in a way that is separate from the
-    documented per-model-per-pack concurrency?
+    limited or deprioritized in a way that is separate from the documented per-model-per-pack concurrency?
 2.  Is the vendor asymmetry expected,
     for example different queuing policies per upstream GPU provider?
-3.  Are the instant clustered 502s on large simultaneous dispatch an
-    intentional burst gate,
+3.  Are the instant clustered 502s on large simultaneous dispatch an intentional burst gate,
     and if so,
     what dispatch pacing do you recommend?
-4.  Do client-aborted streaming requests keep consuming account
-    concurrency server-side after the abort,
+4.  Do client-aborted streaming requests keep consuming account concurrency server-side after the abort,
     and for how long?
 5.  Is there anything about this account's state on 2026-07-17 between
     03:39 and 04:15 UTC (for example an automatic penalty triggered by
@@ -297,8 +276,7 @@ Listed so the report does not overclaim.
 
 ## What we can provide on request
 
-- Exact per-call dispatch and completion timestamps for every
-  observation above.
+- Exact per-call dispatch and completion timestamps for every observation above.
 - Full request bodies (prompts are non-sensitive review instructions
   plus public memorial-site document pairs).
 - Raw per-level results of the controlled sweep as JSON.
@@ -306,9 +284,7 @@ Listed so the report does not overclaim.
   (plain `fetch` against the OpenAI-compatible endpoint).
 
 Thank you for reading this far,
-and thank you for running a service that makes seven-model ensembles
-affordable in the first place.
-We are happy to rerun any of these measurements with different
-parameters if that helps.
+and thank you for running a service that makes seven-model ensembles affordable in the first place.
+We are happy to rerun any of these measurements with different parameters if that helps.
 
 [Synthetic]: https://synthetic.new

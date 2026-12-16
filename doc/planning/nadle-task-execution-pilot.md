@@ -1,15 +1,13 @@
 # Nadle task-execution pilot and comparison
 
 Purpose:
- the user directed "Pilot and compare with <https://nadle.dev/> first"
-before choosing the task-slice contract,
+the user directed "Pilot and compare with <https://nadle.dev/> first" before choosing the task-slice contract,
 so this measures Nadle 0.6.1 against the same parity gates as
-[`pnpm-task-execution-pilot.md`](pnpm-task-execution-pilot.md)
-and compares both with the selected owner,
+[`pnpm-task-execution-pilot.md`](pnpm-task-execution-pilot.md) and compares both with the selected owner,
 meow.
 
 Status:
- pilot complete,
+pilot complete,
 comparison complete,
 contract choice still open.
 
@@ -17,8 +15,7 @@ contract choice still open.
 
 - Nadle 0.6.1 from npm (MIT,
   `nadlejs/nadle`),
-  cloned to `~/temp/agent/nadle-src-2026-10-29`
-  at `16414f00379059fa03ba6169cc40a5b252a8f312`
+  cloned to `~/temp/agent/nadle-src-2026-10-29` at `16414f00379059fa03ba6169cc40a5b252a8f312`
   (`chore: release nadle v0.6.1` commit,
   2026-09-30).
 - Fixture `~/temp/agent/nadle pilot spaces.x2`
@@ -52,20 +49,17 @@ the whole vocabulary would become dash names
 which also removes the `:` separator's ambiguity
 (`packages/kernel/src/task-identifier.ts:4-12` splits references on the last colon).
 Cost:
- every task name,
+every task name,
 the 603 measured `depends` edges,
 `CM5` addressing,
 README and CI call sites,
-and the muscle memory
-[`mise-task-usage.md`](monorepo-manager-route-research/mise-task-usage.md)
-counts as a feature.
+and the muscle memory [`mise-task-usage.md`](monorepo-manager-route-research/mise-task-usage.md) counts as a feature.
 
 ## What the pilot measured
 
 Exact edges (the pnpm killer gap) work:
 
-- `stage-lint` with `dependsOn: ["adjudication-build", "corpus-build"]`
-  ran exactly those and `stage-lint`;
+- `stage-lint` with `dependsOn: ["adjudication-build", "corpus-build"]` ran exactly those and `stage-lint`;
   the unrelated `bench-build` never ran.
 - Cross-workspace edges resolve by workspace id:
   `pkgs:lib:test` and `pkgs:lib:build-js-node` ran the `pkgs/lib` bodies
@@ -77,8 +71,7 @@ Exact edges (the pnpm killer gap) work:
 Bodies run in-process,
 so the pnpm escaping class is absent:
 
-- The template-literal body printed exactly
-  `hello world quote=it's fine dolar=literal-${x}`,
+- The template-literal body printed exactly `hello world quote=it's fine dolar=literal-${x}`,
   the same as direct `node -e`,
   while naive shell compilation of that body corrupted silently in the pnpm pilot.
 - `ExecTask` with `$(id)`,
@@ -140,7 +133,7 @@ Everything ran under the spaced fixture path,
 so "paths containing spaces" passes.
 
 One CLI hazard:
- ambiguous names autocorrect across workspaces
+ambiguous names autocorrect across workspaces
 (`app-test2` silently resolved to `root:app-test`,
 with the mapping printed).
 CI should pass exact ids.
@@ -182,8 +175,7 @@ Nadle versus pnpm 12.16 with adapters:
   but changes the invocation labels anyway.
 - Failure aggregation:
    both continue independent work on request
-  (`--continue` versus `--no-bail`)
-  and block dependents of failures;
+  (`--continue` versus `--no-bail`) and block dependents of failures;
   Nadle reports richer causes.
 - Missing optional tasks:
    pnpm passes through,
@@ -219,8 +211,7 @@ plan-only):
 3.  meow as designed.
 4.  Keep Mise.
 
-- Nadle beats pnpm because exact task edges and typed in-process bodies
-  remove two of pnpm's three shifts,
+- Nadle beats pnpm because exact task edges and typed in-process bodies remove two of pnpm's three shifts,
   and its caching and machine-readable surface exceed pnpm's;
   the price is the global rename and the missing-optional modeling.
 - pnpm beats meow because it works today,
@@ -240,18 +231,15 @@ Risks:
   but the migration cost is unmeasured.
 
 Next action:
- the contract is a flagged choice;
+the contract is a flagged choice;
 adoption waits for explicit acceptance and would reopen the vet
 for the chosen candidate.
 The four disposable probes the user then directed
-("Pilot and compare with Pants first"
-and "Pilot and compare Poe the Poet,
+("Pilot and compare with Pants first" and "Pilot and compare Poe the Poet,
 projen,
-Buck2 too")
-are complete and joined with pnpm,
+Buck2 too") are complete and joined with pnpm,
 Nadle,
-and meow in
-[`task-slice-comparison.md`](task-slice-comparison.md),
+and meow in [`task-slice-comparison.md`](task-slice-comparison.md),
 which supersedes the ranking in this doc.
 Please and Tilt are measured in the same comparison,
 which now covers every candidate

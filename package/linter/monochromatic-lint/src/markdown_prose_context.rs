@@ -25,7 +25,10 @@ use satteri_ast::mdast::MdastNodeType;
 /// ```ts
 /// function paragraphFor(context: MarkdownSource, ancestors: readonly number[]): number | undefined;
 /// ```
-pub(crate) fn paragraph_for(context: &MarkdownSource, ancestors: &[u32]) -> Option<u32> {
+pub(crate) fn paragraph_for(
+    context: &MarkdownSource,
+    ancestors: &[u32],
+) -> Option<u32> {
     // These ancestors represent content with another syntax or a single-line contract.
     /// Ancestor kinds whose content uses another syntax or a single-line contract.
     const SKIP: &[MdastNodeType] = &[
@@ -68,7 +71,11 @@ pub(crate) fn paragraph_for(context: &MarkdownSource, ancestors: &[u32]) -> Opti
 /// ```ts
 /// function delimiterTail(context: MarkdownSource, id: number, ancestors: readonly number[]): number;
 /// ```
-pub(crate) fn delimiter_tail(context: &MarkdownSource, id: u32, ancestors: &[u32]) -> u32 {
+pub(crate) fn delimiter_tail(
+    context: &MarkdownSource,
+    id: u32,
+    ancestors: &[u32],
+) -> u32 {
     let mut tail: u32 = id;
     // Each ancestor is the parent of the current tail, because the list runs upwards from `id` one level per item.
     for ancestor in ancestors {
@@ -89,14 +96,38 @@ pub(crate) fn delimiter_tail(context: &MarkdownSource, id: u32, ancestors: &[u32
 }
 
 /// What:
+/// Locate the first byte of a paragraph's physical line past any file signature.
+/// Why:
+/// The parser can place the paragraph start after leading spaces.
+/// Both indentation cleanup and continuation prefixes need the preceding bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function paragraphLineStart(source: string, start: number): number;
+/// ```
+pub(crate) fn paragraph_line_start(
+    source: &str,
+    start: usize,
+) -> usize {
+    // The offset points into this source. LF is the last byte of a CRLF pair.
+    if let Some(ending) = source[..start].rfind(['\n', '\r']) {
+        return ending + 1;
+    }
+    // Keep the BOM at the beginning of the document.
+    if source.starts_with('\u{feff}') {
+        return '\u{feff}'.len_utf8();
+    }
+    return 0;
+}
+
+/// What:
 ///  The text a broken line starts with:
 ///  quote markers and indentation kept as written,
 /// and every other marker character replaced with a space.
 /// Why:
 ///  A quote marker is a token a later edit needs,
 /// and a line without `>` is only a lazy paragraph continuation;
-///  re-emitting the markers of the paragraph's own line keeps the broken line
-///  at the same depth in the raw text,
+///  re-emitting the markers of the paragraph's own line keeps the broken line at the same depth in the raw text,
 ///  where an added or removed line cannot move it out of the quotation.
 ///  A list marker becomes a space because writing it again would open a new item:
 ///  starting at the item's content column is what continues this one.
@@ -105,20 +136,14 @@ pub(crate) fn delimiter_tail(context: &MarkdownSource, id: u32, ancestors: &[u32
 /// ```ts
 /// function continuationPrefix(context, paragraph): string; // "> - " becomes ">   ", "- > " becomes "  > "
 /// ```
-pub(crate) fn continuation_prefix(context: &MarkdownSource, paragraph: u32) -> String {
+pub(crate) fn continuation_prefix(
+    context: &MarkdownSource,
+    paragraph: u32,
+) -> String {
     // Copy only the paragraph's opening line prefix; usize is the byte-offset type every source slice takes.
     let (start, _): (usize, usize) = context.offsets(paragraph);
-    // Zero stands for a paragraph on the first line, where no earlier line ending exists.
-    let mut line_start: usize = 0;
-    // The standard reverse search finds the nearest LF or CR; Some carries its byte offset, None means first line.
-    if let Some(ending) = context.source[..start].rfind(['\n', '\r']) {
-        // Both line-ending characters are one byte, so the line begins directly after the match.
-        line_start = ending + 1;
-    }
-    // A leading BOM affects original offsets, not the visible continuation indentation.
-    if line_start == 0 && context.source.starts_with('\u{feff}') {
-        line_start = '\u{feff}'.len_utf8();
-    }
+    // Share the BOM and physical line handling with the root paragraph fixer.
+    let line_start: usize = paragraph_line_start(context.source.as_str(), start);
     let mut prefix: String = String::new();
     for character in context.source[line_start..start].chars() {
         // The quote marker and the spacing around it are copied byte for byte,
@@ -131,6 +156,106 @@ pub(crate) fn continuation_prefix(context: &MarkdownSource, paragraph: u32) -> S
         }
     }
     return prefix;
+}
+
+/// The line ending that opens each paragraph line,
+///  as the offset of its first byte and its own length.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lineEnding(source: string, from: number, end: number): [number, number] | undefined;
+/// ```
+pub(crate) fn line_ending(
+    source: &str,
+    from: usize,
+    end: usize,
+) -> Option<(usize, usize)> {
+    let suffix: &str = source.get(from..end)?;
+    let index: usize = from + suffix.find(['\n', '\r'])?;
+    let length: usize = if source[index..].starts_with("\r\n") {
+        "\r\n".len()
+    } else {
+        "\n".len()
+    };
+    return Some((index, length));
+}
+
+/// What:
+///  The prefix a line the fix inserts under a paragraph is written with:
+///  the paragraph's container depth and the indent its first continuation line carries.
+/// Why:
+///  A paragraph the old hard wrap wrote keeps its deeper indent on the lines the author wrote,
+///  so a line inserted without it stands beside them written at another depth;
+///  copying an indent the paragraph already carries can only raise that line's depth,
+///  which keeps every other line of a rustdoc run projected as it was,
+///  where removing the deepest indent of the run would re-project all of them.
+///  A marker or a shorter line than the paragraph's own depth is written again from the paragraph,
+///  because only the spacing past that depth is a line's own indent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function continuationIndent(context, paragraph): string;
+/// ```
+pub(crate) fn continuation_indent(
+    context: &MarkdownSource,
+    paragraph: u32,
+) -> String {
+    let base: String = continuation_prefix(context, paragraph);
+    let (start, end): (usize, usize) = context.offsets(paragraph);
+    let source: &str = context.source.as_str();
+    let Some((ending, length)): Option<(usize, usize)> = line_ending(source, start, end) else {
+        return base;
+    };
+    let rest: &str = &source[ending + length..end];
+    let indentation: usize = rest.len() - rest.trim_start_matches([' ', '\t']).len();
+    let written: &str = &rest[..indentation];
+    // A quote or list marker is written again by the paragraph's own depth, never copied from a later line.
+    if !base.chars().all(|character| return character == ' ') {
+        return base;
+    }
+    let Some(own): Option<&str> = written.strip_prefix(base.as_str()) else {
+        return base;
+    };
+    return format!("{base}{own}");
+}
+
+/// What:
+///  The column the host file shows before the words of the line that holds `at`,
+///  counted as the characters that line writes.
+/// Why:
+///  A join keeps the line its fragment stands on,
+///  so the joined line begins at that line's own column;
+///  the paragraph's first continuation indent is no answer for a later line,
+///  because the old hard wrap left every line its own indent,
+///  and a line indented deeper than the first continuation keeps that depth
+///  when the line ending after it is joined away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lineColumn(context, paragraph, at): number; // "  " then "      " becomes 6 for the deeper line
+/// ```
+pub(crate) fn line_column(
+    context: &MarkdownSource,
+    paragraph: u32,
+    at: usize,
+) -> usize {
+    let (start, _): (usize, usize) = context.offsets(paragraph);
+    let source: &str = context.source.as_str();
+    let mut line_start: usize = start;
+    if at > start
+        && let Some(ending) = source[start..at].rfind(['\n', '\r'])
+    {
+        line_start = start + ending + 1;
+    }
+    if line_start == start {
+        // The paragraph's own line carries the marker the host writes before it,
+        //  which `continuation_prefix` spells as the column that marker reaches.
+        return continuation_prefix(context, paragraph).chars().count();
+    }
+    return source[line_start..]
+        .chars()
+        .take_while(|character| return *character == ' ' || *character == '\t')
+        .count();
 }
 
 /// Container-prefix and paragraph-ancestry controls are test-only.

@@ -9,8 +9,7 @@ move its durable facts to the doc that owns them and delete it here.
 
 Two Collatz runs of the `goal` Pi extension under RPC
 (`doc/agent/pi-goal-extension-driven-through-rpc.md`,
-"Runs")
-showed the reviewer routing hard,
+"Runs") showed the reviewer routing hard,
 unsolved work to `ask_user_question`.
 The primary stopped and asked in plain text,
 and the denial repeated.
@@ -306,8 +305,7 @@ Owner decisions given in this session:
   `cv` and `cv_omp` in `/tmp`
   (attributed by content:
   a Terras bijection check and builds of a Collatz verifier,
-  one using OpenMP)
-  and `collatz_proof_attempt.md`,
+  one using OpenMP) and `collatz_proof_attempt.md`,
   `collatz_verify.c` and `collatz_verify` in the fixture folder.
   Those six files were deleted by name.
   `/tmp/lint-out.txt` was not attributed
@@ -339,8 +337,7 @@ The README line and the planning paragraph "Human decisions use `ask_user_questi
 to say the reviewer prompt follows the session mode (commit `d5bead0b81`).
 The goal package in the main checkout was rebuilt to verify the merge,
 so the owner's live Pi,
-which loads `package/pi-plugin/goal/dist/final/node/index.mjs` by absolute path from its
-`settings.json`,
+which loads `package/pi-plugin/goal/dist/final/node/index.mjs` by absolute path from its `settings.json`,
 now runs the new rubric for sessions started after that build.
 The unassisted branch `fix/pi-goal-reviewer-rubric-solo` (commit `9ac27cf235`) is not merged and stays on `origin`.
 
@@ -363,8 +360,7 @@ Delete this handover once that issue is closed and its findings sit in
 - The throwaway files the shell-enabled runs left in `/tmp` and the fixture folder were deleted by name.
 - Still to do when the issue work starts or ends:
   remove the two worktrees under `.claude/worktrees` (`pi-goal-reviewer-rubric`,
-  `pi-goal-rubric-solo`) with
-  `git worktree remove`,
+  `pi-goal-rubric-solo`) with `git worktree remove`,
   delete the merged local branch,
   and delete `~/temp/agent/pi-solo-shim`.
   Keep the solo branch on `origin` while the issue is open.

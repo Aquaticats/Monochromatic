@@ -111,10 +111,8 @@ It just produced it from half the roster.
 CORRECTED 2026-08-26:
 it did not say "nothing above `warn`".
 The calibration's closing coverage line (`producer-silence.ts:222`,
-printed by
-`editor-calibrate.ts:359-367`) named all five dark seats twice,
-as
-`WROTE NOTHING AT ALL: ... covers 5 of 10 seats`.
+printed by `editor-calibrate.ts:359-367`) named all five dark seats twice,
+as `WROTE NOTHING AT ALL: ... covers 5 of 10 seats`.
 What was missing:
 per-seat call and failure counts,
 the failure class
@@ -156,8 +154,7 @@ and it has two halves that should not be conflated:
     Losing five of ten voices for an entire run should be loud.
     Right now it is a `warn` per call,
     a `5/10 heard` per round,
-    and one closing coverage
-    sentence in the two calibration CLIs that names the seats but not the counts or the cause.
+    and one closing coverage sentence in the two calibration CLIs that names the seats but not the counts or the cause.
     A run that finishes with a model at a hundred percent failure should say so at the end,
     in its own summary,
     where a reader who is not grepping will see it.
@@ -204,12 +201,10 @@ Recorded because each one cost real time in this session.
 3.  **`pgrep -f PATTERN` matches the shell that is running it.**
     A waiting loop whose own command line contains the pattern never exits.
     This has now cost three separate incidents,
-    including one where a kill loop
-    killed its own shell and returned exit 144.
+    including one where a kill loop killed its own shell and returned exit 144.
     List PIDs first,
     confirm the kind from `/proc/<pid>/comm`,
-    then kill by number
-    from a command that does not contain the pattern.
+    then kill by number from a command that does not contain the pattern.
 
 ### Exactly where to pick this up
 
@@ -218,14 +213,12 @@ Recorded because each one cost real time in this session.
   the fix design (require the Hyper key,
   catalog guard in the Synthetic client,
   process-scoped seat tally reported by `reportingRefusals`,
-  `RunConfigError` as a stated refusal)
-  is recorded on `#235`,
+  `RunConfigError` as a stated refusal) is recorded on `#235`,
   advisor-reviewed,
   and held until the `#236` audit closes.
 - Launch rule from now on:
   a run starts through `mise run //package/module/translation-repair:<task>` (moved on 2026-10-18 to
-  `//package/translation-repair/<package>:<task>`)
-  from a worktree that holds `.env.local.json`,
+  `//package/translation-repair/<package>:<task>`) from a worktree that holds `.env.local.json`,
   so sops injects BOTH keys.
   A fork made with `git worktree add` has no secrets file.
   Never `nohup env ... node dist/...`.

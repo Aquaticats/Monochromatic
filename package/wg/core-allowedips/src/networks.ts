@@ -110,14 +110,14 @@ function isDecimalDigits(text: string,): boolean {
  
  @param entry - Trimmed CIDR entry from an input file.
  
- @returns Normalized CIDR emitted by `cidr-tools`.
+ @returns CIDR text emitted by `cidr-tools`, keeping the entry's host bits.
  
  @throws {@link InputValidationError} when the original address is invalid, its prefix exceeds family bounds, or the dependency parser rejects the entry.
  
  @example
  ```ts
  parseNetwork({ entry: '192.0.2.7/24' });
- // => '192.0.2.0/24'
+ // => '192.0.2.7/24'
  ```
  */
 function parseNetwork({ entry, }: { readonly entry: string; },): string {
@@ -157,7 +157,7 @@ function parseNetwork({ entry, }: { readonly entry: string; },): string {
     );
   }
   /**
-   Dependency parse result used for the normalized CIDR text.
+   Dependency parse result used for the returned CIDR text.
    */
   const parsed = parseCidr(entry,);
   return parsed.cidr;
@@ -190,13 +190,13 @@ function isAsnEntry(entry: string,): boolean {
 }
 
 /**
- Normalizes one network or single address returned by ASN database.
+ Converts one network or single address returned by ASN database to CIDR text.
  
  @param network - Database network or address text.
  
  @param asn - ASN named in validation diagnostics.
  
- @returns Explicit normalized CIDR.
+ @returns Explicit CIDR text.
  
  @throws {@link InputValidationError} when database text is neither address nor CIDR.
  

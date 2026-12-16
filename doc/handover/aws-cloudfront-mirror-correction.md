@@ -78,8 +78,7 @@ No subscription was changed.
 ## Native function substitution
 
 The same-intent implementation now uses CloudFront's native
-`updateRequestOrigin({ hostHeader: 'aquati.cat', sni: 'aquati.cat' })`
-in a viewer-request function,
+`updateRequestOrigin({ hostHeader: 'aquati.cat', sni: 'aquati.cat' })` in a viewer-request function,
 while retaining both original policies.
 This preserves the authorized caching and origin-security constraints without changing billing.
 An independent advisor reviewed the implementation substitution and validation boundary.
@@ -186,6 +185,18 @@ with its package README link in `0c7be2c4f`.
 
 No AWS cleanup or live deployment work remains.
 The only retained task-created AWS resource is the live-associated function.
+**Superseded,
+2026-12-04**:
+step 17 of the site update's runbook attached the clean-URL rewrite function in place of `AquatiCat-OriginHost`
+and moved the origin to a private S3 bucket,
+as the entry of 2026-12-04T08:15:11-05:00 in
+[`TODO.site-update-decisions-and-open-questions.md`](../../package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md)
+records.
+`aws cloudfront describe-function` at 2026-12-07T17:06:04-05:00 read `AquatiCat-OriginHost` at stage `LIVE`
+with status `UNASSOCIATED`.
+It stays on purpose:
+the runbook's restore item for the CloudFront switch sends back the configuration saved before step 17,
+which named this function as the viewer-request function.
 
 ## Wait correction and verification limits
 
@@ -263,8 +274,7 @@ A Fly.io thread reports a successful policy correction with a different backend 
 These establish matching failure components,
 not an exact full-stack duplicate or a demonstrated CloudFront implementation bug.
 
-The source check used an unchanged CertMagic clone at commit
-`31be911f5425b80393154a94a21403c9c0029910`.
+The source check used an unchanged CertMagic clone at commit `31be911f5425b80393154a94a21403c9c0029910`.
 An independent advisor reviewed the strength and limitations of the matches.
 Research commits are `18c9a8259` and `4b3b2c814`.
 The troubleshooting document retains an additive-only upstream comment draft marked not to file as-is;

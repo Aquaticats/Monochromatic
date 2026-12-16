@@ -17,7 +17,7 @@ Findings are unverified model output until checked against the repository.
   split between file-enforcer and the mpm wrapper”),
   but the global plan,
   lock,
-  and manifests live in “`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`” (`doc/decision/mpm-toolchain-adoption.md`,
+  and manifests live in “`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`” (`doc/decision/chromapm-adoption.md`,
   “Machine-global scope”).
 - **Failure:**
   The repository rule cannot render the global lock or manifests from committed inputs because those inputs are intentionally uncommitted.
@@ -414,7 +414,7 @@ Findings are unverified model output until checked against the repository.
 
 - **Passage:**
   “`cargo install monochromatic-mpm-shadow` ... [is] the only one on platforms without a prebuilt archive” (`doc/planning/file-enforcer-rust-rewrite.md`),
-  while the accepted mpm decision records that “macOS and Windows provisioning parity ... is not exercised” (`doc/decision/mpm-toolchain-adoption.md`,
+  while the accepted mpm decision records that “macOS and Windows provisioning parity ... is not exercised” (`doc/decision/chromapm-adoption.md`,
   “Evidence limits”).
 - **Failure:**
   The crate may compile while individual providers,

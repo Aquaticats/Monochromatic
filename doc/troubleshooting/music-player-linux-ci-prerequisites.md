@@ -7,15 +7,15 @@ These are separate prerequisite incidents observed on application source
 The research harness changed disposable worker prerequisites and consumer activation only.
 It did not change application assertions.
 The allocation identities and finite resource bounds are retained in
-[the coverage research](../planning/depot-complete-coverage-research.md)
-and its machine-readable budget ledger.
+[the coverage research](../planning/depot-complete-coverage-research.md) and its machine-readable budget ledger.
 
 ## Bindgen cannot find the configured libclang directory
 
 The actual desktop release producer in Depot CI run `9zvpr3t592`,
 job `2mkshtfs6m`,
 attempt `sjm3wrr50d`,
-first stopped with bindgen `0.72.1` at `lib.rs:616`:
+first stopped with bindgen `0.72.1` at
+`bindgen/lib.rs:616` ([source](https://github.com/rust-lang/rust-bindgen/blob/d874de8d646d9b8a3e7ba2db2bcd52f2fba8f1f5/bindgen/lib.rs#L616)):
 
 ```text
 Unable to find libclang: "couldn't find any valid shared libraries matching:
@@ -23,11 +23,34 @@ Unable to find libclang: "couldn't find any valid shared libraries matching:
 set the `LIBCLANG_PATH` environment variable to a path where one of these files can be found (invalid: [])"
 ```
 
-`package/music-player/desktop-app/mise.toml` defines `hostEnv()` for the Linux host branch.
-It supplies `LIBCLANG_PATH: '/usr/lib64'` unconditionally.
-The native macOS and Windows branch uses the process environment instead.
-The installed bindgen source calls `clang_sys::load().expect("Unable to find libclang")`;
-clang-sys `1.8.1` searches its supplied library-path variable in `build/common.rs:266`.
+`package/music-player/desktop-app/mise.toml:84` defines `hostEnv()` for the Linux host branch,
+and `runCargo` passes it as the environment of the host `cargo` invocation (`:131`).
+It globs the clang resource directory (`:88-89`) and returns the process environment plus both
+`LIBCLANG_PATH: '/usr/lib64'` and `BINDGEN_EXTRA_CLANG_ARGS`,
+which carries `-resource-dir=${resourceDir}` (`:90`):
+
+```js
+const hostEnv = () => {
+  // Only a versioned clang resource directory holds the C headers: the clang package also installs
+  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
+  // and sorting the whole glob puts `intercept-cc` last, which has no `include/stdbool.h`.
+  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
+  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
+  return { ...process.env, LIBCLANG_PATH: '/usr/lib64', BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}` }
+}
+```
+
+The native macOS and Windows branch runs `cargo` with the process environment and no `hostEnv()` (`:130`):
+
+```js
+  if (process.platform !== 'linux') { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) }
+  else if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) }
+  else { containerCargo(cargoArgs) }
+```
+
+The installed bindgen source calls `clang_sys::load().expect("Unable to find libclang")` at that line;
+clang-sys `1.8.1` searches its supplied library-path variable in
+`build/common.rs:266` ([source](https://github.com/KyleMayes/clang-sys/blob/cf3874b2480b9ca12f367a54a4835dd2920847de/build/common.rs#L266)).
 
 The prepared Ubuntu worker had its real library at `/usr/lib/llvm-18/lib/libclang.so`.
 A disposable worker symlink from `/usr/lib64/libclang.so` to that existing library
@@ -48,12 +71,27 @@ CheckFailureError: the compositor socket never appeared
 
 The compositor log selected `NestedWinit` and reported a parent Wayland display,
 then failed to initialize winit.
-`package/nested-wayland-session/cli/src/backend_select.rs` chooses the nested winit backend
-unless `--headless` is explicit.
+`package/nested-wayland-session/cli/src/backend_select.rs:169-173` chooses the nested winit backend
+unless `--headless` is explicit:
+
+```rust
+    let kind = if headless {
+        BackendKind::Headless
+    } else {
+        BackendKind::NestedWinit
+    };
+```
+
 That default requires a usable parent window system.
 The disposable CI runtime had no live parent display.
 
-`package/music-player/desktop-e2e/src/config.ts` supports `E2E_COMPOSITOR` as an executable override.
+`package/music-player/desktop-e2e/src/config.ts:105` supports `E2E_COMPOSITOR` as an executable override
+inside `overridesFromEnvironment`:
+
+```ts
+    ...E2E_COMPOSITOR === undefined ? {} : { compositorPath: E2E_COMPOSITOR, },
+```
+
 A research forwarder supplied the actual immutable compositor executable with `--headless` added,
 and forwarded its real `--version` output.
 The compositor remained `9,220,128` bytes with SHA-256

@@ -1,11 +1,11 @@
 # mise 2026.10.0 treats ordinary Rust installs as user links and ignores the lock
 
 > Toolchain status:
->  `doc/decision/mpm-toolchain-adoption.md` (2026-10-26) moved tool provisioning off
+>  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
->  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
->  (`doc/troubleshooting/mpm-toolchain-migration.md`).
+>  Live provisioning runs `mise run chromapm:install` against `chromapm.lock.json`
+>  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 ## Symptom
 
@@ -16,8 +16,7 @@ Both `mise ls --current --json rust` and an actual `mise exec -- rustc -Vv` repr
 The commands exited successfully;
 there was no mise diagnostic explaining that lock resolution had been bypassed.
 
-The source was the immutable native trial checkout at
-`$HOME/temp/agent/depot-ci-source-truepeak-20261016`.
+The source was the immutable native trial checkout at `$HOME/temp/agent/depot-ci-source-truepeak-20261016`.
 Its configuration requested the floating `nightly` channel with components and Android targets.
 Ordinary mise Rust install entries were absolute symlinks into `$HOME/.cargo/bin`,
 which contained the Rustup proxies.
@@ -103,8 +102,7 @@ ba.full_without_opts() == "core:rust"
 ## Verification
 
 The downloaded release archive was `mise-v2026.10.9-linux-x64.tar.gz`.
-Its measured SHA-256 was
-`7af2e3d798e9ddec142f5a968a18c3f33aa68d19aa8a4111302d4c7d04feb6fa`.
+Its measured SHA-256 was `7af2e3d798e9ddec142f5a968a18c3f33aa68d19aa8a4111302d4c7d04feb6fa`.
 The probe used already installed Rust toolchains and disabled automatic installation.
 It did not regenerate the source lockfile.
 
@@ -169,8 +167,7 @@ and `rust-selection-controls.json` under `$HOME/temp/agent/depot-complete-ci-202
 ### Working catalog
 
 - mise `2026.10.0` with `MISE_RUST_VERSION=nightly-2026-10-13`:
-  selected the requested dated nightly and invoked compiler commit
-  `e9bbadf6824e65b3583c2dda3a0926ec76df9143`,
+  selected the requested dated nightly and invoked compiler commit `e9bbadf6824e65b3583c2dda3a0926ec76df9143`,
   dated `2026-10-12`.
 - Downloaded mise `2026.10.9` without an override:
   selected the lock's dated nightly and invoked that same compiler commit.

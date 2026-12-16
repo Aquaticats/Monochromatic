@@ -21,21 +21,18 @@ Evidence root:
 - Explicit local run of the weekly native matrix:
   native runs `dmjf38bcz0`,
   `r2mxbc40rh`,
-  `xv1dwhq3h4` and
-  `130wfntbg4` are the bounded matrix executions.
+  `xv1dwhq3h4` and `130wfntbg4` are the bounded matrix executions.
 - Weekly matrix fast subset and Android consumer:
   qualified by runs `dmjf38bcz0` and `r2mxbc40rh`.
 - Weekly matrix static baseline:
   reproduced the known whole-tree findings rather than passing.
 - Weekly matrix BuildKit and Bake category:
   qualified by rootful Podman runs `r1h68z8tzv`,
-  `391g4q5t98` and
-  `k1d5q6x48p`.
+  `391g4q5t98` and `k1d5q6x48p`.
   The terminal and IDE images built successfully.
 - Weekly matrix VM category:
   the Linux lifecycle is qualified by run `s6ljx0bvw8`.
-  The Windows guest block is excluded from the Linux matrix through
-  `VMSYNC_E2E_GUEST=linux`.
+  The Windows guest block is excluded from the Linux matrix through `VMSYNC_E2E_GUEST=linux`.
 
 ## Not qualified
 
@@ -48,8 +45,7 @@ Evidence root:
   Decision:
   do not rerun in this rollout.
   The feature is excluded from the weekly matrix and no recurring capability depends on it.
-  A later rerun requires a checkout with working default-branch detection and an interactive
-  observer.
+  A later rerun requires a checkout with working default-branch detection and an interactive observer.
 - Fork-triggered Depot runs:
   excluded by design because Depot native workflows are dispatch-only.
 - Dependabot-triggered Depot runs:
@@ -59,8 +55,7 @@ Evidence root:
 ## Rules retained
 
 - Native automatic registration stays enabled,
-  but paid native profiles use explicit dispatch so admission and duplicate execution stay under
-  control.
+  but paid native profiles use explicit dispatch so admission and duplicate execution stay under control.
 - The weekly matrix is dispatch-only.
 - Publication stays GitHub-hosted.
 - A capability with no qualified command is recorded incomplete for that period.

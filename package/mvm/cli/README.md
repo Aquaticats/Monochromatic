@@ -3,32 +3,67 @@
 Ephemeral VM manager with pluggable backends.
 Creates always-on virtual machines you can immediately shell into.
 VMs exist from creation until destruction;
- no pause,
- stop,
- or snapshot lifecycle.
+no pause,
+stop,
+or snapshot lifecycle.
 Clone replaces snapshot needs.
 
 ## Backends
 
-mvm selects a backend per invocation with `--backend <kind>` (or the
-`MVM_BACKEND` env var);
- it defaults to `libvirt`.
+mvm selects a backend per invocation with `--backend <kind>` (or the `MVM_BACKEND` env var),
+and every command that needs a backend must name one.
+There is no default:
+a command that names neither is refused before any backend is asked anything,
+with the words
 
-- **libvirt** (default):
+```text
+no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those
+```
+
+The owner's answer of 2026-11-28 refused to let a guest start by omission
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The guest recipe refuses to start when no backend is named"),
+and the command follows the same rule as its recipe:
+neither a local guest nor a rented machine starts because a word was left out.
+Commands that ask nothing of a backend keep working without one:
+`mvm --help`,
+`mvm <subcommand> --help`,
+and the usage error a malformed command line gets.
+
+This project's own rounds make their guests on `ovh` since 2026-11-28
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`),
+so an example to copy for making a guest names it:
+
+```sh
+# package/mvm/cli: a rented machine, named on the command line
+mvm --backend ovh create dev-01
+```
+
+The examples below name `libvirt`,
+which is what their subject is:
+the local backend's images,
+serial console,
+and guest agent.
+
+- **libvirt**:
    local QEMU/KVM virtual machines.
    Linux only.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
-   Runs on any
-  platform;
+   Runs on any platform;
    provisions real,
    billed servers.
+- **ovh**:
+   OVHcloud Public Cloud instances provisioned over the HTTP API.
+   Runs on any platform;
+   provisions real,
+   billed instances,
+   metered by the second.
 
 There is no record of which backend a VM lives on,
- so pass the same `--backend`
-to follow-up commands (`exec`,
- `destroy`,
- etc.) that you used to create the VM.
+so pass the same `--backend` to follow-up commands (`exec`,
+`destroy`,
+etc.) that you used to create the VM.
 
 ## Prerequisites
 
@@ -44,6 +79,12 @@ to follow-up commands (`exec`,
   or the `org.virt_manager.virt-manager` Flatpak,
   whose `virsh` and `qemu-img` mvm uses when `virsh` is not on `PATH`
   (see [Host tools](#host-tools))
+- `systemd-run` from systemd,
+  with which mvm starts the session daemon in a user unit of its own;
+  without it,
+  or when it cannot reach systemd's user manager,
+  mvm lets `virsh` start the daemon the way it did before and warns
+  (see [Session daemon](#session-daemon))
 - `virtiofsd` is optional:
   without it VMs get no shared directory and files move through the guest agent
   (see [File transfer](#file-transfer))
@@ -57,43 +98,864 @@ to follow-up commands (`exec`,
 - Cross-platform:
    no local hypervisor required
 
+### ovh backend
+
+- The five names from [Making the keys](#making-the-keys) set
+  (`OVH_ENDPOINT`,
+   `OVH_APPLICATION_KEY`,
+   `OVH_APPLICATION_SECRET`,
+   `OVH_CONSUMER_KEY`,
+   `MVM_OVH_PROJECT_ID`),
+   normally loaded by mise from the monorepo-root SOPS-encrypted `.env.local.json`
+- An OpenSSH client (`ssh`,
+   `scp` and `ssh-keygen`) version 9.0 or newer on the host running mvm,
+   with a data directory its `ssh-keygen` may write to:
+   see [Keypair storage](#keypair-storage)
+- A Public Cloud project used for nothing else,
+   recommended in [The project](#the-project)
+- Cross-platform:
+   no local hypervisor required
+
 ## Usage
+
+These examples name `libvirt`,
+the local backend whose images,
+console and guest agent they show;
+see [Backends](#backends) for where this project makes its own guests.
 
 ```sh
 # Create a new VM (downloads Ubuntu 24.04 LTS cloud image on first run)
-mvm create dev-01
+mvm --backend libvirt create dev-01
 
 # Create a VM with a different image
-mvm create --image fedora build-box
-mvm create --image alpine lightweight
-mvm create --image windows win-box
+mvm --backend libvirt create --image fedora build-box
+mvm --backend libvirt create --image alpine lightweight
+mvm --backend libvirt create --image windows win-box
 
 # Connect to a running VM (auto-login serial console, Ctrl+] to disconnect)
-mvm shell dev-01
+mvm --backend libvirt shell dev-01
 
 # List all managed VMs
-mvm list
+mvm --backend libvirt list
+
+# List only one round's own machines, and count the others without naming them
+mvm --backend ovh list --prefix yd-
+
+# See what a create would take, and what an hour of it costs, without making one
+mvm --backend ovh sizes --vcpus 2 --memory 8
 
 # Clone a VM (full disk copy, new hostname via cloud-init)
-mvm create --from dev-01 dev-02
+mvm --backend libvirt create --from dev-01 dev-02
 
-# Destroy a VM and all its storage
-mvm destroy dev-01
+# Create a VM with no network device at all (`--network user` is the default)
+mvm --backend libvirt create --network none isolated
+
+# Run a command in a throwaway VM that cannot reach any network
+mvm --backend libvirt run --network none -- getent hosts example.com
+
+# Destroy a VM and all its storage, its metadata and its shared folder
+mvm --backend libvirt destroy dev-01
+
+# Name the folders under the vms directory that no machine of this backend is
+# behind any more, and remove nothing
+mvm --backend libvirt leftovers
 ```
 
 Or via mise:
 
 ```sh
-mise run //package/mvm/cli:run -- create dev-01
+mise run //package/mvm/cli:run -- --backend libvirt create dev-01
 mise run //package/mvm/cli:run -- create --image fedora build-box
 mise run //package/mvm/cli:run -- create --image windows win-box
 ```
 
+`mvm create` and `mvm run` take `--network <mode>`,
+which says what the guest's network is.
+`user` is today's default and what a command that names no mode gets;
+it gives the guest QEMU user-mode networking (SLIRP) for outbound internet access.
+`none` defines the domain with no `<interface>` element at all,
+so nothing inside the guest can reach a network;
+the guest agent,
+the serial console and the shared directory keep working,
+because none of them uses the guest's network.
+Writing `--network user` names the default and changes nothing.
+The choice is the libvirt backend's alone:
+a Hetzner or OVHcloud machine is an instance the provider starts with a network interface of its own,
+so `create` and `run` refuse `--network none` there and name why,
+rather than hand back a machine that reaches the network.
+`mvm create --from` and `mvm run --from` refuse it too,
+because a clone's definition is built from its source's disk and image with the user-mode device,
+and a clone that quietly reached the network would be the hole the switch closes.
+
+## Choosing a machine's size
+
+`mvm create` and `mvm run` take `--vcpus <count>` and `--memory <GiB>`.
+Each is optional and each works alone.
+The two numbers are floors,
+never exact demands:
+
+> the machine has at least that many virtual CPUs and at least that much memory.
+
+A create that writes neither number is given the floors 4 vCPUs and 8 GiB,
+on every backend,
+for `mvm run`,
+and for the MCP tools,
+and that backend's own order picks among the sizes that fit.
+The owner decided that on 2026-11-28
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"A create without the numbers gets 4 vCPUs and 8 GiB"):
+without it a cloud create could take a machine that cannot hold this repository's own build.
+Three things follow,
+and each is a line of that decision:
+the line a create prints and the answer an MCP caller gets say the floors were the default's,
+`mvm sizes` with no numbers prints the size those floors select and says where they came from,
+and the cheapest machine by omission is given up,
+so a caller who wants it writes `--vcpus 1`.
+
+What it looks like on OVHcloud,
+from `mvm --backend ovh sizes` with no numbers on 2026-11-29,
+cut to the first region and the first two rows of the nine it printed:
+
+```text
+- region BHS5: 11 sizes fit the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number), ordered cheapest first by the whole hour OVHcloud bills; the first 4:
+* d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax  <- the one a create would take
+  c3-8-flex (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), the flexible twin of c3-8, 0.162085 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+- region DE1: 5 sizes fit the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number), ordered cheapest first by the whole hour OVHcloud bills; the first 4:
+  d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+```
+
+The listing answers for every region of the list,
+in the order a create tries them.
+It marks the size a create would take in the first region whose quota holds one,
+and a region that can give nothing prints what it lacked instead;
+see [Regions and quota](#regions-and-quota) for what that is.
+
+Writing the same floors out,
+`mvm --backend ovh sizes --vcpus 4 --memory 8`,
+prints the same rows for the same regions with the same mark on `d2-8`,
+and only the header differs:
+
+```text
+- region BHS5: 11 sizes fit at least 4 vCPUs and at least 8 GiB of memory, ordered cheapest first by the whole hour OVHcloud bills; the first 4:
+```
+
+A create that writes neither number prints the machine as
+`the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax`.
+That line is what this branch's create tests expect for the stand-in catalogue they hold,
+not a capture of a real create;
+a create is a billed write,
+and this round read and made nothing.
+
+The default fills both numbers only when the caller wrote neither.
+A caller who writes one of the two is left to that number alone:
+`--vcpus 1` asks for one vCPU and sets no memory floor,
+which is how the cheapest machine is asked for.
+On a cloud backend the floor the caller did not write stays unconstrained;
+the libvirt backend defines every domain with both numbers,
+so it fills the one the caller left out from its own default,
+which is the same 4 vCPUs and 8 GiB.
+Both numbers live in one place,
+`src/backend/size-request.ts`,
+which every backend and every command that makes a machine without numbers reads.
+
+A size named outright with `--server-type` (or `MVM_OVH_FLAVOR`,
+or `MVM_HCLOUD_SERVER_TYPE`) cannot be combined with either number:
+the two can disagree,
+and the create refuses naming both and how to choose one.
+A clone keeps the source machine's size,
+so a floor beside a clone is refused rather than quietly ignored:
+that covers `mvm create --from`,
+`mvm run --from`,
+and the MCP server's `create_vm` and `run_in_vm` carrying `from`.
+A size named outright beside a clone is refused the same way,
+because a clone boots its source machine's own disk,
+and cannot be made at another size:
+on OVHcloud the refusal names `MVM_OVH_FLAVOR`,
+the word that names a clone's size,
+and on Hetzner `MVM_HCLOUD_SERVER_TYPE`,
+so a person naming a size for a clone is told which word to use,
+instead of being handed a machine of the source's size.
+The libvirt backend ignores `--server-type` on every command,
+a clone included,
+and its own help says so.
+
+A refusal names only the ways the calling command has.
+`mvm create` and `mvm sizes` parse `--server-type`;
+`mvm run` does not,
+so a run's refusal names `MVM_OVH_FLAVOR` alone,
+and `MVM_HCLOUD_SERVER_TYPE` on Hetzner.
+Naming an option the calling command rejects costs an unknown-option error,
+and a second try.
+That is what a run's refusal did,
+before the caller began telling the create path which option it parses.
+The MCP tools do the same with their own names:
+`create_vm` offers `server_type`,
+and `run_in_vm` offers no size word at all.
+
+Which size a backend takes among the ones that meet both floors is that backend's own rule,
+and each backend's subsection says what it takes:
+the libvirt backend gives exactly the numbers,
+the Hetzner backend takes the smallest server type that fits,
+and the OVHcloud backend takes the cheapest size that fits,
+or the smallest numbers when no hourly price can be read.
+
+### Seeing what a create would take, without creating it
+
+`mvm sizes` prints what a create with the same arguments would do,
+and makes nothing:
+
+```sh
+mvm --backend libvirt sizes
+mvm --backend libvirt sizes --vcpus 2 --memory 8
+mvm --backend ovh sizes --vcpus 4 --memory 8
+```
+
+It takes `--vcpus`,
+`--memory`,
+`--server-type`,
+`--location` and `--image`,
+which are the options that decide a create's size,
+and it reads through the create's own resolution in one place,
+so the size it marks is the size a create takes for those arguments.
+It writes no state and makes no machine,
+and it reads the same sources a create reads:
+the public hourly price catalogue and the project's own flavor list on OVHcloud,
+the server type list and the account's pricing header on Hetzner,
+and nothing at all on libvirt.
+
+What each backend prints:
+
+- **OVHcloud**:
+  the region a create would use,
+  how many sizes are in stock and fit both floors,
+  then the cheapest four of them by the whole hour OVHcloud bills
+  (the instance row,
+  its public IPv4 address,
+  and its own GB of local storage,
+  excluding tax),
+  each saying what it holds and whether it is a flexible twin,
+  with the one a create would take marked by a leading `*` and the words `<- the one a create would take`.
+  With no numbers it prints the sizes the default floors of 4 vCPUs and 8 GiB select,
+  cheapest first,
+  and its header says the floors are the default's and not the caller's.
+- **Hetzner**:
+  the locations the prices were read in,
+  how many server types are offered there with shared cores and fit both floors,
+  then the cheapest four by Hetzner's own hourly gross price,
+  with the one a create would take marked the same way.
+  A create takes the smallest type that fits,
+  not the cheapest,
+  so the marked row is not always the first one;
+  in `0.0151 EUR per hour gross` the figure is Hetzner's `price_hourly.gross`,
+  which its documentation calls "Price with VAT added",
+  and it excludes the public IPv4 address every server also gets,
+  which is billed as its own product.
+  The currency is read from the account's pricing header;
+  when that read fails the figures are printed without one.
+  With no numbers the rows are the types the default floors of 4 vCPUs and 8 GiB select,
+  and the header says the floors are the default's and not the caller's.
+- **libvirt**:
+  the one guest a create would allocate,
+  its virtual CPUs,
+  its memory in mebibytes and gibibytes,
+  its disk,
+  and that this machine bills nothing.
+
+Four rows is this build's own choice,
+recorded at `LISTED_SIZES` in `src/backend/sizes-listing.ts`:
+the project's worked example of the listing prints "the four cheapest of the sizes that fit"
+(`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
+Decision 3),
+a longer listing puts the marked row among rows a person cannot compare,
+and the header above them says how many sizes fit in all,
+so the cut hides nothing.
+
+When the price read fails on OVHcloud the listing says so,
+orders the sizes by their numbers instead,
+and prints no price,
+which is what a create does with the same failed read.
+When nothing fits,
+the command exits nonzero and prints the same refusal a create would,
+which names the sizes nearest the ask with their numbers,
+their disk,
+their whole hourly price and which way each is off.
+
+### What the memory number comes to inside the guest
+
+`--memory 4` asks for at least four gibibytes.
+The libvirt backend defines a domain with `4096` MiB for it.
+The Hetzner and OVHcloud catalogues publish one number per size instead,
+and the two backends compare the ask against that number:
+a size listed with 4 meets `--memory 4`.
+
+On OVHcloud the listed number counts thousands of mebibytes,
+not gibibytes.
+Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size `d2-4`.
+Inside the guest the firmware's memory device read `Size: 4000 MB`,
+the kernel's boot line read `Memory: 2901048K/4095460K available`,
+and the run's own total read `MemTotal:        3906276 kB`,
+which is 3815 MiB.
+So a size listed with 4 holds 4000 MiB,
+which is 3.91 GiB,
+and neither 4 GiB nor 4 GB counted in thousands.
+OVHcloud's own guide to the OpenStack client prints the same `4000` in that size's RAM column.
+One size was measured that day,
+and the rule this section states is that measurement's.
+
+The line a create prints says both numbers.
+The figure OVHcloud lists stays,
+because it is the number the ask is compared with,
+and what the size holds is printed beside it:
+
+```text
+size at least 2 vCPUs and at least 4 GiB of memory fits d2-4 (2 vCPUs, 4000 MiB (3.91 GiB) of memory, which OVHcloud lists as 4 GiB, 50 GB of disk), 0.03732 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+```
+
+The guest's own total is below the 4000 MiB the size holds,
+because the guest kernel keeps part of it,
+and mvm cannot see that part:
+`d2-4` reported 3815 MiB,
+about 185 MiB below the 4000 MiB it holds,
+which leaves the guest 281 MiB short of the 4 GiB that was asked for and printed.
+So the three numbers say this:
+`--memory 4` takes a size OVHcloud lists with 4,
+whose machine holds 4000 MiB,
+whose guest reports about 3815 MiB.
+A person budgeting memory for a command reads the `MiB (GiB)` figure in the line,
+and someone who needs a full 8 GiB of guest memory asks for 9.
+
+Hetzner's own API reference states a server type's memory in GB
+("Memory a Server of this type will have in GB.",
+`https://docs.hetzner.cloud/#server-types`,
+read on 2026-11-28),
+not as a number of mebibytes,
+so the Hetzner line keeps quoting the catalogue's number and unit as published
+and the `MiB (GiB)` wording this section states is OVHcloud's alone.
+
+### On the libvirt backend
+
+A libvirt guest gets exactly the numbers asked:
+
+```sh
+# package/mvm/cli/README.md -- two vCPUs and 4 GiB of memory
+mvm --backend libvirt create --vcpus 2 --memory 4 dev-01
+```
+
+That defines a domain with two vCPUs and `4096` MiB.
+Without the options a guest keeps the [VM defaults](#vm-defaults),
+four vCPUs and 8 GiB.
+
+The guest lives in the cgroup of `mvm-libvirt-session.service`,
+whose `MemoryMax` is three quarters of the machine's total memory
+([Session daemon](#session-daemon)).
+A guest that asks for more than that cap is not refused:
+the domain is accepted and the guest starts.
+The cap limits how much the whole unit may touch,
+not how much one domain may declare,
+and a guest seldom touches every page it was given.
+What the cap does is bind every guest together:
+once they touch more than those three quarters,
+the kernel's out-of-memory killer ends a process inside a guest instead of letting the host's own work be swapped out.
+mvm refuses only what it can prove wrong,
+and what a guest will touch later is not something it can prove.
+
+`mvm list` shows the numbers a guest was given,
+read from the metadata mvm wrote beside its disk.
+A guest made before mvm recorded them shows no size at all rather than a default it never had.
+
+One round reads its own machines only,
+with `mvm list --prefix <yours>`.
+That listing counts the machines of other rounds,
+and names none of them:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend ovh list --prefix yd-
+```
+
+That count is the whole of what the line says about another round,
+so a log of a round's own listing may be committed where a whole one may not.
+
+### On the hetzner backend
+
+The same rule runs over server types,
+from the fields Hetzner's own server type object carries:
+
+- a type is a candidate only when it is not deprecated,
+  is offered in at least one of the requested locations,
+  and is sold with **shared** virtual CPUs;
+  a plan sold with `dedicated` cores is a different product and is never picked without being named
+  (Hetzner:
+  "Every dedicated resources instance has its own dedicated CPU resources",
+  [server types][hetzner-server-types]);
+- of those,
+  only types whose `cores` and `memory` are both at least what was asked;
+- the smallest candidate wins:
+  cores,
+  then memory,
+  then disk,
+  then the name.
+
+```sh
+# package/mvm/cli/README.md -- at least two vCPUs and 4 GB of memory, fsn1 then nbg1
+mvm --backend hetzner create --vcpus 2 --memory 4 build-box
+```
+
+Before it creates anything the command prints the type it picked with its numbers,
+in the shape `cx23 (2 cores, 4 GB of memory, 40 GB of disk)`.
+Which type that is,
+and what its numbers are,
+comes from the catalogue at call time:
+Hetzner publishes a table per plan,
+and [deprecated plans][hetzner-deprecated-plans] carries the table's shape
+(`CX22` is 2 vCPUs,
+4 GB of RAM and 40 GB of SSD).
+A create never picks a deprecated plan,
+so the type it prints is not one from that table.
+
+### On the ovh backend
+
+Every machine mvm picks for itself is OVHcloud's **flexible instance**.
+The owner typed "For OVH,
+'flexible instance' should always be checked" on 2026-11-28,
+and answered the three things that sentence left open the same day
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"Every OVHcloud machine is a flexible instance"):
+
+- a size with no flexible twin,
+  which is every `d2` size,
+  stays a candidate and is made as it is,
+  and the line a create prints says the size has no flexible option;
+- a size a person names outright is made exactly as typed,
+  with the suffix or without it,
+  so `--server-type b3-16` and `MVM_OVH_FLAVOR=b3-16` make a plain `b3-16`;
+- the sizes mvm picks itself are an ask with numbers,
+  a create without numbers,
+  and a clone that names no size.
+
+A flexible twin is OVHcloud's own variation of a size:
+"Flexible instance (available for eligible models only):
+single 50 GB disk,
+allows resizing to higher or lower models" ([create a Public Cloud instance][ovh-getting-started],
+step 4.9).
+It gives up the disk a classic model of the same size carries:
+`b3-16` states 100 GB and `b3-16-flex` states 50.
+It also cannot be turned back into a classic instance
+("If you are editing a flex instance,
+you cannot revert to a classic instance
+via the OVHcloud Console.",
+[resize an instance][ovh-flex]),
+and switching to one is not offered in that console at all,
+only through the OpenStack CLI.
+mvm never resizes a machine,
+it destroys and remakes one,
+so the resizing a twin allows is unused;
+what mvm uses is the 50 GB disk and the owner's sentence.
+
+A create that names no number is given the default floors of 4 vCPUs and 8 GiB,
+and takes the cheapest in-stock size that meets them among the families
+OVHcloud sells as general-purpose Linux machines,
+made as its flexible twin.
+Those are the same families every other walk here keeps,
+so a GPU,
+storage-shaped,
+bare-metal or other-OS family is never taken on this path either.
+A clone takes no numbers of its own,
+so a clone that picks a size is given the same floors,
+in the source's region,
+and takes the smallest size that meets them there:
+the clone keeps the order it always had and reads no hourly price.
+A region with no such family in stock is refused rather than given a size of another family:
+the refusal says how many in-stock sizes the family rule left out,
+names the largest of them,
+and says that `--server-type` or `MVM_OVH_FLAVOR` names a size outright.
+A clone's refusal names `MVM_OVH_FLAVOR` alone,
+because a clone takes no size word of its own,
+and `create --from` refuses a `--server-type`,
+before it reads the source:
+that option cannot be honoured by a clone,
+whose disk is the source's own.
+
+When a floor is asked for,
+among the flavors the region has in stock,
+the backend keeps only families OVHcloud sells as general-purpose Linux machines,
+keeps those whose vCPUs and memory are both at least what was asked,
+reads what an hour of each costs,
+and takes the cheapest.
+The price comes from OVHcloud's public order catalogue,
+`GET /v1/order/catalog/public/cloud`,
+whose answer prices each flavor's hourly plan code
+(`c3-4.consumption`) in the currency its own `locale` names.
+A flavor record carries no price,
+so this is one extra read,
+made once per create.
+The catalogue read is the one for the subsidiary the API host belongs to:
+`ovh-ca` reads the `CA` answer,
+`ovh-eu` the `FR` one,
+and `ovh-us` the `US` one.
+The host says where the account is served,
+never where a machine runs.
+The figures below are the `CA` answer's own,
+recorded as read on 2026-11-28.
+
+A size the catalogue publishes no hourly price for is never picked,
+so a flavor whose `planCodes.hourly` the answer does not price is not a candidate even when it would fit.
+No plan code in that answer carries `flex` at all,
+because a twin carries its plain size's hourly plan code;
+none of the 2679 `CA` addons of 2026-11-28 carries one,
+and neither does any of the 2683 `FR` or 626 `US` addons of that day:
+the project's own `BHS5` flavor list of 2026-11-28 answers `b3-16.consumption` for `b3-16-flex`,
+beside 50 GB of disk where `b3-16` states
+100.
+So a twin is priced through that code,
+and its hour counts its own 50 GB rather than the plain size's amount.
+
+A size whose twin OVHcloud lists and has none of in stock is refused rather than made without its twin:
+the walk leaves that pair out and the refusal names the twin,
+so a machine mvm picks is never the plain size of a family that has a twin.
+A create that names no number and lands on such a size refuses and names the twin too.
+
+The line a create prints names the twin and says which size it was flexed from
+(`, the flexible twin of b3-16`),
+or says that the size has no flexible twin and is taken as it is.
+A size a person named gets no such clause,
+because nothing about it was changed.
+
+#### What the printed price counts
+
+The figure is the **whole hour** OVHcloud bills,
+not the instance row alone.
+OVHcloud sells an hour of a machine in three lines,
+and the same answer prices all three:
+
+- the instance row,
+  the flavor's own hourly plan code,
+  `d2-8.consumption`;
+- the public IPv4 address every machine mvm makes reaches the network on,
+  `publicip.ip.hour.consumption`,
+  CA$0.00432 per hour in the `CA` answer of 2026-11-28;
+- local storage,
+  which only the Gen 3 families (`b3`,
+  `c3`,
+  `r3`) bill apart from the instance.
+  An instance plan names the addon that bills its own storage
+  (`instance.local-storage-gen3-gb.hour.consumption` at CA$0.0002333 per GB-hour,
+  or the zero-priced line the earlier ranges name),
+  and the GB it carries is in its own technical blob.
+
+So the `CA` answer of 2026-11-28 gives `b3-16` CA$0.19135 an hour
+(its row CA$0.1637,
+the address CA$0.00432,
+and its 100 GB at CA$0.0002333) and `d2-8` CA$0.06392
+(CA$0.0596,
+the address,
+and its 50 GB on the zero-priced line),
+and those are the price page's own figures for those sizes.
+
+The GB of that third line is the machine's own,
+never its plan's.
+`b3-16-flex` carries `b3-16.consumption` and 50 GB,
+so its hour is the same row and address with 50 GB of storage,
+CA$0.179685,
+and that is the figure a create prints for it.
+OVHcloud bills the local disk the instance carries,
+so a twin's 50 GB is the whole local line its name states:
+"choose a flex instance that only includes 50 GB of local disk" ([the end of all-inclusive pricing][ovh-pricing],
+read on 2026-11-28).
+The project's usage read for a run is in
+[What a flexible instance's storage costs](#what-a-flexible-instances-storage-costs).
+The seven sizes this was checked against that day,
+`d2-2`,
+`d2-8`,
+`b2-7`,
+`b3-16`,
+`c3-4`,
+`c3-8` and `r3-16`,
+sum to the page's own whole-hour figure to the last digit.
+
+The figure leaves out the tax,
+which every price here excludes,
+and the lines a machine mvm makes does not carry:
+traffic (the answer's own `bandwidth_instance_in` and `bandwidth_instance_out` lines are priced 0 in the `CA` answer,
+and mvm adds none of them),
+the Windows licence line only `win-*` flavors list,
+snapshots and volumes a create does not make,
+the 12-month savings plans the page also sells,
+and a local zone's address,
+which has its own variant of the address line,
+priced as the base line in the `CA` and `FR` answers that day,
+and differently in the `US` one.
+
+A size whose storage line the answer does not price,
+or whose body states no storage amount,
+is left out entirely rather than priced as if that line were free.
+So a size that is cheaper by its row alone can lose to one whose whole hour is cheaper,
+and the same sum decides what is printed and what is compared.
+
+When the price read cannot be had,
+the order falls back to the numbers alone:
+vCPUs,
+then memory,
+then disk,
+then the twin's name.
+That covers a refused call and an answer carrying no price for the address line,
+which every machine carries.
+The command says which order it used:
+
+```text
+size at least 2 vCPUs fits d2-4 (2 vCPUs, 4000 MiB (3.91 GiB) of memory, which OVHcloud lists as 4 GiB, 50 GB of disk), 0.03732 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+```
+
+That line is printed before anything is created.
+
+The American subsidiary's answer states its instance rows with no interval unit at all,
+which this read does not take for an hour
+(measured 2026-11-28:
+192 metered instance entries there,
+none of them stating an hour),
+so no size reads as priced on that host and a sized create there refuses naming the catalogue.
+The `CA` and `FR` answers state their instance rows by the hour and work.
+
+```sh
+# package/mvm/cli/README.md -- at least two vCPUs and 4 GiB of memory in BHS5
+mvm --backend ovh create --vcpus 2 --memory 4 build-box
+```
+
+Before it creates anything the command prints the size it picked,
+its numbers and its whole hourly price,
+which is the line quoted in the section above.
+That is what a live `BHS5` catalogue gives for those floors:
+`d2-4` and `c3-4` both have 2 vCPUs and 4 GiB,
+and `d2-4` costs less.
+
+Families kept,
+by the catalogue's own names:
+
+- `b2` and `b3`,
+  general purpose;
+- `c2` and `c3`,
+  compute optimized;
+- `r2` and `r3`,
+  memory optimized;
+- `d2`,
+  discovery,
+  the entry-level shared-resource family.
+
+Families left out:
+
+- GPU and accelerator families,
+  which OVHcloud's worker-node guide names as `GPU (T2-*, L4-*, L40S-*)`,
+  and the `t1` family the catalogue files under `ovh.raid-nvme.t1`.
+  The region also carries one image whose `flavorType` restricts it to `g1,g2,g3,t1,t2,i1,a100,l4,rtx5000,l40s`;
+- the storage-shaped `i1` family,
+  which OVHcloud calls **Storage Optimized**
+  and sells for NVMe input and output rather than for memory;
+- bare metal sizes,
+  named `bm-*` and called **Metal Instances**;
+- anything whose flavor targets another operating system,
+  which a `win-*` name and a `windows` `osType` mark;
+- any family this build does not know.
+  A family added to the catalogue after this code was written is therefore refused rather than booted unseen,
+  which is what keeps a GPU machine out even when it is the only in-stock size
+  that would fit.
+
+The rule is a keep list and not a drop list on purpose:
+a name nobody has seen yet cannot be picked by accident.
+It governs what mvm picks,
+never what a person names:
+`--server-type` or `MVM_OVH_FLAVOR` takes the flavor it names,
+GPU or any other family,
+as before.
+
+A size equal to its `-flex` twin in vCPUs,
+memory and disk keeps the plain one first in a listing that carries both,
+so a list of sizes reads in one fixed order.
+The walk makes one machine per plain size and never both,
+so that step never decides which machine a create takes.
+What it takes is the twin,
+because the owner asked for it on 2026-11-28,
+and a twin's own docs say it cannot be turned back into a classic instance
+([resize an instance][ovh-flex]).
+mvm never resizes a machine,
+it destroys and remakes one,
+so the resizing a twin allows is unused;
+its 50 GB disk,
+which is what it gives up against a classic size,
+is the whole reason a twin's printed hour is a different figure.
+
+`mvm list` shows the vCPUs and memory of each instance,
+read from its own region's flavor list.
+One flavor list is read per region in play,
+never one per instance.
+
+#### What a flexible instance's storage costs
+
+OVHcloud bills a machine's local disk as a line of its own,
+by the GB and by the hour,
+and the GB it bills is the disk the instance carries:
+a flex instance "only includes 50 GB of local disk" ([the end of all-inclusive pricing][ovh-pricing],
+read on 2026-11-28),
+where a classic model of the same size may carry 100,
+200 or 400.
+So `b3-16` is billed 100 GB of storage an hour and `b3-16-flex` 50,
+on the same row and the same address,
+which is what makes the twin's CA$0.179685 against the plain size's CA$0.19135.
+
+The project's own usage read agrees about the machines it had counted.
+`GET /cloud/project/<project>/usage/current`,
+a read that creates nothing,
+groups the local disk by the plan each machine runs,
+one line per plan and region,
+and each machine's own quantity on it is its flavor's GB multiplied by the hours it ran:
+`b3-8.local-disk-gb` in `BHS5` held one line per `b3-8` machine,
+50 GiBh for one hour of its 50 GB disk,
+100 for two hours and 150 for three,
+and `d2-2.local-disk-gb` held 25 GiBh for an hour of a 25 GB disk.
+A machine mvm made shows the same.
+The round's own `b3-8`,
+made at 22:32 on 2026-11-28 and deleted two minutes later,
+was counted in the hour's tally at 23:00 that day with 50 GiBh on `b3-8.local-disk-gb`,
+which is its flavor's 50 GB for the hour,
+and one minute of instance time,
+which is the minimum OVHcloud bills.
+So the storage a machine is billed for is the disk its own flavor states,
+and for a flexible twin that is its 50 GB.
+The round's twin was counted the same way.
+`b3-16-flex`,
+made at 23:04 the same day and deleted two minutes later,
+was tallied in the next hour's read on `b3-16.local-disk-gb`
+(the reference names the plan a twin carries,
+not the twin) with 50 GiBh and CA$0.011665,
+where the `b3-16` machines beside it on that line carry 100,
+and its instance time was the one-minute minimum.
+
+[hetzner-deprecated-plans]: https://docs.hetzner.com/cloud/servers/deprecated-plans/
+[hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
+[ovh-flex]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/resize-instance-manager#:~:text=Flex%20instances%20allow%20resizing%20to%20higher%20or%20lower%20models
+[ovh-getting-started]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/getting-started#:~:text=single%2050%20GB%20disk%2C%20allows%20resizing%20to%20higher%20or%20lower%20models
+[ovh-pricing]: https://us.ovhcloud.com/resources/blog/public-cloud-the-end-of-all-inclusive-pricing/#:~:text=choose%20a%20flex%20instance%20that%20only%20includes%2050%20GB%20of%20local%20disk
+
+## What the `mvm` command runs
+
+`mvm` runs this package's TypeScript source,
+`src/cli.ts`,
+and Node strips the types on the way in.
+No build output stands between the command and its code,
+so a change that lands in the source reaches the next run,
+and no worktree runs a build older than the source beside it (issue 6655).
+`mise run //package/mvm/cli:run` runs the same file.
+
+`dist/final/node/cli.mjs` is a launcher for that source,
+never a copy of the program:
+a `node_modules/.bin/mvm` shim written by an install older than this manifest names that path,
+so the build writes a file there that runs the source beside it.
+`pnpm install` in a checkout writes a shim naming the source directly,
+and `mise run //package/mvm/cli:build` refreshes the launcher in a worktree whose build is older than this change.
+The ways weighed,
+their costs and the measurements:
+[`doc/what-the-mvm-command-runs.md`](doc/what-the-mvm-command-runs.md).
+
+### Running `mvm` while this package builds
+
+The build never deletes the launcher in order to write it again.
+It writes the whole output into `dist/final/.node.building` and renames each file into `dist/final/node`,
+the launcher and the other entry chunks last
+(`@monochromatic-dev/config-rolldown`,
+`atomic-output-dir.ts`).
+So at every instant of a build the path a shim names holds one whole file:
+what the previous build left,
+or what this build just put there.
+
+What a person running `mvm` in a checkout can rely on,
+while `mise run //package/mvm/cli:build` or `:test:unit` runs beside them:
+
+- A command that starts keeps running:
+  the launcher imports `src/cli.ts`,
+  so it reads the source the same way `mise run //package/mvm/cli:run` does,
+  and a build of the output folder does not touch that source.
+- A command that starts just as the launch file is replaced runs the previous build's launcher or this build's,
+  never a missing or half-written file.
+  The two are the same bytes unless the launcher's own text changed.
+- A build that fails before it renames anything leaves the previous build's output in place.
+  Its staged files stay in `dist/final/.node.building`
+  until the next build of this package clears them;
+  `dist/` is not tracked,
+  so nothing of that reaches a commit.
+
+The window this closed,
+its measurement and what is still open:
+[`doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md`](../../../doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md).
+
+### Which tasks read the built copy, and build it first
+
+44 of this package's 47 unit test files read `dist/final/node`,
+counted over the import statements on 2026-11-29:
+41 import `../dist/final/node/index.mjs`,
+one imports the package by its bare name,
+which the exports map resolves to the same file,
+and two read the built launcher `dist/final/node/cli.mjs`.
+A fixture they import,
+`src/backend/ovh/fixture.ovh-api-stand-in.ts`,
+imports it too.
+So every task that reads that copy declares the build in `mise.toml`:
+`test:unit` depends on `build`,
+the two live provisioners `test:hetzner` and `test:ovh` depend on `build`,
+and `lint:types`,
+`lint:oxlint` and `format:oxlint` depend on `build:js:node`,
+the task that writes `dist/final/node`.
+`lint` runs its two readers one after the other rather than through the shared fanout template,
+because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
+
+Without those declarations a worktree whose copy is older than its sources fails on files the branch never touched:
+on 2026-11-29 a worktree made from `main` ran `lint:types` against the main checkout's build and got 46 `tsc` errors in 12 files,
+every one a name that copy does not export (issue 6707).
+The cost is one `build:js:node` per reader.
+Measured in that worktree against the same task with its declaration removed and restored between runs,
+eight rounds of each arm interleaved,
+each in a scope capped at 3 CPUs,
+8 GiB and 1024 tasks:
+the check took 2.55 to 3.43 s with the build and 2.22 to 3.03 s without it,
+which is 0.87 to 1.45 times as long per round,
+median 1.09 and 1.07 over the means of the two arms.
+The arm without the build spans 0.81 s of its own,
+wider than the 0.19 s the means differ by,
+so what the build adds cannot be separated from the spread on this host;
+the one part it reports itself is rolldown's own line,
+0.10 to 0.17 s across those eight runs.
+A `build:js:node` run on its own took 1.99 to 2.57 s in five runs,
+almost all of it mise's start-up rather than the build,
+and the check does not pay that a second time because mise runs the dependency in its own process.
+`buildAndTest` still builds before it calls `test:unit`,
+which now builds a second time;
+the second build rewrites the same artifact.
+
+### Refreshing an older checkout's shim
+
+A shim written before this package's `bin` named the source still names `dist/final/node/cli.mjs`.
+`pnpm install` in that checkout is what rewrites it,
+along with every shim under the workspace's `node_modules/.bin`,
+the links into each package's dependency folder,
+and the install state the lockfile records.
+That rests on two shims read on 2026-11-28,
+not on a run of the install:
+this round's worktree,
+whose `node_modules` was linked when the worktree was made that day,
+has a `mvm` shim naming `src/cli.ts`,
+while the main checkout's,
+written 2026-11-17,
+names the built file.
+After such an install,
+`node_modules/.bin/mvm` runs `src/cli.ts` directly and that shim no longer reads the launcher;
+the file stays because a build writes it,
+and because a checkout whose install is older than this manifest may still name it.
+
 ## Host tools
 
 The libvirt backend runs two host commands,
-`virsh` and `qemu-img`.
-mvm decides once per process how to run each of them,
+`virsh` and `qemu-img`,
+and starts libvirt's session daemon by itself
+(see [Session daemon](#session-daemon)).
+mvm decides once per process how to run each of the two,
 in this order:
 
 1.  The tool's environment variable,
@@ -113,8 +975,22 @@ On a host whose libvirt exists only in the Flatpak,
 mvm therefore works without any configuration,
 and so does the MCP server,
 which shares this code.
-The Flatpak must be able to read and write mvm's data directory;
-its default permissions include the home directory.
+The Flatpak must be able to read and write mvm's data directory,
+where a guest's disk is,
+and its images folder under the account's cache,
+where a template is.
+The host this route was worked out on ran mvm with no configuration,
+so the sandbox there could open the data folder
+(`doc/handover/mvm-flatpak-libvirt.md`).
+Whether the permissions a Flatpak runs with hold that folder,
+mvm reads at run time,
+and when they do not,
+it names the `flatpak override` command that grants it.
+See `doc/where-mvm-keeps-images-and-guests.md`,
+"A Flatpak that runs the libvirt tools".
+`--filesystem=xdg-cache` is not that grant,
+because Flatpak points a sandbox's `XDG_CACHE_HOME` at the application's own folder,
+below `~/.var/app`.
 
 ### Command variables
 
@@ -144,10 +1020,164 @@ A variable that is set but is not a JSON array of non-empty strings stops mvm wi
 
 ### Session daemon
 
-mvm does not start libvirt's session daemon.
-`virsh` starts `virtqemud` on demand,
-and the daemon keeps running while a domain runs and exits after two idle minutes.
-The first `virsh` call after that takes a few seconds longer.
+Before its first `virsh` call in a process,
+mvm asks libvirt whether a session daemon answers:
+it runs `virsh list --all` with `LIBVIRT_AUTOSTART=0`,
+the setting that stops libvirt from starting a daemon on demand for that call.
+A daemon that answers is used as it is,
+in whatever cgroup it runs.
+
+When none answers,
+mvm starts `virtqemud --timeout=120` itself,
+as the transient user unit `mvm-libvirt-session.service`,
+through `systemd-run --user --unit=mvm-libvirt-session --collect`.
+The daemon and every guest it starts then live in that unit's cgroup,
+not in the cgroup of the command that ran mvm.
+Otherwise `virsh` starts the daemon inside that command's cgroup,
+and the command's memory cap,
+time limit or cleanup kills the daemon and every guest of every session;
+see `doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md` in the repository root.
+On 2026-11-21 the project chose this for issue 6338.
+
+One daemon,
+whoever starts first:
+the unit name is the single owner.
+A second mvm that starts at the same moment gets systemd's "already loaded" answer
+and waits for the daemon the first one began instead of failing.
+A start that finds the name still loaded,
+as it is while the previous daemon is exiting,
+is tried again every quarter of a second until a daemon answers or thirty seconds pass,
+so that caller waits where it used to fail.
+mvm also runs every `virsh` call with `LIBVIRT_AUTOSTART=0`,
+so no call ever lets `virsh` start a daemon in mvm's cgroup;
+when a daemon has exited between two calls,
+mvm starts it again and repeats the call once.
+
+The daemon runs with the user manager's environment,
+not with the environment of the command that started it,
+so a variable set in a shell profile is not in its environment.
+
+The unit's settings,
+each with its basis:
+
+- `MemoryMax` is three quarters of this machine's total memory,
+  read from `MemTotal` in `/proc/meminfo` when the unit starts,
+  which is 46.3 GiB on a machine with 61.7 GiB (`MemoryMax=47364M`):
+  the owner chose "Three quarters,
+  six guests" on 2026-11-28,
+  replacing the project's choice of "half of total" for issue 6338 on 2026-11-21,
+  so every guest together may use three quarters of the machine and everything outside the unit gets the rest
+  (rule `LQM` in `AGENTS.md`,
+  cited beside the value in `package/mvm/cli/src/session-daemon-memory.ts`,
+  and recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The unit's cap").
+  Measured on 2026-11-21:
+  the unit with `virtqemud` and `virtlogd` held 11.6 MiB (peak 14 MiB),
+  one running guest's `virtiofsd` processes held 1.7 MiB and 15.4 MiB,
+  a unit with one guest whose domain asked for 8 GiB charged a peak of 990 MB,
+  and a unit holding that guest and another session's 8 GiB guest charged 2.7 GB.
+  A guest is charged what it touches,
+  not the memory its domain asks for.
+  Read on 2026-11-28:
+  a guest that builds the wrapper's crate inside itself is charged several GiB,
+  where the measurement of 2026-11-21 put one guest's unit at 990 MB,
+  and eight guests that between them had touched 58.2 GiB swapped against a unit allowed half the machine
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
+  "The guests' unit at its own memory cap,
+  2026-11-28").
+  A host whose `/proc/meminfo` cannot be read fails the start with an error naming the file.
+- `OOMPolicy=continue`:
+  when the guests' memory exceeds the cap,
+  the kernel kills a process of its choosing inside the unit,
+  usually the largest guest,
+  and `continue` keeps systemd from stopping the unit over that kill.
+  systemd's default,
+  `OOMPolicy=stop`,
+  would stop the unit and kill every guest,
+  which is the failure the unit exists to prevent.
+  This holds against the kernel's per-process kill only:
+  `systemd-oomd` acts on a whole cgroup,
+  and this unit is one large candidate for it.
+  `ManagedOOMPreference=avoid` on the unit is a candidate to evaluate later,
+  not a change that has been measured.
+- `ExitType=cgroup`:
+  systemd keeps the unit,
+  and its cgroup,
+  while any guest process still runs after the daemon exits,
+  as a guest outlived the daemon that started it before this unit existed.
+  `KillMode` stays systemd's default `control-group`,
+  so a stop of the unit still kills every process in it.
+  When the daemon exits while guests run,
+  the name stays loaded:
+  mvm reports that instead of starting a second unit,
+  because a second unit would be a second cap over the same guests.
+  A person can still stop the unit,
+  which kills those guests,
+  and a later mvm then starts a fresh daemon.
+- No `RuntimeMaxSec=`:
+  a time limit on the command that started the daemon is one of the ways guests died before.
+- `virtqemud --timeout=120`:
+  libvirt's own idle limit for a daemon it forks,
+  so the daemon exits two idle minutes after the last guest stops,
+  and `--collect` then removes the unit.
+  A running guest keeps the daemon up.
+
+Never stop `mvm-libvirt-session.service` while a guest runs.
+The unit is one for every session on the machine,
+so a stop kills every session's guests,
+not only yours,
+and the unit needs no stop:
+the daemon exits two idle minutes after the last guest stops and `--collect` removes it.
+`systemctl --user list-units` lists it,
+and a cleanup that stops the units it started must leave this one alone.
+
+The cap belongs to the whole unit,
+not to each guest:
+six guests at mvm's default memory of 8 GiB each exceed it on a machine with 61.7 GiB,
+and the kernel then kills the guest it picks rather than the daemon.
+Because the cap is three quarters of the machine's total,
+guests can never take more than three quarters of it,
+and everything outside the unit is handled by the machine as it was before.
+The last quarter is not reserved for the session:
+it is simply memory the unit may not have.
+
+`MVM_VIRTQEMUD_COMMAND` names the command that runs `virtqemud`,
+as a JSON array,
+for a command that runs `virsh` under a name that does not say `virsh`.
+Unset,
+mvm replaces `virsh` with `virtqemud` in each argument of `MVM_VIRSH_COMMAND`,
+which covers a bare `virsh`,
+a path such as `/usr/bin/virsh`,
+and the Flatpak's `--command=virsh`.
+
+When the daemon does not come up,
+mvm fails with an error naming the unit it started,
+how to read what the unit reported
+(`journalctl --user-unit=mvm-libvirt-session.service`,
+`systemctl --user status mvm-libvirt-session.service`),
+and how to start the daemon by hand to see why.
+When a unit of that name failed earlier and still holds the name,
+the error also names `systemctl --user reset-failed mvm-libvirt-session.service`,
+which unloads it so the next start can use the name.
+mvm starts the daemon in the unit whenever it can,
+and does not fall back to letting `virsh` start it:
+that is the cgroup problem again.
+Two cases leave mvm no unit to use,
+and there it falls back to the old on-demand start and warns,
+naming this defect and the troubleshooting document,
+and saying that the cap and the separation from the cgroup are not in place:
+no `systemd-run` on `PATH`,
+and a `systemd-run --user` that reports it cannot reach the user manager,
+which a caller whose `XDG_RUNTIME_DIR` is not the user manager's gets.
+For those calls mvm sets `LIBVIRT_AUTOSTART=1` itself,
+so libvirt starts the daemon on demand as it did before,
+whatever the caller's own setting.
+A caller with its own runtime directory also cannot see the daemon a unit would start,
+so a fully isolated run needs no unit.
+
+Starting the daemon in the Flatpak is untested:
+no Flatpak installation was available to try it,
+and whether `flatpak run` keeps the daemon inside the unit's cgroup is unknown.
 
 Every `virsh` call has a deadline:
 two minutes,
@@ -157,7 +1187,8 @@ which is how to find out why it does not come up.
 
 mvm waits for `virsh` to exit,
 not for its output streams to close.
-A daemon started on demand inside the Flatpak sandbox keeps those streams open for as long as it lives,
+Any process a `virsh` call leaves behind can keep those streams open for as long as it lives;
+the daemon started on demand inside the Flatpak sandbox did,
 which made one piped `virsh` call take two minutes;
 see `doc/troubleshooting/mvm-libvirt-flatpak-only-host.md` in the repository root.
 
@@ -173,7 +1204,35 @@ the VM gets a `shared/` directory on the host,
 mounted in the guest at `/mnt/shared` (Linux) or `Z:\` (Windows).
 Push copies the host file into that directory and pull reads from it.
 Only the file name of the guest path is used:
-`mvm push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
+`mvm --backend libvirt push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
+
+### What a destroy does with the shared directory
+
+The `shared/` directory is where a guest's files land.
+A file a person pushed,
+and a file the guest wrote,
+sit in the machine's folder rather than in a folder of their own.
+`mvm destroy <name>` removes the machine's whole folder,
+the shared directory and every file inside it included,
+because the folder is the machine's scratch area,
+not a place a person keeps work of their own.
+The destroy says how many files went with it before they go,
+so a file that was still wanted is named rather than silently lost.
+A person who wants one pulls it first:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt pull dev-01 /mnt/shared/setup.sh ./setup.sh
+```
+
+The other way was weighed and not taken:
+a destroy that kept the folder when `shared/` held anything,
+and printed where it stood.
+Its cost is the defect this section closes:
+every machine whose guest wrote a file keeps a folder for as long as the host lives,
+and no listing names it,
+which is what issue 6717 reports.
+The owner's veto is open on this pick.
 
 ### Guest agent
 
@@ -207,9 +1266,515 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
   the size the guest reports must equal the number of bytes moved.
 - `mvm pull` holds the whole file in memory.
 
+## Folders a machine left behind
+
+Every machine libvirt makes has one folder under `~/.local/share/mvm/vms/`,
+named for the machine.
+That folder holds its disk,
+its seed ISO,
+its domain XML,
+its `meta.json`,
+and the `shared/` directory its files travel through where the guest has a share.
+A destroy removes the folder with the machine.
+A destroy that stopped before that point says which step failed and what it left;
+see [When a destroy stops part-way](#when-a-destroy-stops-part-way).
+A create or a clone that stopped before the domain was defined removes what it made.
+So a folder that is still there names one of these:
+
+- a machine a destroy could not undefine,
+  which the destroy then leaves for a person to read;
+- a machine whose create or clone the kernel ended,
+  a signal that runs no cleanup;
+- a folder a cloud machine's name has on this host,
+  which a `push` naming the local backend for a cloud machine used to make;
+- the template bake's own folder,
+  `template-setup`,
+  left by an `mvm update` that did not finish.
+
+`mvm leftovers` names them and removes nothing:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt leftovers
+```
+
+It prints one line per folder,
+the name and the absolute path,
+and says so when there is none.
+A name is accounted for when the backend's listing carries it,
+so a folder is named only where nothing of that backend is behind it:
+
+- On `libvirt` the folder is one no domain in `virsh list --all` carries.
+  That is what a create whose guest agent never answered leaves,
+  measured on this host on 2026-11-18 as `zfs-nested-checkout-probe`
+  (`doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`);
+- On `ovh` and `hetzner` the folder is one no instance or server of the project carries,
+  and one that holds no local machine's records.
+  Such a folder is named by the libvirt backend's own list where a libvirt machine holds it,
+  because a cloud backend could not remove it anyway;
+- On every backend a folder names a machine only when that backend's listing holds the name.
+  So a folder named for a machine on a different backend is a leftover to every backend that does not hold it.
+
+A person reads the folder before removing anything,
+because the shared directory is where a guest's files land:
+
+```sh
+# package/mvm/cli/README.md
+ls ~/.local/share/mvm/vms/fm-s1/shared
+mvm --backend ovh destroy fm-s1
+```
+
+`mvm destroy [--by id|name] <word>` is the command that ends one name's remains,
+on the backend whose machine it was:
+
+- On `libvirt` a name libvirt no longer defines still has its folder removed,
+  and a name neither defined nor on disk is refused,
+  so a mistyped name still says so;
+- On a cloud backend a name the project no longer holds still has its folder removed,
+  and a folder that holds a local machine's records is refused,
+  naming `mvm --backend libvirt destroy <name>`,
+  because that definition still points at the disk inside it;
+- On `ovh` the folder belongs to the name and not to one machine of it,
+  so `destroy --by id` of one of two machines of a name keeps the folder,
+  and says so,
+  and the folder goes once the listing that let the deletes go holds no machine of that name;
+- `destroy --all` removes the folder of every machine it destroys,
+  and on a cloud backend the folders no instance or server carries any more.
+  It never removes a folder that holds another backend's machine.
+  A listed name that is not a valid mvm name is left alone:
+  its machine is not destroyed,
+  its folder is not touched,
+  the command says which name it left and why,
+  and the other machines are still destroyed.
+  The command then exits with status 1 because that machine was not ended.
+
+## When a destroy stops part-way
+
+A destroy on the libvirt backend asks libvirt to switch the machine off,
+asks it to remove the definition and the storage the definition names,
+and then removes the folder this host kept for it.
+When one of those steps fails,
+the command names the machine as you typed it,
+the step that stopped,
+what is certainly still there and what is not known,
+and the command to run next,
+and it exits with status 1.
+What libvirt or the operating system answered comes after those lines,
+indented under a label naming the call.
+Those words name the volume or the permission a person still has to deal with,
+and a first line holding only a command line would say nothing about what is left.
+
+### The force-stop
+
+The force-stop switches the machine off.
+A failure leaves the guest up,
+with its libvirt definition and its disk,
+whenever libvirt reports the domain in any state but `shut off` or `crashed`,
+and the folder `~/.local/share/mvm/vms/<name>/` is untouched.
+The sentence names the state libvirt reported and the disk's path.
+A domain libvirt reports as already stopped is not a failure:
+the destroy carries on to the undefine.
+
+### The undefine
+
+The undefine removes libvirt's definition and the storage it names.
+While libvirt still defines the machine,
+the sentence names the definition,
+the disk at `~/.local/share/mvm/vms/<name>/disk.qcow2`,
+and the folder,
+and says nothing of the machine was removed.
+
+Libvirt can also drop the definition,
+then fail to delete a volume it names,
+as it does when a volume is in use.
+Nothing points at the folder any more,
+so mvm still removes it,
+and the destroy exits with status 1,
+naming the volume that may be left and the path libvirt's own line gives,
+because the machine's storage was not all removed.
+
+### The listing after a failed undefine
+
+When the undefine fails,
+mvm asks libvirt which machines it still defines,
+and that listing decides whether the folder may go.
+When the listing fails too,
+nothing on this host says what is left,
+so the sentence says so,
+names both calls,
+and `mvm --backend libvirt list` is the next command.
+
+### The folder removal
+
+The folder removal is the last step.
+A failure leaves the folder and everything in it,
+including files a guest wrote into its shared folder,
+after libvirt holds nothing of the machine.
+
+A destroy that found nothing to do is not one of these failures:
+a name whose folder libvirt never defined has the folder removed and exits 0,
+and a name neither libvirt nor the disk has is refused,
+naming the folder.
+
+## Scanning a branch before it is pushed
+
+A branch is public the moment it is pushed,
+so what it adds is read before the push,
+by a command this package carries beside `mvm`:
+
+```sh
+# package/mvm/cli/README.md
+mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh
+```
+
+It is started from any folder of the checkout a round works in,
+which is the folder a round is already in,
+and it asks Git at that checkout's top:
+the nearest folder above it,
+that folder itself included,
+holding `.git`.
+It has to,
+because this repository's `git` is its own wrapper,
+whose `require-root` policy refuses every Git command whose working folder is not the top of the repository,
+and `mise` runs a package task in the package's own folder
+(`package/git-policy/cli/README.md`,
+"Rules before forwarding";
+`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`).
+So the reads name that top with `-C`,
+which the policy allows,
+and they cover the branch checked out in that worktree:
+the whole of its tree,
+and never the tree of the checkout the worktree was made from.
+`src/folder-git-reads-run-in.ts` finds the top,
+and `src/the-scan-reads-the-checkout-it-was-started-in.unit.test.ts` holds that read.
+
+The rule it holds is the project's
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"A destroyed machine's label may stay in evidence"):
+never the label of a machine that is alive,
+never an address,
+never a provider's identifier of a machine,
+an image,
+a volume or a key,
+never a project's or an account's own identifier,
+never a key,
+and never a listing of rented machines.
+The label of a machine that no longer exists may stand,
+and so may a region's public name.
+
+### What it reads
+
+Four things a push publishes:
+
+- every line of the branch's tree that holds a live machine's name,
+  asked with one `git grep --line-number --fixed-strings --word-regexp`,
+  over the whole tree,
+  and printed as a place of the class `live-machine-label`,
+  with nothing of the line.
+  This is the read a label that came alive again needs.
+  A round's own evidence is committed while its own machine stands.
+  A branch carries `main`'s six kept listings along untouched.
+  Neither is a line a diff adds;
+- the lines the branch adds,
+  read from `git diff --unified=0 <base>...<head>`,
+  each numbered as the file it lands in numbers it;
+- the names of the files the branch makes,
+  read from `git diff --name-only --diff-filter=A <base>...<head>`,
+  because a name reaches the remote as soon as it does,
+  and a file a round makes is often named after the machine it recorded;
+- the lines of the messages the branch commits,
+  read from `git log --format=@%h%n%B <base>..<head>`,
+  because a message stands in the branch's history for good.
+
+A line the branch removes is not read:
+it already stands in the base,
+which the remote holds.
+
+The tree read answers one question:
+`git grep -w` finds a standing machine's name wherever it stands in the branch,
+so the tree is walked once per push,
+and a branch of a few thousand files answers in a second or two.
+
+### The six classes
+
+- **`live-machine-label`**:
+  a name the listing of live machines holds,
+  whether it stands bare or behind the tool's own `mvm-` prefix.
+  A name counts when it stands unbroken:
+  punctuation may stand beside it,
+  and so may a path separator or a hyphen,
+  so a file called `<a round's label>-guest-build.log.txt` is reported,
+  while a letter or a digit beside it makes it another machine's name,
+  which is no finding.
+- **`address`**:
+  a version-4 or version-6 address outside every range that reaches nothing.
+  A private address reaches nothing,
+  and so does a loopback address,
+  a link-local address,
+  a shared address,
+  a documentation address,
+  the benchmarking range,
+  and everything multicast or reserved,
+  so a branch may carry them.
+- **`machine-identifier`**:
+  a version-4 identifier of a provider's object,
+  a run of thirty-two hexadecimal digits that the line names,
+  with a word for a machine,
+  an image,
+  a volume,
+  a snapshot,
+  or a key,
+  and the reverse name a provider gave a machine to answer under.
+  A longer run of hexadecimal digits is a digest,
+  and names nothing.
+- **`project-or-account`**:
+  the handle a provider gives an account,
+  a number the line names as a project's or an account's,
+  and thirty-two hexadecimal digits the line names with those words.
+  A number counts when such a word stands in front of it,
+  with at most one word between them,
+  which is the word that says what the number is,
+  as in `the account number <digits> billed it`.
+  A line that names an account and prints a count in another clause holds none:
+  the forced act's arm prints its account as a word and its own timing last,
+  and a quota answer names the project in its URL
+  and prints the mebibytes of memory after a colon.
+- **`key`**:
+  a public key's material,
+  a key's fingerprint,
+  a private key's own header,
+  and the name a run gave the key it made for one machine.
+- **`kept-listing`**:
+  one line of a listing of rented machines kept in the branch,
+  read by its shape and never by whether its machine is alive:
+  a label of a round's own shape,
+  the state `mvm list` prints,
+  and either the size the machine was given or the place it stands in.
+  An identifier at the end of a row,
+  which `mvm list` prints where another row holds the same name,
+  does not change that shape:
+  the state still follows the label,
+  and the size or the place still follows the state.
+  A label's own shape is two lowercase letters,
+  a hyphen,
+  and a body of lowercase letters,
+  digits and hyphens,
+  so a prefix a new round is given is read from that shape,
+  and never from a list of the prefixes in use.
+  Every other word of that shape is the printer's own,
+  written by the code that prints a row in `src/cli.ts`
+  and by each backend's own state word,
+  whose source `src/listing-states.ts` names,
+  so a sentence's `in` on its own is no state
+  and its `in the` is no place a machine stands in.
+  A row a sentence quotes,
+  and ends after its region with a period,
+  a bracket,
+  a quote or another character no region's name holds,
+  is a listing's line too.
+  So is a row a terminal wrap or a log's truncation cuts short,
+  which ends inside the size clause or the place clause a printer would have written.
+  Two nets refuse a line.
+  The first reads that printer's shape clause by clause.
+  The second keeps the matcher this package carried before it,
+  in `src/branch-scan-kept-listings-on-main.ts`,
+  and refuses a line it refused when the line carries a printer's size clause
+  or a printer's place clause anywhere after its label,
+  whatever character stands before the clause
+  and whatever words stand between,
+  so a shape found one at a time cannot leave the next one open.
+  A size clause is a parenthesis,
+  a number and ` vCPUs` or ` GiB`.
+  A place clause is `in`,
+  a space and a word with a mark of a region's own,
+  which is an uppercase letter,
+  a digit or a hyphen;
+  a word of lowercase letters alone is one too
+  when the printer's two spaces stand before it,
+  which keeps a sentence's single-space ` in the` prose;
+  and a row a wrap or a log's truncation ends right after `in `,
+  or at a hyphen of its region,
+  carries a place clause too.
+  So the only line that matcher refused and this class lets through is this:
+  a line that carries neither clause anywhere.
+  That is prose,
+  a row with no size and no place,
+  and a size a person typed in words,
+  which is no printer's shape.
+  `2 vCPUs, 8 GiB` without its parenthesis,
+  `1 vCPU` in the singular,
+  a space inside the parenthesis and a thin space are such a size.
+
+The last class exists because a machine's life is not a fact of the branch.
+Six files on `main` on 2026-11-30 held whole listings of the project's machines,
+one round's own listing each,
+and each of them passed a scan whose own listing of live machines was empty then.
+A label that was gone when a branch was merged can stand again when a round gives a
+machine a name another round used before,
+so the class that reads a listing reads its shape,
+and asks nothing about a machine's life.
+A round that reads a listing puts a count in its place instead:
+`mvm list --prefix <yours>` prints its own machines and the count of the others.
+
+A made-up value of an identifier's shape is no finding,
+where a test file or a fixture assigns it to a name.
+The same digits in an evidence document are a finding still,
+and so are the same digits in an answer a fixture records.
+
+### What it prints
+
+One line per finding:
+the place first,
+the class second,
+and nothing of the value it matched.
+A place the tree read named says `in the tree`.
+An added line needs no word.
+
+```text
+doc/planning/example/README.md:37	address
+doc/planning/example/zz-gone-three-guest-build.log.txt	live-machine-label	new file name
+doc/planning/example/list-before-create.log.txt:2	live-machine-label	in the tree
+commit 1a2b3c4d5e:2	key	commit message
+```
+
+A file's name has no line of its own,
+and a commit's message line names the commit it stands in,
+so the third column says which of the two a place is.
+A place that holds the label of a live machine masks that label,
+printing `[a live machine's label]` in its stead,
+because the place itself may name the machine the scan reported.
+
+Beside the findings it counts what it read,
+how many machines were alive in the listing,
+and how many findings each class holds.
+No line of that report holds a name from the listing.
+
+### The status it exits with
+
+- `0`:
+  nothing of a refusing class stands in what the branch adds.
+- `1`:
+  at least one finding stands there,
+  which is the status a round's own script tests.
+- `2`:
+  the scan could not be made,
+  because a word was unknown,
+  a handed listing could not be read,
+  no backend was named to make one,
+  or git could not read the range.
+  So a scan that failed never reads as a clean branch.
+
+### Where it learns which machines are alive
+
+Two ways,
+and neither prints what it learned:
+
+- `--live-listing <file>` hands it a file of live machine names,
+  one per line.
+  A line beginning `#` is a note,
+  and an empty line is skipped.
+  The scan calls no provider when it is handed a listing,
+  so it runs where no credentials reach it;
+- `--backend <kind>`,
+  or `MVM_BACKEND`,
+  makes the listing through that backend's own `list`.
+  That is the way a round runs it before its first push.
+
+The listing of a round's own machines is the one this package prints for it,
+and it is `mvm list --prefix <yours>`.
+The scan prints the count of the names it read,
+and never one of them.
+
+### What it does not catch
+
+- A label that a letter or a digit continues is another machine's name,
+  so a live label that stands as the start of a longer word is not reported.
+- Thirty-two hexadecimal digits with no word beside them are not reported,
+  because a digest and a cache key are written the same way.
+- A project's or an account's display name of arbitrary shape is not reported:
+  the class reads the handle and the number a provider gives it.
+  The project's own identifier is one of them,
+  and is reported.
+- A number whose line names a project or an account away from it is not reported,
+  because a count a line prints in another clause is not the account's:
+  the class reads a number only where the word about a project or an account stands in front of it.
+- A commit message already pushed cannot be mended by editing a file,
+  because mending it means rewriting the branch's history,
+  so a finding in one is a branch to rewrite,
+  and not a file to edit.
+- A round's own label in its own evidence is refused,
+  for as long as that machine stands,
+  because the tree read asks the provider's listing at the moment it runs.
+  A round that commits evidence naming its machine and pushes at once therefore
+  meets a finding until it destroys that machine.
+  The durable way out is not this scan:
+  a log written with every label reduced to its two-letter prefix and a short tag
+  made for that log would name no machine at all,
+  and that belongs to the helper a round runs a guest command through.
+
+A scan reads what a branch adds,
+and nothing else.
+So it says nothing about what already stands in `main`,
+and it is no substitute for the round's own rule:
+a machine's label leaves the branch before the machine exists,
+if the round never writes it down.
+
 ## Running commands
 
 `mvm exec` and `mvm run` start the command through the QEMU guest agent and wait for it.
+
+### One word is the whole line; several words are words
+
+Exactly one word after `--` is the whole line the guest's shell reads:
+`bash -c '<that word>'` on a Linux guest,
+PowerShell's `-Command` on a Windows guest,
+and the remote login shell over ssh on Hetzner and OVHcloud.
+That word is handed over unchanged,
+so its pipes,
+lists,
+redirections and quoting are the guest shell's own syntax:
+
+```sh
+# package/mvm/cli/README.md
+# One word: the guest reads the whole line, and runs both commands inside it.
+mvm --backend libvirt exec dev-01 -- 'grep MemTotal /proc/meminfo; nproc'
+```
+
+Several words are that command's words:
+each is quoted for the guest's POSIX shell,
+so the guest reads each back as the one word the caller gave.
+
+```sh
+# package/mvm/cli/README.md
+# Three words: "sh", "-c", and the line "sh -c" runs.
+# What the guest reads: 'sh' '-c' 'grep MemTotal /proc/meminfo; nproc'
+mvm --backend libvirt exec dev-01 -- sh -c 'grep MemTotal /proc/meminfo; nproc'
+```
+
+Until 2026-12-02 the words were joined with single spaces,
+and the join was handed over as the line the guest read,
+so the second example above reached the guest as `sh -c grep`,
+with `nproc` after it as a command of its own,
+and a quoted word of several words lost its quotes.
+On 2026-12-01 a round's call of that shape reached the guest as `bash -c bash`,
+with `bash script.sh a b` and `cat log` as its arguments,
+so the named script never ran,
+and the plain `bash` left behind read an input that never ended (issue 6861).
+Something handed to `--` as one word keeps its whole-line meaning,
+which is the form every note and brief uses;
+a command of several words is quoted for the guest by mvm and not by the caller.
+
+A Windows guest keeps the join:
+every word is joined with single spaces,
+because PowerShell parses the whole `-Command` text itself,
+and a word of several words must be quoted for PowerShell by the caller.
+
+`mvm run` builds its line from its own words after `--` the same way,
+so the two commands read a command of several words alike.
+A command with no `;`,
+`|`,
+`&&` or quoting of its own reads the same either way,
+which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second thought.
 
 - Every command first prints a marker line that mvm removes from the output.
   The guest agent finds a finished command by process ID alone,
@@ -223,6 +1788,26 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
 - A status request that the guest agent does not answer is asked again.
   mvm gives up when the domain is gone or when requests stay unanswered for five minutes.
 - A command a signal ended reports exit status 128 plus the signal number.
+- On a systemd guest a command runs as a child of the guest agent,
+  in the agent's unit `qemu-guest-agent.service`,
+  so the guest kernel's out-of-memory killer ends it there when the guest runs out of memory.
+  systemd's default `OOMPolicy=stop` then stops that unit,
+  which kills the agent and the command with it,
+  and the agent holds every started command's process ID and captured output in memory only,
+  so every command started before the stop loses its result,
+  and `guest-exec-status` answers that the process ID does not exist.
+  mvm's systemd Linux guests carry `/etc/systemd/system/qemu-guest-agent.service.d/mvm-command-oom.conf`,
+  which sets `OOMPolicy=continue`:
+  the kernel's kill ends the one process and not the agent,
+  the command keeps its own result,
+  and a command a signal ended reports 128 plus the signal number.
+  The file is written when an image's template is baked,
+  so a template baked by an earlier mvm keeps the default
+  until it is baked again with `mvm update`,
+  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2` once no running guest's disk is backed by it.
+  `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root holds the readings,
+  the source lines,
+  and what the setting cannot do.
 - One result may hold about 3 MiB of standard output and standard error together,
   because libvirt hands over at most 4194304 characters per answer.
   A command with more output fails with an error saying so,
@@ -237,6 +1822,115 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
   After a reboot inside the guest,
   a command fails until the agent answers again;
   repeat it.
+
+### The command's standard input is at its end
+
+The guest's command is given a standard input that is already at its end,
+so a command that reads its input returns at once with nothing to read.
+`cat` and `wc` and a plain `bash` with no script all end there.
+
+`--stdin` hands the command this process's own standard input instead,
+so one call can carry the text a command reads:
+
+```sh
+# package/mvm/cli/README.md
+# The guest's "wc --lines" reads this call's standard input, which is notes.txt.
+mvm --backend ovh exec --stdin dev-01 -- wc --lines < notes.txt
+```
+
+Until 2026-12-02 the guest's command read an input that never ended:
+ssh's own standard input was a pipe this process never wrote to and never closed,
+so a command that read its input waited for input that never came.
+A round's call of that shape against a rented machine stood 13,474 seconds,
+until its session ended the `ssh` by process number (issue 6861).
+
+`--stdin` is ssh only:
+this package starts every libvirt guest's command through the QEMU guest agent,
+which passes the command no input this host could write to,
+so `--stdin` on that backend is refused with a sentence saying so,
+and nothing runs.
+To give a libvirt guest's command text to read,
+write it into the guest with `mvm push` or into its shared folder and read that path.
+
+### An interrupted run destroys its machine and ends
+
+`mvm run` makes one throwaway machine,
+runs one command in it,
+and destroys it again.
+A Ctrl+C (`SIGINT`) or a manager's stop (`SIGTERM`) during that command
+destroys the machine once and ends the process the way the signal asks:
+the shell or the manager reports an interrupted program,
+with exit status 130 for `SIGINT` and 143 for `SIGTERM`,
+rather than a failure of its own.
+
+```text
+# package/mvm/cli/README.md
+# What an interrupted run prints, on standard output. The last line is the
+# terminal's own echo of the key, not mvm's.
+[info] [2026-11-30T14:36:37.918Z] [mvm] [ephemeralRun] ephemeral VM: ephemeral-<eight hex digits> (fresh)
+[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] received SIGINT, cleaning up...
+[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] destroying ephemeral VM ephemeral-<eight hex digits>
+^C
+```
+
+The three timestamped lines are a capture from a run of the stand-in child,
+which the cases in `src/backend/ephemeral-run.unit.test.ts` start,
+with stand-in operations in place of a backend's,
+from `src/backend/fixture.ephemeral-run-interrupted-child.ts`;
+the machine's name and the clock are that run's own.
+The run's name is written `ephemeral-<eight hex digits>` here,
+a placeholder standing for the name that run generated,
+and it is the only edit made to the capture this page quotes.
+The log's own lines go through the logger's console sink,
+which writes `info` to standard output unless `MONOCHROMATIC_LOG_CONSOLE` is `stderr`;
+the sentence the next section is about is written to standard error instead.
+
+A second Ctrl+C ends the process at once,
+instead of waiting for the destroy already asked for,
+which is what asking twice means;
+a destroy still in flight can then miss the provider,
+and `mvm list` followed by `mvm destroy <name>` removes a machine left behind.
+
+### A run whose destroy could not confirm the machine gone says so and ends nonzero
+
+`mvm run` destroys its machine again before it answers,
+and a destroy returns only once it has seen the machine gone.
+When the destroy fails,
+the machine may still stand,
+and a rented machine that stands still bills,
+so the run says so on standard error and does not end with the success of the command it ran.
+
+```text
+# package/mvm/cli/README.md
+# What a run whose destroy could not confirm prints on standard error, the wording
+# of the sentence in src/machine-may-still-stand.ts, with the label and the
+# backend of the example the OVHcloud section runs.
+mvm: the destroy of mvm-ephemeral-example did not confirm it gone, so the machine may still stand, and still bill if it was rented; run `mvm --backend ovh list` to see the machines this backend holds, and `mvm --backend ovh destroy ephemeral-example` to end it
+```
+
+The sentence names the machine's label as the provider knows it,
+the command that lists the machines the backend holds,
+and the command that ends this one,
+because those three are what a person acts with.
+What the destroy itself answered stays in the log record the run writes when the destroy fails,
+which goes to standard output with every other log record.
+
+A run whose destroy could not confirm the machine gone ends with `3` when the command it ran succeeded.
+No other status of a one-shot run means that:
+`0` is a run whose machine is gone,
+`1` is `mvm` reporting a failure of its own,
+`130` for `SIGINT` and `143` for `SIGTERM` are a run a signal ended,
+and every other status is the command's own.
+So a script can tell a machine that may still stand from both success and mvm's own failure,
+and can act on it with the two commands the sentence names.
+
+When the command itself failed,
+the run keeps the command's own status and prints the sentence anyway.
+A caller reads that status as the work it asked for failing,
+and the sentence on standard error is what says a machine may stand beside it.
+A command that itself exits `3` therefore ends its run the same way a machine that may still stand does,
+so the status alone does not settle which of the two a run met:
+the sentence on standard error is what does.
 
 ## Available images
 
@@ -257,17 +1951,61 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
    user:
    `Administrator`
 
-Each image is downloaded once and cached in `~/.local/share/mvm/images/`.
-A per-image template with qemu-guest-agent pre-installed is baked on first use
-(e.g. `template-ubuntu.qcow2`,
- `template-fedora.qcow2`).
+Each image is downloaded once and cached in `~/.cache/mvm/images/`,
+which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
+A per-image template with qemu-guest-agent pre-installed is baked on first use,
+beside the image it was made from,
+such as `template-ubuntu.qcow2` and `template-fedora.qcow2`.
+
+These are the files mvm can make again,
+so they sit in the account's cache folder:
+deleting them costs a download and a bake,
+never work of yours.
+`doc/where-mvm-keeps-images-and-guests.md` says which file is where,
+what an earlier mvm's images in the old folder are moved to,
+and what a cache wipe costs.
+
+Any capture of a command's own output from before 2026-11-30 names the old folder,
+`~/.local/share/mvm/images/`,
+because that is where mvm kept these files then.
+It stays as the producer printed it,
+and the file it names is in the cache folder now.
+
+### Fedora guests and SELinux
+
+Fedora labels `/usr/bin/qemu-ga` `virt_qemu_ga_exec_t`,
+and its own unit turns `qemu-guest-agent.service` into the `virt_qemu_ga_t` domain.
+That domain may not read the virtiofs share,
+write the guest's own files,
+execute a file it wrote,
+or open a TCP connection,
+so `mvm push`,
+`mvm exec` and `mvm pull` are refused there.
+The Fedora template therefore starts the agent through `/usr/bin/env`,
+which the policy turns into `unconfined_service_t`,
+and the guest's SELinux stays enforcing.
+
+The drop-in lives in the template,
+so a template baked by an earlier mvm keeps the confined agent.
+Bake it again once no running guest's disk is backed by it:
+
+```sh
+# package/mvm/cli/README.md
+rm ~/.cache/mvm/images/template-fedora.qcow2
+```
+
+The next `mvm create --image fedora` bakes it again.
+Do not delete or replace that file while a Fedora guest created from it runs:
+those disks use it as their qcow2 backing file.
+A custom template of another SELinux distro needs the same drop-in by hand;
+see `doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md` in the repository root.
 
 ## Hetzner Cloud backend
 
 Select it per command with `--backend hetzner` (or `export MVM_BACKEND=hetzner`).
 It provisions real,
- billed Hetzner servers,
- so an `HCLOUD_TOKEN` must be set.
+billed Hetzner servers,
+so an `HCLOUD_TOKEN` must be set.
 
 Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
 Commands launched through the repository's mise tasks inherit the decrypted value.
@@ -286,10 +2024,31 @@ mise run //package/mvm/cli:run -- --backend hetzner push dev-01 ./setup.sh /root
 mise run //package/mvm/cli:run -- --backend hetzner shell dev-01
 mise run //package/mvm/cli:run -- --backend hetzner destroy dev-01
 
+# Ask for at least two vCPUs and 4 GB of memory; the smallest type that fits wins
+mise run //package/mvm/cli:run -- --backend hetzner create --vcpus 2 --memory 4 build-box
+
 # List or destroy every mvm-managed server (scoped by the mvm=true label)
 mise run //package/mvm/cli:run -- --backend hetzner list
 mise run //package/mvm/cli:run -- --backend hetzner destroy --all
 ```
+
+`destroy` returns only once the action Hetzner answered the delete with has reported the server gone.
+Hetzner answers `DELETE /servers/{id}` with an action (`delete_server`),
+the server leaves the account when a read of `GET /actions/{id}` reports `success`,
+and that action is what the wait reads,
+never the project's listing.
+`destroy` reads the action every second and says each status once,
+`destroy --all` sends every delete before it waits for any of them,
+and the wait gives up after five minutes with an error that names the machine,
+its action and the status that action last reported,
+and prints `mvm --backend hetzner list` and `mvm --backend hetzner destroy <name>`.
+An action that reports `error` ends the destroy at once with Hetzner's own message.
+The folder this host kept under the machine's name is removed after the wait,
+never before,
+so a destroy whose action failed or never finished leaves it where a person can find it.
+No Hetzner delete has been timed here;
+the bound rests on the same five minutes this backend already gives any action it waits on,
+and its source is beside the value in `src/backend/hetzner/delete-wait.ts`.
 
 Notes:
 
@@ -298,49 +2057,628 @@ Notes:
    `fedora`,
    `rocky`,
   `centos`,
-   `alma`) to the newest non-deprecated Hetzner system image of that
-  flavor;
-   an unrecognised value is passed through as a literal Hetzner image
-  slug.
+   `alma`) to the newest non-deprecated Hetzner system image of that flavor;
+   an unrecognised value is passed through as a literal Hetzner image slug.
    `alpine` and `windows` are not offered by Hetzner.
+- **Server types**:
+   without `--server-type`,
+  the smallest type that is not deprecated,
+  is sold with shared virtual CPUs,
+  and has at least the asked cores and memory wins.
+   A create that writes neither `--vcpus` nor `--memory` is given the default floors of 4 vCPUs and 8 GiB,
+  and the smallest type that meets them wins.
+   A clone that names no type takes the cheapest type of the snapshot's architecture that meets the same floors;
+  see [Choosing a machine's size](#on-the-hetzner-backend).
+   A clone refuses `--server-type`,
+  because its disk is the snapshot's,
+  and its architecture is the snapshot's own,
+  and the refusal names `MVM_HCLOUD_SERVER_TYPE`,
+  the word that names a clone's type.
 - **Location fallback**:
-   `--location` (or `MVM_HCLOUD_LOCATIONS`) is an ordered
-  list;
+   `--location` (or `MVM_HCLOUD_LOCATIONS`) is an ordered list;
    mvm advances to the next location when one is out of stock
   (HTTP 412 `resource_unavailable`).
 - **Cost**:
    every operation provisions or holds billed resources.
-   An ephemeral
-  `run`,
+   An ephemeral `run`,
    or a crash between create and destroy,
    can leave an orphan;
-   sweep with
-  `--backend hetzner destroy --all` (or `list` to inspect).
+   sweep with `--backend hetzner destroy --all` (or `list` to inspect).
    Tunables:
   `MVM_HCLOUD_SERVER_TYPE`,
    `MVM_HCLOUD_LOCATIONS`.
 - **Differences from libvirt**:
-   `exec`/`shell` run over SSH (not the guest
-  agent);
-   `push`/`pull` use SCP with a real absolute remote path (not a
-  virtiofs filename);
-   `clone` snapshots the source live (it is not shut down)
+   `exec`/`shell` run over SSH (not the guest agent);
+   `push`/`pull` use SCP with a real absolute remote path (not a virtiofs filename);
+   `clone` snapshots the source live (it is not shut down),
+  boots the cheapest type of the snapshot's architecture that meets the default floors of 4 vCPUs and 8 GiB,
+  or the type `MVM_HCLOUD_SERVER_TYPE` names,
   and the intermediate snapshot is deleted once the destination boots;
-   host
-  keys are not persisted because Hetzner recycles public IPv4.
+   host keys are not persisted because Hetzner recycles public IPv4.
 - **No persistent backend record**:
-   pass the same `--backend hetzner` to
-  follow-up commands as you used to create the VM.
+   pass the same `--backend hetzner` to follow-up commands as you used to create the VM.
 
 A live,
- billed integration test lives at
-`src/backend/hetzner/provision.expensive.unit.test.ts`.
- It is excluded from
-`test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set:
+billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set:
 
 ```sh
 mise run //package/mvm/cli:test:hetzner
 ```
+
+## OVHcloud Public Cloud backend
+
+Select it per command with `--backend ovh` (or `export MVM_BACKEND=ovh`).
+It provisions real,
+billed OVHcloud Public Cloud instances,
+so the five names in [Making the keys](#making-the-keys) must be set.
+
+Every instance this backend makes is on the **hourly** price.
+OVHcloud meters that price by the second,
+so its billing guide says "Every second of use is billed,
+beyond an initial 1-minute minimum",
+and the meter starts when the instance reaches the `ACTIVE` status
+([Information regarding Public Cloud billing options][billing]).
+The meter stops only when the instance is deleted:
+a machine that is merely stopped or paused still bills,
+and so does a snapshot left behind,
+which is billed per GB per month
+([the same guide][billing]).
+For that reason mvm only ever creates,
+lists,
+connects to,
+and deletes;
+it never stops,
+pauses,
+shelves or resumes an instance,
+and it never asks for monthly billing,
+which bills each commenced month even if the instance is deleted first
+([the same guide][billing]).
+The decision behind this backend is `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md` in the
+repository root.
+
+### Making the keys
+
+OVHcloud's own client names one page per API host for making keys
+(`README.rst` of [python-ovh][python-ovh],
+"Create script credentials"):
+
+- Europe: <https://eu.api.ovh.com/createToken/>
+- North America,
+  which this backend uses by default:
+  <https://ca.api.ovh.com/createToken/>
+- United States: <https://api.us.ovhcloud.com/createToken/>
+
+On that page,
+give the script four rights,
+one per HTTP method,
+each on `/cloud/project/<your project ID>/*`:
+
+- `GET`,
+   to list and read instances,
+   flavors,
+   images,
+   regions,
+   quotas and keys
+- `POST`,
+   to create an instance,
+   upload a key and snapshot an instance
+- `PUT`,
+   which none of the calls mvm makes today needs,
+   but which keeps one key usable when one is added,
+   and which OVHcloud's own form offers beside the others
+- `DELETE`,
+   to delete an instance,
+   a snapshot or a key
+
+The page answers with three keys:
+the application key (`AK`),
+the application secret (`AS`) and the consumer key (`CK`).
+
+### Storing the keys
+
+Store the five names with `mise run --raw secrets:edit`:
+
+- `OVH_ENDPOINT`:
+  the API host,
+  either `ovh-ca` (the default when unset),
+  `ovh-eu` or `ovh-us`,
+  or a complete `https://` API root
+- `OVH_APPLICATION_KEY`:
+  the `AK`
+- `OVH_APPLICATION_SECRET`:
+  the `AS`
+- `OVH_CONSUMER_KEY`:
+  the `CK`
+- `MVM_OVH_PROJECT_ID`:
+  the Public Cloud project's identifier,
+  the `serviceName` every API path carries
+
+Commands launched through the repository's mise tasks inherit the decrypted values.
+`mvm --backend ovh list` with any of them missing names the first missing one
+and exits non-zero.
+
+### The project
+
+Use a Public Cloud project for nothing else.
+OVHcloud's schema gives an instance no label,
+so the backend recognises its own machines by the `mvm-` name prefix inside the one project,
+and `destroy --all` deletes every instance and every snapshot carrying that prefix.
+A machine someone else made,
+and happened to name with the same prefix,
+would be swept with them;
+a project used for nothing else is what keeps that from being possible.
+
+The key itself can be limited to that project.
+Each region carries its own quota of instances,
+cores and memory,
+and `mvm --backend ovh update` reports every region of the default list:
+its smallest flavor in stock,
+its active images,
+and the three quota numbers as what is used of what may be used.
+See [Regions and quota](#regions-and-quota).
+Copy the exact name from the project's list into `--location` or `MVM_OVH_REGIONS`.
+The [region lookup report](doc/when-ovhcloud-cannot-find-a-region-from-the-create-example.md)
+shows why the flavor lookup can fail with `region bhs5 not found`.
+
+### Keypair storage
+
+mvm keeps one ed25519 keypair for this backend under `~/.local/share/mvm/ovh/`,
+and `MVM_OVH_DATA_DIR` moves it,
+so two OVHcloud accounts never share a private key.
+The keypair is generated with the host's `ssh-keygen`,
+which on a host whose AppArmor profile confines `ssh-keygen` to `~/.ssh` cannot write there:
+point `MVM_OVH_DATA_DIR` at a directory that program may write to,
+or widen the profile.
+
+`MVM_OVH_SSH_COMMAND` and `MVM_OVH_SCP_COMMAND` replace the `ssh` and `scp`
+executables with a JSON array naming the program and its leading arguments,
+as `MVM_VIRSH_COMMAND` does for libvirt.
+
+### Usage
+
+```sh
+# Create an instance (defaults: the first region of the project whose quota holds
+# the cheapest size that meets the default floors of 4 vCPUs and 8 GiB, and the
+# newest plain Ubuntu image that size boots)
+mise run //package/mvm/cli:run -- --backend ovh create dev-01
+
+# Copy the region names exactly as listed by the project, including capitalization.
+# Pick a flavor and a region series (the first region with stock wins)
+mise run //package/mvm/cli:run -- --backend ovh create big \
+  --server-type b3-16 --location BHS5,GRA11
+
+# Run a command (over SSH), copy files (over SCP), open a shell, then destroy
+mise run //package/mvm/cli:run -- --backend ovh exec dev-01 -- uname -a
+mise run //package/mvm/cli:run -- --backend ovh push dev-01 ./setup.sh /tmp/setup.sh
+mise run //package/mvm/cli:run -- --backend ovh shell dev-01
+mise run //package/mvm/cli:run -- --backend ovh destroy dev-01
+
+# List or destroy every mvm-owned instance and snapshot (scoped by the mvm-
+# name prefix inside the project)
+mise run //package/mvm/cli:run -- --backend ovh list
+mise run //package/mvm/cli:run -- --backend ovh destroy --all
+
+# End one machine of two that carry one name, by the identifier the listing
+# prints at the end of each of those two rows
+mise run //package/mvm/cli:run -- --backend ovh destroy --by id <identifier>
+
+# End every machine the listing holds under a name, and say that is the reading
+mise run //package/mvm/cli:run -- --backend ovh destroy --by name dev-01
+
+# Ask for at least two vCPUs and 4 GiB of memory; the cheapest size that fits wins
+mise run //package/mvm/cli:run -- --backend ovh create --vcpus 2 --memory 4 build-box
+
+# The same floors on a one-shot run: the machine is created, the command runs, it is destroyed
+mise run //package/mvm/cli:run -- --backend ovh run --vcpus 2 --memory 4 -- uname -a
+
+# Report each region's smallest flavor in stock and its instance quota
+mise run //package/mvm/cli:run -- --backend ovh update
+```
+
+`destroy` returns only once OVHcloud has stopped billing the machine,
+and it answers done only when it has seen the machine gone.
+An accepted delete leaves the instance in the project's listing as `DELETING` first,
+and as `DELETED` afterwards,
+and only then does it leave the listing;
+a read of one instance by its identifier answers `DELETED`,
+even after the listing has dropped it,
+and answers `404` once the provider holds no machine of that identifier.
+So the wait reads two sources,
+the project's listing and the machine's own record,
+and it calls a machine gone only when two reads an interval apart both find no machine in the listing,
+and no machine in its record.
+One read is not proof:
+on 2026-12-01 a machine of this project that the provider had accepted a delete for was listed as `DELETING`,
+was listed as `ACTIVE` again 66.1 s later,
+and was gone 85.7 s after the delete;
+that machine's earlier delete was still `DELETING` 301.3 s after it was accepted.
+`destroy` reads both every three seconds and says each status once,
+`destroy --all` sends every delete before it waits for all of them,
+and the wait gives up after fifteen minutes,
+1.8 times the longest of those measured waits,
+with one line that says the machine still stands,
+by what name,
+and the command that ends it,
+`mvm --backend ovh destroy <name>`,
+and with a status no caller can read as done.
+The readings,
+each with the provider's own status word and this host's clock,
+are in `doc/what-an-ovhcloud-destroy-waits-for.md`.
+
+A read of the listing that OVHcloud does not answer is not the destroy's answer:
+the wait says it at `warn` with OVHcloud's own words,
+keeps the last status it read,
+and reads again after the same three seconds,
+inside those fifteen minutes.
+That covers 429,
+503 and 504 as OVHcloud's own client repeats them,
+408,
+every status at which the server failed to answer,
+a request that got no response,
+and an answer that is not the array of instances.
+A refusal such as a 401 or a 403 ends the destroy at once,
+with OVHcloud's own message,
+and no second read:
+a missing right never improves by waiting,
+and neither does a signature OVHcloud will not accept.
+An error from the fifteen minutes therefore says which machine still stands,
+with the status the last answering read gave it,
+which machine no read of it answered for,
+and how many reads failed and with what,
+beside the bill and the command that ends it.
+A round whose destroy ends nonzero reads the line it printed:
+a machine the line names still stands,
+so the round repeats `mvm --backend ovh destroy <name>` until a destroy answers done,
+and a machine the line says no read answered for is read once with
+`mise run //package/mvm/cli:run -- --backend ovh list` before anything else is believed about it.
+See the troubleshooting records:
+`doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md`,
+for a machine that stood while a destroy answered done,
+and `doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md`,
+for a read the provider does not answer.
+On 2026-12-01 the listing itself answered `500` for an hour and a half
+and every command that resolves a machine by it ended on the first read;
+that record's section on the single resolving read
+and the one below on such a read record the change that came of it.
+
+`list`,
+`destroy --all` and every lookup by name leave out an instance the listing calls `DELETED`,
+because it runs nowhere and its name is free again.
+An instance the listing calls `DELETING` is still billed,
+so `list` shows it as `deleting` and it counts against any limit on how many machines run at once.
+`exec`,
+`push`,
+`pull` and `shell` match it and refuse at once,
+saying the machine is being deleted;
+`destroy` matches it,
+so repeating the command the timeout error prints finishes the delete.
+`create` and `clone` refuse a name a listed machine holds,
+whatever status that machine is in,
+because OVHcloud does not make instance names unique and a second machine of
+that name would make every later lookup on it ambiguous.
+The refusal is one sentence naming the machine,
+the status the listing gave it,
+and the command that ends it,
+`mvm --backend ovh destroy <name>`.
+Only an instance the listing calls `DELETED` holds nothing,
+because it runs nowhere,
+so a create or a clone takes a name only such an instance has.
+
+A name more than one machine holds is a state this build reaches.
+`mvm --backend ovh destroy <name>` ends every machine the project's listing holds under that name,
+so a name two machines carry ends both of them,
+and `mvm --backend ovh destroy --by name <name>` says that reading outright.
+`mvm --backend ovh destroy --by id <identifier>` ends one machine,
+the one OVHcloud numbers that way,
+and refuses an identifier of an instance whose name carries no `mvm-` prefix,
+because mvm never deletes a machine it does not own.
+The decision is the owner's of 2026-11-30,
+recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+under the heading on rented machines that share a name.
+
+A destroy takes one word and says how to read it.
+With no `--by`,
+a word that names a machine is read as a name,
+and a word that names no machine and matches one machine's identifier is read as that identifier,
+so `destroy dev` and `destroy <identifier>` both work as typed.
+A word that is both a machine's name and another machine's identifier ends nothing:
+the refusal prints the two commands that settle it,
+`mvm --backend ovh destroy --by name <word>`,
+and `mvm --backend ovh destroy --by id <word>`.
+`--by` takes `id` or `name`,
+once,
+and cannot stand beside `--all`,
+which has no one word to read.
+Names stay free:
+no name shape is refused at create,
+so a machine may carry a name that looks like an identifier,
+which is why the two readings are separate words rather than one guessed shape.
+
+Every other command that finds a machine by name still refuses a name two machines hold,
+and its sentence names each machine's identifier,
+the status the listing gave it,
+and the two commands that end one or all of them.
+
+`mvm --backend ovh list` prints an identifier at the end of a row,
+where another row of the same listing holds that name,
+and on no other row,
+which is where a person reads the identifier that `--by id` takes.
+A listing cut down with `--prefix` holds one round's rows only,
+so a row whose twin the prefix left out prints no identifier,
+and the count on standard error says how many rows were left out.
+
+### A read that fails while a command resolves its machine
+
+Nearly every command of this backend resolves a machine by reading the project's instance listing,
+and that read is the first thing it does:
+`exec`,
+`push`,
+`pull` and `shell` look the machine up by name,
+`create` asks whether the name is free,
+`clone` asks that and then reads its source,
+`run` reaches the same two reads through the create or the clone it makes,
+`destroy` reads the word it was given against the listing,
+and `list`,
+`leftovers` and `destroy --all` read the listing to report it,
+or to sweep it.
+
+Such a read is not the destroy's wait:
+nothing it follows changes on its own,
+so a read OVHcloud does not answer is sent again,
+by the same statuses [Usage](#usage) lists for the destroy's wait,
+three reads at most and three seconds apart.
+That bound is the provider's own,
+not this package's:
+its client allows one request three attempts,
+the first one included,
+and never waits less than three seconds between two of them
+(`src/ovhcloud/_core/_retry.py` of `ovh/sdk-python`,
+`MAX_RETRY_ATTEMPTS` and `MIN_RETRY_DELAY`),
+so a command that resolves a machine asks the listing no more often than OVHcloud's own client would ask any request.
+
+Only that read is ever sent again.
+It is a `GET` that changes nothing,
+and no request that creates,
+deletes,
+snapshots or copies anything is made from a read that gave no answer,
+which is why `destroy` sends no delete
+and `create` sends no instance when the listing fails.
+A refusal such as a 401 or a 403 is not sent again at all:
+it ends the command at once with OVHcloud's own message,
+as it ends the waits.
+
+When the third read fails too,
+the command ends nonzero with one line
+that carries OVHcloud's own words,
+says how many reads of the listing failed,
+says that no machine was touched,
+that nothing was created,
+deleted,
+started or copied,
+and that the same command can be run again.
+Six seconds is not long enough for the outage of 2026-12-01,
+when the listing answered `500` to every caller for an hour and a half,
+so a command that ends this way is run again from its start;
+`doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md` holds that reading.
+
+### A read that fails while a create or a clone waits
+
+A create reads one instance every three seconds until it reports `ACTIVE`,
+for at most five minutes,
+and a clone reads the image of its own snapshot the same way until that image is `active`,
+for at most two minutes;
+a clone's own new machine is then waited for exactly as a create's machine is.
+A read either of them cannot answer is read again the same way the destroy's wait reads a failed read of the project's listing:
+it is said at `warn` with OVHcloud's own words and the interval the wait uses next,
+it changes nothing about the state the last answering read gave,
+and it is read again inside the bound the wait already had.
+The statuses that may be read again are the ones [Usage](#usage) lists for the destroy's wait,
+and the reads that may not are the same refusals:
+a 401 or a 403 ends a create or a clone at once,
+with OVHcloud's own message,
+and makes no second read.
+An answer whose body is not the instance or the image this backend reads counts as a read that failed,
+because it says nothing about the machine or the image.
+
+At its five minutes a create's wait names the instance,
+the status the last read that answered gave it,
+every read that failed and with what,
+that OVHcloud bills an instance until it is deleted,
+and `mvm --backend ovh list`.
+A create that cannot finish then deletes its instance,
+and when that delete also fails the error says the instance keeps being billed and prints `mvm --backend ovh destroy <name>`.
+At its two minutes a clone's snapshot wait says the same of its image and boots the snapshot anyway,
+so OVHcloud's own answer,
+not a status this backend cannot enumerate,
+is what reports an image that is not usable.
+A snapshot whose delete fails is named with the bill it keeps every month and with `mvm --backend ovh destroy --all`,
+the command that sweeps it.
+
+### Regions and quota
+
+Every region of the project that can take an instance is in the default list:
+its status is `UP` and its `services` hold an `instance` service that is `UP`.
+The country decides nothing,
+so a machine may stand in any region of the one project.
+The list is ordered by the continent the account's API host sits on first and
+then by name,
+and both come from the provider's own fields,
+so a region OVHcloud adds later is placed without a table of names.
+`--location` or `MVM_OVH_REGIONS` replaces the list,
+in the order given.
+
+A create reads each region's quota before it makes anything,
+from `GET /cloud/project/{serviceName}/quota`,
+and passes a region whose quota cannot hold the size it picked,
+saying which of instances,
+cores or memory was short:
+
+```text
+region BHS5 has no room for d2-8 (4 vCPUs, 8 GiB): cores: 34 of 34 used
+```
+
+That line is built from the words `src/backend/ovh/room.ts` writes,
+and its unit tests hold it.
+It is not a capture:
+no region refused a create for its quota in the round of 2026-11-29.
+
+A region's memory figures are megabytes:
+the project's `BHS5` answered `maxRam` 44000 and `usedRAM` 32000 on 2026-11-29,
+which is the 44 GB and 32 GB its own control panel shows,
+and a size is charged its own memory in megabytes.
+
+The quota is OVHcloud's,
+and each region holds its own.
+The owner made the provider's quota the bound on how many machines run at once,
+on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The provider's quotas bound the rented machines alive at once").
+`mvm --backend ovh update` prints the three numbers of every region.
+
+Another run can take the room between that read and the create.
+A create OVHcloud then refuses for its quota moves to the next region,
+and a walk that makes no machine deletes the key it uploaded,
+so a refused create leaves the project as it found it.
+When no region can give the machine,
+one refusal names every region tried and what each lacked,
+and says the quota is the provider's,
+with the command that shows it.
+
+Every command after a create works wherever the machine stands.
+`list` reads the project's own listing once and shows each machine's region,
+the lookups by name (`exec`,
+`run`,
+`push`,
+`pull`,
+`shell`,
+`destroy`,
+`destroy --all`) find a machine by that same listing,
+`update` and `sizes` answer for every region of the list,
+and the managed key,
+the image and the size are looked up per region wherever OVHcloud makes them so.
+A clone boots the snapshot the source's own region holds,
+so it stays in that region,
+and copying a snapshot to another region is not something this build does;
+a source region whose quota has no room for the clone refuses plainly rather
+than failing at the create.
+
+The regions of this project on 2026-11-29 were:
+`BHS5` in Canada;
+`DE1`,
+`GRA11`,
+`RBX-A`,
+`SBG5`,
+`UK1`,
+and `WAW1` in Europe with one zone each;
+and `EU-SOUTH-MIL` and `EU-WEST-PAR` in Europe with three zones each.
+A three-zone region lists no `d2` size at all,
+and prices its sizes by their own `*.consumption.3AZ` plan codes,
+so a create with no numbers there takes `c3-8-flex` rather than `d2-8`.
+It needs nothing else from the caller either:
+OVHcloud picks the availability zone when a create names none,
+and mvm names none.
+
+### Differences from the Hetzner backend
+
+- **The regions are the project's own**:
+   by default every region whose status is `UP`
+   and whose `services` hold an `instance` service that is `UP`,
+   whatever its country,
+   ordered by the continent the API host sits on and then by name,
+   so no region name is baked into mvm
+   and a project whose own region fills up falls through to another.
+   `--location` or `MVM_OVH_REGIONS` replaces that list,
+   in the order given,
+   with the precedence `--location` and `MVM_HCLOUD_LOCATIONS` have.
+   See [Regions and quota](#regions-and-quota).
+- **Flavors,
+   not server types**:
+   `--server-type` takes an OVHcloud flavor name or identifier and `MVM_OVH_FLAVOR` sets it for a run,
+   and a size named that way is made exactly as typed,
+   in the first region of the list that has it in stock and has room:
+   a region that does not have it is skipped for the next one,
+   and when no region has it one refusal names every region tried
+   and the sizes each has in stock,
+   by name;
+   without it and without a floor the smallest in-stock flavor of a kept family is used,
+  by virtual CPUs and then memory,
+  and a region whose sizes all belong to other families is skipped for the next one.
+   `--vcpus` or `--memory` replaces that walk with the size rule,
+  which keeps the same families;
+  see [Choosing a machine's size](#on-the-ovh-backend).
+   Every size the backend picks that way is made as its flexible twin,
+   or as it is when OVHcloud lists no twin for it.
+   A region with no size that fits is skipped before anything is created,
+  and the next region is asked for the same floors.
+- **The login account is the image's own,
+   never `root`**:
+   mvm reads the image's `user` field,
+   so an Ubuntu image logs in as `ubuntu` and a Debian image as `debian`.
+   A pushed path such as `/root/setup.sh` is not writable;
+   push to `/tmp` or to that account's home directory.
+   A create takes the account from the image it asked OVHcloud to boot,
+   read from the region's catalogue before the instance exists,
+   so a running instance whose own body names no image still logs in as the account of the image the create named.
+   The state that carries no image is an instance booted from a bootable volume instead of an image,
+   as OVHcloud's Public Cloud Compute Instances API reference states
+   ([OVHcloud Public Cloud Compute Instances API reference][ovh-compute-instances-api]);
+   the legacy v1 schema types `imageId` a non-null string,
+   so that answer carries `''` there,
+   while the newer region-scoped model types `imageId` nullable.
+   A create that meets it logs the region and that it carries no `image` and an empty `imageId` at `info`,
+   and `getImage` refuses an empty or absent identifier before it builds a path,
+   so no request asks the project's image list as one image.
+   The record is `doc/troubleshooting/mvm-ovh-a-create-reads-the-projects-images-as-one-image.md`.
+- **`clone` snapshots the running source**,
+   boots a new instance from the snapshot in the source's region on the smallest
+  size that meets the default floors of 4 vCPUs and 8 GiB,
+  or on the size `MVM_OVH_FLAVOR` names,
+  then deletes the snapshot on the way out,
+   including when the clone fails.
+   A clone reads `--server-type` and refuses it,
+   before it snapshots anything,
+   because its disk is the snapshot's;
+   the refusal names `MVM_OVH_FLAVOR` as a clone's own size word.
+   `destroy --all` sweeps snapshots carrying the prefix as a backstop.
+- **A create that cannot reach its instance deletes it** before reporting the failure,
+   so a failed create leaves nothing billed;
+   when that delete also fails,
+   the error says the instance keeps being billed and prints the one command
+   that removes it,
+   `mvm --backend ovh destroy <name>`.
+- **No label and no backend record**:
+   the schema has no label to scope by and nothing records which backend a VM lives on,
+   so pass the same `--backend ovh` to follow-up commands.
+- **No image cache**:
+   OVHcloud manages images server-side,
+   so `update` reports what the project offers and builds nothing locally.
+- **A shorthand stands for a plain image**:
+   `--image ubuntu` takes the newest active Ubuntu image that carries no
+  preinstalled software and is no variant of another image,
+   so it never takes a GPU driver image such as "Ubuntu 26.04 - NVIDIA - v595" or a "- UEFI" variant,
+   both of which OVHcloud's catalogue publishes after the plain release.
+   An image that states a larger disk,
+   more memory or another flavor family than the chosen flavor has is left out.
+   To boot one of those images,
+   pass its whole name to `--image`.
+
+A live,
+billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when all five names are set.
+It creates one instance with at least two vCPUs and 4 GiB of memory,
+runs one command,
+pushes and pulls one file,
+destroys the instance,
+and fails if any mvm-owned machine is left:
+
+```sh
+mise run //package/mvm/cli:test:ovh
+```
+
+[billing]: https://docs.ovhcloud.com/en/guides/public-cloud/cross-functional/analyze-billing
+[ovh-compute-instances-api]: https://developers.eu.ovhcloud.com/reference/public-cloud/compute/instances/#:~:text=An%20instance%20booted%20from%20a%20volume%20has%20image%20set%20to%20null
+[python-ovh]: https://github.com/ovh/python-ovh
 
 ## Custom templates
 
@@ -353,27 +2691,77 @@ To use an image not in the built-in registry:
    mvm relies on the guest agent for command execution via `mvm exec`
 3. Shut down the guest cleanly
 4. Place the resulting qcow2 disk image in `~/.local/share/mvm/images/` with a descriptive name
-   (e.g. `my-custom.qcow2`)
-5. Create VMs from it with `mvm create --image my-custom dev-01`
+   (e.g. `my-custom.qcow2`).
+   A template you made stays in the data folder,
+   beside the guests' disks;
+   only what mvm downloads or bakes lives in the cache folder.
+5. Create VMs from it with `mvm --backend libvirt create --image my-custom dev-01`
+
+A custom template is the local backend's own:
+a cloud backend boots an image from its catalogue instead.
 
 mvm uses the custom template as a qcow2 backing file directly,
- skipping the
-download-and-template-bake pipeline.
- The cloud-init seed defaults to `root`
-with a `/bin/sh` shell for custom images.
+skipping the download-and-template-bake pipeline.
+The cloud-init seed defaults to `root` with a `/bin/sh` shell for custom images.
+
+## Free page reporting
+
+Every guest's domain carries a virtio memory balloon that reports the pages the guest has freed to the host:
+
+```xml
+<!-- package/mvm/cli: the device every domain mvm writes carries -->
+<memballoon model="virtio" freePageReporting="on"/>
+```
+
+Without that element libvirt adds a plain virtio balloon,
+and QEMU then leaves its `free-page-reporting` property at its default,
+which is off.
+A guest's freed page stays charged to the host for the guest's whole life,
+even though the guest calls the memory free.
+On the host measured for the decision (libvirt 12.9.0,
+QEMU 11.1.3,
+an Ubuntu 24.04 guest after one build):
+
+- 7.98 GiB charged at rest with reporting off,
+  5.52 GiB with it on,
+  2.46 GiB less;
+- after the guest dropped its own page cache,
+  3.24 GiB charged with reporting on against 7.98 GiB with it off.
+
+What it cannot return is a page the host has already swapped out,
+and a build's peak is unchanged because live pages have nothing to give back.
+The fault cost when a guest reuses a returned page is unmeasured.
+The project chose the device on 2026-11-25;
+`doc/decision/mvm-guests-report-free-pages.md` in the repository root records the readings and their limits,
+and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurement.
 
 ## Architecture
 
-- **Base images** are cached in `~/.local/share/mvm/images/`
+- **Base images** are cached in `~/.cache/mvm/images/`
+  (`$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path)
 - **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
+- **A template you build by hand** stays in `~/.local/share/mvm/images/`,
+  which is where `--image <name>` looks for it,
+  and `doc/where-mvm-keeps-images-and-guests.md` has the two folders and what a cache wipe costs
 - **Per-VM storage** lives in `~/.local/share/mvm/vms/<name>/`
-  containing `disk.qcow2`,
+  and holds `disk.qcow2`,
    `seed.iso`,
-   and metadata files
+   metadata files,
+   and the `shared/` directory its files travel through where the guest has one
+- **A machine's folder goes with the machine**:
+  a destroy removes it,
+  and a create or a clone that never finished removes what it made.
+  `mvm leftovers` names the folders no machine of the chosen backend is behind;
+  see [Folders a machine left behind](#folders-a-machine-left-behind)
+  and [What a destroy does with the shared directory](#what-a-destroy-does-with-the-shared-directory)
 - **Disks** use qcow2 backing files from the cached template for fast creation
 - **Cloud-init** seed ISOs are generated using a built-in ISO9660 writer (no `genisoimage` needed)
 - **Console access** uses `virsh console` with auto-login on ttyS0 (no SSH or keys needed)
-- **Networking** uses QEMU user-mode networking (SLIRP) for outbound internet access
+- **Networking** uses QEMU user-mode networking (SLIRP) for outbound internet access,
+  unless the create names `--network none`,
+  which leaves the network device out of the guest's definition altogether
+  (`src/network-mode.ts`,
+  `src/domain-xml-builders.ts`)
 - **Connection** uses `qemu:///session` so no root privileges or polkit prompts are needed
 - `virsh` and `qemu-img` run as described in [Host tools](#host-tools)
 - Files move through a virtiofs shared directory,
@@ -382,7 +2770,33 @@ with a `/bin/sh` shell for custom images.
 
 ## VM defaults
 
+These are what a libvirt guest gets when the create asks for nothing,
+and the two numbers are the same floors every backend gives a create that writes neither `--vcpus` nor `--memory`:
+`src/config.ts` derives them from the one place that holds the floors,
+`src/backend/size-request.ts`,
+so a change to the default cannot make this host's guest disagree with a cloud's machine.
+`--vcpus` and `--memory` override them;
+a create that writes one of the two is given the other from here,
+because a domain is defined with both numbers;
+see [Choosing a machine's size](#choosing-a-machines-size).
+
 - 4 vCPUs
-- 8 GiB RAM
+- 8 GiB RAM (8,192 MiB)
 - 20 GiB root disk (thin-provisioned via qcow2)
 - Serial console auto-login (disconnect with `Ctrl+]`)
+- Outbound internet access through QEMU user-mode networking (SLIRP),
+  which `--network none` takes away by leaving the network device out of the definition;
+  `--network user` names this default and changes nothing.
+  The networked default is a pick of the project,
+  not a property of the code,
+  and it stands with the owner's veto open
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Eight saved questions that are not asked,
+  and what stands in their place"):
+  the owner asked for a built-in way to switch the network off,
+  not for guests to start without one,
+  and a flipped default would stop the guest recipes that download packages inside the guest.
+  Striking it means changing `DEFAULT_NETWORK_MODE` in `src/network-mode.ts`,
+  the three definitions the bakes write in `src/template-definition.ts`,
+  a rule for a rented machine (where `none` is refused) and for a clone (which takes the user-mode device),
+  and these lines.

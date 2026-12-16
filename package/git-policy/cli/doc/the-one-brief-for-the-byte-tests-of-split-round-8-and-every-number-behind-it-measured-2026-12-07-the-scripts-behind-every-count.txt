@@ -1,0 +1,247 @@
+The scripts of the read-only round of 2026-12-07 on the byte tests of split round 8, kept as text and not as programs of this repository, and its list of sites on origin/main. Unapproved and non-final.
+
+==================== byte-sites.py ====================
+import json, os, re, sys
+from pathlib import Path
+root = Path('.claude/worktrees/pi-survey-briefs-for-rewrite-the-wrapper-s-byte-tests-after-the-folder-move-split-round-8-of-2026-12-07-night')
+src = root/'package/git-policy/cli/src'
+names = ['is_nul_byte','is_nul','is_line_feed_byte','is_newline','is_line_feed','is_slash','is_space_byte','is_space']
+namechar = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_')
+def words(line):
+    out=[]; start=-1
+    for i,ch in enumerate(line):
+        if ch in namechar:
+            if start==-1: start=i
+            continue
+        if start==-1: continue
+        out.append(line[start:i]); start=-1
+    if start!=-1: out.append(line[start:])
+    return out
+sites=[]
+for p in sorted(src.rglob('*.rs')):
+    text=p.read_text()
+    for lineno,line in enumerate(text.split('\n'),1):
+        w=words(line)
+        for i in range(len(w)-1):
+            if w[i]=='fn' and w[i+1] in names:
+                sites.append((str(p.relative_to(src)), lineno, w[i+1], line.strip()))
+print('total declarations', len(sites))
+print('files', len({s[0] for s in sites}))
+from collections import Counter
+print(Counter(s[2] for s in sites))
+json.dump([{'file':s[0],'line':s[1],'name':s[2],'text':s[3]} for s in sites], open(sys.argv[1],'w'), indent=1)
+
+==================== place-sites-faithful.py ====================
+import json
+from pathlib import Path
+root = Path('.claude/worktrees/pi-survey-briefs-for-rewrite-the-wrapper-s-byte-tests-after-the-folder-move-split-round-8-of-2026-12-07-night')
+data = json.load(open(root/'doc/planning/cli-git-source-layout-groups.json'))['after_the_reformat']
+placements = data['placements']
+folder_placement = data['folder_placement']
+decided = {}
+for f in sorted((root/'package/git-policy/cli/layout-placement/decided').glob('*.json')):
+    for k,v in json.load(open(f)).items():
+        decided[k]=v
+def folder_of(path):
+    i=path.rfind('/')
+    return '' if i==-1 else path[:i]
+def module_of(path):
+    return path.rsplit('/',1)[-1].removesuffix('.rs')
+def split_from(module):
+    best=''
+    for placed in placements:
+        if len(placed)>=len(module): continue
+        if not module.startswith(placed+'_'): continue
+        if len(placed)>len(best): best=placed
+    return placements.get(best) if best else None
+def one_target_of(folder):
+    ts=folder_placement.get(folder)
+    if not ts: return None
+    crates={t.split('/')[0] for t in ts}
+    if len(crates)!=1: return None
+    into={t.split('/',1)[1] if '/' in t else '' for t in ts}
+    if len(into)!=1: return None
+    return (crates.pop(), into.pop())
+def place(p):
+    m=module_of(p)
+    if m in placements: return placements[m], 'placement row'
+    s=split_from(m)
+    if s: return (s[0],s[1],m), 'split rule of '+m
+    f=one_target_of(folder_of(p))
+    if f: return (f[0],f[1],m), 'one target of '+folder_of(p)
+    if p in decided:
+        v=decided[p]; return (v['crate'],v['folder'],v['file']), 'decided row'
+    return None,'UNPLACED'
+sites=json.load(open('~/temp/agent/survey-briefs-for-rewrite-the-wrapper-s-byte-tests-after-the-folder-move-split-round-8-of-2026-12-07-night-scratch/keep/byte-test-sites-on-main-098f84ea44.json'))
+from collections import Counter
+byfile={}
+for s in sites:
+    if s['file'] not in byfile:
+        byfile[s['file']]=place(s['file'])
+crates=Counter()
+for f,(row,how) in byfile.items():
+    crates[row[0] if row else 'UNPLACED']+=1
+print('files by crate:', dict(crates))
+lifted={'parallel-work-within-a-budget','dependent-version-bump-check','starting-and-watching-programs','fix-packages-after-copying-a-folder','disposable-test-folders'}
+lift=Counter()
+for f,(row,how) in byfile.items():
+    if row and row[0] in lifted: lift[row[0]]+=1
+print('files in a lifted library:', dict(lift))
+for f,(row,how) in sorted(byfile.items()):
+    if row and row[0] in lifted: print('  ', f, '->', row, how)
+print('unplaced:', [f for f,(r,h) in byfile.items() if r is None])
+json.dump({f:{'row':r,'how':h} for f,(r,h) in byfile.items()}, open('~/temp/agent/survey-briefs-for-rewrite-the-wrapper-s-byte-tests-after-the-folder-move-split-round-8-of-2026-12-07-night-scratch/keep/placement-of-the-81-site-files-on-098f84ea44.json','w'), indent=1)
+
+==================== check-quotes.py ====================
+import json, re, sys
+base='.claude/worktrees/pi-survey-briefs-for-rewrite-the-wrapper-s-byte-tests-after-the-folder-move-split-round-8-of-2026-12-07-night/'
+def norm(t):
+    t=t.replace('\u2019',"'")
+    t=re.sub(r'^\s*#\s?','',t,flags=re.M)   # comment markers in the .txt list
+    t=re.sub(r'\s+',' ',t)
+    return t.strip()
+sources={
+ 'plan':base+'doc/planning/cli-git-source-layout-target-tree.md',
+ 'hold':base+'doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md',
+ 'readme':base+'package/git-policy/cli/layout-placement/README.md',
+ 'list':base+'package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt',
+ 'guide':base+'package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md',
+ 'ledger':base+'package/git-policy/cli/doc/debt-ledger-2026-11-25.md',
+ 'reading':base+'package/git-policy/cli/bin/the-crate-split-rounds-left-call-and-byte-readings.ts',
+ 'round7':base+'package/git-policy/cli/bin/the-crate-split-rounds-left-round-seven.ts',
+}
+texts={k:norm(open(v).read()) for k,v in sources.items()}
+quotes=[
+ ('plan','- When it runs: after the mover\'s sweep, as the order says. Before the sweep its one new file would need a placement row written by a round that also writes Rust, which the section "How round 7 runs: one placement table and one mover" does not allow. After the sweep the file is made in its target folder and needs no row.'),
+ ('plan','- Where the shared tests live: in a file of their own in the folder that holds the text operations, which the placement data names under `text-time-and-log-line-formats`. That name folds into the program (section "Which libraries are lifted"), so the program\'s files call the shared tests, and a site in a lifted library keeps its own line.'),
+ ('plan','- The two published names `is_slash` stay published, each as one line that calls the shared test, because taking a name out of the published list is a change of the release\'s surface that this item does not ask for.'),
+ ('plan','- The scope is the ledger\'s eight names, with the one site that writes the NUL test another way. The other one-line byte tests under other names are not this round\'s.'),
+ ('plan','8. `refactor/git-policy-cli-split-byte-tests`: debt ledger item 12, after the move and after item 15, because it rewrites bodies in about 90 files and creates one helper, so it must not edit a file another round is about to split, and its new helper is placed in the folder it belongs to before any file list is written.'),
+ ('plan','- Debt ledger item 12 (step 8) touches release files across every folder, so it runs after the move and before the lists are written, or the new helper file would be missing from 110 file lists.'),
+ ('plan','- nothing that writes a folder\'s file list or its `uses/` links runs before the content changes of that folder, or the lists go stale; - a test-side change runs after the move, because every sidecar is renamed with its subject and its `#[path]` line rewritten.'),
+ ('plan','- a change that only rewrites a file\'s body goes after the move of its folder, so it is written once, on the file\'s final path;'),
+ ('hold','- Wrapper feature rounds that have not started wait in the held folder of the round queue. - They are released when the command exits 0, or on the owner\'s word, and on nothing else.'),
+ ('readme','A sidecar, a file whose name ends in `_tests.rs`, has no row: it follows its subject.'),
+ ('list','Why: publishing is a decision, and a split that moves a private helper into a file of its own must not take that decision by writing bare `pub` where `pub(crate)` or `pub(super)` says the same thing to the caller.'),
+ ('guide','A change\'s report says how many lines of code it adds and removes outside test files, names each state whose code it cut, and says what it refactored.'),
+ ('ledger','Cost: maintenance only.'),
+ ('ledger','Fix: one `foundation/` file with the four named tests, replace the copies (mechanical).'),
+ ('ledger','Size: 98 definitions.'),
+ ('ledger','Item 12: after the live rounds of 2026-11-25 merge, since it edits many of their files.'),
+ ('reading','Done when exactly one file declares any of the eight names and that file declares at least the four bodies, which is the one shared home the item asks for. A copy left in a second file is a finding whether the shared home exists or not.'),
+ ('round7','A file none of the four sources places cannot be shown to stand at its placement, so it stands elsewhere for this reading'),
+]
+ok=True
+for k,q in quotes:
+    if norm(q) in texts[k]:
+        print('OK  ',k,'|',q[:60])
+    else:
+        ok=False
+        print('MISS',k,'|',q[:120])
+print('ALL OK' if ok else 'FAILURES')
+
+==================== sites-on-origin-main-b3d06ae0-rs-only.txt ====================
+package/git-policy/cli/src/native/candidate/blob_batch.rs:156:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_attribute.rs:152:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_batch.rs:327:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_prediction_tests.rs:962:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_record.rs:120:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_record.rs:125:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_stage.rs:166:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_stage.rs:180:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_store_commit_listings.rs:266:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_store_commit_listings.rs:281:fn is_space_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_store_commit_listings.rs:296:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_tree.rs:106:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/candidate/candidate_tree.rs:120:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/command/command_clean_nested_repositories.rs:545:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/command/rule_branch_worktree.rs:261:fn is_line_feed(byte: &u8) -> bool {
+package/git-policy/cli/src/native/command/rule_branch_worktree.rs:266:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/command/rule_worktree_dirty.rs:459:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/commit/commit_index_listings.rs:58:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/commit/commit_named_ignored_files.rs:359:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/commit/commit_staged_additions.rs:129:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/commit/commit_staged_deletions.rs:199:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/commit/commit_worktree_records.rs:115:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/config/config_rules_file.rs:105:fn is_slash(character: char) -> bool {
+package/git-policy/cli/src/native/config/config_snapshot.rs:182:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/config/config_snapshot.rs:197:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/conflict/autostash_carry.rs:127:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/conflict/autostash_carry.rs:133:fn is_space_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/conflict/conflict_markers.rs:109:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/conflict/conflict_markers.rs:115:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/conflict/conflict_side_guard.rs:177:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/foundation/the_lines_of_a_log_compared_and_appended.rs:101:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/health/doctor_fsmonitor.rs:100:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/health/doctor_fsmonitor.rs:115:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/index/index_byte_search.rs:26:pub fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/invocation/alias_value.rs:140:fn is_space(byte: u8) -> bool {
+package/git-policy/cli/src/native/landing/owed_index_entries.rs:78:fn is_space_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/lfs/lfs_object_plan.rs:104:    fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/lfs/lfs_output_mask.rs:122:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/lfs/lfs_output_mask.rs:443:fn is_line_feed(byte: &u8) -> bool {
+package/git-policy/cli/src/native/lfs/lfs_pointer.rs:63:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/lfs/lfs_pointer.rs:71:fn is_space_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/lfs/lfs_pointer_scan_object_reads.rs:233:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/markdown/markdown_exclude.rs:181:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_isolation_carry_objects.rs:38:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_isolation_carry_reads.rs:37:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_isolation_changes.rs:91:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_isolation_git_reads.rs:39:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_isolation_marks_the_status_hides.rs:74:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_isolation_open_merge.rs:112:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_second_pass_conflicts.rs:58:pub fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_second_pass_conflicts.rs:65:fn is_space_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/merge_second_pass_finish_words.rs:108:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/pull_isolation_merge_stated.rs:235:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/merge/pull_untracked_paths_in_the_way.rs:84:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/process/holder_identity_parts_and_the_readers_own_facts.rs:256:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/push/auto_push_dirty_paths.rs:70:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/push/bounded_push_output.rs:79:fn is_line_feed(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/object_abbreviation_byte_and_prefix_checks.rs:20:pub(crate) fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repo_read_diff.rs:250:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repo_read_main_worktree.rs:77:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repo_read_query_refs.rs:112:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repository_facts_abort_discard_query_arguments_and_readings.rs:164:fn is_line_feed(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repository_facts_staged_entries.rs:75:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repository_facts_staged_entries.rs:85:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repository_facts_the_marks_the_index_hides.rs:515:pub(super) fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/repository_location.rs:127:fn is_line_feed(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/the_answers_about_commits_trees_and_objects.rs:49:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/repo_read/the_fields_and_subject_of_a_commit.rs:27:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file.rs:349:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file.rs:380:fn is_space_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/policy_catalog_specifiers.rs:77:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/policy_final_newline.rs:82:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/service/service_warm_request.rs:107:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/shadow/replay_patch.rs:96:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/shadow/replay_patch.rs:108:fn is_space_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/shadow/replay_shared_paths.rs:31:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/shadow/shadow_config.rs:92:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/shadow/shadow_config.rs:98:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/shadow/shadow_refs.rs:68:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/shadow/shadow_refs.rs:75:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/standards_review/standards_review_append.rs:84:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/standards_review/standards_review_patch.rs:41:pub(crate) fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/standards_review/standards_review_source.rs:59:fn is_line_feed_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/standards_review/standards_review_source.rs:74:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/subvolume/fs_mount_options.rs:154:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/subvolume/fs_mount_options.rs:160:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/transaction/the_git_facts_a_package_repair_is_given.rs:57:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_add_plan_path_questions.rs:29:pub fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_attributes.rs:120:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_attributes.rs:133:fn is_nul(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_attributes.rs:146:fn is_slash(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_audit.rs:286:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_audit.rs:392:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_branch_reflog.rs:168:fn is_space(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_clean_untracked_scan.rs:44:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_dirty_restore_stage_git_questions.rs:38:pub(super) fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_identity.rs:263:fn is_line_feed(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_removal_interrupted_destroy.rs:381:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_removal_leaving_that_outlives_its_record.rs:318:fn is_newline(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree/worktree_snapshot_source_changed_paths.rs:99:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree_clone_add_route/add_source_the_restore_cannot_prove.rs:246:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree_copying/worktree_copy_install_log.rs:140:fn is_line_feed(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree_copying/worktree_copy_registry.rs:263:fn is_nul_byte(byte: &u8) -> bool {
+package/git-policy/cli/src/native/worktree_copying/worktree_copy_selection.rs:154:fn is_nul_byte(byte: &u8) -> bool {

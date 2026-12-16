@@ -3,8 +3,7 @@
 ## Symptom
 
 A private filename-control capture accepted its initial views,
-then Node.js `execFileSync` failed while reading ADB's
-`dumpsys input_method` output:
+then Node.js `execFileSync` failed while reading ADB's `dumpsys input_method` output:
 
 ```text
 // capture-search-filename-controls.ts diagnostic excerpt, SDK location redacted
@@ -59,10 +58,8 @@ void SyncProcessRunner::IncrementBufferSizeAndCheckOverflow(ssize_t length) {
 ```
 
 The capture helper had not supplied a larger cap.
-The bounded synthetic control reproduces the same diagnostic with output
-larger than its configured cap.
-Explicitly extending the consumer-side cap let the complete native
-control capture finish.
+The bounded synthetic control reproduces the same diagnostic with output larger than its configured cap.
+Explicitly extending the consumer-side cap let the complete native control capture finish.
 This is a capture-boundary configuration correction,
 not evidence of an upstream defect or host-memory exhaustion.
 
@@ -97,8 +94,7 @@ later probe and verified the current closed-keyboard fields.
 That later size is not a measurement of the interrupted dump.
 
 The native rerun captured the complete 32-view filename-control matrix.
-Its APK SHA-256 was
-`9e1f40a131931f13b44e1a6e8200c30bce553c777cee6b5cc615631765698f9d`.
+Its APK SHA-256 was `9e1f40a131931f13b44e1a6e8200c30bce553c777cee6b5cc615631765698f9d`.
 Capture success still required separate image inspection and publication checks.
 
 ## Verified workaround
@@ -122,8 +118,7 @@ These changes do not alter the guest keyboard or authorize a new IME study.
 ## What does not work
 
 - Leaving the default capture cap in place interrupted the control matrix.
-- Treating `ENOBUFS` as a native filename or keyboard failure misidentifies
-  the emitting operation.
+- Treating `ENOBUFS` as a native filename or keyboard failure misidentifies the emitting operation.
 - A later dump shorter than the default cap does not reconstruct the
   earlier failed output or make the interrupted run complete.
 - Partial captures do not satisfy the complete matrix;
@@ -138,8 +133,7 @@ These changes do not alter the guest keyboard or authorize a new IME study.
   the existing explicit `maxBuffer` option sufficed.
   No upstream change is proposed.
 - Supported use:
-  the inspected `execFileSync`/`spawnSync` source accepts
-  the explicit cap.
+  the inspected `execFileSync`/`spawnSync` source accepts the explicit cap.
 - Contribution policy:
   not audited because no defect filing is justified.
   No claim about whether Node.js would accept a contribution is made.
@@ -152,7 +146,6 @@ These changes do not alter the guest keyboard or authorize a new IME study.
 
 The repository's `.out-of-scope/` filenames were inspected;
 none identifies this Node.js capture-boundary incident.
-Issue and pull-request searches for `spawnSync ENOBUFS maxBuffer` in
-`nodejs/node` returned no results.
+Issue and pull-request searches for `spawnSync ENOBUFS maxBuffer` in `nodejs/node` returned no results.
 Those narrow searches do not establish absence of related reports.
 Nothing additive is being filed or drafted upstream.

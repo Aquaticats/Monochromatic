@@ -1,0 +1,1 @@
+pulled /mnt/shared/guest-meminfo.log -> <round folder>/logs/built-and-run-on-one-machine-run-1/guest-meminfo.log from VM yz-m1

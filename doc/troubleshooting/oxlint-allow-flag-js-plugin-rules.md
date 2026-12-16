@@ -175,8 +175,7 @@ for (const extra of [[], ['--allow', RULE], [`--allow=${RULE}`], ['-A', RULE], [
 ### Invocations that disable the rule
 
 - Config `'off'`:
-  root `oxlint.config.ts` rewritten to
-  `defineConfig({ ...base, rules: { ...base.rules, [RULE]: 'off' } })`.
+  root `oxlint.config.ts` rewritten to `defineConfig({ ...base, rules: { ...base.rules, [RULE]: 'off' } })`.
   Trailer `Finished in 566ms on 12 files with 484 rules using 1 threads.`,
   `Found 1207 warnings and 31 errors.`,
   0 rule findings.

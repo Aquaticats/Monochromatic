@@ -1,13 +1,10 @@
 //! Splits one formula's text into tokens in a single left-to-right pass.
 //!
 //! The input is UTF-16 code units,
-//!  so every token's `start` and `end` is the
-//! UTF-16 offset in the whole template,
+//!  so every token's `start` and `end` is the UTF-16 offset in the whole template,
 //!  as the reference reports them.
-//!  Every
-//! boundary falls on an ASCII delimiter,
-//!  so the text of each token converts back
-//! from UTF-16 without splitting a surrogate pair.
+//!  Every boundary falls on an ASCII delimiter,
+//!  so the text of each token converts back from UTF-16 without splitting a surrogate pair.
 
 /// What:
 ///  `use crate::template_model::TemplateError;` imports the mistake record.
@@ -133,7 +130,11 @@ pub fn is_word_break(unit: u16) -> bool {
 /// ```ts
 /// const found = text.indexOf(target, from);
 /// ```
-pub fn find_unit(units: &[u16], from: usize, target: u16) -> Option<usize> {
+pub fn find_unit(
+    units: &[u16],
+    from: usize,
+    target: u16,
+) -> Option<usize> {
     let tail = units.get(from..)?;
     for (offset, unit) in tail.iter().enumerate() {
         if *unit == target {
@@ -153,7 +154,11 @@ pub fn find_unit(units: &[u16], from: usize, target: u16) -> Option<usize> {
 /// ```ts
 /// const piece = text.slice(start, end);
 /// ```
-pub fn slice_units(units: &[u16], start: usize, end: usize) -> String {
+pub fn slice_units(
+    units: &[u16],
+    start: usize,
+    end: usize,
+) -> String {
     return String::from_utf16_lossy(&units[start..end]);
 }
 
@@ -167,7 +172,11 @@ pub fn slice_units(units: &[u16], start: usize, end: usize) -> String {
 /// ```ts
 /// function tokenize(text: string, offset: number, errors: TemplateError[]): Token[] { ... }
 /// ```
-pub fn tokenize(units: &[u16], offset: usize, errors: &mut Vec<TemplateError>) -> Vec<Token> {
+pub fn tokenize(
+    units: &[u16],
+    offset: usize,
+    errors: &mut Vec<TemplateError>,
+) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut index = 0;
     while index < units.len() {

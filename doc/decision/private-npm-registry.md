@@ -4,24 +4,24 @@
 
 Accepted 2026-09-14.
 Owner-authorized during the grilling recorded in `doc/planning/private-npm-registry.md`,
- which keeps the measured facts,
- rejected options,
- and the order in which answers changed.
+which keeps the measured facts,
+rejected options,
+and the order in which answers changed.
 Extends `doc/decision/npm-publishing.md`;
- public npmjs releases through changesets are unchanged.
+public npmjs releases through changesets are unchanged.
 
 ## Context
 
 Another owner project,
- `Aquaticat/labwc-config`,
- needs `oxlint-plugin-tsdoc`,
- `config-typescript`,
- and `module-or-throw`,
- which the owner judges below public-release quality.
+`Aquaticat/labwc-config`,
+needs `oxlint-plugin-tsdoc`,
+`config-typescript`,
+and `module-or-throw`,
+which the owner judges below public-release quality.
 The owner widened the goal to every workspace package.
 On 2026-09-14 the workspace held 154 packages under `package/`,
- 120 of them `"private": true`,
- and only `module-logger` and `module-fs-path` release to npmjs.
+120 of them `"private": true`,
+and only `module-logger` and `module-fs-path` release to npmjs.
 
 ## Decisions
 
@@ -34,8 +34,7 @@ On 2026-09-14 the workspace held 154 packages under `package/`,
    `package/config/pnpr/Containerfile` builds on that image pinned by digest.
    Owner decision (2026-09-15),
     after `@pnpm/pnpr@0.1.0-alpha.11` answered every GitHub Actions workload publish with HTTP 500
-    (`doc/troubleshooting/pnpr-oidc-github-actions-discovery.md`)
-    and upstream `main` had no fix.
+    (`doc/troubleshooting/pnpr-oidc-github-actions-discovery.md`) and upstream `main` had no fix.
    It supersedes installing `@pnpm/pnpr` at npm dist-tag `next`.
    Rejected:
     a temporary stored publish token (reverses the OIDC decision),
@@ -62,16 +61,16 @@ On 2026-09-14 the workspace held 154 packages under `package/`,
 ```
 
 Moved 2026-10-21:
- the route is `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
- from the `0.1.0-alpha.16` base,
- which mounts npm under `/npm`
- (`doc/troubleshooting/pnpr-base-move.md`);
- the block above records the `0.1.0-alpha.11` root surface.
+the route is `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
+from the `0.1.0-alpha.16` base,
+which mounts npm under `/npm`
+(`doc/troubleshooting/pnpr-base-move.md`);
+the block above records the `0.1.0-alpha.11` root surface.
 
 Through this route,
- npmjs-only versions and `@monochromatic-dev/mcp-nvim` are not installable.
+npmjs-only versions and `@monochromatic-dev/mcp-nvim` are not installable.
 pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
- so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
+so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
 
 ### Published set
 
@@ -87,8 +86,7 @@ pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
    or `bin` after `./ts` export subpaths are stripped;
    126 of 155 workspace packages qualified on 2026-09-14
    (`package/config/pnpr/config.yaml`),
-   which drops `config-tofu` (only `./ts/*` exports)
-   and `config-pnpr` (no entry points).
+   which drops `config-tofu` (only `./ts/*` exports) and `config-pnpr` (no entry points).
 - `module-logger` and `module-fs-path` also publish here,
    packed separately from the npmjs release,
    so the same version's tarball bytes can differ between registries.
@@ -166,8 +164,7 @@ pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
     it patched only paths already staged in the commit,
     and its fixes never reached the worktree;
     that engine was deleted on 2026-10-13 (`642b6d72cb`).
-    Which paths a commit carries is decided in
-    `package/git-policy/cli/src/native/commit/commit_selection_staging.rs`,
+    Which paths a commit carries is decided in `package/git-policy/cli/src/native/commit/commit_selection_staging.rs`,
     and a fix installs its corrections into the worktree through
     `package/git-policy/cli/src/native/policy/direct_fix_install.rs`.
    Owner decision (2026-09-15):
@@ -182,14 +179,12 @@ pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
 - The changesets `version` job in `npm-release.yml` runs the same ripple
   before committing the Version Packages pull request.
    Root task `changeset:version` (`mise.toml:1514`) runs `changeset version`,
-    then
-    `monochromatic-git-policy-cli monochromatic-git-policy-cli fix --all --policy mono/dependent-version-bump`,
+    then `monochromatic-git-policy-cli monochromatic-git-policy-cli fix --all --policy mono/dependent-version-bump`,
     then `pnpm install --lockfile-only`.
     The separate `bump:dependents` task and the runner that served it
     were deleted on 2026-10-13 (`a2b56c548c`) with the authoring packages under `package/git-policy`,
     so the policy is the one implementation of the edge and publishability rules,
-    which live under
-    `package/git-policy/cli/src/native/dependent_version/`.
+    which live under `package/git-policy/cli/src/native/dependent_version/`.
    Evidence (2026-09-15,
   disposable clone of `main`):
     hand-bumping `@monochromatic-dev/or-throw-core` and running the runner planned 19 dependent bumps,
@@ -245,8 +240,7 @@ pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
     the `node:24-slim` build could not apt-install `ca-certificates` on the Coolify host
     (`apt-get` exited with code 100 before and after
      `deb.debian.org` was added to the port-80 egress allowlist in `package/config/tofu/hetzner.tf` on 2026-09-15;
-     the cause is unconfirmed)
-    and wrote Node's bundled root certificates instead.
+     the cause is unconfirmed) and wrote Node's bundled root certificates instead.
    The allowlist entry stays.
 - The owner performs the Njalla A record,
    Coolify resource,
@@ -255,8 +249,8 @@ pnpm 11 and later delay fresh versions by `minimumReleaseAge`,
 ### Packaging fix
 
 `oxlint-plugin-tsdoc` moves its bundled workspace packages,
- `oxlint-plugin-shared` and `ownership-marker-foreign-borrowed`,
- to `devDependencies`.
+`oxlint-plugin-shared` and `ownership-marker-foreign-borrowed`,
+to `devDependencies`.
 
 ### Verification
 
@@ -279,8 +273,7 @@ Results on 2026-09-15 against `https://pnpr.c.aquati.cat`:
    `tsc` reported `TS2322` under the extended config,
    and oxlint reported the `tsdoc` rule.
 - `@monochromatic-dev/logger-core@0.4.0` installed from pnpr and logged through `tagged`.
-- An unauthenticated `PUT` returned
-   `Authentication required for package "@monochromatic-dev/or-throw-core" 401`,
+- An unauthenticated `PUT` returned `Authentication required for package "@monochromatic-dev/or-throw-core" 401`,
    and a forged GitHub-issuer token returned `401 Authentication required for OIDC credentials`.
 
 GitHub issue #521 tracks checking installability of the remaining published packages.
@@ -319,8 +312,7 @@ The separate task-system replacement was not adopted.
 ### Production verification at 2026-11-05T05:29:26Z
 
 Production readiness reported storage and authentication healthy at `2026-11-05T05:06:42.668Z`.
-The metrics endpoint changed from the observed alpha.16 version response
-to the expected disabled endpoint.
+The metrics endpoint changed from the observed alpha.16 version response to the expected disabled endpoint.
 The deployment uses the tested upstream digest from `Containerfile`;
 the public API does not expose its exact version with metrics disabled.
 The retained rollback volume remains declared in Compose;
@@ -346,8 +338,7 @@ and active processes.
 The deployment and publication watchers finished,
 and the browser sessions were closed.
 
-The Cargo registry remains the separate proposal in
-`doc/planning/self-hosted-cargo-registry.md`.
+The Cargo registry remains the separate proposal in `doc/planning/self-hosted-cargo-registry.md`.
 This npm upgrade does not authorize Cargo deployment or change Cargo retention policy.
 
 [initial-alpha17-publish]: https://github.com/Aquaticats/Monochromatic/actions/runs/41971694888

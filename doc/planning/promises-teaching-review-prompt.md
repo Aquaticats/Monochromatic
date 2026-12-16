@@ -29,8 +29,7 @@ Nothing beyond that is established.
 This is a skill profile,
 not a claim that every learner wrote one particular greeting program.
 
-The destination is independently building and explaining an interview-demo browser chat with
-rate limiting,
+The destination is independently building and explaining an interview-demo browser chat with rate limiting,
 cancellation,
 exponential retries,
 API-fault tolerance,

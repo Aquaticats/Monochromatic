@@ -1,0 +1,34 @@
+# The second outside attempt's own lines: the create that reached SSH, the destroy by hand, and the refusal after it
+#
+# Nothing here was a reading: the attempt ran no step of the arm. It is kept because the section cited it, and because a
+# reader needs its create's own lines to see where the attempt fell. The address and the instance identifier are replaced.
+
+# the listing before the create, and the count it gave
+ztfmod                   active  (4 vCPUs, 8 GiB)
+ss-g-slot-state-2        active  (4 vCPUs, 16 GiB)
+zfs-f3-grammar-commands  active  (4 vCPUs, 16 GiB)
+
+# the create: BUILD, running, ready
+[info] [2026-11-28T13:32:35.284Z] [mvm] [ovhCreate] read 195 hourly prices in CAD from OVHcloud's public catalogue
+[info] [2026-11-28T13:32:35.938Z] [mvm] [ovhCreate] creating mvm-gb-o2 (flavor d2-4 with 2 vCPUs, 4 GiB of memory and 50 GB of disk, image Ubuntu 24.04) in BHS5
+[info] [2026-11-28T13:32:39.879Z] [mvm] [waitUntilRunning] instance gb-o2 is BUILD
+[info] [2026-11-28T13:33:24.422Z] [mvm] [ovhCreate] instance gb-o2 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-28T13:33:45.166Z] [mvm] [ovhCreate] VM gb-o2 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell gb-o2
+
+# the project's machines right after the create, this guest second
+ss-g-slot-state-2        active  (4 vCPUs, 16 GiB)
+gb-o2                    active  (2 vCPUs, 4 GiB)
+zfs-f3-grammar-commands  active  (4 vCPUs, 16 GiB)
+ztfmod                   active  (4 vCPUs, 8 GiB)
+
+# the destroy run by hand, by the guest name, before the round's next step
+[info] [2026-11-28T13:33:57.875Z] [mvm] [ovhDestroy] destroying gb-o2 (id <instance id>)
+[info] [2026-11-28T13:33:58.186Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of gb-o2; waiting for the project's listing to let it go
+[info] [2026-11-28T13:34:00.734Z] [mvm] [waitUntilDeleted] instance gb-o2 is DELETING
+[info] [2026-11-28T13:34:17.349Z] [mvm] [ovhDestroy] VM gb-o2 destroyed and gone from the project's listing
+
+# the step that first failed: the sampler push, refused because the instance was already DELETING
+mvm: instance gb-o2 is being deleted: OVHcloud lists it as DELETING, so there is nothing to connect to and nothing to run a command in. Check the listing with mvm --backend ovh list, and mvm --backend ovh destroy gb-o2 waits until the project stops listing it.
+
+# the recipe's own destroy step afterwards, refused because the instance was already gone
+mvm: no mvm-managed OVHcloud instance named gb-o2

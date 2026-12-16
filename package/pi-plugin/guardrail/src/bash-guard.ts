@@ -1,10 +1,12 @@
 /**
  Bash command guardrails adopted from Claude Code guardrail.
  
- Two guards run on every Bash tool call:
+ Four guards run on every Bash tool call:
  `bun test` is refused because it reads no package task,
- and a mutating Git subcommand spelled as a path to the real Git binary is refused
- because that path skips the repository's Git wrapper.
+ a command that starts an interactive editor is refused because under this tool its call would never end,
+ a mutating Git subcommand spelled as a path to the real Git binary is refused
+ because that path skips the repository's Git wrapper,
+ and a deletion whose path the shell computes is refused.
  Read-only Git probes through the same path stay allowed.
  
  @module
@@ -12,12 +14,18 @@
 
 import {
   BUN_TEST_BAN_REASON,
+  findLiteralRmPathsInCommand,
   hasNotUnderstoodShellSyntax,
   invokesBunTest,
   invokesMutatingGitThroughRealGitPath,
+  literalRmPathRefusal,
   NOT_UNDERSTOOD_SHELL_SYNTAX_BAN_REASON,
   REAL_GIT_MUTATION_BAN_REASON,
 } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts';
+import {
+  editorsACommandStarts,
+  editorThatWaitsRefusal,
+} from './editor-that-waits-in-command.ts';
 import {
   GUARDRAIL_NOT_BLOCKED,
   type GuardrailDecision,
@@ -35,13 +43,17 @@ type BashGuardCheck = {
    */
   readonly input: unknown;
   /**
-   Whether the configured `bun test` guard is active; the real-Git guard has no off switch.
+   Whether the configured `bun test` guard is active; the editor guard and the real-Git guard have no off switch.
    */
   readonly blockBunTest?: boolean;
   /**
    Executable names that identify the real Git binary; tests inject them so fixtures need no host installation.
    */
   readonly realGitBasenames?: readonly string[];
+  /**
+   Working directory the command runs in, which a script file operand resolves against.
+   */
+  readonly cwd: string;
 };
 
 //endregion Types
@@ -52,7 +64,8 @@ type BashGuardCheck = {
  Applies the Bash tool guards to a pi Bash tool input.
  
  The real-Git check resolves the host's real Git executable, so the answer is asynchronous.
- Ordering is the guards' precedence: `bun test` first, then the absolute real-Git path.
+ Ordering is the guards' precedence: `bun test` first, then the editor that would wait,
+ then the absolute real-Git path, then a computed deletion path.
  
  @param input - pi Bash tool input
  
@@ -71,6 +84,7 @@ async function evaluateBashGuard({
   input,
   blockBunTest = true,
   realGitBasenames,
+  cwd,
 }: BashGuardCheck,): Promise<GuardrailDecision> {
   if (!isRecord(input,))
     return GUARDRAIL_NOT_BLOCKED;
@@ -97,6 +111,17 @@ async function evaluateBashGuard({
   }
 
   /**
+   Interactive editors this command starts, whose calls under this tool would never end.
+   */
+  const editors = editorsACommandStarts(command,);
+  if (editors.length > 0) {
+    return {
+      block: true,
+      reason: editorThatWaitsRefusal({ editors, },),
+    };
+  }
+
+  /**
    Whether the command mutates the repository by running the real Git binary as a path,
    which no Git wrapper on PATH can see.
    */
@@ -104,12 +129,27 @@ async function evaluateBashGuard({
     command,
     ...(realGitBasenames === undefined ? {} : { realGitBasenames, }),
   },);
-  if (!mutatesThroughRealGitPath)
+  if (mutatesThroughRealGitPath) {
+    return {
+      block: true,
+      reason: REAL_GIT_MUTATION_BAN_REASON,
+    };
+  }
+
+  /**
+   Command lines this call would run that delete a path they compute,
+   including the script files it runs and the here-document bodies it writes.
+   */
+  const literalRmPathFindings = await findLiteralRmPathsInCommand({
+    command,
+    cwd,
+  },);
+  if (literalRmPathFindings.length === 0)
     return GUARDRAIL_NOT_BLOCKED;
 
   return {
     block: true,
-    reason: REAL_GIT_MUTATION_BAN_REASON,
+    reason: literalRmPathRefusal({ findings: literalRmPathFindings, },),
   };
 }
 

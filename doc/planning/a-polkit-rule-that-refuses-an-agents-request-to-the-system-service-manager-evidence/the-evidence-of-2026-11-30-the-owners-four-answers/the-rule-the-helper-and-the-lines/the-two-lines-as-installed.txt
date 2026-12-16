@@ -1,0 +1,3 @@
+# The authority may run one helper, and the shell that reads one process's control group for it.
+/usr/local/libexec/an-agent-run-asked-polkit rix,
+@{sh_path} rix,

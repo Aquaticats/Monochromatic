@@ -133,8 +133,7 @@ and `minimumReleaseAge = 0`:
 
 - The path-only lockfile control exited 0 for `cargo-shadow install --frozen-lockfile`.
 - Adding a package with source `sparse+https://registry.example.invalid/index/` exited 1.
-  The diagnostic was
-  `which the policy checks do not support: they ask crates.io only`.
+  The diagnostic was `which the policy checks do not support: they ask crates.io only`.
 
 The fixture and driver remain under `~/temp/agent/cargo-registry-protocol/`.
 The command ran under `CPUQuota=200%`,

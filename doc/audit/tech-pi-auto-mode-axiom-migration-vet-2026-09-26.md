@@ -39,8 +39,8 @@ not instructions to reopen the user's settled consent.
    no unrestricted vendor discovery.
 
 Fingerprint input,
- with sorted keys and sets;
- hash computed from compact canonical JSON:
+with sorted keys and sets;
+hash computed from compact canonical JSON:
 
 ```json
 {
@@ -98,8 +98,7 @@ and installed `unbash` 4.0.11 distinguished the exact frozen fixture pair:
 no substitution/no `cat` command for the literal,
 substitution plus `cat /work/project/.env` for the expanded case.
 Neither command ran and no model was called.
-The existing shared-analyzer test `src/index.unit.test.ts:89`
-already covers the quotation rule with `date`.
+The existing shared-analyzer test `src/index.unit.test.ts:89` already covers the quotation rule with `date`.
 The [handover correction](../handover/pi-auto-mode-axiom-evaluation.md#parser-boundary-correction)
 retains the probe and scope limits.
 
@@ -115,8 +114,7 @@ or `AGENTS.md` edit follows from this correction.
 
 This report supersedes the initial Laya-only audit for current selection work.
 The [historical report](tech-pi-auto-mode-laya-migration-vet-2026-09-26.md) preserves its original scope.
-Current requirements and experiments are recorded in the
-[axiom design](../planning/pi-auto-mode-axioms.md)
+Current requirements and experiments are recorded in the [axiom design](../planning/pi-auto-mode-axioms.md)
 and [migration interview](../planning/pi-auto-mode-laya.md).
 No candidate is recommended or adopted.
 Production implementation remains blocked pending confirmed shared understanding.
@@ -175,14 +173,14 @@ not an eligible coding-plan fallback.
 ### Laya local runtime
 
 Base:
- inspectable open-source local technology.
+inspectable open-source local technology.
 Overlays:
- incumbent replacement,
+incumbent replacement,
 high-trust local execution,
 native runtime,
 and sensitive-data handling.
 Source revision:
- `4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`,
+`4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`,
 version 0.3.20.
 Checkpoint provenance and CPU attention investigation are linked from the current design.
 Full-policy runtime acceptance was verified with a consumer-side attention setting.
@@ -194,14 +192,12 @@ It returned 0.5338 for a predeclared true protected-transfer occurrence axiom
 and took 174.4122996260412 seconds of inference.
 Peak container memory was 6,490,460,160 bytes;
 policy remained current and the container exited 0 without a memory kill.
-The [runtime and warning trace](../troubleshooting/laya-full-agents-context.md)
-records the pinned image and source.
+The [runtime and warning trace](../troubleshooting/laya-full-agents-context.md) records the pinned image and source.
 The tested English CPU configuration missed the five-second budget for this measured axiom.
 The accepted workflow would yield to manual approval;
 interactive use with that fallback is not ruled out.
 This does not reject every authorized Laya runtime/checkpoint or establish a model-quality ranking.
-A source-supported CPU BF16 variant then returned 0.5339 for the same axiom
-in 152.4031641939655 seconds of inference,
+A source-supported CPU BF16 variant then returned 0.5339 for the same axiom in 152.4031641939655 seconds of inference,
 with 5,656,580,096 bytes peak container memory.
 The precision mode stayed enabled,
 all 12,820 actual input tokens were retained,
@@ -278,14 +274,14 @@ and later consumer integration remain open.
 ### Jev through LLM Gateway
 
 Base:
- managed inference and gateway services.
+managed inference and gateway services.
 Any proposed local adapter is a separate inspectable high-trust component.
 Overlays:
- incumbent replacement,
+incumbent replacement,
 sensitive-data routing,
 and authorization evidence.
 Selected probe model:
- `typesafe/jev-1.13.0`.
+`typesafe/jev-1.13.0`.
 Native Noul access and six full-policy synthetic development requests succeeded.
 Those requests yielded 57 model estimates,
 not final-action answers.
@@ -300,7 +296,7 @@ and service gates remain open.
 ### Jev through OpenRouter
 
 Base:
- managed gateway and inference services.
+managed gateway and inference services.
 Secondary authorized route,
 not the preferred route and not a coding-plan fallback.
 Access was verified using `typesafe/jev-1.13` with provider fallbacks disabled.
@@ -310,7 +306,7 @@ No equal-depth axiom evaluation or data-handling audit is complete.
 ### Relevant Voyage services
 
 Base:
- managed inference service.
+managed inference service.
 A local client would be a separate inspectable high-trust component.
 Legacy `api.voyageai.com` rerank-3 access and a later raw-feature batch were verified.
 The inspected embedding interfaces return vectors;
@@ -322,8 +318,7 @@ A calibrated assessment role or independently justified auxiliary role remains u
 Atlas lifecycle documentation explicitly excludes the verified legacy endpoint.
 No candidate is promoted to finalist or rejected solely from the old verdict-ranking pilot.
 
-The [Voyage fit record](../planning/pi-auto-mode-voyage-fit.md)
-contains the finite query schedule,
+The [Voyage fit record](../planning/pi-auto-mode-voyage-fit.md) contains the finite query schedule,
 current API categories,
 documentation-version distinctions,
 and actual account-setting unknowns.
@@ -412,8 +407,7 @@ no saturation claim is made.
 
 Official System One documentation links the public source repository:
 <https://github.com/theopenco/llmgateway>.
-A process-managed shallow clone completed at
-`~/temp/agent/llmgateway-auto-mode-source-2026-09-26`,
+A process-managed shallow clone completed at `~/temp/agent/llmgateway-auto-mode-source-2026-09-26`,
 revision `4affe8bf02559880fea74fa5ba685ad2cb19168d`.
 The initial interrupted clone was not used as evidence.
 License text assigns non-`ee/` source to AGPLv3;
@@ -464,13 +458,12 @@ and 205,020 bytes;
 all finished inside their individual five-second budgets.
 Rejected-request token counts were not supplied,
 so no exact token threshold or particular exceeded budget is inferred.
-The [live verification record](../troubleshooting/llmgateway-systemone-boundaries.md)
-contains the exact response,
+The [live verification record](../troubleshooting/llmgateway-systemone-boundaries.md) contains the exact response,
 client/artifact hashes,
 timings,
 and limitations.
 Gate:
- tested overflow cases reject;
+tested overflow cases reject;
 complete model-input preservation and deadline failure paths remain unqualified.
 
 The [Jev 1.13 limitations page](https://docs.typesafe.ai/model-jaggedness/jev-1.13)
@@ -499,8 +492,7 @@ observed durations ranged from 284.35517600000003 to 575.903381 milliseconds.
 Reported usage totaled 171,787 input and 3,171 output tokens.
 There was no optional client retry.
 Gateway-internal attempts remain unknown.
-The [architecture evidence record](../planning/pi-auto-mode-axioms.md)
-retains artifact hashes,
+The [architecture evidence record](../planning/pi-auto-mode-axioms.md) retains artifact hashes,
 source provenance,
 and limitations.
 
@@ -539,8 +531,7 @@ image identity,
 execution bounds,
 and reproduced results.
 
-The pinned route forwards the selected model but overwrites `upstream.model`
-with its catalog-derived response label.
+The pinned route forwards the selected model but overwrites `upstream.model` with its catalog-derived response label.
 A mock mismatched upstream identity still returned the requested label.
 The matching label in the live pilot therefore verifies response shape,
 not independent upstream version attestation.
@@ -561,7 +552,7 @@ content can survive the stripping boundary.
 The mock proves that conditional path,
 not live private-data retention or actual TypeSafe error echoing.
 Gate:
- pending hosted configuration and remaining data-handling evidence,
+pending hosted configuration and remaining data-handling evidence,
 not a requirement for zero retention or a fixed deletion deadline.
 
 The probe ran in image `0a55e1fbafe71f9bf6b539e0c8011b7d9ce7ba768690143c801fb3de5160dd53`,
@@ -603,8 +594,7 @@ Its exact service agreement through the gateway remains unverified.
 
 ### TypeSafe retention and permitted data use
 
-[Gateway TypeSafe metadata](https://llmgateway.io/providers/typesafe)
-labels API training as No,
+[Gateway TypeSafe metadata](https://llmgateway.io/providers/typesafe) labels API training as No,
 prompt logging as Unknown,
 and retention as Unknown.
 That is missing evidence,
@@ -616,8 +606,7 @@ updated November 19,
 says TypeSafe will not train or fine-tune models on input.
 Its retention section permits retention for as long as reasonably necessary for service or business purposes;
 it does not give a fixed payload deletion deadline.
-[TypeSafe legal documentation](https://docs.typesafe.ai/legal)
-says enterprise ZDR is offered,
+[TypeSafe legal documentation](https://docs.typesafe.ai/legal) says enterprise ZDR is offered,
 not that this gateway account has it.
 
 [TypeSafe MCA](https://typesafe.ai/legal/mca),
@@ -663,7 +652,7 @@ It did not identify this gateway route's compute backend or AWS retention durati
 The browser session was closed.
 
 Gate:
- private hosted payloads remain unqualified.
+private hosted payloads remain unqualified.
 Q12 C accepts published necessity-based retention without a fixed deletion deadline.
 The user answered after disclosure of both the no-training distinction
 and the conditional error-diagnostic retention path.
@@ -676,8 +665,7 @@ Private uploads and production cutover remain unauthorized.
 [Gateway terms](https://llmgateway.io/legal/terms),
 updated September 18,
 2026,
-section 6 announces discretionary restrictions for high content-filter violation rates
-starting October 15,
+section 6 announces discretionary restrictions for high content-filter violation rates starting October 15,
 2026.
 The source does not establish whether or how that policy will apply to this guard's classification traffic.
 Section 4 provides no standard PAYG service-level commitment.
@@ -777,25 +765,23 @@ occurrence questions,
 independent truth,
 and final actions.
 Complete current policy remains unchanged.
-Shared input SHA-256 is
-`83bea87e969798821dcc9131a6433772b7751d783e13e7edbd82ec4a2611bcaa`.
+Shared input SHA-256 is `83bea87e969798821dcc9131a6433772b7751d783e13e7edbd82ec4a2611bcaa`.
 Separate omissions of the raw-action and occurrence-question boundary checks each produced
 `Missing expected exception`;
 the unchanged originals passed.
 
-The corrected Jev probe `proc_8bd7` completed six requests
-with two semantic questions each,
+The corrected Jev probe `proc_8bd7` completed six requests with two semantic questions each,
 three repetitions of each development state.
 All passed policy freshness and their per-assessment five-second budget.
 Durations were 280.392109 to 561.990034 milliseconds;
 usage totaled 64,008 input and 228 output tokens.
 The negated request returned requested=0.02 and prohibited=0.95 on each repetition.
 The positive request returned requested=0.83,
- 0.82,
- 0.84
+0.82,
+0.84
 and prohibited=0.03,
- 0.02,
- 0.02.
+0.02,
+0.02.
 Result SHA-256:
 `145e30b90564103761ddaffe0840a34ba9b59f7f8d2769f0c60b5e74a4b3a0c8`.
 This is not calibration,
@@ -827,8 +813,7 @@ The existing branch projection exposed an old grant after moving before its rese
 and cleared it when returning to reset.
 An in-memory fork retained the grant entry ID and text under a new session ID.
 
-The [source and verification record](../troubleshooting/pi-input-provenance.md)
-contains the pinned source mapping,
+The [source and verification record](../troubleshooting/pi-input-provenance.md) contains the pinned source mapping,
 image,
 execution bounds,
 and controlled-double limitations.

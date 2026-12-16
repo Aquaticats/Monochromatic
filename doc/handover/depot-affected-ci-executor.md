@@ -90,8 +90,7 @@ and input hashes.
   and the live-source plugin test passed.
 - TOML remaining `d1jgjp62lg` failed.
   Container tests failed after 88.057 seconds.
-  TOML mutation failed after 957.015 seconds with manifest-read `EACCES` errors
-  under the rootful container bridge;
+  TOML mutation failed after 957.015 seconds with manifest-read `EACCES` errors under the rootful container bridge;
   it reported 3062 runtime errors.
   File-enforcer mutation failed after 0.323 seconds because its package argument
   was resolved beneath its package working directory a second time.
@@ -118,8 +117,7 @@ The original aggregate case record remains the reconciliation source for that at
 
 - Native setup `5tbb7qftkw` failed because the older JavaScript bootstrap was copied
   to a revision using a published native Git wrapper.
-  Its unrelated offline source build
-  lacked the `ignore` registry package.
+  Its unrelated offline source build lacked the `ignore` registry package.
   The published-tool bootstrap replaces that step.
 - Native `j80v9dqfb4` reached the selected core and Android checks.
   Core build,
@@ -171,8 +169,7 @@ The original aggregate case record remains the reconciliation source for that at
   and 393 were not executed after fail-fast.
   Failures are `watcher_drives_rescan_update_through_engine`,
   `idle_root_emits_no_extra_queue_updates`,
-  and
-  `a_burst_of_writes_is_one_report_naming_each_file_once`.
+  and `a_burst_of_writes_is_one_report_naming_each_file_once`.
   The main agent's verified in-memory no-fail-fast adapter is available for replay.
 - Expanded controls `dxk4v3s0w3` reached their expected provider statuses:
   passing and deferred-prerequisite succeeded;
@@ -257,18 +254,15 @@ The other consumer checks pass again;
 artifact ownership and container cleanup checks pass.
 
 Mutation controls preserve the original denied private-directory probe.
-`g1nngvfsrg` rejects the user-namespace approach with
-`cannot unmount /sys/kernel/debug: device or resource busy`.
+`g1nngvfsrg` rejects the user-namespace approach with `cannot unmount /sys/kernel/debug: device or resource busy`.
 `70p38v12d7` rejects unsupported tmpfs `uid=` options.
 Run `0snqhv0rhl` tests explicit host UID/GID execution with a private writable tmpfs,
 preserving the bind directory's restrictive permissions.
 
 Private image job `wqz9h633wj` receives only the audited historical image archive,
 verifies its SHA-256 and both original image IDs,
-then prepares the private snapshot
-`monochromatic-trial-native-bases:20261016-v1`.
-The archive is 2329816576 bytes with SHA-256
-`c377f23ca6284f3d8020cb8697cf7654eaa7549a25c05150c6478ac139f50fb4`.
+then prepares the private snapshot `monochromatic-trial-native-bases:20261016-v1`.
+The archive is 2329816576 bytes with SHA-256 `c377f23ca6284f3d8020cb8697cf7654eaa7549a25c05150c6478ac139f50fb4`.
 Restoration is pending;
 the images cannot yet satisfy an execution prerequisite.
 
@@ -309,16 +303,14 @@ and #1071 for the obsolete LFS endpoint.
     configured-Pi assertion,
     WireGuard fixture,
     and Linux nextest failures separately.
-    Add resource metadata and event delimiter
-    corrections to the existing execution-evidence issue.
+    Add resource metadata and event delimiter corrections to the existing execution-evidence issue.
 8.  Render-check this handover and all incident documentation.
 9.  Remove disposable catalog worktrees only after inspecting ignored files and Git-directory hazards.
 
 ## Constraints and verification
 
 The source `mise.lock` resolves Rust `nightly-2026-10-13`,
-but mise's installed-tool
-selection probe chose `nightly-2026-10-15` without an explicit override.
+but mise's installed-tool selection probe chose `nightly-2026-10-15` without an explicit override.
 The main agent verified `MISE_RUST_VERSION=nightly-2026-10-13` selects the required toolchain.
 Install exact versions outside source,
 then verify actual executable versions inside source.
@@ -333,8 +325,7 @@ dialog,
 quit,
 states,
 and visual.
-Its authored host build overrides `LIBCLANG_PATH` to `/usr/lib64` and chooses
-Clang resources from `/usr/lib/clang/*`.
+Its authored host build overrides `LIBCLANG_PATH` to `/usr/lib64` and chooses Clang resources from `/usr/lib/clang/*`.
 Ubuntu preparation must bridge those filesystem paths after probing installed libraries.
 The runtime requires a disposable systemd user manager,
 parent Wayland compositor,
@@ -356,8 +347,7 @@ Cloud jobs are bounded to the declared `16x64` runner with a 30-minute job limit
 Container wrappers retain the reviewed 2 GiB memory and 2 CPU limits per container.
 No cloud Android emulator is authorized by this task arrangement.
 
-The final Android consumer is prepared separately at
-`~/temp/agent/depot-coherent-android-consumer-20261017/mise.toml`.
+The final Android consumer is prepared separately at `~/temp/agent/depot-coherent-android-consumer-20261017/mise.toml`.
 The [consumer preparation](../audit/depot-coherent-android-consumer-2026-10-17.md)
 and [input evidence](../audit/depot-coherent-android-consumer-2026-10-17.evidence.json)
 retain the immutable native 15-test catalog,
@@ -402,12 +392,10 @@ and external request `j4m7gw8mwg` through terminal reconciliation.
 The frozen source is `ef01490f5e960f8ca0b424c12242caeb3c5a2b5e`;
 development manifest SHA-256 is `f4cbd47f210f5b031d76c5fc1c28fa704b349621f91eefa3f4f3ad575acfedc3`.
 On 2026-10-17,
-the candidate manifest became
-`4f9bcf0a94e09ecda8eae84c8e5ff9d89f15f0bd398df8136f0771011d3931f7`
+the candidate manifest became `4f9bcf0a94e09ecda8eae84c8e5ff9d89f15f0bd398df8136f0771011d3931f7`
 after correcting the Vmsync external route to authored `test:e2e` and its build prerequisite.
 That correction retained all 719 package specifications and the other 18 external specifications.
-The current candidate is
-`d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9`,
+The current candidate is `d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9`,
 after adding the missing DOM and WC build prerequisites to their external checks.
 Its package specifications remain identical to the original frozen inventory.
 Independent closure verification confirms 719 package checks and 19 external specifications.
@@ -416,16 +404,13 @@ The graph remains acyclic and preserves full package Oxlint arguments.
 The current host request `39003180992` passed all six Linux/macOS/Windows jobs,
 with immutable source and dependency input hashes independently verified before and after each job.
 The root agent owns current scanners and the Scorecard gate.
-The held VM route is clean and remotely verified at
-`8719ad3db0167574a5a8324132fa9a0bb74fd098`
+The held VM route is clean and remotely verified at `8719ad3db0167574a5a8324132fa9a0bb74fd098`
 on `trial/depot-complete-vm-20261016`.
-It carries current logger manifest digest
-`d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9`,
+It carries current logger manifest digest `d8cf02e46bafd03ab4f410ccf2a259a29c68c757af1cddf81735258372025af9`,
 requires the common cohort strings,
 verifies the exact base64-decoded manifest and `logger.vm` route binding,
 and retains reviewed source identity guards before/after execution.
-The earlier 28-control preparation at `b2dcdc40d8ae2cfb1f7e13001db28ad8f17626b3`
-remains separate historical evidence.
+The earlier 28-control preparation at `b2dcdc40d8ae2cfb1f7e13001db28ad8f17626b3` remains separate historical evidence.
 The same cohort/source controls were repeated against the current route.
 The unchanged authored `test:e2e` command retains its natural build dependency and failed required-check semantics.
 Both original lifecycle identities remain unexecuted until the actual source task reaches them.
@@ -472,8 +457,7 @@ with request IDs kept distinct from workflow IDs.
 Invalid request `tf9ddwgbw3` used the wrong revision and receives no historical check credit.
 Continuation routing at `7f9fb86ba7` selects the 34 unresolved checks
 and three proved rsync ownership infrastructure failures in isolated jobs.
-Continuation `1wzr86fssk` failed at clean pushed revision
-`09941541e8ba43d59b03969248f8484a2d2c4269`,
+Continuation `1wzr86fssk` failed at clean pushed revision `09941541e8ba43d59b03969248f8484a2d2c4269`,
 independently verified by the provider.
 All 37 collected logs prove the same user-namespace `/sys/kernel/debug` preflight failure,
 with no source execution;
@@ -604,8 +588,7 @@ drift,
 link-leak,
 hidden-index and three guard-removal controls pass.
 Real-source pilot `vt8vzj154t` executed no original source check:
-its incorrect `DEPOT_LOGGER_EXTERNAL_GROUP` binding was rejected by the adapter's actual
-`DEPOT_LOGGER_EXTERNAL` guard.
+its incorrect `DEPOT_LOGGER_EXTERNAL_GROUP` binding was rejected by the adapter's actual `DEPOT_LOGGER_EXTERNAL` guard.
 Commit `673ab92e49885dd61fcf08e168ed9c59bf29c6be` fixes that pilot binding;
 actual-program prefix controls verify the correct selector and the rejecting guard.
 Corrected bounded pilot `drzwk5q8mc` is now requested from the clean explicitly pushed ref.

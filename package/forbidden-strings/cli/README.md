@@ -1,31 +1,27 @@
 # forbidden-strings
 
 Linear-time deny-list scanner for Git repos,
- built on the in-house `forbidden-regex` engine
+built on the in-house `forbidden-regex` engine
 (`package/forbidden-strings/core`).
- A native Rust binary with a sub-commit-budget
-startup,
- it scans working-tree files line by line against a deny list of literals and
+A native Rust binary with a sub-commit-budget startup,
+it scans working-tree files line by line against a deny list of literals and
 restricted-dialect regexes and reports each match as an opaque,
- redacted finding.
+redacted finding.
 
 Rules split into a baseline embedded in the binary
 (`data/builtin-rules.txt`,
- activated by `--builtin-rules`),
- a committed shared appendix
+activated by `--builtin-rules`),
+a committed shared appendix
 (`forbidden-strings.append.txt`),
- a per-repo gitignored appendix
+a per-repo gitignored appendix
 (`forbidden-strings.append.local.txt`),
- or a CI-only secret (`FORBIDDEN_STRINGS_LIST`).
+or a CI-only secret (`FORBIDDEN_STRINGS_LIST`).
 The matched substring,
- the surrounding line,
- and the rule pattern are never printed in
-failure output,
- so a rule body that would itself leak if committed (a customer name,
- an
-unreleased project codename,
- a pre-disclosure partner ID) can live as an appendix or CI
-secret without exposure on public CI logs.
+the surrounding line,
+and the rule pattern are never printed in failure output,
+so a rule body that would itself leak if committed (a customer name,
+an unreleased project codename,
+a pre-disclosure partner ID) can live as an appendix or CI secret without exposure on public CI logs.
 
 ## What's different
 
@@ -42,30 +38,24 @@ secret without exposure on public CI logs.
   matcher,
   which meets the measured sub-100 ms pre-commit budget.
 - **Linear-time matching.**
-  The engine is derivative and product based with no
-  backtracking,
+  The engine is derivative and product based with no backtracking,
    so no rule combination can exhibit catastrophic-backtracking behaviour.
   A set-level SIMD prefilter lets clean lines skip per-rule work.
 - **Set-algebra rules.**
-  Intersection `A & B` and complement `~(A)` are first-class in
-  the dialect,
+  Intersection `A & B` and complement `~(A)` are first-class in the dialect,
    so "match X but not Y" needs no lookaround.
    PCRE-family engines
   (gitleaks,
    trufflehog,
    secretlint,
    plain RE2) cannot do this;
-   their workaround is
-  per-rule allowlists,
+   their workaround is per-rule allowlists,
    which scale badly.
 - **Sensitive rules can live out-of-band.**
-  The committed baseline holds non-sensitive
-  rules;
-   the gitignored appendix and the CI-only `FORBIDDEN_STRINGS_LIST` secret hold
-  sensitive rules.
+  The committed baseline holds non-sensitive rules;
+   the gitignored appendix and the CI-only `FORBIDDEN_STRINGS_LIST` secret hold sensitive rules.
    Failure output never prints the matched substring,
-   the surrounding
-  line,
+   the surrounding line,
    or the rule pattern,
    so a rule body itself can be a secret.
 
@@ -75,27 +65,22 @@ secret without exposure on public CI logs.
 
 - **CEL-based post-match filtering** (entropy thresholds,
    BPE token efficiency,
-   git-author
-  predicates,
+   git-author predicates,
    file-path globs,
    string allowlists).
    No equivalent here.
 - **Async HTTP validation**.
-   No way to call a provider API to confirm a detected secret
-  is live;
+   No way to call a provider API to confirm a detected secret is live;
    staleness review is on you.
 - **Git history scanning**.
    The walker enumerates working-tree files only.
-   No equivalent
-  of `gitleaks git` that scans every diff in every commit.
+   No equivalent of `gitleaks git` that scans every diff in every commit.
 - **SARIF / JSON / CSV output**.
    Hits go to stderr as plain text;
-   no machine-readable
-  format for GitHub code-scanning upload or CI dashboards.
+   no machine-readable format for GitHub code-scanning upload or CI dashboards.
 - **Per-rule path scoping**.
    Every rule runs against every non-skipped file;
-   the scanner
-  cannot apply rule X only to YAML files.
+   the scanner cannot apply rule X only to YAML files.
 - **Per-rule allowlists**.
    No way to say "rule X but skip when it matches in path Y".
 - **No streaming or stdin input.**
@@ -103,7 +88,7 @@ secret without exposure on public CI logs.
    the walker enumerates from disk.
 
 If you need any of those,
- betterleaks or gitleaks is the right tool.
+betterleaks or gitleaks is the right tool.
 
 ## Prerequisites
 
@@ -121,54 +106,44 @@ mise run //package/forbidden-strings/cli:build
 
 The release binary lands at `package/forbidden-strings/cli/target/release/forbidden-strings`.
 The cli-git native wrapper links the scanner in-process,
- so it does not use this binary and nothing needs to be on
-`$PATH`;
- `rulesFile` in the root settings file (`monochromatic-git-policy-cli.config.jsonc`) names the rules file.
+so it does not use this binary and nothing needs to be on `$PATH`;
+`rulesFile` in the root settings file (`monochromatic-git-policy-cli.config.jsonc`) names the rules file.
 
 ## Setup
 
 The scanner needs exactly one rules file at scan time.
- How you produce it is up to you.
+How you produce it is up to you.
 
 ### Without file-enforcer (most consumers)
 
 Put rules in a file named `forbidden-strings.local.txt` at the repo root
 (named tail-format sections,
- or legacy one-rule-per-line;
- see "Rule file format"),
- or
-pass `--rules <PATH>` / set `FORBIDDEN_STRINGS_RULES=<PATH>` to point at any other path.
+or legacy one-rule-per-line;
+see "Rule file format"),
+or pass `--rules <PATH>` / set `FORBIDDEN_STRINGS_RULES=<PATH>` to point at any other path.
 That is the whole setup.
- For a zero-file start,
- pass `--builtin-rules` to scan with the
-embedded betterleaks-ported baseline (see "Built-in baseline" below).
- Add the file to
-`.gitignore` if the rules themselves are sensitive;
- otherwise commit it.
- The "Rule file
-format" section describes the line syntax.
- In CI,
- materialise the file from a secret (see
-"GitHub Actions" below) so the rule bodies never enter version control.
+For a zero-file start,
+pass `--builtin-rules` to scan with the embedded betterleaks-ported baseline (see "Built-in baseline" below).
+Add the file to `.gitignore` if the rules themselves are sensitive;
+otherwise commit it.
+The "Rule file format" section describes the line syntax.
+In CI,
+materialise the file from a secret (see "GitHub Actions" below) so the rule bodies never enter version control.
 
 ### With file-enforcer (this monorepo's workflow)
 
 Inside the Monochromatic monorepo,
- no rules file exists at the repository root
+no rules file exists at the repository root
 (see `doc/decision/gitignore-negations.md`).
- The pieces:
+The pieces:
 
 - The betterleaks baseline ships inside the scanner binary
   (`data/builtin-rules.txt`,
-   regenerated by the two-stage chain behind
-  `mise run //package/forbidden-strings/cli:generate:rules`:
+   regenerated by the two-stage chain behind `mise run //package/forbidden-strings/cli:generate:rules`:
    the TS porter `bin/port-betterleaks.ts`,
-   then the `dialectport` bin in
-  `package/forbidden-strings/core.bench/src/bin/`);
-   repo invocations activate
-  it with `--builtin-rules` (the cli-git policy sets `builtinRules: true`).
-- `forbidden-strings.append.txt` is the committed shared appendix of non-sensitive
-  repo-wide rules.
+   then the `dialectport` bin in `package/forbidden-strings/core.bench/src/bin/`);
+   repo invocations activate it with `--builtin-rules` (the cli-git policy sets `builtinRules: true`).
+- `forbidden-strings.append.txt` is the committed shared appendix of non-sensitive repo-wide rules.
 - `forbidden-strings.append.local.txt` is the per-repo additions.
    Gitignored,
    free-form,
@@ -191,9 +166,8 @@ Inside the Monochromatic monorepo,
   `forbidden-strings compile-rules` builds it ahead of time.
 
 Edit either appendix and the next scan picks the change up.
- If you
-fork this scanner into a project that does not use the appendix split,
- drop it
+If you fork this scanner into a project that does not use the appendix split,
+drop it
 and follow the single-file workflow above.
 
 ## Usage
@@ -216,17 +190,19 @@ A list with one entry and no trailing `?` is a plain path,
 the only form that existed before lists.
 See "Rules list" below for the grammar.
 
-The standalone command scans with read-write caching: it compiles what the cache lacks and publishes it.
+The standalone command scans with read-write caching:
+it compiles what the cache lacks and publishes it.
 An embedding host chooses per load (`Scanner::load_writing_cache`,
-  `Scanner::load_entries_writing_cache`,
-  `forbidden_strings::CacheAccess`),
-  and `forbidden_strings::compiled_rules_artifact_exists` says beforehand whether the cache holds a file for the
-  text at all, in one `stat` rather than a second read.
+`Scanner::load_entries_writing_cache`,
+`forbidden_strings::CacheAccess`),
+and `forbidden_strings::compiled_rules_artifact_exists` says beforehand whether the cache holds a file for the
+text at all,
+in one `stat` rather than a second read.
 A load that may not write still scans with the rules it compiled in memory,
-  reports the miss as its cache warning,
-  and leaves the artifact to whoever publishes it.
+reports the miss as its cache warning,
+and leaves the artifact to whoever publishes it.
 An artifact a read rejects is repaired by a load that may write,
-  so a host that asked this question first and found a file still repairs damage itself.
+so a host that asked this question first and found a file still repairs damage itself.
 `FORBIDDEN_STRINGS_CACHE_DIR` may set an absolute cache root.
 Without the override,
 the scanner uses `$XDG_CACHE_HOME` or `$HOME/.cache` on XDG-oriented Unix,
@@ -306,12 +282,10 @@ path  := one or more characters, none of them ","
   an empty entry (`a,,b`,
   a leading or trailing comma,
   a bare `?`),
-  and a path named twice exit 2
-  with the entry's position,
+  and a path named twice exit 2 with the entry's position,
   before any file is read.
 - A value with no `,` and no trailing `?` is one required entry equal to the whole value,
-  which is exactly what it
-  meant before lists existed.
+  which is exactly what it meant before lists existed.
   The only values whose meaning changed are those containing a `,` or ending in `?`.
 - Relative entries resolve against the working directory,
   like the single path always did.
@@ -336,8 +310,7 @@ How the files combine:
   so a file's last line never fuses with the next file's first.
 - Section names must stay unique across the files.
   A failure in the joined text is re-diagnosed file by file,
-  so the error names the file and a line number local
-  to it (`rules <path>: line 5: ...`);
+  so the error names the file and a line number local to it (`rules <path>: line 5: ...`);
   a repeated section name names both files.
 - If no file is present because every entry is optional and absent,
   the scan exits 2
@@ -353,8 +326,7 @@ The compiled rules are a pure function of that text,
 so the key is complete:
 an edit to any file,
 a file added or removed (an optional file appearing or disappearing),
-and a changed order
-all change the text and miss,
+and a changed order all change the text and miss,
 while an unchanged list hits.
 Paths are deliberately not in the key,
 so two checkouts or worktrees with identical rules share one artifact.
@@ -367,8 +339,7 @@ vanished,
 or appeared
 since the first read blocks publication and emits the `write-failed` warning.
 
-Embedding hosts parse the same value with `forbidden_strings::parse_rules_list` or build `RulesEntry` values
-directly,
+Embedding hosts parse the same value with `forbidden_strings::parse_rules_list` or build `RulesEntry` values directly,
 then call `Scanner::load_entries`;
 `Scanner::skipped_optional_rules` lists the skipped files for hosts
 that install no log subscriber.
@@ -377,30 +348,24 @@ that install no log subscriber.
 ### Built-in baseline (`--builtin-rules`)
 
 The binary embeds the betterleaks-ported baseline ruleset.
- The text form
-(`data/builtin-rules.txt`) is exported as the library constant
-`forbidden_strings::BUILTIN_RULES`;
- the scan path loads the baseline from a serialized
-`RegexSet` precompiled at build time (compiling the full baseline at each startup is not
-viable,
- so the cost is paid once during the build).
- It is pure opt-in:
- without the flag the
-scanner never reads it,
- so existing invocations behave exactly as before the flag existed.
+The text form
+(`data/builtin-rules.txt`) is exported as the library constant `forbidden_strings::BUILTIN_RULES`;
+the scan path loads the baseline from a serialized
+`RegexSet` precompiled at build time (compiling the full baseline at each startup is not viable,
+so the cost is paid once during the build).
+It is pure opt-in:
+without the flag the scanner never reads it,
+so existing invocations behave exactly as before the flag existed.
 
 With `--builtin-rules`:
 
 - The baseline is appended after the resolved rules file.
    Baseline findings render
   as `rule=<name>` (the upstream betterleaks id),
-   so they identify themselves
-  regardless of position.
-   Unnamed legacy rules fall back to numeric ids that do not
-  shift:
+   so they identify themselves regardless of position.
+   Unnamed legacy rules fall back to numeric ids that do not shift:
    your rules keep ids `0..user_len` and the baseline takes `user_len..`.
-   A
-  runtime rule whose section name collides with a baseline name fails the load
+   A runtime rule whose section name collides with a baseline name fails the load
   closed (the finding token must stay unambiguous).
 - When no rules file resolves at all
   (no `--rules`,
@@ -409,8 +374,7 @@ With `--builtin-rules`:
   the baseline alone is the ruleset;
    passing the flag is itself the configuration.
 - An explicitly named missing file
-  (`--rules <path>` or the env var pointing at a path that does not exist)
-  still exits 2:
+  (`--rules <path>` or the env var pointing at a path that does not exist) still exits 2:
    silently scanning without your rules would be a false-clean result.
   Only an entry marked optional with a trailing `?` (see "Rules list") may be absent.
 
@@ -423,33 +387,27 @@ forbidden-strings --builtin-rules --rules ./rules.txt --all
 ```
 
 `--all` and positional files are mutually exclusive in practice:
- if both are passed,
- the
-walker output silently overwrites the positional list.
- Use one or the other.
+if both are passed,
+the walker output silently overwrites the positional list.
+Use one or the other.
 
 ## Rule file format
 
 Two formats,
- autodetected per file on the first significant line;
- one file never mixes
-them.
+autodetected per file on the first significant line;
+one file never mixes them.
 
 ### Tail format (named sections)
 
 A rule file is what `tail --verbose -n +1` over per-rule files would produce:
- a
-`==> name <==` header line opens a section whose body is one rule.
- The name (first
-character `[a-z0-9]`,
- then any of `[a-z0-9.-]`,
- unique within the loaded file) is the
-rule's identity:
- findings render it as `rule=<name>`.
+a `==> name <==` header line opens a section whose body is one rule.
+The name (first character `[a-z0-9]`,
+then any of `[a-z0-9.-]`,
+unique within the loaded file) is the rule's identity:
+findings render it as `rule=<name>`.
 
 - A body with exactly one significant line (non-blank,
-   not `#`-leading) is classified
-  by the two line shapes below,
+   not `#`-leading) is classified by the two line shapes below,
    exactly as in the legacy format.
 - A body with more than one significant line is one verbatim regex pattern handed to
   the always-verbose engine as-is (blank lines and first-column `#` comments inside it
@@ -457,73 +415,55 @@ rule's identity:
 - Any line whose trimmed form starts with `==>` without being exactly a strict header
   fails the load closed with its line number (case typos,
    indentation,
-   missing-space
-  arrows,
+   missing-space arrows,
    and genuine arrow content alike);
-   write genuine `==> ` content in a regex
-  body with the `[=]=> ` reshape.
+   write genuine `==> ` content in a regex body with the `[=]=> ` reshape.
 - Empty sections,
    duplicate names,
-   and significant content before the first header
-  are fail-closed load errors,
+   and significant content before the first header are fail-closed load errors,
    each reported by line number only.
 
 ### Legacy format (one rule per line)
 
 A file whose first significant line is not a strict header parses line-by-line,
- byte-for-byte as before;
- such rules carry no name and findings fall back to
-`rule=N` numeric ids.
- Two line shapes (shared with single-line tail sections):
+byte-for-byte as before;
+such rules carry no name and findings fall back to `rule=N` numeric ids.
+Two line shapes (shared with single-line tail sections):
 
 - A bare line is a **case-sensitive literal**.
-   It is escaped into the engine's verbose
-  dialect and matched as a substring.
-   A literal under eight bytes is word-boundary
-  gated at each end whose neighbouring byte is an ASCII word byte,
-   so a short code
-  like `ACR` matches the whole token `ACR` but no longer fires glued inside
-  `ACRYLIC`;
+   It is escaped into the engine's verbose dialect and matched as a substring.
+   A literal under eight bytes is word-boundary gated at each end whose own edge byte is an ASCII word byte,
+   so a short code like `ACR` matches the whole token `ACR` but no longer fires glued inside `ACRYLIC`;
    eight bytes and longer match anywhere,
-   and over-matching in that
-  direction is a ratified preference.
-   If a short literal must match glued substrings
-  too,
+   and over-matching in that direction is a ratified preference.
+   If a short literal must match glued substrings too,
    write it as a regex (`/ACR/`).
 - A line of the shape `/PATTERN/FLAGS` is a **regex** in the `forbidden-regex` dialect.
   The first `/` and the last `/` delimit the pattern.
-   `FLAGS` is a trailing run of
-  ASCII-lowercase letters;
+   `FLAGS` is a trailing run of ASCII-lowercase letters;
    if the trailing run is not all-lowercase,
-   the whole line is
-  treated as a literal instead (so `/foo/I` is a literal scan for the seven bytes `/foo/I`,
+   the whole line is treated as a literal instead (so `/foo/I` is a literal scan for the seven bytes `/foo/I`,
   not a case-insensitive regex).
 
 Empty and whitespace-only lines are ignored.
- A line whose first non-whitespace byte is `#`
-is a comment.
- One leading UTF-8 BOM is stripped from the source.
- An empty source (no
-non-blank,
- non-comment line) is a rule-file error.
+A line whose first non-whitespace byte is `#` is a comment.
+One leading UTF-8 BOM is stripped from the source.
+An empty source (no non-blank,
+non-comment line) is a rule-file error.
 
 ### Flags policy
 
 The engine is always in multiline and verbose mode,
- so the only accepted flags are the
-ones those two modes already imply:
+so the only accepted flags are the ones those two modes already imply:
 
 - `m` (multiline) and `x` (verbose) are accepted as no-ops and dropped.
 - **Any other flag letter is a hard,
   fail-closed load error.**
-  Silently dropping an `i` or
-  an `s` would change match semantics (case folding,
+  Silently dropping an `i` or an `s` would change match semantics (case folding,
    dot-matches-newline),
-   so the loader
-  rejects the whole ruleset rather than weaken a rule.
+   so the loader rejects the whole ruleset rather than weaken a rule.
    Need one of those locally?
-   Restructure
-  the pattern (for case-insensitivity,
+   Restructure the pattern (for case-insensitivity,
    spell the alternatives:
    `[Aa][Bb][Cc]`).
 
@@ -541,8 +481,7 @@ The dialect is a deliberately restricted subset (see
    `[a-z]`,
    `[a-zA-Z]`,
    negated `[^...]`,
-   and the shorthands
-  `\d \w \s \D \W \S` (usable inside classes too).
+   and the shorthands `\d \w \s \D \W \S` (usable inside classes too).
 - `.` matches any byte except a newline.
 - Grouping and alternation:
    `(?:a|b)`.
@@ -556,23 +495,20 @@ The dialect is a deliberately restricted subset (see
    `$`,
    `\b`.
    The word set is ASCII `[A-Za-z0-9_]`;
-   `^` and `$` anchor at
-  line boundaries.
+   `^` and `$` anchor at line boundaries.
 - Set algebra:
    intersection `&`,
    complement `~(...)`.
 
 Matching is an unanchored search over a single line's raw bytes:
- a pattern matches if it
-matches any substring.
- Because verbose mode is always on,
- unescaped whitespace outside
-character classes is ignored,
- so a rule may be written across several physical characters
+a pattern matches if it matches any substring.
+Because verbose mode is always on,
+unescaped whitespace outside character classes is ignored,
+so a rule may be written across several physical characters
 for readability;
- to match a literal space use `\ `,
- `\t`,
- or `[ ]`.
+to match a literal space use `\ `,
+`\t`,
+or `[ ]`.
 
 ### Set-algebra operators
 
@@ -584,25 +520,20 @@ Two top-level set operators that pure-PCRE engines lack:
    matches strings that do NOT match `A`.
 
 Operators `&` and `|` take single-atom operands:
- a literal,
- a class,
- `.`,
- an anchor,
- a
-`(?:...)` group,
- or a `~(...)`.
- A concatenation or a quantified atom must be wrapped in
-`(?:...)` to be an operand,
- so there is no operator precedence to remember.
- `~(...)` is
-always parenthesized.
- A pattern that can match the empty string is rejected (unanchored,
- it
-would match everything),
- so `~(Y)` alone is rejected while `(?:X) & ~(Y)` with a concrete
-`X` compiles.
- Example:
- ban any five-digit key except the all-zeros placeholder:
+a literal,
+a class,
+`.`,
+an anchor,
+a `(?:...)` group,
+or a `~(...)`.
+A concatenation or a quantified atom must be wrapped in `(?:...)` to be an operand,
+so there is no operator precedence to remember.
+`~(...)` is always parenthesized.
+A pattern that can match the empty string is rejected (unanchored,
+it would match everything),
+so `~(Y)` alone is rejected while `(?:X) & ~(Y)` with a concrete `X` compiles.
+Example:
+ban any five-digit key except the all-zeros placeholder:
 
 ```text
 /(?:key_[0-9]{5}) & ~(key_00000)/
@@ -610,36 +541,31 @@ would match everything),
 
 ### Rejected at compile time (fail-closed)
 
-Anything outside the supported set is a hard compile error naming the offending rule's
-opaque index,
- and the whole load fails closed (a bad ruleset never degrades to a partial
-scan):
- `*`,
- `+`,
- unbounded `{n,}`,
- `\xNN` byte escapes,
- capturing `(`,
- lookaround and
-inline-flag groups (`(?` not followed by `:`),
- backreferences,
- unknown escapes,
- unbalanced
-brackets,
- stacked quantifiers,
- `{n,m}` with `n` greater than `m`,
- repetition whose
-expansion exceeds the engine's cap,
- and any pattern that can match the empty string.
+Anything outside the supported set is a hard compile error naming the offending rule's opaque index,
+and the whole load fails closed (a bad ruleset never degrades to a partial scan):
+`*`,
+`+`,
+unbounded `{n,}`,
+`\xNN` byte escapes,
+capturing `(`,
+lookaround and inline-flag groups (`(?` not followed by `:`),
+backreferences,
+unknown escapes,
+unbalanced brackets,
+stacked quantifiers,
+`{n,m}` with `n` greater than `m`,
+repetition whose expansion exceeds the engine's cap,
+and any pattern that can match the empty string.
 
 Load errors are redacted:
- a compile error carries only the opaque rule index (0-based position in the
+a compile error carries only the opaque rule index (0-based position in the
 compiled set) and the engine's own static reason;
- a tail-format structural error (near-header,
- duplicate name,
- empty section,
- pre-header content) carries only a source line number;
- rule text appears in neither.
- The redacted error type is `LoadError` in `src/rule/frx/error.rs`.
+a tail-format structural error (near-header,
+duplicate name,
+empty section,
+pre-header content) carries only a source line number;
+rule text appears in neither.
+The redacted error type is `LoadError` in `src/rule/frx/error.rs`.
 
 ## Output
 
@@ -656,8 +582,7 @@ PATH:name:SEGMENT rule=<token>
 ```
 
 - `LINE` is the 1-based content line number.
-- `SEGMENT` is the 1-based position of the directory name or filename within
-  the logical path.
+- `SEGMENT` is the 1-based position of the directory name or filename within the logical path.
   The root and navigation markers (`.`,
   `..`) are not names.
   On Windows,
@@ -665,8 +590,7 @@ PATH:name:SEGMENT rule=<token>
   `\\server\share`,
   `\\?\C:`,
   `\\.\COM1`,
-  and the other prefix forms)
-  are not names either,
+  and the other prefix forms) are not names either,
   whatever their spelling;
   the first component after the prefix is segment 1.
   Each segment is matched separately,
@@ -678,8 +602,7 @@ PATH:name:SEGMENT rule=<token>
   including content findings and read errors for the same file.
   Other segments stay visible;
   no column range is reported.
-  Control characters and colons in visible segments are escaped to protect
-  the output protocol.
+  Control characters and colons in visible segments are escaped to protect the output protocol.
   A line break within a name produces a redacted,
   fail-closed diagnostic because the engine's anchored rules require a single line.
 - The ordinary file-selection and exclusion rules still apply.
@@ -687,70 +610,53 @@ PATH:name:SEGMENT rule=<token>
   Explicit external paths or standalone scans check all segments of the supplied pathname.
 - `--name-path PATH` pairs each positional content file with a logical name,
   in argument order,
-  for integrations reading a historical or staged file from a
-  private temporary location.
-  This form cannot accompany `--all` and requires
-  one name per file.
+  for integrations reading a historical or staged file from a private temporary location.
+  This form cannot accompany `--all` and requires one name per file.
   Its findings append `input=N` (0-based operand index) to
   correlate a redacted path with its candidate without disclosing the name.
-- The rule token is the rule's **section name** for tail-format rules (and the
-  betterleaks id for baseline rules),
-   or the 0-based numeric engine id for unnamed
-  legacy rules.
+- The rule token is the rule's **section name** for tail-format rules (and the betterleaks id for baseline rules),
+   or the 0-based numeric engine id for unnamed legacy rules.
    Unnamed runtime rules take ids `0..user_len`;
-   under
-  `--builtin-rules` the baseline's unnamed ids are offset past them.
-   The finding is
-  columnless:
+   under `--builtin-rules` the baseline's unnamed ids are offset past them.
+   The finding is columnless:
    the engine reports per-line rule indices,
    not spans,
-   so no
-  `COL_START..COL_END` segment appears.
+   so no `COL_START..COL_END` segment appears.
 - One content finding is emitted per `(line, rule)` pair;
-  one name finding per
-  `(segment, rule)` pair.
+  one name finding per `(segment, rule)` pair.
 - **The matched substring,
   the line content,
   and the rule pattern are never printed.**
   Only the path,
    line number,
    and rule identity token appear,
-   so a failing CI log never
-  becomes a leak surface.
+   so a failing CI log never becomes a leak surface.
    Name sensitive rules with deliberately opaque section names
   (the name is the only rule-derived text that surfaces);
-   a numeric legacy index is
-  looked up against the local rule file.
+   a numeric legacy index is looked up against the local rule file.
 
 Two synthetic findings keep the scan fail-closed:
 
 - **Read errors.**
   A file that cannot be opened (broken symlink,
    permission denied,
-   deleted
-  during scan) produces `PATH: read error: <reason>` on stderr and counts toward the
-  exit-1 total.
+   deleted during scan) produces `PATH: read error: <reason>` on stderr and counts toward the exit-1 total.
    A secret-scanning gate must not pass silently on a file it could not inspect.
 - **Engine errors.**
   If the matcher panics on a file,
-   the `catch_unwind` boundary in
-  `scan_one_set` (`src/frx_scan.rs`) catches it and emits `PATH: engine error`,
-   again
-  counting toward exit 1 rather than aborting or exiting clean.
+   the `catch_unwind` boundary in `scan_one_set` (`src/frx_scan.rs`) catches it and emits `PATH: engine error`,
+   again counting toward exit 1 rather than aborting or exiting clean.
 
 Hits go to **stderr**,
- not stdout;
- redirecting `2>/dev/null` silently loses the report.
+not stdout;
+redirecting `2>/dev/null` silently loses the report.
 Within a file,
- findings are emitted in set order (runtime rules before the baseline),
- then
-by line;
- across files,
- ordering is rayon-scheduler-determined,
- stable on a given input but
-not alphabetic.
- Callers that need deterministic cross-file reports should pipe the output
-into `sort`.
+findings are emitted in set order (runtime rules before the baseline),
+then by line;
+across files,
+ordering is rayon-scheduler-determined,
+stable on a given input but not alphabetic.
+Callers that need deterministic cross-file reports should pipe the output into `sort`.
 
 Exit codes:
 
@@ -766,15 +672,12 @@ Exit codes:
 ## Security model
 
 The redaction guarantee is what lets a rule body itself be a secret.
- Two boundaries carry
-it:
+Two boundaries carry it:
 
 - **Load path.**
   Rule compilation reports only `LoadError` (`src/rule/frx/error.rs`),
-   whose
-  every variant is an opaque index plus the engine's static reason;
-   no pattern bytes reach
-  a diagnostic.
+   whose every variant is an opaque index plus the engine's static reason;
+   no pattern bytes reach a diagnostic.
    The compiler builds through `RegexSet::new` / `RegexSet::from_bytes`,
   neither of which logs the pattern.
 - **Scan path.**
@@ -785,8 +688,7 @@ it:
    The fail-closed `catch_unwind` boundary emits only a masked-path engine error.
 
 Keep sensitive rule bodies out of tracked files:
-use the gitignored `forbidden-strings.append.local.txt` or the CI-only
-`FORBIDDEN_STRINGS_LIST` secret,
+use the gitignored `forbidden-strings.append.local.txt` or the CI-only `FORBIDDEN_STRINGS_LIST` secret,
 never the committed baseline or appendix.
 Treat compiled artifacts as sensitive as their source:
 the runtime envelope retains exact bare-literal bytes and is confidential policy data,
@@ -832,6 +734,11 @@ Pathname components are matched as native bytes;
 unmatched non-UTF-8 bytes are escaped only for display,
 and matching components remain fully masked.
 Public loader/consumer controls use separate processes with disposable home/cache state.
+A control that writes a name which is not valid UTF-8 asks its fixture root first,
+and where the file system refuses that name it re-runs itself inside a private user and mount namespace
+with a tmpfs at that root,
+so the control still runs instead of failing or skipping;
+a host that can make neither fails the control and names it.
 The library catches loading and matcher unwinds without changing the process-wide panic hook.
 Embedding hosts must configure payload-free panic output before creating workers,
 and their effective Cargo profile must use `panic = "unwind"`.
@@ -929,12 +836,10 @@ and retained survivor limitations.
 ### Local cli-git policy
 
 The root settings file (`monochromatic-git-policy-cli.config.jsonc`) enables `security/forbidden-strings` at error severity.
- The
-PATH-shadowed cli-git wrapper evaluates selected would-be-committed bytes before commit,
+The PATH-shadowed cli-git wrapper evaluates selected would-be-committed bytes before commit,
 landed commit bytes before automatic push,
- and Git-native outgoing ranges before manual
-push.
- Native `--no-verify` skips Git hooks but does not skip this policy.
+and Git-native outgoing ranges before manual push.
+Native `--no-verify` skips Git hooks but does not skip this policy.
 
 Run an explicit read-only check through the installed wrapper with:
 
@@ -943,38 +848,63 @@ git monochromatic-git-policy-cli check --policy security/forbidden-strings --all
 ```
 
 The native wrapper links the scanner crate in-process and invokes no scanner executable.
- Scanner infrastructure failures
-remain distinct exit-2 engine failures;
- findings exit `1`.
+Scanner infrastructure failures remain distinct exit-2 engine failures;
+findings exit `1`.
 
 ### GitHub Actions
 
-`.github/workflows/forbidden-strings.yml` remains independent of local
-wrapper state.
- It downloads the release matching the scanner crate version,
- verifies the
-archive's GitHub build-provenance attestation,
- materializes the committed baseline plus
-shared appendix and optional repository secret,
- then invokes the scanner binary directly.
+Note 2026-12-06T15:34:00-05:00:
+the workflow this section names was deleted this day.
+The scan is the `forbidden-strings` check of `.github/workflows/push-checks.yml`,
+run by the same program,
+`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+with the same secret,
+the same release archive and the same `validated-tree-watermark-v1` marker on its push runs.
+What follows still describes it:
+a push to `main` scans the tree-to-tree delta from the newest commit whose tree a previous successful run validated,
+and a pull request or merge-queue entry scans the changed files against its base.
+
+`.github/workflows/forbidden-strings.yml` remains independent of local wrapper state.
+It downloads the release matching the scanner crate version,
+verifies the archive's GitHub build-provenance attestation,
+materializes the committed baseline plus shared appendix and optional repository secret,
+then invokes the scanner binary directly.
 Pull-request and merge-queue jobs scan changed files relative to `origin/main`.
- Pushes to `main` scan the tree-to-tree
+Pushes to `main` scan the tree-to-tree
 delta from the newest commit whose tree a previous successful run of the workflow validated.
- The
-`validated-tree-watermark-v1` marker names the workflow revisions whose push runs prove their
-head tree that way.
- Only successful runs establish such a baseline,
+The `validated-tree-watermark-v1` marker names the workflow revisions whose push runs prove their head tree that way.
+Only successful runs establish such a baseline,
 so a canceled,
 failed,
-or
-timed-out run rescans everything it left unvalidated on the next push.
- With no suitable baseline
+or timed-out run rescans everything it left unvalidated on the next push.
+With no suitable baseline
 (the first marked run,
 a rewritten `main`,
-or an unavailable run list) the workflow scans the
-current tree instead.
- The same precedence applies locally and in CI:
+or an unavailable run list) the workflow scans the current tree instead.
+The same precedence applies locally and in CI:
 `--rules` > `FORBIDDEN_STRINGS_RULES` > `./forbidden-strings.local.txt`.
+
+Note 2026-12-06T09:20:00-05:00:
+the five steps are one tested Node program now,
+[`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`](../../monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts).
+It composes the deny-list,
+lists the changed entries and scans them,
+writes each link's stored target text,
+and scans each link's target text and each gitlink's name.
+The workflow runs it as one step after the release download,
+with the runner's own Node and no dependency install,
+and the program deletes the composed deny-list once the scan has read it.
+Its behaviour and its log lines are those of the steps it replaced.
+Those cases came from a suite that no longer exists,
+`package/forbidden-strings/cli/tests/ci_scan_scope.rs`.
+They live in `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`,
+and `mise run //package/monorepo-task/core-exec:test:ci-scan` builds this crate's release scanner,
+then runs them.
+The step headings this section quoted before this note name the shell steps of their time.
+One limit arrives with the program:
+a changed path whose bytes are not valid UTF-8 cannot be passed to a program as an argument,
+so the scan refuses such a listing and says so,
+instead of scanning a name that names no file.
 
 ## Walker behaviour
 
@@ -982,16 +912,13 @@ current tree instead.
   Walks the working tree via `ignore::WalkBuilder` in `src/walk.rs`:
   `.hidden(false)` (dotfiles like `.github/`,
    `.npmrc` ARE scanned),
-   `.ignore(false)` (the
-  `.ignore` file is NOT consulted;
+   `.ignore(false)` (the `.ignore` file is NOT consulted;
    `.gitignore` stays enabled).
-   Files force-added past
-  `.gitignore` (`git add -f`) are recovered via an in-process `gix-index` read of
+   Files force-added past `.gitignore` (`git add -f`) are recovered via an in-process `gix-index` read of
   the index belonging to the walked working tree,
    which `src/git_working_tree.rs` finds by walking up from the scanned directory:
   the nearest `.git` entry,
-   a linked worktree's or submodule's `gitdir:` line resolved against its
-   directory,
+   a linked worktree's or submodule's `gitdir:` line resolved against its directory,
    the directory that line names validated as a Git directory,
    and a linked worktree's `commondir` for its shared configuration;
    no git subprocess.
@@ -1001,8 +928,7 @@ current tree instead.
    keeps only the entries below the subfolder,
    and drops the prefix they carry.
   Not honoured,
-   because naming a different worktree root needs Git's configuration and
-   ownership machinery:
+   because naming a different worktree root needs Git's configuration and ownership machinery:
   `GIT_DIR`,
    `GIT_WORK_TREE`,
    `core.worktree`,
@@ -1023,28 +949,20 @@ current tree instead.
   Internal VCS state is never scanned.
 - **Symlinks NOT followed.**
   `WalkBuilder`'s default `follow_links` is false;
-   symlinked
-  directories are not descended,
-   symlinked files surface as a read-error synthetic hit on a
-  broken target.
+   symlinked directories are not descended,
+   symlinked files surface as a read-error synthetic hit on a broken target.
 - **Non-UTF-8 paths silently dropped.**
-  Index entries that are not valid UTF-8 are excluded
-  from the walk.
+  Index entries that are not valid UTF-8 are excluded from the walk.
 - **Binary-file 8 KiB tail cap.**
-  Files whose first 8 KiB contains a NUL byte are scanned
-  only in the first 8 KiB.
+  Files whose first 8 KiB contains a NUL byte are scanned only in the first 8 KiB.
    The leading window always runs,
    so secrets there fire;
-   the tail
-  past 8 KiB is skipped.
-   Constant `BIN_PROBE_SIZE` and `read_with_binary_check` in
-  `src/lib.rs`.
+   the tail past 8 KiB is skipped.
+   Constant `BIN_PROBE_SIZE` and `read_with_binary_check` in `src/lib.rs`.
 - **Self-skip set.**
-  Canonical paths are auto-skipped so rule bodies do not
-  self-match.
+  Canonical paths are auto-skipped so rule bodies do not self-match.
   During `--all`,
-   that is the materialised rules file (whatever `--rules` / env var / default resolves
-  to),
+   that is the materialised rules file (whatever `--rules` / env var / default resolves to),
    plus three generated-source paths.
   In both `--all` and explicit-argument mode,
    the three generated-source paths are skipped (`build_self_match_set` in `src/lib.rs`):
@@ -1057,8 +975,7 @@ current tree instead.
    (`tests/self_match_positional.rs`).
   Skip is path-anchored via `std::fs::canonicalize`,
    not basename-anchored,
-   so an
-  unrelated file named `forbidden-strings.local.txt`,
+   so an unrelated file named `forbidden-strings.local.txt`,
    or a copy of `builtin-rules.txt` under another directory,
    is still scanned.
   Paths that fail to canonicalize are silently dropped from the set:
@@ -1067,25 +984,21 @@ current tree instead.
    and a standalone run outside any repository resolves them from the working directory.
   Explicit positional arguments bypass the rules-file skip of `--all`,
    so a rules file the user names is scanned;
-   the scanner's own
-  `forbidden-strings.*.txt` config files at cwd are skipped in both modes
+   the scanner's own `forbidden-strings.*.txt` config files at cwd are skipped in both modes
   (`is_config_file_at_cwd` in `src/lib.rs`).
 
 ## Performance
 
-The scanner is a native Rust binary tuned for a sub-commit-budget startup and linear-time
-matching;
- the release profile (`Cargo.toml`) sets `lto`,
- `codegen-units = 1`,
- `opt-level = 3`,
+The scanner is a native Rust binary tuned for a sub-commit-budget startup and linear-time matching;
+the release profile (`Cargo.toml`) sets `lto`,
+`codegen-units = 1`,
+`opt-level = 3`,
 `panic = "unwind"`,
- `overflow-checks = true`,
- and `strip`.
- `panic = "unwind"` and
-`overflow-checks = true` are load-bearing for the fail-closed `catch_unwind` boundary,
- not
-speed:
- the forbidden-regex engine documents that it expects the caller's unwind boundary,
+`overflow-checks = true`,
+and `strip`.
+`panic = "unwind"` and `overflow-checks = true` are load-bearing for the fail-closed `catch_unwind` boundary,
+not speed:
+the forbidden-regex engine documents that it expects the caller's unwind boundary,
 and a wrapped overflow would otherwise let a corrupt rule fail open.
 
 Full bench methodology and per-version regression history are in `PERF.md`.
@@ -1097,24 +1010,18 @@ deleting its `forbidden-strings/` child is always safe because authoritative tex
 ## Fuzzing
 
 Coverage-guided fuzzing lives in its own package,
- `package/forbidden-strings/cli.fuzz`,
- so a
-scoped nightly toolchain does not force this published crate onto nightly.
- The scanner
-exposes a curated internal surface (`fuzz_api`,
- behind the `fuzzing` Cargo feature) for the
-targets to drive.
- The teardown that removed the old engine also retired the gate,
- shard,
- and
-routing targets that fuzzed it;
- the surviving targets are retargeted onto the
-`forbidden-regex` load and scan path.
- See that package's README for prerequisites,
- mise
-commands,
- the bounded-container wrapper,
- and crash-reproduction guidance.
+`package/forbidden-strings/cli.fuzz`,
+so a scoped nightly toolchain does not force this published crate onto nightly.
+The scanner exposes a curated internal surface (`fuzz_api`,
+behind the `fuzzing` Cargo feature) for the targets to drive.
+The teardown that removed the old engine also retired the gate,
+shard,
+and routing targets that fuzzed it;
+the surviving targets are retargeted onto the `forbidden-regex` load and scan path.
+See that package's README for prerequisites,
+mise commands,
+the bounded-container wrapper,
+and crash-reproduction guidance.
 
 ## Architecture
 
@@ -1127,8 +1034,7 @@ commands,
   `/PATTERN/FLAGS` lines and multiline tail sections remain restricted regex rules,
   validated under their original global rule ids.
 - **Hybrid runtime matcher.**
-  `src/runtime_matcher.rs` de-duplicates exact literals
-  into one overlapping Aho-Corasick matcher
+  `src/runtime_matcher.rs` de-duplicates exact literals into one overlapping Aho-Corasick matcher
   and compiles only explicit regex rules into `RegexSet`.
   Both subset-local outputs map back to original ids,
   sort,
@@ -1152,10 +1058,8 @@ commands,
   the built-in baseline retains `RegexSet::line_matches`.
   Each set runs under a `catch_unwind` boundary so a matcher fault fails closed as a synthetic finding.
 - **Build-time baseline precompilation.**
-  `build.rs` compiles `data/builtin-rules.txt`
-  through the engine once at build time and serializes it (`to_bytes`);
-  `lib.rs` embeds the blob with `include_bytes!` and the loader rebuilds it via the validating
-  `from_bytes`,
+  `build.rs` compiles `data/builtin-rules.txt` through the engine once at build time and serializes it (`to_bytes`);
+  `lib.rs` embeds the blob with `include_bytes!` and the loader rebuilds it via the validating `from_bytes`,
   never recompiling.
   This trusted embedded path remains separate from the mutable runtime cache envelope.
   Cargo compiles build scripts' dependencies unoptimized by default,
@@ -1163,35 +1067,28 @@ commands,
   and the engine builds the baseline's rules on one worker thread per core
   (see [the Cargo build-override write-up](../../../doc/troubleshooting/cargo-build-override-opt-level.md)).
 - **Concurrent load and walk.**
-  Rule loading and `--all` file walking run concurrently via
-  `rayon::join` (they share no state);
-   files then fan out across the rayon thread pool for
-  the parallel scan.
+  Rule loading and `--all` file walking run concurrently via `rayon::join` (they share no state);
+   files then fan out across the rayon thread pool for the parallel scan.
 - **`ignore` crate walker + in-process gix-index union.**
   `--all` uses `ignore::WalkBuilder`
   (honouring `.gitignore`,
    `.git/info/exclude`,
    and global excludes) and unions the result
-  with an in-process `gix_index::File` read of `.git/index` so `git add -f` files are still
-  discovered.
+  with an in-process `gix_index::File` read of `.git/index` so `git add -f` files are still discovered.
    See `src/walk.rs`.
 - **Bundled `data/betterleaks-default-config.toml`.**
-  Upstream-vendored provenance for the
-  betterleaks port;
+  Upstream-vendored provenance for the betterleaks port;
    the embedded baseline is derived from it,
-   and
-  `port-betterleaks-relaxations.ts` records the lossy translations applied during the port.
+   and `port-betterleaks-relaxations.ts` records the lossy translations applied during the port.
 
 ## Script linting
 
-The package's TypeScript is the crate's `bin` tooling plus the pattern
-conversions in `src`,
+The package's TypeScript is the crate's `bin` tooling plus the pattern conversions in `src`,
 and the package `lint` task enforces both halves:
 `cargo check`,
 then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list),
 then `lint:scripts:oxlint` over `src` and `bin`.
-`mise run //package/forbidden-strings/cli:lint:scripts:oxlint -- <path>` narrows
-a one-off run to the path it is given.
+`mise run //package/forbidden-strings/cli:lint:scripts:oxlint -- <path>` narrows a one-off run to the path it is given.
 The Oxlint task keeps explicit roots rather than a package-wide form:
 `task.ts`,
 which no `tsconfig.json` includes,

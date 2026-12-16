@@ -66,7 +66,10 @@ impl fmt::Display for ColorSchemeError {
     /// Writes the sentence that names the rejected value and the accepted ones.
     /// Why:
     /// The startup message and the log show this text.
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return match self {
             Self::Unknown(value) => formatter.write_str(&format!(
                 "{COLOR_SCHEME_ENV} must be light or dark, or unset to follow the system; it was {value:?}."
@@ -88,8 +91,7 @@ impl std::error::Error for ColorSchemeError {}
 /// Why:
 ///       Unset means follow the system,
 /// and an empty variable (`MUSIC_PLAYER_COLOR_SCHEME=`) counts as unset,
-/// as the
-///  accent variable already does;
+/// as the accent variable already does;
 /// each named scheme maps to one fixed value.
 ///
 /// In TS you'd write (pseudocode):

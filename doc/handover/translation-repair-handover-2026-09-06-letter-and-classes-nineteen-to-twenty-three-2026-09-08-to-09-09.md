@@ -147,8 +147,7 @@ not a labelling conflict,
 so a count mismatch now leaves that slice out of the reading,
 named (`FOOTNOTES entry=<id> left out of the relabel reading: ...`),
 and the map is read off the rest.
-The reading is in the planning log under
-"The letter sealed and the yuki page read and the nineteenth class fixed".
+The reading is in the planning log under "The letter sealed and the yuki page read and the nineteenth class fixed".
 
 The class has a second face,
 found by the third `yuki418330012` launch (`ea07a1512`,
@@ -159,8 +158,7 @@ the roster's second pairing round had starved to two usable voices of eight
 six refused as `pairing moves backwards ... at position 10`,
 because every voice that paired the two definitions by content paired them crossed
 (the original defines the sister then the parent,
-the archive the parent then the sister)
-and the wire reader's never-backwards rule is a rule about prose.
+the archive the parent then the sister) and the wire reader's never-backwards rule is a rule about prose.
 A footnote definition is an order-free block,
 since a page renders its notes by reference order.
 Fixed in `e5ff6c4f8`:
@@ -199,8 +197,7 @@ The fifth `yuki418330012` pass (`2da6e7f22`,
 (`relabelled [^2]->[^1], [^1]->[^2] off the definitions the roster paired`,
 the second pair by elimination;
 `definitions moved into the original's order: [^1], [^2]`;
-the re-preparation paired both definitions)
-and stopped at 00:06 UTC as `carried-evidence-lost`,
+the re-preparation paired both definitions) and stopped at 00:06 UTC as `carried-evidence-lost`,
 83 minutes in.
 The credits line the roster left unpaired was admitted as an insertion the archive already carries,
 its evidence the anchored quote `Contributors for this entry: Zhenli, Sansan, Suona`;
@@ -232,15 +229,13 @@ and `tallyCaughtEntry` prints an interrupted entry's findings as `INTERRUPTED <i
 before the tally,
 which two stops had lacked.
 Verdict suite shown to fail first.
-Recorded in the planning log under
-"The twentieth class's second face where a partial vote's quote is not evidence".
+Recorded in the planning log under "The twentieth class's second face where a partial vote's quote is not evidence".
 The seventh `yuki418330012` pass (`d6db46519`,
 01:35 to 02:51 UTC,
 76.1 minutes) settled through the guard with the credits carried,
 and its page carries `Zhouzhou[^2]` above the godmother note and `Zhenli[^1]` above the sister note:
 the nineteenth class and the twentieth are closed on a read page.
-Recorded in the planning log under
-"The seventh yuki page settles under the closed relabel and the full-vote evidence".
+Recorded in the planning log under "The seventh yuki page settles under the closed relabel and the full-vote evidence".
 
 ## The Arita page
 
@@ -439,5 +434,4 @@ translators and chosen by every judge who voted,
 at weight 1.5 against the minimum of 2,
 so it stays unfilled on that page;
 the heading ships is read on the first full-bench pass.
-Recorded in the planning log under
-"The second noname page confirms the pairing on a bench OpenRouter left".
+Recorded in the planning log under "The second noname page confirms the pairing on a bench OpenRouter left".

@@ -138,8 +138,7 @@ Then freeze schedule permanently.
 
 ## Discovery ledger
 
-Inherited provider snapshot at
-`~/temp/agent/hyper-models-E1-reserve-20260830.json`
+Inherited provider snapshot at `~/temp/agent/hyper-models-E1-reserve-20260830.json`
 contains 29 rows and 11 image-capable rows.
 Out-of-roster image-capable rows are finite candidate set.
 Official endpoint has no pagination.
@@ -441,8 +440,7 @@ immutable shell,
 retained comparison candidates,
 and page-referenced `photo1.webp`.
 
-Manifest digest was
-`7750902b33c3845d2d8d4b4ea007c778ecfa1997202d46c42b6ed09add406b11`.
+Manifest digest was `7750902b33c3845d2d8d4b4ea007c778ecfa1997202d46c42b6ed09add406b11`.
 It bound Hyper Messages endpoint,
 5 exact model ids,
 32,000-token project ceiling,
@@ -680,8 +678,7 @@ Interpretation is frozen before dispatch:
   those 42 byte-identical files,
   4 supplemental preflight and postflight records,
   and private located quality review.
-- Preservation path is
-  `~/Downloads/Carena0442-hyper-roster-expansion-validation-20260830/`.
+- Preservation path is `~/Downloads/Carena0442-hyper-roster-expansion-validation-20260830/`.
 - Credential-marker and broad bearer searches returned zero matches across run artifacts.
 - Provider HTTP errors expose only model id and status,
   and unit guard proved provider body remains private.
@@ -733,6 +730,13 @@ No production roster change or Candidate E graph run follows.
 All measured architecture candidates A through E now have zero surviving deployment candidate.
 Task #50 therefore closes with no selection;
 continued redesign requires fresh architecture definition rather than another Candidate E payload or serial editor.
+
+Note added 2026-12-15T18:16:09-05:00:
+`Task #50` is the writing session's local task-tracker number,
+not a GitHub issue;
+this repository's GitHub issue 50 is an unrelated numeric-constants refactor,
+and `doc/handover/translation-repair-document-map.md` ("Task numbers in these documents")
+says how to read those numbers.
 
 ## Evidence limits
 

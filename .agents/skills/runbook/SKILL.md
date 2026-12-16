@@ -1,41 +1,39 @@
 ---
 name: runbook
-description: Use when writing manual steps a user must execute (clicks, keys) after bridges failed.
+description: Use whenever the owner must act by hand (setup, console or account steps, credentials, server access, clicks or keys) after bridges failed; hand those steps over as a dedicated runbook, even when a design already lists them.
 ---
 
 # Writing a runbook
 
 Fires only after bridging paths have been tried and confirmed not to work.
 Never the first move.
-Walk this skill end-to-end whenever the task involves writing instructions for a user
-to execute UI clicks,
- key presses,
- file edits,
+Walk this skill end-to-end whenever the task involves writing instructions for a user to execute UI clicks,
+key presses,
+file edits,
 or any other manual action that automation could not perform.
 
 Other surface phrases that should trigger the skill:
 "you'll need to",
- "please open",
- "manually click",
+"please open",
+"manually click",
 "write a runbook",
- "verification script",
- "steps for the user",
+"verification script",
+"steps for the user",
 "what should I tell the user to do".
-The earliest cue is the moment you catch yourself about to write
-"you'll need to" or "please open" in chat.
+The earliest cue is the moment you catch yourself about to write "you'll need to" or "please open" in chat.
 If you have reached that moment without naming the bridges you tried,
 stop,
- try the bridges,
- then come back.
+try the bridges,
+then come back.
 
 The skill encodes five pieces:
 required sections (Setup,
- Steps,
- What to check,
- Restore),
+Steps,
+What to check,
+Restore),
 element-level rules (bold UI elements,
- expected outcomes,
- exact strings),
+expected outcomes,
+exact strings),
 fresh-context completeness,
 the canonical example,
 and the cues that signal you are violating the rules.
@@ -43,15 +41,14 @@ and the cues that signal you are violating the rules.
 Recorded dances (verified multi-step procedures kept beside this skill):
 
 - `copilot-review-draft-pr.md`:
-   getting a Copilot code review onto a PR that
-  must stay draft (Copilot skips drafts;
+   getting a Copilot code review onto a PR that must stay draft (Copilot skips drafts;
    the ready window can be seconds).
 
 ## Bridges to try before writing a runbook
 
 This skill is the fallback.
 Before reaching it,
- try at least one of:
+try at least one of:
 
 - `agent-browser` for web UIs;
   most clicks have a backing HTTP/IPC endpoint or keyboard shortcut.
@@ -67,9 +64,8 @@ Before reaching it,
 State the bridges you tried in the runbook's prelude
 so the user can tell an unconsidered handoff from a real obstacle.
 
-See `AGENTS.md` "Before claiming inability" and "Handing off manual actions" lead paragraph
-for the broader rule:
- a capability claim about the whole toolset,
+See `AGENTS.md` "Before claiming inability" for the broader rule:
+a capability claim about the whole toolset,
 not about any single tool.
 
 ## Fresh-context completeness
@@ -122,6 +118,20 @@ machine-specific paths,
 or the current user knowing why the procedure matters.
 If the runbook omits context because "the user already knows",
 it fails.
+
+## Presenting a runbook to its reader
+
+A canonical runbook may be as long as completeness needs.
+What you put in front of the reader is short enough to read at once:
+only the steps they run,
+in order,
+each with its one expected line,
+fitted to the access they said they have
+(a virtual terminal means typed commands and files fetched with `curl`,
+never pasting or copying over SSH),
+and pointing to the full steps for the detail.
+Put it at the top of the runbook,
+and in the question tool when handing it over.
 
 ## Required sections
 
@@ -179,14 +189,14 @@ Each numbered step does exactly one observable thing.
 If a step bundles "open the menu and click Settings and then click Save",
 split into three steps.
 The reader scans by number;
- bundling defeats the scan.
+bundling defeats the scan.
 
 ### Bold every UI element
 
 Every keystroke,
- menu label,
- button label,
- and tab name gets `**bold**`:
+menu label,
+button label,
+and tab name gets `**bold**`:
 
 - Keystroke:
    `**F12**`,
@@ -202,14 +212,14 @@ Every keystroke,
 
 Name both the key and the menu when both exist.
 Write `Open Chrome DevTools (**F12**)`,
- not just `open DevTools`.
+not just `open DevTools`.
 The bold visually anchors the eye to the exact thing to press or click.
 
 ### Expected outcome after every state-changing step
 
 After every step that changes state (click,
- key,
- type),
+key,
+type),
 state what the user should see:
 
 - A logged line in the console.
@@ -251,32 +261,30 @@ Any runbook step (or direct action) that opens a PR follows this lifecycle:
 
 A runbook whose Steps section opens PRs must encode all four stages,
 including the expected outcome of the draft state
-(`gh pr view <number> --json isDraft` prints `{"isDraft":true}`)
-and the final conversion.
+(`gh pr view <number> --json isDraft` prints `{"isDraft":true}`) and the final conversion.
 
 ## File placement
 
 A runbook (manual-step procedure) that spans the whole repo lives in `doc/runbook/<topic>.md`,
 kebab-case,
- with no prefix (the directory names the family).
- A cross-session state handover lives in
-`doc/handover/<topic>.md`.
- A runbook or handover tied to one package stays beside that package's code
+with no prefix (the directory names the family).
+A cross-session state handover lives in `doc/handover/<topic>.md`.
+A runbook or handover tied to one package stays beside that package's code
 and keeps the `HANDOVER.<topic>.md` form,
- where the prefix still namespaces it among source files.
+where the prefix still namespaces it among source files.
 
 ## Canonical example
 
 `package/desktop-daemon/editord/HANDOVER.chokidar-atomic-migration.md` is the reference runbook.
 Match its shape:
- status markers per section,
+status markers per section,
 what-this-proves intent at the top,
 numbered steps with bold UI elements,
 what-to-check with exact filter strings,
 restore section.
 
 The reference's section headers,
- copied verbatim
+copied verbatim
 so the skill is self-contained if the example file moves:
 
 ```md
@@ -310,8 +318,7 @@ TODO
 - "find the menu" instead of "right-click an entry,
    pick **New File**".
 - A step without an expected outcome.
-- A paraphrase ("look for the rename event")
-  instead of an exact filter string (`"type":"fileChanged"`).
+- A paraphrase ("look for the rename event") instead of an exact filter string (`"type":"fileChanged"`).
 - A prerequisite hidden in chat history,
   shell history,
   existing machine state,
@@ -328,12 +335,11 @@ Scan once before handing it to the user.
 - All four sections present (Setup,
    Steps,
    What to check,
-   Restore)
-  with `Status: TODO | DONE` markers.
+   Restore) with `Status: TODO | DONE` markers.
 - Every UI element bold.
 - Every state-changing step has an expected outcome.
 - Every filter or expected string is concrete
   (the exact bytes the user will see).
 
 If any item is unmet,
- do not hand the runbook off.
+do not hand the runbook off.

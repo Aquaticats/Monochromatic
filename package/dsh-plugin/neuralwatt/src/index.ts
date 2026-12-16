@@ -1,7 +1,7 @@
 /**
  NeuralWatt provider plugin entry: keeps the `neuralwatt` provider route
  written into the shipped pi-ai adapter's settings namespace, serving a
- checked-in model snapshot at mount and landing the live NeuralWatt listing
+ recorded model catalog at mount and landing the live NeuralWatt listing
  once the mount fetch resolves. @module
  */
 
@@ -38,7 +38,7 @@ export * from './snapshot.ts';
 export const inject: readonly string[] = ['settings'];
 
 /**
- Activate the NeuralWatt provider: write the checked-in snapshot route into
+ Activate the NeuralWatt provider: write the recorded catalog route into
  the shipped adapter's settings namespace immediately, then land the live
  listing once the mount fetch resolves.
 

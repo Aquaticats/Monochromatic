@@ -1,51 +1,56 @@
 //! The window's side of the vertical mapping:
-//!  keep `State::row_map` equal to what the displayed text and its
-//! annotations call for,
+//!  keep `State::row_map` equal to what the displayed text and its annotations call for,
 //!  and tell the window what follows from it.
 //!
 //! Every native function that places or finds a line vertically reads `State::row_map`;
-//!  none multiplies a line
-//! number by a row height.
+//!  none multiplies a line number by a row height.
 //!  The markup only scrolls and draws at positions handed to it.
 
 /// The source state,
-///  the stamp of the displayed text,
-///  and the tile and view the map decides.
+///  the parts of the window that act on the map,
+///  and the scrolling rule.
 use super::{
     State,
-    annotate::displayed,
     minimap::aim_again,
     tile::requested,
-    viewport::{note_view, place},
+    viewport::{
+        note_view,
+        place,
+    },
     wheel,
 };
 /// The rank that orders severities.
 use ide_app::annotation::rank;
-/// Measured visual rows of every line.
-use ide_app::line_rows::LineRows;
 /// The mapping itself and the height of one code row.
-use ide_app::row_map::{CODE_ROW, RowMap};
-/// A wrap width must be a positive number of pixels.
-use ide_app::wrap::has_wrap_width;
-/// The stamp naming a displayed text,
-///  and one line's block of virtual rows.
-use ide_app::{language::identity::DocumentStamp, virtual_row::Block};
+use ide_app::row_map::{
+    CODE_ROW,
+    RowMap,
+};
 /// `VecModel` is the toolkit's growable list model that the placement names.
 use slint::VecModel;
-/// Line ranges,
-///  shared pointers to the persistent models and the blocks,
+/// A shared pointer to the persistent models,
 ///  and the clock of the expiry check.
-use std::{ops::Range, rc::Rc, sync::Arc, time::Instant};
+use std::{
+    rc::Rc,
+    time::Instant,
+};
 
 /// Space held open above the lines of a replaced text.
 mod held;
 /// The scrolling rule's clock.
 mod quiet;
+/// Deciding what the blocks and the map are made of,
+/// rebuilding them,
+///  and installing the result.
+mod rebuild;
 /// The window's models and setters for the vertical mapping.
 mod window;
 
 /// Reload and the hold that follows it carry space over to the new text.
-pub(super) use held::{carried, hold};
+pub(super) use held::{
+    carried,
+    hold,
+};
 /// The test clock the scrolling rule reads instead of the system clock.
 #[cfg(test)]
 pub(super) use quiet::hold_clock;
@@ -53,248 +58,26 @@ pub(super) use quiet::hold_clock;
 pub(super) use quiet::quiet_now;
 /// Whether the reader scrolled so recently that a wheel animation may still be running.
 use quiet::scrolling;
+/// The map key and the measured rows a reload carries over.
+pub(super) use rebuild::{
+    RowKey,
+    absorb,
+};
+/// Deciding what the map is made of,
+///  rebuilding it,
+///  and installing the result.
+use rebuild::{
+    install,
+    rebuilt,
+    wanted_key,
+};
 /// The persistent models,
 ///  and handing a placement to the window.
-pub(super) use window::{mark_model, present, top_model};
-
-/// What:
-///  What the map key is made of:
-///  the displayed text's stamp,
-///  the annotation store's change counter,
-///  the display scale as exact bits,
-///  the counter of changes to the measured visual rows,
-///  and whether a line near the view still holds blocks made for another wrap width;
-///  `type` names the tuple once.
-/// Why:
-///  Blocks are assembled again only when the stamp,
-/// the version,
-/// the scale,
-/// or the staleness changed:
-///  a hint stands where its character is drawn and a message breaks to the text area,
-///  so a new width matters exactly when a line near the view holds blocks made for another one;
-///  the map is rebuilt when any of the five did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RowKey = [stamp: DocumentStamp, version: number, scale: number, measured: number, stale: boolean];
-/// ```
-pub(super) type RowKey = (DocumentStamp, u64, u32, u64, bool);
-
-/// What:
-///  A freshly assembled vertical layout that is not installed yet:
-///  its key,
-///  the blocks of every annotated
-///       line,
-///  and the map they call for.
-/// Why:
-///  Whether the view can take it now is decided before anything in the state changes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Rebuilt = { key: RowKey; blocks: Block[]; map: RowMap };
-/// ```
-pub(super) struct Rebuilt {
-    /// What the layout was built from.
-    key: RowKey,
-    /// Blocks of virtual rows,
-    ///  in line order.
-    blocks: Vec<Arc<Block>>,
-    /// The mapping the blocks call for.
-    map: RowMap,
-}
-
-/// Make the measured visual rows describe the displayed text:
-///  a table made for another text starts again with one row for every line.
-fn ensure_wrap_rows(current: &mut State) {
-    let stamp = displayed(current);
-    let lines = current.document.text().len_lines();
-    if current.wrap_text == Some(stamp) && current.wrap_rows.lines() == lines.max(1) {
-        return;
-    }
-    // A reload or another file renumbers the lines, so what was measured for the old text does not carry over.
-    current.wrap_rows = LineRows::plain(lines);
-    current.wrap_text = Some(stamp);
-    current.wrap_version += 1;
-    tracing::debug!(lines, "measured rows started again for a new text");
-}
-
-/// What:
-///  Record the exact visual rows of the given `(line, rows)` pairs in the table of measured rows,
-///  and answer whether any count changed.
-/// Why:
-///  A tile that shaped its lines,
-/// a frame built on the window thread,
-/// and the background pass all learn
-///  heights the vertical mapping must follow;
-///  the next `settle` installs them and keeps the view still.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function absorb(current: State, measured: Iterable<[line: number, rows: number]>): boolean;
-/// ```
-pub(super) fn absorb(
-    current: &mut State,
-    measured: impl IntoIterator<Item = (usize, usize)>,
-) -> bool {
-    ensure_wrap_rows(current);
-    let changed = current.wrap_rows.apply(measured);
-    if changed {
-        current.wrap_version += 1;
-    }
-    return changed;
-}
-
-/// The width of the text area blocks are made for,
-/// or nothing while the view has none.
-fn wrap_of(current: &State) -> Option<f32> {
-    return has_wrap_width(current.width).then_some(current.width);
-}
-
-/// What:
-///  The lines whose blocks are made exact for the wrap width:
-/// the requested tile and one tile's worth of lines
-///  on each side.
-/// Why:
-///  A new width packs the lines that have hints again,
-/// which shapes them on the window thread;
-///  only the lines near the view need it at once,
-/// and the rest wait until the view comes near.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function focusOf(current: State): Range;
-/// ```
-fn focus_of(current: &State) -> Range<usize> {
-    let span = current.count.max(1);
-    return current.first.saturating_sub(span)..current.first.saturating_add(2 * span);
-}
-
-/// The key the displayed text,
-///  its annotations,
-///  the display `scale`,
-///  and the measured rows call for now.
-fn wanted_key(current: &State, scale: f32) -> RowKey {
-    // `to_bits` turns the float into an integer that compares exactly.
-    return (
-        displayed(current),
-        current.annotations.version(),
-        scale.to_bits(),
-        current.wrap_version,
-        current
-            .annotations
-            .stale_in(wrap_of(current), &focus_of(current)),
-    );
-}
-
-/// What:
-///  Assemble the blocks and the map the displayed text,
-///  its annotations,
-///  the display `scale`,
-///  and the measured visual rows call for,
-///       or nothing when the state's layout was built from exactly these;
-///  `Option<Rebuilt>` is that result.
-/// Why:
-///  Blocks are assembled only when the text,
-///  the annotation store,
-///  the scale,
-///  or the wrap width changed;
-///  a change of the measured rows keeps the blocks and only rebuilds the map,
-///  so the pass over the whole text does not pack hints again.
-///  A new wrap width packs the lines that have hints again and breaks only the message rows wider than it.
-///  Nothing in the state changes here except the store's packing cache.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rebuilt(current: State, scale: number): Rebuilt | undefined;
-/// ```
-fn rebuilt(current: &mut State, scale: f32) -> Option<Rebuilt> {
-    ensure_wrap_rows(current);
-    let key = wanted_key(current, scale);
-    if current.row_key == Some(key) {
-        // `None`: nothing a block depends on changed.
-        return None;
-    }
-    let blocks_current = match current.row_key {
-        Some(known) => (known.0, known.1, known.2, known.4) == (key.0, key.1, key.2, key.4),
-        None => false,
-    };
-    // What: Destructuring `&mut State` lends fields separately.
-    // Why: Assembly changes the store's packing cache and uses the shaper while the document is only read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const { document, shaper, annotations } = current;
-    // ```
-    let wrap = wrap_of(current);
-    let focus = focus_of(current);
-    let State {
-        document,
-        shaper,
-        annotations,
-        blocks: kept,
-        wrap_rows,
-        ..
-    } = &mut *current;
-    let blocks = if blocks_current {
-        // `clone` copies the list of shared block pointers, not the blocks.
-        kept.clone()
-    } else {
-        annotations.assemble(key.0, document, shaper, scale, wrap, &focus)
-    };
-    let mut raised = Vec::new();
-    for block in &blocks {
-        raised.push((block.line, block.height()));
-    }
-    let map = RowMap::new(document.text().len_lines(), &raised).with_rows(wrap_rows);
-    // `Some(...)` hands the assembled layout to the caller, which decides when to install it.
-    // The lines near the view are exact now, so the key records the state after the assembly.
-    let assembled = (
-        key.0,
-        key.1,
-        key.2,
-        key.3,
-        annotations.stale_in(wrap, &focus),
-    );
-    return Some(Rebuilt {
-        key: assembled,
-        blocks,
-        map,
-    });
-}
-
-/// What:
-///  Make `layout` the state's layout and answer the previous map when positions changed;
-///       `Option<RowMap>` is that map or nothing.
-///  `Rebuilt` is moved in.
-/// Why:
-///  The caller compares positions in both maps to keep the view still.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function install(current: State, layout: Rebuilt): RowMap | undefined;
-/// ```
-fn install(current: &mut State, layout: Rebuilt) -> Option<RowMap> {
-    current.blocks = layout.blocks;
-    current.row_key = Some(layout.key);
-    if layout.map == current.row_map {
-        return None;
-    }
-    // What: `std::mem::replace` stores the new map and hands back the old one.
-    // Why: The old positions are needed once more, to keep the view still.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const previous = current.rowMap; current.rowMap = layout.map; return previous;
-    // ```
-    let previous = std::mem::replace(&mut current.row_map, layout.map);
-    tracing::debug!(
-        lines = current.row_map.lines(),
-        blocks = current.blocks.len(),
-        height = current.row_map.height(),
-        "row map rebuilt"
-    );
-    return Some(previous);
-}
+pub(super) use window::{
+    mark_model,
+    present,
+    top_model,
+};
 
 /// What:
 ///  Bring `current.blocks` and `current.row_map` up to date at once and answer the previous map when
@@ -302,14 +85,16 @@ fn install(current: &mut State, layout: Rebuilt) -> Option<RowMap> {
 /// Why:
 ///  Callers that place the view themselves (a reload,
 ///  a file switch,
-///  a revealed line) refresh before they
-///      compute an offset.
+///  a revealed line) refresh before they compute an offset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function refresh(current: State, scale: number): RowMap | undefined;
 /// ```
-pub(super) fn refresh(current: &mut State, scale: f32) -> Option<RowMap> {
+pub(super) fn refresh(
+    current: &mut State,
+    scale: f32,
+) -> Option<RowMap> {
     // `?` leaves with nothing when the layout is already current.
     let layout = rebuilt(current, scale)?;
     return install(current, layout);
@@ -319,8 +104,7 @@ pub(super) fn refresh(current: &mut State, scale: f32) -> Option<RowMap> {
 ///  Bring the vertical mapping up to date for a render and,
 ///  when it changed,
 ///  keep the view still:
-///  the
-///       answer is the scroll offset the window must take,
+///  the answer is the scroll offset the window must take,
 ///  or nothing.
 ///  `view` holds the vertical offset,
 ///  the width of the text area,
@@ -331,13 +115,11 @@ pub(super) fn refresh(current: &mut State, scale: f32) -> Option<RowMap> {
 ///  Rows that appear,
 ///  change,
 ///  or vanish above the first visible code row must move nothing visible,
-///  so
-///      the offset follows them;
+///  so the offset follows them;
 ///  the materialized lines are chosen again for the offset that results.
 ///      While the reader is scrolling,
 ///  a change that would move the offset waits:
-///  the rows it brings are
-///      above the view anyway,
+///  the rows it brings are above the view anyway,
 ///  and assigning the offset would cut the toolkit's scroll animation short.
 ///
 /// In TS you'd write (pseudocode):
@@ -406,8 +188,7 @@ pub(super) fn settle(
 /// What:
 ///  Whether the window must render now for the vertical mapping's sake:
 ///  held space ran out of time,
-///  or
-///       rows that waited for scrolling to stop can be shown.
+///  or rows that waited for scrolling to stop can be shown.
 /// Why:
 ///  Neither comes with an event of its own;
 ///  the source refresh timer asks every tick.
@@ -416,7 +197,10 @@ pub(super) fn settle(
 /// ```ts
 /// function due(current: State, scale: number): boolean;
 /// ```
-pub(super) fn due(current: &mut State, scale: f32) -> bool {
+pub(super) fn due(
+    current: &mut State,
+    scale: f32,
+) -> bool {
     let expired = current.annotations.expire(Instant::now());
     let waiting = current.row_key.is_some()
         && current.row_key != Some(wanted_key(current, scale))
@@ -426,22 +210,23 @@ pub(super) fn due(current: &mut State, scale: f32) -> bool {
 
 /// What:
 ///  The scroll offset in `next` that shows what `offset` showed in `previous`:
-///  the code row of the line
-///       at the view's top edge keeps its distance from that edge.
+///  the code row of the line at the view's top edge keeps its distance from that edge.
 /// Why:
 ///  Virtual rows that appear,
 ///  change,
-///  or vanish above the first visible code row must move nothing that
-///      is visible.
+///  or vanish above the first visible code row must move nothing that is visible.
 ///  A view at the very top of the text stays there,
-///  so rows arriving for the first lines push
-///      the text down instead of hiding above the top edge.
+///  so rows arriving for the first lines push the text down instead of hiding above the top edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function anchored(previous: RowMap, next: RowMap, offset: number): number;
 /// ```
-pub(super) fn anchored(previous: &RowMap, next: &RowMap, offset: f32) -> f32 {
+pub(super) fn anchored(
+    previous: &RowMap,
+    next: &RowMap,
+    offset: f32,
+) -> f32 {
     if offset <= 0.0 {
         return 0.0;
     }
@@ -459,8 +244,7 @@ pub(super) fn anchored(previous: &RowMap, next: &RowMap, offset: f32) -> f32 {
 /// Why:
 ///  Caret keys and drags keep the caret in view,
 /// on the visual row it is drawn on.
-///  A caret above the view on a line's first row makes that line the top line
-///      together with its virtual rows,
+///  A caret above the view on a line's first row makes that line the top line together with its virtual rows,
 ///  so what is said about the caret's line is in view with it;
 ///  a caret below the view makes its row the bottom row.
 ///  The code row wins when both do not fit.
@@ -469,7 +253,13 @@ pub(super) fn anchored(previous: &RowMap, next: &RowMap, offset: f32) -> f32 {
 /// ```ts
 /// function showing(map: RowMap, row: number, rowsDown: number, offset: number, height: number): number;
 /// ```
-pub(super) fn showing(map: &RowMap, row: usize, rows_down: usize, offset: f32, height: f32) -> f32 {
+pub(super) fn showing(
+    map: &RowMap,
+    row: usize,
+    rows_down: usize,
+    offset: f32,
+    height: f32,
+) -> f32 {
     let top = map.code_top(row) + rows_down as f32 * CODE_ROW;
     let mut wanted = offset;
     if top < offset {
@@ -486,7 +276,10 @@ pub(super) fn showing(map: &RowMap, row: usize, rows_down: usize, offset: f32, h
 }
 
 /// Largest scroll offset of a view of `height` over the mapped text.
-pub(super) fn limit(map: &RowMap, height: f32) -> f32 {
+pub(super) fn limit(
+    map: &RowMap,
+    height: f32,
+) -> f32 {
     return (map.height() - height).max(0.0);
 }
 
@@ -534,8 +327,7 @@ pub(super) struct Placement {
 
 /// What:
 ///  Collect the [`Placement`] of the displayed frame and the current map;
-///  `anchor_line` is the line the window says a language
-///       surface belongs to.
+///  `anchor_line` is the line the window says a language surface belongs to.
 /// Why:
 ///  The markup holds no row arithmetic;
 ///  every position it uses comes from here.
@@ -546,7 +338,10 @@ pub(super) struct Placement {
 /// ```ts
 /// function measure(current: State, anchorLine: number): Placement;
 /// ```
-pub(super) fn measure(current: &State, anchor_line: i32) -> Placement {
+pub(super) fn measure(
+    current: &State,
+    anchor_line: i32,
+) -> Placement {
     let map = &current.row_map;
     let mut tops = Vec::new();
     let mut numbers = Vec::new();
@@ -614,15 +409,17 @@ pub(super) fn measure(current: &State, anchor_line: i32) -> Placement {
 ///  a pair (tuple).
 /// Why:
 ///  A language popup or list is placed beside that span,
-///  so it covers neither the code row nor the
-///      line's own virtual rows,
+///  so it covers neither the code row nor the line's own virtual rows,
 ///  also when rows appear above the line while the surface is shown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function anchorPlace(map: RowMap, anchorLine: number): [top: number, height: number];
 /// ```
-pub(super) fn anchor_place(map: &RowMap, anchor_line: i32) -> (f32, f32) {
+pub(super) fn anchor_place(
+    map: &RowMap,
+    anchor_line: i32,
+) -> (f32, f32) {
     // `max(0) as usize` turns the toolkit's integer into a line index.
     let line = (anchor_line.max(0) as usize).min(map.lines() - 1);
     let top = map.block_top(line);

@@ -1,21 +1,20 @@
 //! The compositor's central state and its construction.
 //!
 //! `Compositor` is the single value the calloop event loop carries.
-//!  It owns every
-//! Wayland protocol sub-state (compositor,
+//!  It owns every Wayland protocol sub-state (compositor,
 //!  xdg-shell,
 //!  shm,
 //!  output,
 //!  seat,
 //! data-device),
 //!  the desktop `Space` the one window lives on,
-//!  the winit rendering
-//! backend,
+//!  the winit rendering backend,
 //!  and the dmabuf import state.
-//!  Smithay compositors are structured as one
-//! big owning struct like this;
-//!  the per-protocol behaviour is split into the
-//! `handler` module.
+//!  Smithay compositors are structured as one big owning struct like this;
+//!  the per-protocol behaviour is split into the `handler` module.
+//!
+//! The methods the state itself answers for live in `the_compositors_methods.rs`,
+//!  and each client's state with the two callbacks that keep it in `wayland_clients.rs`.
 
 /// What:
 ///      `use std::{ffi::OsString, process::Child, sync::Arc};`.
@@ -29,27 +28,23 @@
 ///             - `Child`:
 ///  a handle to a spawned OS process (from `std::process`).
 ///             - `Arc<T>`:
-///  an Atomically Reference-Counted shared owner of a heap
-///               value (thread-safe sibling of the single-threaded `Rc<T>`;
-///  both
-///               unlike `Box<T>`,
+///  an Atomically Reference-Counted shared owner of a heap value (thread-safe sibling of the single-threaded `Rc<T>`;
+///  both unlike `Box<T>`,
 ///  which is a single owner).
 /// Why:
 ///       The socket name is stored owned;
 ///  the hosted app is a `Child`;
-///  new
-///           Wayland clients are inserted behind an `Arc` because wayland-server
-///           shares client data across threads.
+///  the shared owner keeps the private bus alive for as long as the session.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // OsString ~ string; Child ~ a Node ChildProcess handle; Arc<T> ~ a shared ref.
 /// ```
-use std::{ffi::OsString, os::unix::net::UnixStream, process::Child, sync::Arc};
-
-/// Context turns a failed startup step into an error that names the step,
-///  so the process reports it and exits nonzero instead of panicking.
-use anyhow::{Context, Result};
+use std::{
+    ffi::OsString,
+    process::Child,
+    sync::Arc,
+};
 
 /// Clipboard management globals are owned by this nested display,
 ///  never the host.
@@ -61,7 +56,9 @@ use crate::appearance_portal::AppearancePortal;
 
 /// The private session bus and the taskbar progress listener that reads it.
 use crate::{
-    input_pointer::HeldButtons, launcher_listen::LauncherLog, plasma_services::PlasmaServices,
+    input_pointer::HeldButtons,
+    launcher_listen::LauncherLog,
+    plasma_services::PlasmaServices,
     private_bus::PrivateBus,
 };
 
@@ -70,13 +67,16 @@ use crate::frame_pacing::FramePacing;
 
 /// The logical screen size and output scale,
 ///  and the globals that tell clients the scale.
-use crate::{render_backend::RenderBackend, screen::ScreenState, screen_geometry::ScreenGeometry};
+use crate::{
+    render_backend::RenderBackend,
+    screen::ScreenState,
+    screen_geometry::ScreenGeometry,
+};
 
 /// What:
 ///      A grouped `use` of Smithay items.
 ///  Each path names a type used below;
-///  the
-///           braces just avoid repeating the common `smithay::...` prefix.
+///  the braces just avoid repeating the common `smithay::...` prefix.
 /// Why:
 ///       Bring the compositor building blocks into scope.
 ///
@@ -85,31 +85,50 @@ use crate::{render_backend::RenderBackend, screen::ScreenState, screen_geometry:
 /// import { Space, Window, Seat, ... } from "smithay";
 /// ```
 use smithay::{
-    backend::renderer::{damage::OutputDamageTracker, gles::GlesTexture},
-    desktop::{PopupManager, Space, Window},
-    input::{Seat, SeatState},
+    backend::renderer::{
+        damage::OutputDamageTracker,
+        gles::GlesTexture,
+    },
+    desktop::{
+        PopupManager,
+        Space,
+        Window,
+    },
+    input::{
+        Seat,
+        SeatState,
+    },
     output::Output,
     reexports::{
         calloop::{
-            generic::{Generic, NoIoDrop},
-            EventLoop, Interest, LoopHandle, LoopSignal, Mode, PostAction, Readiness,
+            LoopHandle,
+            LoopSignal,
         },
-        wayland_server::{
-            backend::{ClientData, ClientId, DisconnectReason},
-            Display, DisplayHandle,
-        },
+        wayland_server::DisplayHandle,
     },
-    utils::{Logical, Point},
     wayland::{
-        compositor::{CompositorClientState, CompositorState},
-        dmabuf::{DmabufFeedback, DmabufGlobal, DmabufState},
+        compositor::CompositorState,
+        dmabuf::{
+            DmabufFeedback,
+            DmabufGlobal,
+            DmabufState,
+        },
         output::OutputManagerState,
         selection::data_device::DataDeviceState,
         shell::xdg::XdgShellState,
         shm::ShmState,
-        socket::ListeningSocketSource,
     },
 };
+
+/// The methods the state itself answers for.
+mod the_compositors_methods;
+
+/// The state each connected client keeps.
+mod wayland_clients;
+
+/// The per-client state wayland-server hands back,
+///  part of this module's interface.
+pub use wayland_clients::ClientState;
 
 /// Key repeat rate announced to clients unless `--repeat-rate` says otherwise,
 ///  in repeats per second.
@@ -145,16 +164,12 @@ pub const DEFAULT_REPEAT_DELAY_MS: i32 = 200;
 ///
 /// What:
 ///      `pub struct Compositor { ... }`.
-///  A large record type owning every piece
-///           of compositor state.
+///  A large record type owning every piece of compositor state.
 ///  Fields prefixed `_` (like `_dmabuf_global`) are
-///           kept only so their `Drop` does not run early (dropping a global would
-///           tear down that Wayland global);
-///  the leading underscore silences the
-///           "unused field" lint.
+///           kept only so their `Drop` does not run early (dropping a global would tear down that Wayland global);
+///  the leading underscore silences the "unused field" lint.
 /// Why:
-///       Smithay dispatches protocol events by calling handler methods on one
-///           `&mut State`,
+///       Smithay dispatches protocol events by calling handler methods on one `&mut State`,
 ///  so all state a handler might touch lives here together.
 ///
 /// In TS you'd write (pseudocode):
@@ -167,8 +182,7 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub start_time: std::time::Instant`.
-    ///  `Instant` is an opaque
-    ///           monotonic timestamp (not a wall clock;
+    ///  `Instant` is an opaque monotonic timestamp (not a wall clock;
     ///  siblings:
     ///  `SystemTime`).
     /// Why:
@@ -189,8 +203,7 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub display_handle: DisplayHandle`.
-    ///  A cheap clone of the display's
-    ///           control handle.
+    ///  A cheap clone of the display's control handle.
     /// Why:
     ///       Handlers create globals and look up clients through it.
     pub display_handle: DisplayHandle,
@@ -199,11 +212,9 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub space: Space<Window>`.
-    ///  `Space` maps `Window`s and `Output`s onto
-    ///           a shared coordinate plane and drives rendering.
+    ///  `Space` maps `Window`s and `Output`s onto a shared coordinate plane and drives rendering.
     /// Why:
-    ///       Even a single-app fixture uses `Space` so it can reuse Smithay's
-    ///           `render_output` helper.
+    ///       Even a single-app fixture uses `Space` so it can reuse Smithay's `render_output` helper.
     pub space: Space<Window>,
 
     /// Signal used to stop the event loop from anywhere (e.g. child exit).
@@ -238,8 +249,7 @@ pub struct Compositor {
     /// Why:
     ///       Advertised for completeness;
     ///  the GPU app uses dmabuf,
-    ///  but clients
-    ///           expect wl_shm to exist,
+    ///  but clients expect wl_shm to exist,
     ///  and cursor themes may use it.
     pub shm_state: ShmState,
 
@@ -267,8 +277,7 @@ pub struct Compositor {
     ///      `pub data_device_state: DataDeviceState`.
     /// Why:
     ///       Needed so keyboard focus can carry a data-device offer;
-    ///  clients
-    ///           expect it to exist.
+    ///  clients expect it to exist.
     pub data_device_state: DataDeviceState,
 
     /// Nested clipboard manager globals for wlr and ext data-control clients.
@@ -308,8 +317,7 @@ pub struct Compositor {
     /// What:
     ///      `pub screen: ScreenState`.
     /// Why:
-    ///       The `scale` and `resize` commands and the toplevel configure read the logical
-    ///           size and scale from here;
+    ///       The `scale` and `resize` commands and the toplevel configure read the logical size and scale from here;
     ///  the output mode holds only the physical framebuffer.
     pub screen: ScreenState,
 
@@ -320,8 +328,7 @@ pub struct Compositor {
     ///      `pub backend: RenderBackend`.
     ///  The winit window with its renderer,
     ///           or the surfaceless renderer in `--headless` mode.
-    ///  Parameterised by
-    ///           the renderer type it drives.
+    ///  Parameterised by the renderer type it drives.
     /// Why:
     ///       Rendering,
     ///  dmabuf import,
@@ -336,8 +343,7 @@ pub struct Compositor {
     ///  `None` until the first capture.
     /// Why:
     ///       Captures must have the output's current size at once;
-    ///  the window's back buffer
-    ///           only takes a new size after the next swap.
+    ///  the window's back buffer only takes a new size after the next swap.
     pub capture_texture: Option<GlesTexture>,
 
     /// Damage tracker that decides which screen regions need redrawing.
@@ -354,8 +360,7 @@ pub struct Compositor {
     ///      `pub dmabuf_state: DmabufState`.
     /// Why:
     ///       The `DmabufHandler` imports client GPU buffers through it;
-    ///  this is
-    ///           the whole point of hosting the real GPU render path.
+    ///  this is the whole point of hosting the real GPU render path.
     pub dmabuf_state: DmabufState,
 
     /// The dmabuf global,
@@ -365,8 +370,7 @@ pub struct Compositor {
     ///      `pub _dmabuf_global: DmabufGlobal`.
     ///  Underscore-prefixed:
     ///  never read,
-    ///           only held so dropping it does not remove the `zwp_linux_dmabuf_v1`
-    ///           global from the display.
+    ///           only held so dropping it does not remove the `zwp_linux_dmabuf_v1` global from the display.
     /// Why:
     ///       Advertise dmabuf support to the client for as long as we run.
     pub _dmabuf_global: DmabufGlobal,
@@ -379,8 +383,7 @@ pub struct Compositor {
     ///  Held for its lifetime.
     /// Why:
     ///       Keeps the negotiated modifier feedback alive;
-    ///  `None` means v3 (no
-    ///           feedback) was used instead.
+    ///  `None` means v3 (no feedback) was used instead.
     pub _dmabuf_feedback: Option<DmabufFeedback>,
 
     /// The single hosted client process,
@@ -391,8 +394,7 @@ pub struct Compositor {
     ///  `Some(child)` once spawned,
     ///  `None` before.
     /// Why:
-    ///       The exit-poll timer calls `try_wait` on it and stops the loop when it
-    ///           exits,
+    ///       The exit-poll timer calls `try_wait` on it and stops the loop when it exits,
     ///  propagating the app's exit code.
     pub child: Option<Child>,
 
@@ -404,16 +406,12 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub appearance_portal: Option<AppearancePortal>`.
-    ///  `Some` owns the private
-    ///           session bus and its Settings service;
-    ///  `None` means the hosted client
-    ///           inherited its usual session bus.
+    ///  `Some` owns the private session bus and its Settings service;
+    ///  `None` means the hosted client inherited its usual session bus.
     /// Why:
     ///       The `color-scheme` control command has only `&mut Compositor`,
-    ///  so the
-    ///           handle it switches must be reachable from state.
-    ///  Dropping the state stops
-    ///           the private bus and removes its socket directory.
+    ///  so the handle it switches must be reachable from state.
+    ///  Dropping the state stops the private bus and removes its socket directory.
     pub appearance_portal: Option<AppearancePortal>,
 
     /// The fake notification and Plasma job services,
@@ -466,8 +464,7 @@ pub struct Compositor {
     ///  A small owned record.
     /// Why:
     ///       The live redraw path records each presentation here,
-    ///  and the fallback timer
-    ///           reads it to decide whether the hosted client is being starved.
+    ///  and the fallback timer reads it to decide whether the hosted client is being starved.
     pub frame_pacing: FramePacing,
 
     /// The hosted app's exit code once it has exited,
@@ -476,8 +473,7 @@ pub struct Compositor {
     /// What:
     ///      `pub child_exit_code: Option<i32>`.
     ///  Signed 32-bit,
-    ///  matching a process
-    ///           exit status code.
+    ///  matching a process exit status code.
     /// Why:
     ///       `main` propagates this as its own exit code.
     pub child_exit_code: Option<i32>,
@@ -506,8 +502,7 @@ pub struct Compositor {
     ///       Holds the capture timer registration,
     ///  encoder pool,
     ///  and counters;
-    ///  taken
-    ///           out during each tick so the readback can borrow the rest of the state.
+    ///  taken out during each tick so the readback can borrow the rest of the state.
     pub recorder: Option<crate::recorder::Recorder>,
 
     /// A cloneable handle to the event loop,
@@ -515,8 +510,7 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub loop_handle: LoopHandle<'static, Compositor>`.
-    ///  calloop's refcounted
-    ///           handle;
+    ///  calloop's refcounted handle;
     ///  storing it in the loop's own data is a supported calloop pattern.
     /// Why:
     ///       The `record` control command (which only has `&mut Compositor`) needs it to
@@ -527,17 +521,13 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub pending_dnd_uri_list: Option<Vec<u8>>`.
-    ///  `Some(bytes)` while a
-    ///           compositor-originated drag is being driven toward the hosted app;
-    ///  `None`
-    ///           otherwise.
+    ///  `Some(bytes)` while a compositor-originated drag is being driven toward the hosted app;
+    ///  `None` otherwise.
     ///  Sibling shapes:
     ///  a `String` would force UTF-8,
-    ///  but the wire
-    ///           format is raw bytes written to the client's receive fd.
+    ///  but the wire format is raw bytes written to the client's receive fd.
     /// Why:
-    ///       `ServerDndGrabHandler::send` (called when the app requests the drag data)
-    ///           has only `&mut Compositor`,
+    ///       `ServerDndGrabHandler::send` (called when the app requests the drag data) has only `&mut Compositor`,
     ///  so the payload must be reachable from state.
     pub pending_dnd_uri_list: Option<Vec<u8>>,
 
@@ -564,12 +554,10 @@ pub struct Compositor {
 ///
 /// What:
 ///      `pub struct BackendPieces { ... }`.
-///  A small carrier so `run` can build
-///           the backend,
+///  A small carrier so `run` can build the backend,
 ///  output,
 ///  and dmabuf state,
-///  then hand them to
-///           `Compositor::new` as one argument instead of six positional ones.
+///  then hand them to `Compositor::new` as one argument instead of six positional ones.
 /// Why:
 ///       Keeps `Compositor::new` to a single grouped parameter (clearer than a
 ///           long positional list) and matches the repo's named-parameter preference.
@@ -592,495 +580,4 @@ pub struct BackendPieces {
     pub dmabuf_feedback: Option<DmabufFeedback>,
     /// The starting logical size and scale the window and output were built for.
     pub geometry: ScreenGeometry,
-}
-
-/// Constructors and helpers for the compositor state.
-///
-/// What:
-///      `impl Compositor { ... }`.
-///  The inherent method block:
-///  construction,
-///  the
-///           Wayland listener setup,
-///  and surface hit-testing.
-/// Why:
-///       Group the state's own (non-trait) behaviour.
-impl Compositor {
-    /// Build the full compositor state from an event loop,
-    ///  a display,
-    ///  and the
-    /// already-initialised winit/dmabuf backend pieces.
-    ///
-    /// What:
-    ///      `pub fn new(event_loop: &mut EventLoop<Compositor>, display:
-    ///           Display<Compositor>, pieces: BackendPieces) -> Result<Self>`.
-    ///  Takes a mutable
-    ///           borrow of the loop (to register sources and read its stop signal),
-    ///           consumes the `display` by value (it is moved into an event source),
-    ///           and consumes the backend pieces.
-    ///  Returns a fully built `Self`.
-    /// Why:
-    ///       One place that wires every protocol global and the client-listening
-    ///           socket,
-    ///  then packages it all into the state value the loop carries.
-    ///
-    /// Errors:
-    ///       The default keymap cannot be compiled,
-    ///  or the Wayland listening socket cannot be created
-    ///  (`XDG_RUNTIME_DIR` unset,
-    ///  missing,
-    ///  or not writable).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static new(eventLoop, display, pieces): Compositor { ... } // throws on setup failure
-    /// ```
-    ///
-    /// @example
-    /// ```ts
-    /// const state = Compositor.new(eventLoop, display, pieces);
-    /// ```
-    pub fn new(
-        event_loop: &mut EventLoop<'static, Compositor>,
-        display: Display<Compositor>,
-        pieces: BackendPieces,
-    ) -> Result<Self> {
-        // What:     `let start_time = std::time::Instant::now();`. Reads the monotonic
-        //           clock now.
-        // Why:      Baseline for frame-callback timestamps.
-        let start_time = std::time::Instant::now();
-
-        // What:     `let dh = display.handle();`. `.handle()` returns a cheap,
-        //           cloneable `DisplayHandle` without consuming the display.
-        // Why:      Global constructors below need the handle; the display itself is
-        //           moved into the client-dispatch source afterwards.
-        let dh = display.handle();
-
-        // What:     `CompositorState::new::<Self>(&dh)`. The `::<Self>` turbofish tells
-        //           the constructor which state type implements the handler trait;
-        //           `&dh` lends the display handle read-only.
-        // Why:      Registers the `wl_compositor` global.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const compositorState = CompositorState.new(dh);
-        // ```
-        let compositor_state = CompositorState::new::<Self>(&dh);
-
-        // What:     `XdgShellState::new::<Self>(&dh)`. Registers `xdg_wm_base`.
-        // Why:      The hosted app creates its window through xdg-shell.
-        let xdg_shell_state = XdgShellState::new::<Self>(&dh);
-
-        // What:     `ShmState::new::<Self>(&dh, vec![])`. `vec![]` is an empty `Vec` of
-        //           extra SHM formats (the mandatory ARGB/XRGB are always added).
-        // Why:      Advertise `wl_shm` even though the GPU app uses dmabuf.
-        let shm_state = ShmState::new::<Self>(&dh, vec![]);
-
-        // What:     `OutputManagerState::new_with_xdg_output::<Self>(&dh)`. Registers
-        //           `wl_output` plus the `xdg-output` extension.
-        // Why:      Report the nested screen's logical geometry to the client.
-        let output_manager_state = OutputManagerState::new_with_xdg_output::<Self>(&dh);
-
-        // What:     `let mut seat_state = SeatState::new();`. Mutable because
-        //           `new_wl_seat` below borrows it mutably to create the seat.
-        // Why:      Owns the collection of seats (we create exactly one).
-        let mut seat_state = SeatState::new();
-
-        // What:     `DataDeviceState::new::<Self>(&dh)`. Registers `wl_data_device_manager`.
-        // Why:      Clipboard / DnD plumbing focus handling expects.
-        let data_device_state = DataDeviceState::new::<Self>(&dh);
-        // Lend the nested display handle; clipboard protocols use its existing seat storage.
-        let clipboard = ClipboardProtocols::new(&dh);
-        // Register the fractional-scale and viewporter globals with the starting geometry.
-        let screen = ScreenState::new(&dh, pieces.geometry);
-        let cursor_shape = smithay::wayland::cursor_shape::CursorShapeManagerState::new::<Self>(&dh);
-
-        // What:     `PopupManager::default()`. Builds an empty popup tracker.
-        // Why:      Ready to track any popups the app opens.
-        let popups = PopupManager::default();
-
-        // What:     `let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "winit");`.
-        //           Creates a named seat and its `wl_seat` global. `mut` so we can add
-        //           input capabilities to it next.
-        // Why:      The single seat all synthetic input is routed through.
-        let mut seat: Seat<Self> = seat_state.new_wl_seat(&dh, "winit");
-
-        // What:     `seat.add_keyboard(Default::default(), 200, 25).context(...)?;`.
-        //           `Default::default()` supplies a default `XkbConfig` (US layout);
-        //           `200, 25` are the key repeat delay (ms) and rate (keys/s).
-        //           `.context(...)?` returns the keymap compilation failure to `run`.
-        // Why:      Advertise a keyboard so the app accepts synthetic key input.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // seat.addKeyboard(defaultXkbConfig, 200, 25); // throws on keymap failure
-        // ```
-        seat.add_keyboard(Default::default(), 200, 25).context(
-            "compiling the default US keyboard layout for the nested seat failed; \
-             check that the xkeyboard-config package (the xkb data files) is installed",
-        )?;
-
-        // What:     `seat.add_pointer();`. Adds a pointer capability, returning a
-        //           `PointerHandle` we ignore here (fetched later via `get_pointer`).
-        // Why:      Advertise a pointer so the app accepts synthetic clicks.
-        seat.add_pointer();
-
-        // What:     `let mut space = Space::default();`. Empty plane. `mut` because we
-        //           map the output into it next.
-        // Why:      Holds the output and (later) the one window.
-        let mut space = Space::default();
-
-        // What:     `space.map_output(&pieces.output, (0, 0));`. Places the output at
-        //           origin `(0, 0)` on the plane. `(0, 0)` is an `(i32, i32)` tuple
-        //           coerced into Smithay's `Point`.
-        // Why:      The window is rendered relative to this output's position.
-        space.map_output(&pieces.output, (0, 0));
-
-        // What:     `let damage_tracker = OutputDamageTracker::from_output(&pieces.output);`.
-        //           Builds a damage tracker sized to the output.
-        // Why:      `render_output` needs it to compute per-frame damage.
-        let damage_tracker = OutputDamageTracker::from_output(&pieces.output);
-
-        // What:     `let socket_name = Self::init_wayland_listener(display, event_loop);`.
-        //           Consumes the display (moves it into the client-dispatch source) and
-        //           returns the chosen socket name.
-        // Why:      Start accepting Wayland client connections; capture the name for the
-        //           child's `WAYLAND_DISPLAY`.
-        let socket_name = Self::init_wayland_listener(display, event_loop)?;
-
-        // What:     `let loop_signal = event_loop.get_signal();`. A handle to stop the
-        //           loop later.
-        // Why:      Stored so child-exit / close handling can end the program.
-        let loop_signal = event_loop.get_signal();
-
-        // What:     `let loop_handle = event_loop.handle();`. A cloneable registration
-        //           handle for the loop.
-        // Why:      Stored so the recorder can insert its capture timer from the control
-        //           handler (which only receives `&mut Compositor`).
-        let loop_handle = event_loop.handle();
-
-        // What:     `Self { ... }`. Construct and return the state (tail expression).
-        //           Shorthand fields reuse local names; the dmabuf pieces are unpacked
-        //           from `pieces`.
-        // Why:      Package every wired-up piece into the loop's shared data.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { startTime, socketName, displayHandle: dh, space, /* ... */ };
-        // ```
-        return Ok(Self {
-            start_time,
-            socket_name,
-            display_handle: dh,
-            space,
-            loop_signal,
-            compositor_state,
-            xdg_shell_state,
-            shm_state,
-            output_manager_state,
-            seat_state,
-            data_device_state,
-            clipboard,
-            popups,
-            seat,
-            output: pieces.output,
-            screen,
-            backend: pieces.backend,
-            capture_texture: None,
-            damage_tracker,
-            dmabuf_state: pieces.dmabuf_state,
-            _dmabuf_global: pieces.dmabuf_global,
-            _dmabuf_feedback: pieces.dmabuf_feedback,
-            child: None,
-            shutdown_deadline: None,
-            appearance_portal: None,
-            notifications: None,
-            private_bus: None,
-            launcher: None,
-            held_pointer_buttons: HeldButtons::default(),
-            frame_pacing: FramePacing::new(start_time),
-            child_exit_code: None,
-            fatal_error: None,
-            recorder: None,
-            loop_handle,
-            pending_dnd_uri_list: None,
-            focus_order: Vec::new(),
-            a11y: None,
-            cursor_image: smithay::input::pointer::CursorImageStatus::default_named(),
-            _cursor_shape: cursor_shape,
-            repeat_info: (DEFAULT_REPEAT_RATE, DEFAULT_REPEAT_DELAY_MS),
-        })
-    }
-
-    /// Record the failure that ends the session and stop the event loop.
-    ///
-    /// What:
-    ///      `pub fn fail(&mut self, error: anyhow::Error)`.
-    ///  Keeps the first error given,
-    ///  drops later ones,
-    ///  and signals the loop to stop.
-    /// Why:
-    ///       Event-source callbacks cannot return an error,
-    ///  and the first failure is the cause of any that follow it.
-    pub fn fail(&mut self, error: anyhow::Error) {
-        // What:     Keep the error when no earlier failure is stored,
-        //           otherwise log it as a later consequence.
-        // Why:      `run` returns the first failure,
-        //           and a later one must not vanish without a trace.
-        if self.fatal_error.is_none() {
-            self.fatal_error = Some(error);
-        } else {
-            tracing::warn!("a later failure after the session was already stopping: {error:#}");
-        }
-        self.loop_signal.stop();
-    }
-
-    /// Create the client-listening socket and register both it and the display with
-    /// the event loop,
-    ///  returning the socket name.
-    ///
-    /// What:
-    ///      `fn init_wayland_listener(display: Display<Compositor>, event_loop:
-    ///           &mut EventLoop<Compositor>) -> Result<OsString>`.
-    ///  Private helper;
-    ///  consumes the
-    ///           display (moves it into a loop source),
-    ///  returns the chosen socket name.
-    /// Why:
-    ///       Wayland needs two event sources:
-    ///  one accepting new client connections,
-    ///           one dispatching existing clients' requests.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function initWaylandListener(display, eventLoop): string { ... }
-    /// ```
-    fn init_wayland_listener(
-        display: Display<Compositor>,
-        event_loop: &mut EventLoop<Compositor>,
-    ) -> Result<OsString> {
-        // What:     `let source = ListeningSocketSource::new_auto().context(...)?;`.
-        //           Creates a listening Unix socket, auto-picking the next free
-        //           `wayland-N` name in `$XDG_RUNTIME_DIR`. `.context(...)?` returns the
-        //           failure (no runtime dir) to `run`.
-        // Why:      This is the socket the hosted child connects to.
-        let source = ListeningSocketSource::new_auto().context(
-            "creating the Wayland listening socket wayland-N in XDG_RUNTIME_DIR failed; \
-             set XDG_RUNTIME_DIR to an existing directory you can write to, such as /run/user/<your user id>",
-        )?;
-
-        // What:     `let socket_name = source.socket_name().to_os_string();`.
-        //           `.socket_name()` borrows the name as `&OsStr`; `.to_os_string()`
-        //           copies it into an owned `OsString`.
-        // Why:      Return an owned name that outlives the source.
-        let socket_name = source.socket_name().to_os_string();
-
-        // What:     `let handle = event_loop.handle();`. A cloneable handle used to
-        //           register sources.
-        // Why:      Needed to insert both sources below.
-        let handle = event_loop.handle();
-
-        // What:     `handle.insert_source(source, move |stream, _, state| { ... })`.
-        //           Registers the listening socket; the `move` closure takes ownership
-        //           of nothing here but captures by move per calloop's requirement. On
-        //           each new connection it receives the client `stream`, the source
-        //           metadata (`_`, ignored), and `&mut Compositor` (`state`).
-        // Why:      Insert every arriving client into the display with its per-client data.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // handle.insertSource(source, (stream, _, state) => {
-        //   state.displayHandle.insertClient(stream, new ClientState());
-        // });
-        // ```
-        handle
-            .insert_source(source, on_new_client)
-            .expect("failed to register the Wayland listening socket");
-
-        // What:     `handle.insert_source(Generic::new(display, Interest::READ,
-        //           Mode::Level), |_, display, state| { ... })`. Wraps the display's
-        //           file descriptor as a generic readable source. On readability it
-        //           dispatches queued client requests.
-        // Why:      This is what actually processes client protocol messages.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // handle.insertSource(new Generic(display, READ, LEVEL), (_, display, state) => {
-        //   display.dispatchClients(state);
-        //   return Continue;
-        // });
-        // ```
-        handle
-            .insert_source(Generic::new(display, Interest::READ, Mode::Level), dispatch_display_clients)
-            .expect("failed to register the Wayland display source");
-
-        // What:     `Ok(socket_name)`. Tail expression returning the owned name.
-        // Why:      Hand the chosen socket name back to `new`.
-        return Ok(socket_name)
-    }
-
-    /// Find the surface (and its position) under a point on the plane,
-    ///  if any.
-    ///
-    /// What:
-    ///      `pub fn surface_under(&self, pos: Point<f64, Logical>) ->
-    ///           Option<(WlSurface, Point<f64, Logical>)>`.
-    ///  Borrows self read-only,
-    ///           takes a floating-point logical point,
-    ///  returns the topmost surface
-    ///           there plus its origin,
-    ///  or `None`.
-    /// Why:
-    ///       Pointer input needs to know which surface a click lands on so it can
-    ///           set that surface as the pointer focus.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// surfaceUnder(pos): [WlSurface, Point] | undefined { ... }
-    /// ```
-    pub fn surface_under(
-        &self,
-        pos: Point<f64, Logical>,
-    ) -> Option<(smithay::reexports::wayland_server::protocol::wl_surface::WlSurface, Point<f64, Logical>)>
-    {
-        // What:     `self.space.element_under(pos).and_then(|(window, location)| { ... })`.
-        //           `element_under` returns `Option<(&Window, Point<i32, Logical>)>`.
-        //           `.and_then(closure)` runs the closure only when present, and the
-        //           closure itself returns an `Option`, flattening the result. The
-        //           closure destructures the tuple into `window` and `location`.
-        // Why:      Delegate hit-testing to the window's own surface tree.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const hit = space.elementUnder(pos);
-        // if (!hit) return undefined;
-        // const [window, location] = hit;
-        // ...
-        // ```
-        let (window, location) = self.space.element_under(pos)?;
-        // What:     `window.surface_under(pos - location.to_f64(), WindowSurfaceType::ALL)?`.
-        //           `location.to_f64()` converts the integer point to floating so it
-        //           can be subtracted from `pos`. `surface_under` returns the surface
-        //           under that window-local point; `?` returns `None` when there is none.
-        // Why:      Translate between plane and window-local coordinates for the hit.
-        let (surface, point) = window.surface_under(
-            pos - location.to_f64(),
-            smithay::desktop::WindowSurfaceType::ALL,
-        )?;
-        return Some((surface, (point + location).to_f64()))
-    }
-}
-
-/// The listening socket's callback:
-///  register each new client with the display.
-///
-/// What:
-///      `fn on_new_client(stream: UnixStream, _metadata: &mut (), state: &mut Compositor)`.
-///  `insert_client` registers the connection with `Arc::new(ClientState::default())` as its per-client data
-///  (wayland-server requires `Arc`,
-///  not `Box`,
-///  because it may access the data from its own threads).
-///  A failure goes to `fail`,
-///  which ends the session with an error.
-///  The unit-typed `_metadata` is the socket source's metadata slot,
-///  which it leaves empty.
-/// Why:
-///       Give each client a place to keep its compositor-side state.
-///  A named function replaces the closure the socket source took.
-fn on_new_client(stream: UnixStream, _metadata: &mut (), state: &mut Compositor) {
-    let inserted = state
-        .display_handle
-        .insert_client(stream, Arc::new(ClientState::default()));
-    if let Err(error) = inserted {
-        state.fail(
-            anyhow::Error::new(error)
-                .context("registering a connecting Wayland client with the nested display failed"),
-        );
-    }
-}
-
-/// The display source's callback:
-///  dispatch the queued requests of every connected client.
-///
-/// What:
-///      `fn dispatch_display_clients(_readiness: Readiness, pending_display: &mut NoIoDrop<Display<Compositor>>, state: &mut Compositor) -> std::io::Result<PostAction>`.
-///  A failure ends the event loop;
-///  `run` reports it as "event loop failed".
-///  `Ok(PostAction::Continue)` tells calloop the source is healthy and should keep listening.
-/// Why:
-///       This is what actually processes client protocol messages.
-///  A named function replaces the closure the display source took.
-fn dispatch_display_clients(
-    _readiness: Readiness,
-    pending_display: &mut NoIoDrop<Display<Compositor>>,
-    state: &mut Compositor,
-) -> std::io::Result<PostAction> {
-    // SAFETY: the display is never dropped while dispatching.
-    let dispatched = unsafe { pending_display.get_mut().dispatch_clients(state) };
-    if let Err(error) = dispatched {
-        return Err(std::io::Error::new(
-            error.kind(),
-            format!("dispatching Wayland client requests failed: {error}"),
-        ))
-    }
-    return Ok(PostAction::Continue)
-}
-
-/// Per-client compositor-side state stored behind an `Arc` for each Wayland client.
-///
-/// What:
-///      `#[derive(Default)] pub struct ClientState { pub compositor_state:
-///           CompositorClientState }`.
-///  `#[derive(Default)]` auto-generates a
-///           `default()` constructor.
-///  Holds the compositor's per-client bookkeeping.
-/// Why:
-///       wayland-server hands this back whenever it needs client-scoped data (for
-///           example,
-///  which `CompositorClientState` a surface belongs to).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class ClientState { compositorState = new CompositorClientState(); }
-/// ```
-#[derive(Default)]
-pub struct ClientState {
-    /// The compositor protocol's per-client sub-state.
-    pub compositor_state: CompositorClientState,
-}
-
-/// Implement the wayland-server `ClientData` hooks for our per-client state.
-///
-/// What:
-///      `impl ClientData for ClientState { ... }`.
-///  `ClientData` is the trait
-///           wayland-server calls on connect/disconnect.
-///  Both hooks are empty here.
-/// Why:
-///       We do not need to react to client lifecycle beyond default behaviour,
-///  but
-///           the trait must be implemented for `insert_client` to accept the type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // implements ClientData { initialized() {} disconnected() {} }
-/// ```
-impl ClientData for ClientState {
-    /// What:
-    ///      `fn initialized(&self, _client_id: ClientId) {}`.
-    ///  Called once the
-    ///           client is registered;
-    ///  the id is ignored (underscore prefix).
-    /// Why:
-    ///       Nothing to do on connect.
-    fn initialized(&self, _client_id: ClientId) {}
-
-    /// What:
-    ///      `fn disconnected(&self, _client_id: ClientId, _reason:
-    ///           DisconnectReason) {}`.
-    ///  Called when the client goes away.
-    /// Why:
-    ///       Nothing to do on disconnect;
-    ///  the exit-poll timer handles shutdown.
-    fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}
 }

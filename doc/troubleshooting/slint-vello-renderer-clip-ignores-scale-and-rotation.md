@@ -17,8 +17,7 @@ the design that relies on Slint's Vello renderer is its "Design B".
 
 An element drawn under `transform-scale` below 1,
 or under `transform-rotation`,
-loses every child item whose local
-position lies outside the window's size in unscaled,
+loses every child item whose local position lies outside the window's size in unscaled,
 unrotated coordinates.
 The test program has a 1600 px tall group of 40 text rows (and,
 in a second scene,
@@ -53,8 +52,7 @@ rotated rows, Vello:    1937 1937 1937    0    0    0    0    0    0    0    0  
 
 (dark pixels per 40 px vertical strip from the left;
 the two renderers antialias differently,
-so the counts per strip
-differ,
+so the counts per strip differ,
 and only where a strip is empty matters).
 No error or log line is printed.
 
@@ -70,8 +68,7 @@ Slint's item renderer interface says the clip is kept in the current transformed
 
 The core uses it to skip items that cannot be seen,
 for every item type,
-and the shaped-text drawing uses it to skip
-whole lines:
+and the shaped-text drawing uses it to skip whole lines:
 
 ```rust
 // i-slint-core-1.18.1/item_rendering.rs:706-722
@@ -153,8 +150,7 @@ FemtoVG keeps the same state and does follow the transform:
 ```
 
 Slint's maintainers fixed this exact defect twice already in other renderers,
-which settles that it is a bug and not
-a design choice:
+which settles that it is a bug and not a design choice:
 
 - FemtoVG pull request 11105 "FemtoVG:
   Fix transform-scale breaking item clipping" (merged 2026-03-24):
@@ -177,8 +173,7 @@ On master (`277e7676ced5d51262a54f9e1342b40f40badf33`,
 still has the same two bodies (`fn rotate` at line 826 and `fn scale` at line 831).
 
 An earlier reading in the study said the culling was in the text drawing alone;
-the rectangle scene above shows that
-`filter_item` culls every item type,
+the rectangle scene above shows that `filter_item` culls every item type,
 so the defect is not specific to `Text`.
 
 ## Verification
@@ -414,8 +409,7 @@ node bands.mjs "${HOME}/temp/agent/rotate.png" 40 columns
 
 The study measured a minimap built from elements with a sixth of the font size,
 with no transform,
-and found it works
-in both renderers (`doc/planning/ide-vello-text.md`,
+and found it works in both renderers (`doc/planning/ide-vello-text.md`,
 "Question 4").
 I did not re-run that variant for this document.
 Tradeoff:
@@ -430,8 +424,7 @@ the three scenes above).
 Tradeoff:
 every `i-slint-*` crate must be patched together,
 the clone has to track the Slint version,
-and the repository
-would carry a vendored fork of an experimental renderer.
+and the repository would carry a vendored fork of an experimental renderer.
 
 ### Use FemtoVG for scaled content
 
@@ -469,8 +462,7 @@ so this gives up the point of using Slint's Vello renderer.
 `module-es-monolith.md`,
 `pi-gpt55-long-context.md`,
 `terminal-title-fork-parity-tests.md`,
-`typescript-project-references.md`) do not name Slint or its renderers for
-this behavior.
+`typescript-project-references.md`) do not name Slint or its renderers for this behavior.
 
 Duplicate search,
 `gh search issues` and `gh search prs` on `slint-ui/slint`,
@@ -495,10 +487,8 @@ The related threads are the ones cited under the root cause (10904,
 11147,
 11441,
 all read),
-plus
-`transform-scale` hits 11250 "FemtoVG fonts looks bad when scaled" and 11519 "core:
-fix
-absolute_clip_rect_and_geometry for items under Transform",
+plus `transform-scale` hits 11250 "FemtoVG fonts looks bad when scaled" and 11519 "core:
+fix absolute_clip_rect_and_geometry for items under Transform",
 which are about other code.
 Nothing in the tracker says the anyrender renderer should keep an unscaled clip.
 
@@ -514,8 +504,7 @@ The six constraints:
 1.  **Is it really upstream's fault?**
     Yes.
     `ItemRenderer::get_current_clip` is specified in the transformed coordinates,
-    the core and the text drawing rely on
-    it,
+    the core and the text drawing rely on it,
     the sibling renderers implement it,
     and the anyrender renderer does not.
 2.  **Can upstream fix it?**
@@ -527,22 +516,19 @@ The six constraints:
     the renderer is under active work
     (the Vello renderer is "experimental" in the 1.18 changelog,
     and 1.19 moves it to wgpu 30),
-    and the same defect was
-    fixed for FemtoVG and the partial renderer within the last seven months.
+    and the same defect was fixed for FemtoVG and the partial renderer within the last seven months.
 4.  **Would the repo welcome our contribution?**
     Yes.
     `CONTRIBUTING.md` welcomes issues and pull requests,
     points AI assistants to `AGENTS.md`,
-    asks that pull requests
-    be small and focused (this one is),
+    asks that pull requests be small and focused (this one is),
     and asks contributors to make sure they wrote the contribution themselves;
     issue templates exist (`1-bug-report.yaml`);
     no AI ban or disclosure rule was found.
 5.  **Will they likely fix it?**
     Likely:
     a maintainer fixed the FemtoVG twin in two small pull requests,
-    merged three to four weeks after issue 10904
-    was opened (2026-03-01),
+    merged three to four weeks after issue 10904 was opened (2026-03-01),
     and renderer parity fixes are merged continuously.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes,
@@ -563,8 +549,7 @@ and three precedent fixes.
 
 Disposable clone:
 `gh repo clone slint-ui/slint <dir> -- --depth 1 --branch v1.18.1`,
-`origin`
-`https://github.com/slint-ui/slint.git`,
+`origin` `https://github.com/slint-ui/slint.git`,
 `HEAD` `372cf0ee5577c3dfec309a45e7b778ba4e81b734`
 (equal to the `vcs_info` of the registry copy).
 The change is in `internal/renderers/anyrender/itemrenderer.rs`:
@@ -593,8 +578,7 @@ The build used `[patch.crates-io]` entries for `i-slint-backend-linuxkms`,
 `-femtovg`,
 `-skia`,
 `-software`,
-`slint` and
-`slint-macros`,
+`slint` and `slint-macros`,
 pointing at the clone.
 Not done:
 a negative scale factor (a mirror) was not tested;
@@ -662,15 +646,12 @@ so they have no filing draft.
 Pull request 13975 "anyrender:
 Draw WGPU texture images in the vello renderer" (merged 2026-10-12) adds both:
 "The vello renderer used to skip images created from a `wgpu::Texture` with `Image::try_from()`,
-and
-`Window::set_rendering_notifier()` failed with `Unsupported`.
+and `Window::set_rendering_notifier()` failed with `Unsupported`.
 It now supports both".
 Pull request 13974 (merged 2026-10-10) moves the renderer to Vello 0.11 and wgpu 30,
-selected with
-`require_wgpu_30()`.
+selected with `require_wgpu_30()`.
 The 1.19.0 section of `CHANGELOG.md` on master (unreleased) lists "Vello:
-Uses WGPU 30 and supports rendering
-notifiers and WGPU texture images."
+Uses WGPU 30 and supports rendering notifiers and WGPU texture images."
 So the limit applies to 1.18.1 only;
 no release carries the fix yet (the latest release is 1.18.1,
 2026-09-21).
@@ -680,22 +661,19 @@ no release carries the fix yet (the latest release is 1.18.1,
 `ranged_builder` in `i-slint-core-1.18.1/textlayout/sharedparley/shaping.rs` (starting at line 65) sets the line height,
 the overflow-wrap mode and the font request on the Parley builder,
 and nothing else;
-a search of the file for
-`feature` and `tab` finds only an unrelated comment.
+a search of the file for `feature` and `tab` finds only an unrelated comment.
 The study observed a tab drawing as a missing-glyph box and ligatures always on
 (`doc/planning/ide-vello-text.md`,
 "Question 2").
 This is a capability gap of Slint's `Text`,
 the same under FemtoVG and Vello;
-the IDE keeps its code view in its own
-Parley layout for this reason.
+the IDE keeps its code view in its own Parley layout for this reason.
 It is not a defect and was not searched in the tracker.
 
 ## Evidence and limits
 
 - Sources read in the registry copies named above;
-  the clone of `slint-ui/slint` at tag `v1.18.1` is also the base of
-  the prototype;
+  the clone of `slint-ui/slint` at tag `v1.18.1` is also the base of the prototype;
   master was read at `277e7676ced5d51262a54f9e1342b40f40badf33`.
 - The program,
   the screenshot script and the band counter are scratch files on the machine that found the defect

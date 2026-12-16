@@ -136,12 +136,10 @@ named for that subject and listed here.
 
 The question put to the owner was what a slice the contest declines should ship,
 offered as a choice among the archive rendering,
-the repair lane's text and the
-translate lane's text.
+the repair lane's text and the translate lane's text.
 The answer rejected the question rather than the options:
 quality is paramount,
-and whatever this pipeline produces must be good even when the originals are
-not.
+and whatever this pipeline produces must be good even when the originals are not.
 
 TWO THINGS FOLLOW,
 and both are fatal to the question as asked.
@@ -186,11 +184,9 @@ Two candidate detectors exist,
 and neither is good enough to be a gate.
 
 THE RENDERING AUDIT IS NOISIER THAN THE EFFECT IT WOULD TRIGGER ON.
-`doc/audit/rendering-audit-settled-population.md` audited 40 digest-verified
-identical pairs three times.
+`doc/audit/rendering-audit-settled-population.md` audited 40 digest-verified identical pairs three times.
 The corroborated total moved from four to ten,
-and ten of the forty subjects flipped between claiming something and claiming
-nothing.
+and ten of the forty subjects flipped between claiming something and claiming nothing.
 A trigger built on it fires on a different set of slices each run.
 
 THE CONTEST HAS A STRUCTURAL BLIND SPOT.
@@ -200,10 +196,8 @@ the inherited-invention case is precisely where the two lanes agree.
 
 So this proposal fires everywhere the lanes differ,
 which is the population the contest already enumerates,
-and spends the calls rather than betting the release on a detector measured to
-be unreliable.
-The owner's standing instruction is that quality is paramount and quota is not
-the constraint.
+and spends the calls rather than betting the release on a detector measured to be unreliable.
+The owner's standing instruction is that quality is paramount and quota is not the constraint.
 
 ## What the stage does
 
@@ -216,8 +210,7 @@ in the order the critic prompt uses:
 -   The original passage,
     which is the standard.
 -   The archive rendering,
-    as evidence about what the original says and as
-    wording worth keeping where it is right.
+    as evidence about what the original says and as wording worth keeping where it is right.
 -   Both lane candidates,
     named.
 -   Every finding the contest's own ballots recorded against either candidate,
@@ -233,61 +226,50 @@ THE FINDINGS ARE CLAIMS,
 NOT FACTS,
 and the sheet says so.
 They are judge output,
-and judge output is what `M3 fix D` had to teach the
-critic policy not to treat as golden.
-A producer that obeys a false finding introduces a defect this pipeline authored
-itself,
+and judge output is what `M3 fix D` had to teach the critic policy not to treat as golden.
+A producer that obeys a false finding introduces a defect this pipeline authored itself,
 which is worse than the one it was sent to fix.
-So each finding is shown as something to CHECK against the original before
-acting on it,
+So each finding is shown as something to CHECK against the original before acting on it,
 and a finding the original does not support is to be ignored.
 
 THE LINE STRUCTURE ADDENDUM IS CARRIED,
-on the same conditional the translate
-wire uses.
+on the same conditional the translate wire uses.
 Verse slices are line-structured,
 and a producer not told so merges lines,
 which `validateTranslatedSlice` then refuses on every attempt.
 
 STRUCTURE IS CHECKED DETERMINISTICALLY,
 by `validateTranslatedSlice`.
-A consolidation that changes the block skeleton goes back to its own author
-through `repairInvalidCandidates`,
+A consolidation that changes the block skeleton goes back to its own author through `repairInvalidCandidates`,
 exactly as an invalid translated slice does by the decision of 2026-08-14.
 
 AGAINST THE PAGE,
 NOT AGAINST THE ORIGINAL,
-and that correction was measured
-rather than reasoned.
+and that correction was measured rather than reasoned.
 The first calibration slice is one Chinese paragraph that the archive renders as
 a block quote followed by an attribution line.
 Checked against the original,
 all six consolidations were invalid,
-five were
-sent back,
-and the rendering that then won had flattened the quote and its
-attribution into one plain paragraph:
+five were sent back,
+and the rendering that then won had flattened the quote and its attribution into one plain paragraph:
 damage this stage authored itself.
 Over the nineteen comparison rows of the eight read entries the archive's shape
 differs from its source slice's at four.
 What a consolidation replaces is the text on the page,
-so the page is what it
-has to match,
+so the page is what it has to match,
 and the sheet says so in the same words the guard uses.
 
 THE TRANSLATE LANE IS STILL ANCHORED TO THE SOURCE,
 recorded as `#139`.
 It is a separate decision with a separate blast radius,
-and this stage does not
-wait on it.
+and this stage does not wait on it.
 
 THE REPLY SHAPE IS THE TRANSLATE LANE'S OWN,
 `{"translation": "..."}`.
 That is not a convenience:
 it means `isTranslateReportWire`,
 `repairInvalidCandidates`,
-`buildTranslateCandidates` and `judgeTranslateSlate`
-are reused rather than reimplemented,
+`buildTranslateCandidates` and `judgeTranslateSlate` are reused rather than reimplemented,
 and the only new thing in the producing half is the sheet.
 
 ## How one consolidation is picked out of six
@@ -303,27 +285,22 @@ precisely so one slate could be judged on its own,
 and this is that caller.
 It brings the self-vote discount,
 the identical-candidate collapse,
-the
-candidate rotation and the blank-selection guard with it,
-none of which is worth
-reimplementing.
+the candidate rotation and the blank-selection guard with it,
+none of which is worth reimplementing.
 
 ITS QUESTION IS A PREFERENCE,
-and a preference question measured worse than the
-contest's question on the lane pair,
+and a preference question measured worse than the contest's question on the lane pair,
 8 of 13 against 10 of 13.
 It is nonetheless the right question HERE.
 What made the general question fail on the lane pair was the asymmetry between
 a candidate that inherits and a candidate that discards.
-Six consolidations and the standing text are all renderings of the same original
-written with the same evidence,
+Six consolidations and the standing text are all renderings of the same original written with the same evidence,
 so that asymmetry is absent.
 
 ## How it is decided
 
 THE CONSOLIDATION IS NOT TRUSTED BECAUSE IT IS NEWEST.
-It is a third candidate produced by the same kind of instrument that produced
-the first two,
+It is a third candidate produced by the same kind of instrument that produced the first two,
 and it can be worse.
 
 So when the selector prefers a consolidation to the standing text,
@@ -337,34 +314,28 @@ over a vocabulary naming this pair:
 CHANGING THE SHIPPED TEXT NEEDS MORE EVIDENCE THAN KEEPING IT.
 The standing text ships on `standing` and on `neither` alike.
 That is not caution for its own sake:
-the translate wire already records the
-reason,
+the translate wire already records the reason,
 that a reader who knows this archive should not see it churn,
-and a tie
-means the evidence does not carry a preference.
+and a tie means the evidence does not carry a preference.
 
 WHERE THERE IS NO STANDING TEXT,
 at `settled-neither` and `quorum-not-met`,
 the consolidation faces EACH LANE in turn and ships only if it loses to neither.
 Adopted here rather than put to the owner:
 "must be good" determines the answer,
-and facing both also dissolves an
-ambiguity in the contest prompt,
-whose `neither` covers both "both are clean"
-and "both are equally unfaithful" without saying which.
+and facing both also dissolves an ambiguity in the contest prompt,
+whose `neither` covers both "both are clean" and "both are equally unfaithful" without saying which.
 A veto is welcome;
 a question would have been rubber-stamping.
 This branch went unexercised in calibration,
-where the treatment arm declined on
-none of thirteen slices,
+where the treatment arm declined on none of thirteen slices,
 so it is a recorded rule rather than a measured one.
 
 ## The terminal state
 
 A slice where the consolidation lost AND the second contest's own ballots blame
 the standing text has no text this pipeline can call good.
-That is a real outcome and it gets its own recorded kind rather than a silent
-fallback.
+That is a real outcome and it gets its own recorded kind rather than a silent fallback.
 
 THE EVIDENCE IS THE TWO CONTESTS' BALLOTS,
 never the rendering audit.
@@ -378,49 +349,39 @@ THAT LIST IS THE OWNER'S QUESTION,
 RESUBMITTED WITH EVIDENCE:
 a small set of specific slices,
 each with its original,
-its candidates and what
-was found against them,
+its candidates and what was found against them,
 rather than an abstract rule chosen in advance.
 
 ## What is measured before any of this is wired
 
-The 13 slices of `doc/audit/eight-entries-read-against-the-original.md` are the
-bed,
+The 13 slices of `doc/audit/eight-entries-read-against-the-original.md` are the bed,
 because each carries a reading against the Chinese.
 
 1.  How often the roster backs a consolidation over the standing text.
 2.  Whether the consolidation is structurally valid without a repair round.
-3.  Whether the three slices the reading called tied get a text the reading
-    would prefer to both lanes,
+3.  Whether the three slices the reading called tied get a text the reading would prefer to both lanes,
     read fresh against the Chinese.
-4.  Whether consolidation damages the slices where the contest already agreed
-    with the reading,
+4.  Whether consolidation damages the slices where the contest already agreed with the reading,
     which is the risk that would refuse this whole shape.
 
 MEASUREMENT 3 HAS A KNOWN ANSWER TO CHECK AGAINST.
 The reading names which clause each lane got right at `keyword233` slice 1,
-so whether a consolidation carried both is legible rather than a matter of
-taste.
+so whether a consolidation carried both is legible rather than a matter of taste.
 
 MEASUREMENT 4 IS THE CONTROL,
 and it is read per slice rather than in aggregate.
-At `keyword233` slice 0 and `Weideriche_` slice 0 the reading recorded two GOOD
-texts,
+At `keyword233` slice 0 and `Weideriche_` slice 0 the reading recorded two GOOD texts,
 both lanes having corrected everything the archive got wrong,
-so a
-consolidation that ties there has passed rather than failed.
+so a consolidation that ties there has passed rather than failed.
 On the ten slices where the reading named a lane,
-the criterion is that nothing
-the winner carried is lost.
+the criterion is that nothing the winner carried is lost.
 A stage that improves the hard slices and degrades the easy ones is a loss,
 and nothing in this proposal survives that finding.
 
 NOTHING HERE IS SCOPED DOWN FOR THE RELEASE DATE,
-by the owner's instruction of
-2026-08-21.
+by the owner's instruction of 2026-08-21.
 The invalid-candidate return to its own author,
-the line-structure addendum and
-the control arm are all part of the first build rather than of a later one.
+the line-structure addendum and the control arm are all part of the first build rather than of a later one.
 
 ## The freeze is lifted and `#171` is fixed
 
@@ -439,37 +400,30 @@ and the freeze ended with it.
 
 ### What `#171` turned out to be
 
-The naturalness lane ran after the accuracy pass had already persisted every
- slice,
+The naturalness lane ran after the accuracy pass had already persisted every slice,
 and read no cache of its own,
-so a resumed run replayed accuracy from disk and then bought the whole rewrite
- again.
+so a resumed run replayed accuracy from disk and then bought the whole rewrite again.
 Measured across the band pair,
-that published different text at 7 of 18 repair-lane slices on identical
- inputs.
+that published different text at 7 of 18 repair-lane slices on identical inputs.
 
 The fix gives the lane its own `refine.` namespace,
 keyed on the slice and on the definitions of the whole assembled document,
 because those are collected across every slice and a neighbour settling
- differently changes what this rewriter is shown.
+differently changes what this rewriter is shown.
 Landed as `fda817aaf` with tests in `0f781c687`.
 
 ### Why the alternative was refuted rather than out-ranked
 
-Folding refinement into the existing slice record would require a resumed slice
- to SKIP the lane,
+Folding refinement into the existing slice record would require a resumed slice to SKIP the lane,
 and the only marker available to skip on is `refined`.
 That flag is set on exactly one path,
 where a rewrite both changed the text and kept every confirmed issue,
-so it reads false both where refinement declined and where refinement never
- ran.
-Skipping on it would still rebuy the lane at precisely the slices that flipped
- between the two runs,
+so it reads false both where refinement declined and where refinement never ran.
+Skipping on it would still rebuy the lane at precisely the slices that flipped between the two runs,
 which is where the divergence came from.
 
 This is worth recording as a shape rather than as one task's detail.
-A flag that records an OUTCOME cannot stand in for a record that a QUESTION was
- asked,
+A flag that records an OUTCOME cannot stand in for a record that a QUESTION was asked,
 because the outcome collapses "asked and declined" into "never asked".
 
 ### What the order is now, and why
@@ -495,5 +449,4 @@ but it has not been exercised through the CLI over a corpus entry.
 That verification is `#172`,
 and it runs first,
 because every item in the What the order is now,
-and why list is queued behind a pipeline whose reproducibility
- is claimed rather than measured.
+and why list is queued behind a pipeline whose reproducibility is claimed rather than measured.

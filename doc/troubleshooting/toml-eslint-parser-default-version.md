@@ -9,10 +9,11 @@ Our `parse-toml-edit.ts` TSDoc had incorrectly called the parser default TOML 1.
 
 ## Root cause
 
-`package/toml-edit/core/src/parse-toml-edit.ts:116` forwards `undefined` without selecting a version:
+`package/toml-edit/core/src/parse-toml-edit.ts:155-158` forwards the caller's `tomlVersion` into `safeParse`,
+and `package/toml-edit/core/src/safe-parse.ts:48-50` forwards `undefined` without selecting a version:
 
 ```ts
-// package/toml-edit/core/src/parse-toml-edit.ts
+// package/toml-edit/core/src/safe-parse.ts
 return parseTOML(
   source,
   tomlVersion === undefined ? undefined : { tomlVersion, },
@@ -20,7 +21,7 @@ return parseTOML(
 ```
 
 In `ota-meshi/toml-eslint-parser` tag `v1.0.3` (commit `6008e35499342f1116262162d16dbcab0c84760c`),
- `src/toml-parser/index.ts:65-68` forwards the omitted option into `getTOMLVer`:
+`src/toml-parser/index.ts:65-68` forwards the omitted option into `getTOMLVer`:
 
 ```ts
 // upstream src/toml-parser/index.ts
@@ -49,7 +50,7 @@ const needSameLine = this.tomlVersion.gte(1, 1)
 
 Upstream `README.md:51-53` also explicitly says the default is `"1.1.0"`.
 The earlier TOML 1.0 reading was our stale comment,
- not an upstream parser defect.
+not an upstream parser defect.
 
 ## Verification
 
@@ -84,7 +85,7 @@ Failing catalog:
   `1.0 ParseError No newlines are allowed between the curly braces unless they are valid within a value`.
 
 The package-level regression in `package/toml-edit/core/src/parse-toml-edit.unit.test.ts`
- now tests all of these selections through the built package.
+now tests all of these selections through the built package.
 
 ## Verified workarounds
 
@@ -100,14 +101,14 @@ The package-level regression in `package/toml-edit/core/src/parse-toml-edit.unit
 ## What does not work
 
 Calling `parseTomlEdit({ source, })` and assuming TOML 1.0 rejection does not work:
- the test failed on the inline-table newline before changing its assertion to use `tomlVersion: '1.0'`.
+the test failed on the inline-table newline before changing its assertion to use `tomlVersion: '1.0'`.
 The parser does not interpret an omitted option as the older grammar.
 
 ## Upstream filing decision
 
 `.out-of-scope/` has no exemption for this parser or default-version class.
 Searches of open and closed issues and pull requests in `ota-meshi/toml-eslint-parser`
- for `default tomlVersion 1.1` found no matching report.
+for `default tomlVersion 1.1` found no matching report.
 No upstream filing is warranted:
 
 - **Upstream fault:**

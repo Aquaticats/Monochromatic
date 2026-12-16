@@ -1,7 +1,7 @@
 # Figma alternative
 
 Long-term goal:
- a collaborative design tool built entirely in TypeScript with native DOM rendering.
+a collaborative design tool built entirely in TypeScript with native DOM rendering.
 
 ## Architectural constraints
 

@@ -37,8 +37,7 @@ not dead
 ## Sources and data revisions
 
 Citation paths are relative to a package directory.
-`browserslist/...` means
-`node_modules/.pnpm/browserslist@4.29.5/node_modules/browserslist/...` in the repository.
+`browserslist/...` means `node_modules/.pnpm/browserslist@4.29.5/node_modules/browserslist/...` in the repository.
 `caniuse-lite/...` and `node-releases/...` are the sibling directories that pnpm links beside it.
 
 Two installs exist and they carry different data.
@@ -65,8 +64,7 @@ Byte sizes:
 
 The four browserslist source files `index.js`,
 `parse.js`,
-`node.js` and `error.js` are byte-identical across the two
-installs (`cmp` reported no difference for each),
+`node.js` and `error.js` are byte-identical across the two installs (`cmp` reported no difference for each),
 so one set of line citations serves both.
 `browserslist/package.json:3` reads `"version": "4.29.5"` in both.
 
@@ -105,8 +103,7 @@ the selectors in this report never reference `bbm`,
 - `file-enforcer.config.ts:662-664`:
   `return config[BROWSERSLIST_CONFIG_ENVIRONMENT]` / `?? config.defaults` / `?? [];`
 - `file-enforcer.config.ts:951-956`:
-  `resolveBrowserslist(` with the options
-  `path: false,` and `stats: EMPTY_BROWSERSLIST_STATS,`
+  `resolveBrowserslist(` with the options `path: false,` and `stats: EMPTY_BROWSERSLIST_STATS,`
 - `file-enforcer.config.ts:961-965`:
   `` content: `${JSON.stringify(targets, null, 2)}\n` `` (the four arguments sit on separate lines).
 - `package/file-enforcer/core/src/io/cache.ts:57-59`:
@@ -121,8 +118,7 @@ the selectors in this report never reference `bbm`,
 Consequences for the Rust implementation:
 
 - The text goes through `parseConfig` first,
-  then the `defaults` array (no `production` section exists) goes to the
-  resolver as an array of strings,
+  then the `defaults` array (no `production` section exists) goes to the resolver as an array of strings,
   never as one string.
 - The output is `JSON.stringify(targets, null, 2)` plus a newline:
   a JSON array of strings,
@@ -146,8 +142,7 @@ Consequences for the Rust implementation:
 - `browserslist/node.js:382`:
   `.split(/\n|,/)` splits on LF and on comma only.
   A lone CR or U+2028 does not split (verified:
-  `last 1 Chrome versions\rFirefox ESR` stays one line and then fails as
-  an unknown query).
+  `last 1 Chrome versions\rFirefox ESR` stays one line and then fails as an unknown query).
 - `browserslist/node.js:383-388`:
   each piece is `.trim()`med and empty pieces are dropped.
 - `browserslist/node.js:8`:
@@ -160,16 +155,14 @@ Consequences for the Rust implementation:
   Any other line is pushed onto every current section (lines 401-403).
   A line such as `chrome [1]` is not a section header (verified).
 
-For the seven-line file the result is exactly
-`{ defaults: [the seven strings, in file order] }` (verified,
+For the seven-line file the result is exactly `{ defaults: [the seven strings, in file order] }` (verified,
 see "Verification").
 
 Because commas are consumed here as line separators,
 the parser's own comma handling (see "Query parsing") is unreachable for config files.
 A CRLF file works because `trim()` removes the CR.
 A leading U+FEFF is removed by `trim()` (verified:
-`parseConfig('﻿last 1 Chrome versions\n')`
-gives `defaults: ['last 1 Chrome versions']`).
+`parseConfig('﻿last 1 Chrome versions\n')` gives `defaults: ['last 1 Chrome versions']`).
 
 ## Query parsing
 
@@ -193,8 +186,7 @@ an empty array is a valid query list and resolves to `[]` (verified:
   `if (block.length === 0) return` (line 157).
 - A line is pushed to `pending` (line 158);
   if it does not end with an operator,
-  `pending.join('\n')` becomes one
-  block (lines 159-161).
+  `pending.join('\n')` becomes one block (lines 159-161).
   So a line ending with `or`,
   `and` or a comma joins the line that follows it (`endsWithOperator`,
   lines 3-23).
@@ -203,8 +195,7 @@ an empty array is a valid query list and resolves to `[]` (verified:
   so each line is its own block.
   `endsWithOperator('Firefox ESR')` is false:
   the lowercase three-character tail is `esr`,
-  whose last two characters
-  are `sr`,
+  whose last two characters are `sr`,
   not `or` (`browserslist/parse.js:12-18`).
 
 Every block is parsed independently (`browserslist/parse.js:166-172`) and the node lists are flattened in order
@@ -245,8 +236,7 @@ A clause that is empty after trimming (verified with the whole-line query `' '`)
 `unknown` handler,
 which throws an unknown-query error whose quoted query text is empty.
 A dangling `or` at the end of a line is not a delimiter,
-because the keyword test needs a whitespace character after
-it,
+because the keyword test needs a whitespace character after it,
 so the whole text,
 including the `or`,
 becomes one unknown query (verified).
@@ -303,8 +293,7 @@ in the order they are tried:
 
 Which entry matches each line (verified by running `parse`,
 and by testing every regexp against every line,
-which
-lists all matching keys in order):
+which lists all matching keys in order):
 
 - `last 1 Chrome versions` matches `last_browser_versions` with `versions = '1'`,
   `browser = 'Chrome'`.
@@ -334,27 +323,23 @@ This is the main conformance trap.
 All regexps quoted in this report are JavaScript regexps without the `u` flag.
 
 - `\s` is the ECMAScript WhiteSpace plus LineTerminator set,
-  measured in Node 26.12.0 as
-  `[\t\n\v\f\r    -     　﻿]`.
+  measured in Node 26.12.0 as `[\t\n\v\f\r    -     　﻿]`.
   It includes U+FEFF and excludes U+0085 (NEL).
   `String.prototype.trim` strips exactly the same set (0 differences over all 65536 code units).
 - Rust `char::is_whitespace` (rustc 1.101.0-nightly,
-  measured over the BMP with `ws.rs`) is
-  `9-d 20 85 a0 1680 2000-200a 2028-2029 202f 205f 3000`.
+  measured over the BMP with `ws.rs`) is `9-d 20 85 a0 1680 2000-200a 2028-2029 202f 205f 3000`.
   It includes U+0085 and excludes U+FEFF,
   so the two sets differ on exactly those two characters.
 - `\w` is `[A-Za-z0-9_]` and `\d` is `[0-9]` (verified:
   `/\w/.test('é')`,
-  `/\d/.test('٣')` and `/\w/.test('ſ')`
-  are all false).
+  `/\d/.test('٣')` and `/\w/.test('ſ')` are all false).
   The Rust `regex` crate defaults to Unicode-aware `\w`,
   `\d` and `\s`
   (`regex-1.13.1/src/lib.rs:571`:
   "The character classes `\w`,
   `\d` and `\s` are all Unicode-aware by default.").
 - The `i` flag without `u` does not fold non-ASCII to ASCII (verified:
-  `/s/i.test('ſ')` and `/k/i.test('K')`
-  are false).
+  `/s/i.test('ſ')` and `/k/i.test('K')` are false).
   The Rust `regex` crate's case-insensitive matching is Unicode-aware
   (`regex-1.13.1/src/lib.rs:580`:
   "Case insensitive searching is Unicode-aware and uses simple case folding."),
@@ -422,8 +407,7 @@ function byName(name, context) {
   `android` and `chrome` are not aliases;
   they are `data` keys.
 - `checkName` (`browserslist/index.js:301-305`) throws ``'Unknown browser ' + name`` when `byName` is falsy,
-  using the
-  spelling the user wrote.
+  using the spelling the user wrote.
 
 So the three browser captures resolve as:
 `Chrome` to `chrome`,
@@ -502,19 +486,16 @@ select: function (context, node) {
   Android `android 156`,
   FirefoxAndroid `and_ff 159`.
 - Generalization (not needed for N = 1,
-  but recorded because a Rust implementation that accepts other counts must
-  match it):
+  but recorded because a Rust implementation that accepts other counts must match it):
   `slice(-N)` returns the last N released entries in ascending order;
   N larger than the list returns the whole list;
   `N = 0` gives `slice(-0)` which is `slice(0)`,
   the whole list (verified:
-  `last 0 Chrome versions` returns every
-  released Chrome version);
+  `last 0 Chrome versions` returns every released Chrome version);
   a count of 20 digits,
   and even 400 digits,
   also returns the whole list (verified),
-  so a Rust port needs saturating
-  parsing of the digit string.
+  so a Rust port needs saturating parsing of the digit string.
 
 ### Android and filterJumps
 
@@ -562,14 +543,12 @@ function filterJumps(list, name, nVersions, context) {
   the last `N - jump + 1` entries of the N-entry list.
   Verified:
   `last 119 Android versions` gives `["android 156"]`,
-  and `last 120 Android versions` gives
-  `["android 156","android 4.4.3-4.4.4"]`.
+  and `last 120 Android versions` gives `["android 156","android 4.4.3-4.4.4"]`.
   The comparison `nVersions <= jump` coerces the digit string to a number,
   so N = 0 also takes the `slice(-1)` branch
   (verified:
   `last 0 Android versions` gives `["android 156"]`,
-  while `last 0 Chrome versions` returns all 152 released
-  Chrome versions).
+  while `last 0 Chrome versions` returns all 152 released Chrome versions).
 
 ### mobileToDesktop
 
@@ -621,8 +600,7 @@ function getMajorVersions(released, number) {
 
 - `getMajor` is ``parseInt(version.split('.')[0])`` (line 51);
   `uniq` (lines 69-75) keeps the first occurrence.
-- `browserslist.nodeVersions` is the `version` field of every record of
-  `node-releases/data/processed/envs.json`,
+- `browserslist.nodeVersions` is the `version` field of every record of `node-releases/data/processed/envs.json`,
   in file order (`browserslist/index.js:1272-1274`:
   ``browserslist.nodeVersions = jsReleases.map(function (release) { return release.version })``).
 - The algorithm never sorts.
@@ -638,17 +616,14 @@ function getMajorVersions(released, number) {
 - For N = 1:
   `minimum` is the last distinct major,
   26;
-  the loop walks from the end and keeps every release whose major
-  is at least 26.
+  the loop walks from the end and keeps every release whose major is at least 26.
   The result is every `26.x.y` in ascending order,
-  mapped to `node <version>` (the final sort
-  reorders them).
+  mapped to `node <version>` (the final sort reorders them).
   With the repository data that is 14 versions,
   `26.0.0` to `26.13.0`.
   It is not "the latest version only".
 - The falsy test `!minimum` covers both `undefined` (index out of range,
-  which happens when N is larger than the
-  number of majors,
+  which happens when N is larger than the number of majors,
   or when N = 0 because `majorVersions[length - 0]` is `undefined`) and a minimum of major `0`.
   In both cases the whole list is returned.
   Verified:
@@ -732,8 +707,7 @@ and `op_mob <= 12.1`:
   `>=` keeps ``parseLatestFloat(v) >= parseLatestFloat(version)``;
   `<=` keeps ``parseFloat(v) <= parseFloat(version)``.
   `parseLatestFloat` (lines 123-125) is ``parseFloat(v.split('-')[1] || v)``,
-  so for a joined range like `15.2-15.3`
-  it compares the upper end;
+  so for a joined range like `15.2-15.3` it compares the upper end;
   for plain versions it equals `parseFloat`.
   `parseFloat` parses the longest numeric prefix of the string (`5.5`,
   `11.1`,
@@ -742,8 +716,7 @@ and `op_mob <= 12.1`:
 Form `browser_version` (`browserslist/index.js:1162-1191`) for `samsung 4`:
 
 - `normalizeVersion(data, '4')` (lines 219-228) succeeds when `'4'` is in `data.versions` (`resolveVersion`,
-  lines
-  209-217),
+  lines 209-217),
   and the result is `['samsung 4']`.
 - If it were absent,
   the code tries `4.0`;
@@ -818,8 +791,7 @@ function resolve(queries, context) {
   with the query text as written after trimming:
   ``Write any browsers query (for instance, `defaults`) before `not dead` ``
   (verified;
-  also when `not dead` is the first
-  line of a longer file).
+  also when `not dead` is the first line of a longer file).
 - The strings produced by a selector pass through a mapper (`browserslist/index.js:357-364`) that rewrites
   ``<name> 0`` to the first version of the browser (`if (parts[1] === '0')`,
   line 359).
@@ -870,8 +842,7 @@ var result = uniq(resolve(queries, context)).sort(function (name1, name2) {
   versions sort descending:
   `compareSemver(version2.split('.'), version1.split('.'))`
   with `compareSemver` (lines 164-170) comparing `parseInt` of the first three dot-separated components,
-  with
-  missing components as 0.
+  with missing components as 0.
   The part after a `-` is ignored (`split('-')[0]`).
   A non-numeric component such as `TP` parses to `NaN`,
   `compare` returns 0 for `NaN`,
@@ -916,8 +887,7 @@ and for `dead` also `baidu`,
 The entries `A` (usage),
 `B` (prefix),
 `D` (prefix exceptions),
-`E` (display name) and `F` (release dates)
-are decoded at load time but unused by these queries.
+`E` (display name) and `F` (release dates) are decoded at load time but unused by these queries.
 
 ### Packed grammar
 
@@ -944,13 +914,11 @@ measured by a strict tokenizer over the repository-install files:
   the browser object,
   and the `C` array or `A`/`D`/`F` object.
 - Object keys are either unquoted identifiers (`[A-Za-z][A-Za-z0-9]*`,
-  1352 occurrences in `agents.js`)
-  or double-quoted strings (200 occurrences).
+  1352 occurrences in `agents.js`) or double-quoted strings (200 occurrences).
   The rule is:
   a key is quoted exactly when it starts with a digit
   (verified:
-  every quoted key starts with a digit and no
-  unquoted key does).
+  every quoted key starts with a digit and no unquoted key does).
   Quoted keys are `"0"` to `"9"` and codes such as `"0B"`.
 - String values are double-quoted with no escape sequences.
   Their characters are letters,
@@ -1009,8 +977,7 @@ R:"baidu",S:"kaios"};
 ```
 
 `browserVersions.js` maps 263 distinct codes to version strings,
-for example
-`"0":"117"`,
+for example `"0":"117"`,
 `QB:"156"`,
 `aC:"159"`,
 `ME:"13.52"`,
@@ -1102,12 +1069,10 @@ The file is a plain JSON array of objects (383 records,
 - Feature data (`caniuse-lite/data/features/*.js`,
   `features.js`):
   loaded only by `env.loadFeature`,
-  called from the
-  `supports` query.
+  called from the `supports` query.
 - Global usage statistics:
   filled at load time from `A` (`browserslist/index.js:1256`),
-  read only by popularity and
-  coverage queries.
+  read only by popularity and coverage queries.
 - `electron-to-chromium/versions`,
   `baseline-browser-mapping`,
   `node-releases/data/release-schedule/release-schedule.json`:
@@ -1116,8 +1081,7 @@ The file is a plain JSON array of objects (383 records,
   `baseline` and `maintained node versions` queries.
 - The `feature` and `region` unpackers are required by `browserslist/node.js:1-2`
   (the `require.cache` listing shows `feature.js` pulling in `statuses.js`,
-  `supported.js` and `versionGroups.js`)
-  and are never called.
+  `supported.js` and `versionGroups.js`) and are never called.
 - `release_date` (`F`):
   read only by `last N years` and `since` queries.
 
@@ -1137,8 +1101,7 @@ With explicit queries,
 
 - `getStat` (`browserslist/node.js:297-321`) takes `opts.stats` first (`if (opts.stats) { stats = opts.stats }`).
   An empty object is truthy,
-  so `BROWSERSLIST_STATS` and the parent-directory search for `browserslist-stats.json`
-  are skipped.
+  so `BROWSERSLIST_STATS` and the parent-directory search for `browserslist-stats.json` are skipped.
   The result only feeds `context.customUsage`,
   which none of the seven queries read.
 - `loadConfig` (`browserslist/node.js:323-334`),
@@ -1147,8 +1110,7 @@ With explicit queries,
   `BROWSERSLIST_ENV`,
   `NODE_ENV`,
   `package.json` `browserslist` keys and `browserslist` files,
-  runs only when
-  `queries` is `undefined` or `null` (`browserslist/index.js:392-393`).
+  runs only when `queries` is `undefined` or `null` (`browserslist/index.js:392-393`).
 - `BROWSERSLIST_DISABLE_CACHE` only controls the in-process cache (`browserslist/index.js:470`).
 - `BROWSERSLIST_IGNORE_OLD_DATA` and `BROWSERSLIST_TRACE_WARNING` affect only the stderr warning in
   `oldDataWarning` (`browserslist/node.js:478-502`),
@@ -1236,8 +1198,7 @@ This list is what the current call path does not exercise
   `checkExtend` lines 24-46),
   `browserslist config`.
 - The `browserslist` key in `package.json` (`parsePackage`,
-  `browserslist/node.js:157-181`) and the `browserslist` file
-  name (`findConfigFile`,
+  `browserslist/node.js:157-181`) and the `browserslist` file name (`findConfigFile`,
   lines 418-461).
 - `BROWSERSLIST*` environment variables,
   `NODE_ENV`,
@@ -1264,8 +1225,7 @@ All were reproduced with the real package.
   `browserslist/index.js:301-305`).
   Prototype-member names (`__proto__`,
   `constructor`,
-  `toString`) give
-  the same message,
+  `toString`) give the same message,
   not a `TypeError`.
 - ``Write any browsers query (for instance, `defaults`) before `not dead` `` when `not dead` is the first query node,
   including a first line,
@@ -1282,8 +1242,7 @@ All were reproduced with the real package.
 - The `browser_version` and `node_*` single-version forms throw ``Unknown version X of Y`` for absent versions
   (`browserslist/index.js:1181-1187`;
   the Node form is `browserslist/index.js:603-610`);
-  only `samsung 4` inside `dead`
-  reaches this code with the supported queries.
+  only `samsung 4` inside `dead` reaches this code with the supported queries.
 
 ## Verification
 
@@ -1328,8 +1287,7 @@ console.log(JSON.stringify(bl(config.defaults, { path: false, stats: {} })))
 
 Repository install (caniuse-lite 1.0.30001820,
 node-releases 2.0.61);
-identical to the current
-`.browserslistrc.resolved.local.json`:
+identical to the current `.browserslistrc.resolved.local.json`:
 
 ```jsonc
 // out/probe-pnpm.json, "all"
@@ -1349,8 +1307,7 @@ node-releases 2.0.60):
 ```
 
 Each line alone,
-repository install (the gate-probe install differs only in `and_ff 158` and the node list ending at
-`26.12.0`):
+repository install (the gate-probe install differs only in `and_ff 158` and the node list ending at `26.12.0`):
 
 - `last 1 Chrome versions` gives `["chrome 156"]`.
 - `last 1 ChromeAndroid versions` gives `["and_chr 156"]`.
@@ -1366,11 +1323,9 @@ feeding the same lines in reverse file order produces the identical sorted array
 Listing the same node query twice yields no duplicates (verified).
 Running the seven lines with `mobileToDesktop: true`,
 and inside the environment-variable container,
-returned the same
-array.
+returned the same array.
 A two-line query (`last 1 Chrome versions`,
-`Firefox ESR`) passed with no options at all returned the expected
-`["chrome 156","firefox 153"]`.
+`Firefox ESR`) passed with no options at all returned the expected `["chrome 156","firefox 153"]`.
 The sort is stable (`Array.prototype.sort` with an always-zero comparator preserved the order of 2000 elements).
 
 ### not dead removes nothing from the current selection
@@ -1440,13 +1395,13 @@ and it distinguishes "subtracts" from "does nothing":
 ["chrome 156","op_mob 80","samsung 30"]
 ```
 
-  This is the unit-level test vector for "dead expansion plus set subtraction":
-  inputs are the strings before `not dead`,
-  the output keeps exactly the non-dead strings,
-  and the check that `op_mob 80` and `samsung 30` survive guards against over-removing.
-  The sort puts `op_mob 80` before `op_mob 12.1` because versions descend numerically (80 is greater than 12.1 as a
-  number;
-  as strings `12.1` would sort first).
+This is the unit-level test vector for "dead expansion plus set subtraction":
+inputs are the strings before `not dead`,
+the output keeps exactly the non-dead strings,
+and the check that `op_mob 80` and `samsung 30` survive guards against over-removing.
+The sort puts `op_mob 80` before `op_mob 12.1` because versions descend numerically (80 is greater than 12.1 as a
+number;
+as strings `12.1` would sort first).
 - The guard that proves the harness can see a difference:
   any test of the subtraction must fail when `not dead` is removed from the vector,
   because `["chrome 156","op_mob 80","samsung 30"]` differs from the 14-string vector.

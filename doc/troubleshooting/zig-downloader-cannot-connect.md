@@ -5,8 +5,7 @@ Recorded 2026-11-07T18:40:00-05:00.
 ## Symptom
 
 `monochromatic-lint package/terminal/app` (the closure check,
-which runs `cargo dylint`)
-ended with `core/processing-failure`.
+which runs `cargo dylint`) ended with `core/processing-failure`.
 The end of cargo's messages was:
 
 ```text
@@ -28,8 +27,7 @@ zig build failed with status exit status: 1
   the same ones `curl` uses),
   and both `connect` calls returned `ECONNABORTED`.
 - The cause inside Zig (version `0.17.1`,
-  kernel `7.2.15`)
-  was not determined.
+  kernel `7.2.15`) was not determined.
 - `zig fetch <local archive>` works and prints the content hash that the `build.zig.zon` file declares,
   but a following `zig build` that finds the stored `p/<hash>.tar.gz` then reports `hash mismatch: manifest declares
   <name>-<version>-<id> but the fetched package has N-V-__...`.

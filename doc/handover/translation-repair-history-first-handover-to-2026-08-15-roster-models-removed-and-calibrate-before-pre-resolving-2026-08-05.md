@@ -18,13 +18,10 @@ and the stop condition in the index applies.
   `GET https://api.synthetic.new/openai/v1/models`,
   not from memory).
   TWO OF THE SEVEN ROSTER MODELS ARE GONE:
-  `hf:moonshotai/Kimi-K2.7-Code` and
-  `hf:MiniMaxAI/MiniMax-M3` both return HTTP 404
-  `"... is no longer supported. Try using a different model, like
-  hf:zai-org/GLM-5.2"`.
+  `hf:moonshotai/Kimi-K2.7-Code` and `hf:MiniMaxAI/MiniMax-M3` both return HTTP 404
+  `"... is no longer supported. Try using a different model, like hf:zai-org/GLM-5.2"`.
   Both were live during run 017,
-  so this landed in the
-  days since.
+  so this landed in the days since.
   404 is NOT in `transient-retry.ts`'s retry set (408,
   429,
   500,
@@ -32,29 +29,21 @@ and the stop condition in the index applies.
   503,
   504),
   so each is a non-transient throw:
-  the stage loses that voice immediately with
-  no retry and the run continues DEGRADED.
+  the stage loses that voice immediately with no retry and the run continues DEGRADED.
   Unchanged,
-  every stage would now run
-  at 5 of 7 voices,
+  every stage would now run at 5 of 7 voices,
   permanently and quietly.
   THE ALIAS TRAP,
   which is the part worth reading twice:
-  the endpoint lists 10
-  ids but only SIX are distinct models.
+  the endpoint lists 10 ids but only SIX are distinct models.
   `syn:large:text` is GLM-5.2,
   `syn:large:vision` is Kimi-K3,
   `syn:small:text` is GLM-4.7-Flash,
-  and
-  `syn:small:vision` is Qwen3.6-27B,
-  each confirmed by the `hugging_face_id`
-  field.
-  Restoring a 7-voice panel by adding a `syn:` alias would put the SAME
-  model on the panel twice,
-  and the voting stages would count one model's
-  opinion as two independent confirmations.
-  Never select roster members by id
-  alone;
+  and `syn:small:vision` is Qwen3.6-27B,
+  each confirmed by the `hugging_face_id` field.
+  Restoring a 7-voice panel by adding a `syn:` alias would put the SAME model on the panel twice,
+  and the voting stages would count one model's opinion as two independent confirmations.
+  Never select roster members by id alone;
   dedupe on `hugging_face_id`.
   Distinct models now available,
   with context lengths:
@@ -69,26 +58,18 @@ and the stop condition in the index applies.
   gpt-oss-120b (131072).
   So the panel can hold at most SIX independent voices,
   down from seven,
-  unless
-  Kimi-K3 counts as the replacement for Kimi-K2.7-Code and MiniMax-M3 goes
-  unreplaced.
-  Quorum thresholds and cross-round comparability both depend on
-  this;
+  unless Kimi-K3 counts as the replacement for Kimi-K2.7-Code and MiniMax-M3 goes unreplaced.
+  Quorum thresholds and cross-round comparability both depend on this;
   decide it explicitly rather than letting the roster silently shrink.
 - NEW USER INSTRUCTION (2026-08-05):
   before handing over a grading sheet,
-  pre-resolve the unambiguous Y/N items and hand over only genuinely contested
-  ones.
+  pre-resolve the unambiguous Y/N items and hand over only genuinely contested ones.
   This revives task 31 (judge crosscheck) as the mechanism.
   MUST be calibrated before it is trusted:
   if the agent resolves items,
-  the
-  reported precision partly reflects the agent's judgement rather than the
-  user's,
+  the reported precision partly reflects the agent's judgement rather than the user's,
   which is the measurement the gate exists to protect.
-  The user has now
-  graded 100 items across two rounds,
+  The user has now graded 100 items across two rounds,
   which is exactly the calibration set.
   Measure agreement against those 100 BEFORE pre-resolving anything,
-  and report
-  the agreement rate alongside the next sheet.
+  and report the agreement rate alongside the next sheet.

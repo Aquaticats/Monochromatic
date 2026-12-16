@@ -324,8 +324,7 @@ and hcl-lang,
 27 differed only by CRLF normalization,
 and of the five genuine differences four are heredoc cases from this cluster
 (one of them the OpenTofu fixture with cut content),
-the fifth being the binary-operator defect in
-`doc/troubleshooting/hcl-edit-binary-operator-decor.md`.
+the fifth being the binary-operator defect in `doc/troubleshooting/hcl-edit-binary-operator-decor.md`.
 
 ## Verified workarounds
 
@@ -383,8 +382,7 @@ the fifth being the binary-operator defect in
      and keep the `<<-` marker when nothing is stripped.
 3.  Are they supporting this use case?
      Yes.
-    `crates/hcl-edit/src/template/tests.rs::dedent_template` and the crate's specsuite runner
-     cover `<<-` heredocs,
+    `crates/hcl-edit/src/template/tests.rs::dedent_template` and the crate's specsuite runner cover `<<-` heredocs,
     including templates with interpolations.
 4.  Would the repo welcome our contribution?
      Yes.
@@ -472,8 +470,7 @@ Verification,
 both runs in the bounded container:
 
 - Without the source changes and with the new test inputs:
-   `cargo test --offline --locked -p hcl-edit --lib` printed
-   `test parser::tests::roundtrip_expr ... FAILED`,
+   `cargo test --offline --locked -p hcl-edit --lib` printed `test parser::tests::roundtrip_expr ... FAILED`,
    `test template::tests::dedent_template ... FAILED`,
    and `test result: FAILED. 12 passed; 2 failed`.
 - With the source changes:

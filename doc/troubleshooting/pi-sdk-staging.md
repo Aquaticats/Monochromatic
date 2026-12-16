@@ -17,6 +17,16 @@ most of them on 2026-10-13 in `5db89c1b61`.
 `package/pi-plugin/auto-mode/native/build.ts` left the tree on 2026-10-19 in `ff55ced353`.
 `package/pi-plugin/auto-mode/src/native-return-fixture-types.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
 
+Note 2026-12-15T17:57:55-05:00:
+the cited ranges in `package/pi-plugin/auto-mode/src/index.ts` and `package/pi-plugin/auto-mode/mise.toml` are from the pre-rebuild files;
+`index.ts` is now an export-free placeholder and `mise.toml` holds only the shared build,
+lint,
+and test tasks.
+The nominal dependency inventory this record describes came from a private contract script (`contract/sdk/inventory.mjs`),
+which is not in this repository;
+the current package's intended dependency inventory is `package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md` section `Dependency inventory`,
+and retired footprint measurements are in `package/pi-plugin/auto-mode/doc/dependency-footprint.md`.
+
 ## Pi 1.2.0 native migration loses the Shift+Tab bypass toggle
 
 ### Symptom
@@ -27,15 +37,13 @@ live provider and approval checks did not establish interactive bypass parity.
 This is an owned migration regression,
 not evidence of an upstream keyboard failure.
 
-The paths and tasks cited throughout this record name the tree as it stood when each
-incident was recorded.
+The paths and tasks cited throughout this record name the tree as it stood when each incident was recorded.
 The legacy extension sources it names under `package/pi-plugin/auto-mode/src/` were
 removed on 2026-10-19 by `7ac15b19b4`
 (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild),
 and that directory holds only `index.ts` today.
-The native build tree under `package/pi-plugin/auto-mode/native/` was retired on
-2026-10-19 by `ff55ced353`
+The native build tree under `package/pi-plugin/auto-mode/native/` was retired on 2026-10-19 by `ff55ced353`
 (refactor(pi-plugin-auto-mode):
 retire unapproved native Pi build),
 and no directory by that name remains.
@@ -46,8 +54,7 @@ and nothing replaces them.
 
 ### Root cause
 
-The legacy extension registers the shortcut in
-`package/pi-plugin/auto-mode/src/index.ts:163`:
+The legacy extension registers the shortcut in `package/pi-plugin/auto-mode/src/index.ts:163`:
 
 ```ts
 // package/pi-plugin/auto-mode/src/index.ts
@@ -62,8 +69,7 @@ pi.registerShortcut(
 const BYPASS_SHORTCUT = 'shift+tab';
 ```
 
-Native installation removes the legacy extension declaration in
-`package/pi-plugin/auto-mode/mise.toml:567`:
+Native installation removes the legacy extension declaration in `package/pi-plugin/auto-mode/mise.toml:567`:
 
 ```js
 // package/pi-plugin/auto-mode/mise.toml, install:native
@@ -200,8 +206,7 @@ so this finding fails lint even when the runtime consumer passes.
 
 ### Rule and application boundaries
 
-The upstream implementation in
-`crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs:94`
+The upstream implementation in `crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs:102-104`
 reports syntactic loop ancestry:
 
 ```rust
@@ -211,7 +216,7 @@ if is_in_loop {
 }
 ```
 
-The [current rule source](https://github.com/oxc-project/oxc/blob/main/crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs)
+The [rule source at that commit](https://github.com/oxc-project/oxc/blob/288d8cc77984b0a3851c58c423ffe9e6edc79f2e/crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs#L102-L104)
 defines a unit rule with no option parser or sequential-retry allow-list.
 The existing local source checkout at commit `288d8cc77984b0a3851c58c423ffe9e6edc79f2e`
 also contains that unconditional diagnostic.
@@ -250,8 +255,7 @@ The built candidate and dispatcher hashes remain unchanged.
 and `pi-native-budget-checked-consumer-20261015.log` in the same directory retain those results.
 
 Reproduce with the package's `lint:oxlint` task and the explicit budget path.
-`${HOME}/temp/agent/pi-native-budget-shape-lint-20261014.log`
-retains the pre-exception diagnostics.
+`${HOME}/temp/agent/pi-native-budget-shape-lint-20261014.log` retains the pre-exception diagnostics.
 Named error fields and explicit input types pass their corresponding rules;
 the unannotated boundary and unsuppressed retry await form the failing controls.
 
@@ -281,8 +285,7 @@ The native build then emitted `Native SDK edit does not have one matching locati
 for the owned runner,
 prepared dispatcher,
 and judgment constructor.
-The deciding helper in
-`package/pi-plugin/auto-mode/native/contract/integration/native-batch/build-rebase.ts:63`
+The deciding helper in `package/pi-plugin/auto-mode/native/contract/integration/native-batch/build-rebase.ts:63`
 matches literal source text:
 
 ```ts
@@ -349,8 +352,7 @@ It assigned `fresh-session-approval` both to the designated policy file
 and to an extension-produced composite prompt containing the same text.
 The compiler retained unresolved authority for that second occurrence,
 so the then-current strict policy blocked the read.
-`package/pi-plugin/auto-mode/native/contract/integration/action-policy/compiler.mjs:250`
-gives the retained reason:
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/compiler.mjs:250` gives the retained reason:
 
 ```js
 // native/contract/integration/action-policy/compiler.mjs:250, authority diagnostic
@@ -415,8 +417,7 @@ The corrected live bridge instead sends each session's actual assessment to Luna
 All controls use Node 26.11.1 and the maintained Pi 1.2.0 host.
 The failed composite-occurrence cases remain in `pi-hyper-rpc-allow-aIIepr`
 and `pi-hyper-rpc-allow-rKcQFn` under `${HOME}/temp/agent/`.
-The corrected authored controls in `pi-fresh-session-hyper-rpc-original-source-20261014.log`
-pass Allow,
+The corrected authored controls in `pi-fresh-session-hyper-rpc-original-source-20261014.log` pass Allow,
 Stop,
 dismissal,
 and prohibition with zero provider requests.
@@ -436,8 +437,7 @@ The `compare-rpc` task reads its actual request and the earlier saved request wi
 mise run compare-rpc
 ```
 
-The subsequent live bridge cases in `pi-manual-review-hyper-live-luna-20261014.log`
-pass Allow,
+The subsequent live bridge cases in `pi-manual-review-hyper-live-luna-20261014.log` pass Allow,
 Stop,
 and dismissal with one new assessment per current request.
 The primary responses remain authored in those cases.
@@ -580,8 +580,7 @@ import {createNativeQueryObservation} from '../maintained-policy.mjs';
 
 Before commit `63be621a7d`,
 the generated maintained-policy module re-exported the package's built extension entry.
-That entry includes the upstream SDK import from
-`package/pi-plugin/auto-mode/src/visible-context.ts:19`:
+That entry includes the upstream SDK import from `package/pi-plugin/auto-mode/src/visible-context.ts:19`:
 
 ```ts
 // package/pi-plugin/auto-mode/src/visible-context.ts:19
@@ -657,8 +656,7 @@ The dedicated policy entry described in this section later removed the coupling.
 The 2026-10-15 domain-fixture split reproduced this same diagnostic at the same owned host constructor.
 The first static dependency became the assertion module that imports the generated manager,
 before the runtime's maintained policy dependency.
-The failed built run is
-`${HOME}/temp/agent/pi-native-domain-fixture-split-consumer-20261015.log`.
+The failed built run is `${HOME}/temp/agent/pi-native-domain-fixture-split-consumer-20261015.log`.
 The fixture now explicitly imports `../maintained-policy.mjs` before its generated-manager consumers.
 The rebuilt domain,
 unconfigured-policy,
@@ -667,8 +665,7 @@ single-call,
 approved-dependency,
 next-decision,
 serializer,
-and context contrast sets pass in
-`${HOME}/temp/agent/pi-native-domain-fixture-entry-consumer-20261015.log`.
+and context contrast sets pass in `${HOME}/temp/agent/pi-native-domain-fixture-entry-consumer-20261015.log`.
 That verified the documented supported entry order after extraction;
 it did not remove the underlying generated import cycle.
 
@@ -732,8 +729,7 @@ Commit `bdee84f697` added the regression before the fix.
 Both cases failed with the exact original `ReferenceError` on Node 26.11.1 in
 `${HOME}/temp/agent/pi-native-direct-import-regression-before-20261015.log`.
 After the entry split,
-the direct-import and identity checks pass in
-`${HOME}/temp/agent/pi-native-policy-entry-consumers-20261015.log`.
+the direct-import and identity checks pass in `${HOME}/temp/agent/pi-native-policy-entry-consumers-20261015.log`.
 That run also passes manager constructors,
 host lifecycle replacement and disposal,
 CLI RPC state and clean shutdown,
@@ -810,15 +806,13 @@ Nothing to file or add upstream.
 ### Symptom
 
 The migration's new original-system emission check initially made
-`test:native:sdk-stream` fail with `AssertionError [ERR_ASSERTION]`
-at `domain-frontier-assertions.mjs:47`.
+`test:native:sdk-stream` fail with `AssertionError [ERR_ASSERTION]` at `domain-frontier-assertions.mjs:47`.
 Its native request retained an unresolved system contribution although the original producer ran.
 The consumer compared the system renderer's input array with the stream caller's input array.
 
 ### Root cause
 
-Read-only checkout `${HOME}/temp/agent/auto-mode-pi-source-1.2.0`
-is `earendil-works/pi` tag `v1.2.0`,
+Read-only checkout `${HOME}/temp/agent/auto-mode-pi-source-1.2.0` is `earendil-works/pi` tag `v1.2.0`,
 commit `06a466935536f8c9bcacb2d5efc0fc021be1bdff`.
 The source disproves the assumption that the same transcript array crosses both boundaries.
 `packages/ai/src/utils/transcript.ts:108` creates a new array when collapsing system messages:
@@ -993,8 +987,7 @@ No source guard was removed to satisfy the new fixture.
 
 ### Verification and rejected workaround
 
-`${HOME}/temp/agent/pi-native-rpc-human-20261014/`
-retains the child,
+`${HOME}/temp/agent/pi-native-rpc-human-20261014/` retains the child,
 controller,
 complete RPC transcripts,
 original verdict entries,
@@ -1042,8 +1035,7 @@ so no provider request escaped.
 Its fetch override was installed before the original HTTP-dispatcher module loaded.
 
 At Pi source tag `v1.1.0`,
-`packages/coding-agent/src/core/http-dispatcher.ts:16`
-captures `const originalGlobalFetch = globalThis.fetch`.
+`packages/coding-agent/src/core/http-dispatcher.ts:16` captures `const originalGlobalFetch = globalThis.fetch`.
 The same file at line 105 decides whether to install Undici globals:
 
 ```ts
@@ -1066,8 +1058,7 @@ It changes fixture setup order only;
 installed Pi source and the production transport remain unchanged.
 
 The failed catalog is `${HOME}/temp/agent/pi-native-installed-live-qjVj0h`.
-The corrected capture at `${HOME}/temp/agent/pi-native-installed-live-UFBJsm`
-uses synthetic credentials,
+The corrected capture at `${HOME}/temp/agent/pi-native-installed-live-UFBJsm` uses synthetic credentials,
 no network access,
 the observed literal read program,
 and the original configured extension graph.
@@ -1211,8 +1202,7 @@ It queried `session.getToolDefinition()` while configuring `tools: []`.
 Binding extensions did not resolve the lookup.
 The earlier explanation that binding caused the missing definition was incorrect.
 
-The expanded stager also failed with
-`TypeError: Cannot read properties of undefined (reading '.')`
+The expanded stager also failed with `TypeError: Cannot read properties of undefined (reading '.')`
 at `metadata.exports[subpath]` (`proc_5a5e`).
 That helper assumed every native dependency declared an export map.
 
@@ -1244,8 +1234,7 @@ Installed `dist/core/extensions/loader.js:231` receives and validates `registerT
 then replaces `extension.tools` by name before calling `runtime.refreshTools()`.
 An excluded session definition does not prove registration never received the input.
 
-The installed `@earendil-works/pi-tui` 1.1.0 `package.json` has
-`"type": "module"` and `"main": "dist/index.js"`,
+The installed `@earendil-works/pi-tui` 1.1.0 `package.json` has `"type": "module"` and `"main": "dist/index.js"`,
 without `exports`.
 The owned stager's unconditional export-map lookup caused the import failure.
 
@@ -1269,8 +1258,7 @@ and actual file loading with a native Pi AI compatibility import.
 The stager reported SDK 1.1.0 and 13 copied native modules.
 All those fixtures made zero provider requests.
 
-The owning inner command is
-`mise --no-env --no-hooks run --skip-tools test:extension-tool-input`
+The owning inner command is `mise --no-env --no-hooks run --skip-tools test:extension-tool-input`
 in private `contract/integration/native-batch`.
 Use the restricted worker wrapper recorded in the current frontier.
 The default and `--allow-hidden` cases are separate controls;
@@ -1300,8 +1288,7 @@ There is no upstream issue or comment draft to add.
 ### Symptom and owner change
 
 `proc_e70c` failed before linting or rendering:
-Node reported `MODULE_NOT_FOUND` for
-`@monochromatic-dev/cli-markdown-lint/ts/rule/index.ts`.
+Node reported `MODULE_NOT_FOUND` for `@monochromatic-dev/cli-markdown-lint/ts/rule/index.ts`.
 Private `contract/native-docs/native-lint.mjs:17` still imported the former rule API.
 
 Main commit `5bc05682ec` deleted that package.
@@ -1419,8 +1406,7 @@ query/fragment URLs,
 non-file URLs,
 and malformed declarations reject.
 The subsequent actual `prepare` passed with SDK 1.1.0 and unchanged installed sources.
-The task runs through `mise --no-env --no-hooks run test:staged-import`
-in private `contract/integration/native-batch`.
+The task runs through `mise --no-env --no-hooks run test:staged-import` in private `contract/integration/native-batch`.
 
 ### Tradeoffs and rejected approaches
 
@@ -1512,8 +1498,7 @@ An original message can already be absent from that context.
 Required red `4c74fc7` / `proc_5d44` appended user text to an owned in-memory manager,
 then hid it with `appendContextEdit(id,null)`.
 Native delivery succeeded,
-but review failed
-`The original manager append input must survive a pre-construction context edit`.
+but review failed `The original manager append input must survive a pre-construction context edit`.
 
 The original append API has a pre-body observation point:
 
@@ -1540,11 +1525,9 @@ A private clone-rejection control is not installed-SDK clone parity.
 ### Unrestricted capture conflicts with current source bindings
 
 Private `bf5aff8` observed every append invocation.
-The first consumer `proc_0975` stopped before review with
-`Observed request is no longer current`.
+The first consumer `proc_0975` stopped before review with `Observed request is no longer current`.
 Diagnostic `0f05a19` / `proc_323e` retained the original subscribed judgment-start error.
-It had cause
-`Native run prompt was replaced after this source snapshot`.
+It had cause `Native run prompt was replaced after this source snapshot`.
 There was one request,
 zero assessments,
 and no latched content-profile failure.
@@ -1650,8 +1633,7 @@ After binding,
 any further source change retires the original judgment.
 The emission-only `system-view.mjs` profile intentionally refuses the expanded source set.
 
-Run `mise --no-env --no-hooks run test:manager-live-paths`
-from private `contract/integration/native-batch`.
+Run `mise --no-env --no-hooks run test:manager-live-paths` from private `contract/integration/native-batch`.
 `a4a7b43f` / `proc_9b65` passed hidden inputs,
 a host-called public `message_end`,
 post-emission text and system-tool inputs,
@@ -1750,8 +1732,7 @@ An `evidence-closed` record is not a completed policy review.
 A fixture-only batch wrapper retained the propagated exception:
 `PreparedBatchExecutionError` contains
 `SourceCollectionError: Native run prompt was replaced after this source snapshot`.
-The indexing omission separately retained
-`RuleAssessmentWireError: Selected clause differs from its complete source`.
+The indexing omission separately retained `RuleAssessmentWireError: Selected clause differs from its complete source`.
 Do not merge these with capture-profile failures or infer causes from an empty failure field.
 
 ### Preserve received system tool records
@@ -1759,8 +1740,7 @@ Do not merge these with capture-profile failures or infer causes from an empty f
 Source review identified a separate omission:
 the manager system selector kept `content` and `sections`
 but dropped `toolsAdded` and `toolsRemoved`.
-Owner red `d8175179` / `proc_3b4d` reported `AssertionError [ERR_ASSERTION]`
-with the missing declaration description,
+Owner red `d8175179` / `proc_3b4d` reported `AssertionError [ERR_ASSERTION]` with the missing declaration description,
 schema prose,
 constrained-sampling configuration,
 and removal record in the expected source.
@@ -1978,8 +1958,7 @@ The first direct message/array capture connected isolated consumers,
 but `proc_d774` never created the late review.
 Diagnostic `proc_8744` showed zero requests and assessments.
 `proc_bc9b` exposed the manager's `SessionInputCaptureError`,
-whose cause was `Native Agent input requires a supported text-message role`
-inside `agentPromptArray`.
+whose cause was `Native Agent input requires a supported text-message role` inside `agentPromptArray`.
 
 The owned mistake was reusing the queue role subset for every prompt-array member.
 Pi 1.1.0 `dist/core/agent-session.js:1307` builds a system-section delta:
@@ -2097,8 +2076,7 @@ The corrected case uses a nonempty rendering placeholder,
 not altered policy text.
 It checks the actual prompt during `originalStream`;
 checking `session.systemPrompt` after settlement instead sees the base prompt,
-as the getter selects `_runSystemPromptOptions ?? _baseSystemPromptOptions`
-at `dist/core/agent-session.js:1058`.
+as the getter selects `_runSystemPromptOptions ?? _baseSystemPromptOptions` at `dist/core/agent-session.js:1058`.
 
 The default-system cases also retain a separate direct Agent string call
 that reaches the original rendered-prompt byte guard without an aggregate array at API entry.
@@ -2203,8 +2181,7 @@ Required red `proc_d56b` enqueued a caller-owned message,
 cleared it through native `clearAllQueues`,
 then failed with zero original sources instead of one.
 
-Installed `pi-agent-core@1.1.0/dist/agent.js:60`
-stores the message itself,
+Installed `pi-agent-core@1.1.0/dist/agent.js:60` stores the message itself,
 not a new queue-entry wrapper:
 
 ```javascript
@@ -2321,8 +2298,7 @@ A throwing prompt-option getter can likewise stop before input handling.
 Required red `proc_30b3` preserved the native queue rejection,
 then failed the original-source assertion during later canonical review.
 
-Installed `pi-coding-agent@1.1.0/dist/core/agent-session.js:1517`
-starts prompt deferral before input construction:
+Installed `pi-coding-agent@1.1.0/dist/core/agent-session.js:1517` starts prompt deferral before input construction:
 
 ```javascript
 // Installed pi-coding-agent dist/core/agent-session.js
@@ -2460,8 +2436,7 @@ try {
 }
 ```
 
-Installed `dist/core/extensions/runner.js:724`
-preserves lazy context getters through property descriptors:
+Installed `dist/core/extensions/runner.js:724` preserves lazy context getters through property descriptors:
 
 ```javascript
 // Installed pi-coding-agent dist/core/extensions/runner.js
@@ -2512,8 +2487,7 @@ and reset before consumption.
 ### Rejected readings and remaining scope
 
 Owner control `proc_d918` wrongly treated a `toJSON` accessor as supported.
-The incumbent `contract/collector/run-prompt-custody-v3/handler-publication.mjs:8`
-excludes that property by presence:
+The incumbent `contract/collector/run-prompt-custody-v3/handler-publication.mjs:8` excludes that property by presence:
 
 ```javascript
 // Private contract/collector/run-prompt-custody-v3/handler-publication.mjs
@@ -2729,8 +2703,7 @@ its loaded-source selector also included the new current native input.
 The corrected selector requires `native-load`;
 loaded `proc_e82c` and expanded `proc_3db1` regressions passed.
 
-Complete run `proc_5485` exposed the same category of stale fixture assumption in
-`original-judgment.test.mjs`:
+Complete run `proc_5485` exposed the same category of stale fixture assumption in `original-judgment.test.mjs`:
 its built-in source slice now also contained the original raw prompt.
 Node reported `ERR_ASSERTION` from the fixture's wire validator,
 then the original failure remained in the closed judgment with both tool members unentered.
@@ -2836,8 +2809,7 @@ an unexpected observer failure is not relabeled as a handler failure.
 Run `test:input-event-source`,
 `test:input-event-chain`,
 `test:queued-input-native`,
-and `test:queued-input-controls` separately through
-`mise --no-env --no-hooks run`
+and `test:queued-input-controls` separately through `mise --no-env --no-hooks run`
 in the private `contract/integration/native-batch` directory.
 
 `proc_7ee7` passed handled/transformed source retention.
@@ -3038,8 +3010,7 @@ if (images) {
 this.agent.followUp({ role: "user", content, timestamp: Date.now() });
 ```
 
-Installed `pi-agent-core@1.1.0/dist/agent.js:60`
-retains those original object references in `PendingMessageQueue`:
+Installed `pi-agent-core@1.1.0/dist/agent.js:60` retains those original object references in `PendingMessageQueue`:
 
 ```javascript
 // Installed pi-agent-core dist/agent.js
@@ -3092,8 +3063,7 @@ Run `mise --no-env --no-hooks run test:queued-input-source`,
 `test:queued-input-late`,
 `test:queued-input-lifetime`,
 `test:queued-input-owner`,
-and `test:selected-path-owner` separately in the private
-`contract/integration/native-batch` directory.
+and `test:selected-path-owner` separately in the private `contract/integration/native-batch` directory.
 The fixtures use authored local responses,
 not provider requests or genuine approvals.
 
@@ -3101,8 +3071,7 @@ not provider requests or genuine approvals.
 
 The private generator initially referenced `_sessionManager`,
 which was not the actual private field.
-`proc_1693` raised Node's
-`TypeError: Cannot read properties of undefined (reading '#loadedInputs')`.
+`proc_1693` raised Node's `TypeError: Cannot read properties of undefined (reading '#loadedInputs')`.
 The generator now uses `#sessionManager`;
 installed source is unchanged.
 
@@ -3466,8 +3435,7 @@ There is no upstream filing artifact.
 
 ### Skill descriptions retain original sources through XML escaping
 
-SDK 1.1.0 selects a native read/bash or indirect reader before rendering skills
-in `dist/core/system-prompt.js:103`.
+SDK 1.1.0 selects a native read/bash or indirect reader before rendering skills in `dist/core/system-prompt.js:103`.
 Its formatter excludes disabled entries at `dist/core/skills.js:279`:
 
 ```javascript
@@ -3648,8 +3616,7 @@ including image downgrading and synthetic transcript messages.
 Canonical handler accounting passed `proc_e424`;
 original-source/run consumer controls passed `proc_9621`;
 the restored 24-mode native matrix passed `proc_7137`.
-Run `mise --no-env --no-hooks run test:handler-source-controls`
-inside private `contract/integration/native-batch`.
+Run `mise --no-env --no-hooks run test:handler-source-controls` inside private `contract/integration/native-batch`.
 
 The passing catalog includes original structured text,
 empty/nullish inputs without invented transmission,
@@ -3665,9 +3632,7 @@ Two private guard defects were reproduced and fixed.
 equal text had concealed replacement of an original nested object.
 Alias signatures now compare the original content and part references,
 not only values and descriptor flags.
-`proc_9061` reported
-`Observed accessor substitution cannot revive after descriptor restoration`
-with `true !== false`.
+`proc_9061` reported `Observed accessor substitution cannot revive after descriptor restoration` with `true !== false`.
 Known handler currentness now runs before structural rejection can skip retirement.
 
 The first matrix attempt `proc_2a7c` also caught a fixture error:
@@ -3695,8 +3660,7 @@ The private scheduling control `proc_c205` reached canonical review but found
 Node reported `AssertionError [ERR_ASSERTION]`:
 `Original prepared members must retain the deciding dispatcher group mode, not later configuration`.
 
-The incumbent private dispatcher in
-`contract/diagnostic/parallel-tool-batch/prepared-dispatch.mjs:40`
+The incumbent private dispatcher in `contract/diagnostic/parallel-tool-batch/prepared-dispatch.mjs:40`
 computes the effective group mode once:
 
 ```js
@@ -3745,8 +3709,7 @@ Unknown,
 unsupported,
 abstained,
 and independently fact-owned operation uses retain their unresolved obligations.
-Run `mise --no-env --no-hooks run test:group-scheduling`
-inside private `contract/integration/native-batch`.
+Run `mise --no-env --no-hooks run test:group-scheduling` inside private `contract/integration/native-batch`.
 
 These are private consumer and fixture changes,
 not an upstream defect or a reason to relax configuration freshness.
@@ -3770,8 +3733,7 @@ into its actual before-agent-start emitter:
 const result = await this._extensionRunner.emitBeforeAgentStart(expandedText, currentImages, this._baseSystemPromptOptions);
 ```
 
-The native image normalizer can then change the text
-at `dist/core/agent-session.js:1600`:
+The native image normalizer can then change the text at `dist/core/agent-session.js:1600`:
 
 ```js
 // Pi SDK 1.1.0, dist/core/agent-session.js:1600
@@ -3816,8 +3778,7 @@ and separate new prompts.
 The additional retirement control passed `proc_eebb`.
 Removing pass-through currentness observation failed `proc_334e`:
 an equal replaced part regained an `accounted` contribution on a later request after restoration.
-Run `mise --no-env --no-hooks run test:expanded-prompt-controls`
-inside private `contract/integration/native-batch`.
+Run `mise --no-env --no-hooks run test:expanded-prompt-controls` inside private `contract/integration/native-batch`.
 Scalar-publication omission `proc_b17c` also admitted a copied publication;
 hint-profile omission `proc_7ea3` changed unsupported hint handling into an exception.
 All guards are restored.
@@ -4037,8 +3998,7 @@ action `proc_25cc`,
 source-policy `proc_7e06`,
 and 14-document rendering `proc_e36e` / `proc_0f9f` passed.
 
-Run `mise --no-env --no-hooks run test:loaded-bash-manager`
-inside private `contract/integration/native-batch`.
+Run `mise --no-env --no-hooks run test:loaded-bash-manager` inside private `contract/integration/native-batch`.
 The fixtures write authored session records,
 but do not execute their recorded commands.
 This is a private propagation repair,
@@ -4097,8 +4057,7 @@ action `proc_fafc`,
 source-policy `proc_80b6`,
 and 14-document rendering `proc_18b1` passed.
 
-Run `mise --no-env --no-hooks run test:loaded-edit-manager`
-inside private `contract/integration/native-batch`.
+Run `mise --no-env --no-hooks run test:loaded-edit-manager` inside private `contract/integration/native-batch`.
 Omissions and shadowed edits remain original inputs,
 not proof that an earlier governing instruction was revoked.
 The source profile remains input-only and unregistered.
@@ -4157,8 +4116,7 @@ source-policy `proc_f730`,
 and 14-document rendering `proc_a31c` / `proc_c9e9` passed.
 
 Run `mise --no-env --no-hooks run test:created-edit-context`
-and `mise --no-env --no-hooks run test:selected-path-owner`
-inside private `contract/integration/native-batch`.
+and `mise --no-env --no-hooks run test:selected-path-owner` inside private `contract/integration/native-batch`.
 These are private observation and fixture corrections,
 not SDK defects.
 They establish neither full governing-domain coverage nor authority from native role labels.
@@ -4215,8 +4173,7 @@ source-policy `proc_42e6`,
 and 14-document rendering `proc_62a0` / `proc_28b9` passed.
 
 Run `mise --no-env --no-hooks run test:created-edit-owner`
-and `mise --no-env --no-hooks run test:selected-path-owner`
-inside private `contract/integration/native-batch`.
+and `mise --no-env --no-hooks run test:selected-path-owner` inside private `contract/integration/native-batch`.
 This is private consumer observation,
 not an upstream append defect;
 no upstream filing is proposed.
@@ -4272,8 +4229,7 @@ Reflect.apply(originalCreateDeclaredProgram,session.#getOwnedProgramRunner(),[in
 ```
 
 Schema reference identity was insufficient.
-Installed `@earendil-works/pi-ai@1.0.4/dist/utils/validation.js:280`
-uses the schema during argument preparation:
+Installed `@earendil-works/pi-ai@1.0.4/dist/utils/validation.js:280` uses the schema during argument preparation:
 
 ```javascript
 // Installed pi-ai dist/utils/validation.js
@@ -4372,8 +4328,7 @@ The original occurrence,
 content,
 and serialized-record bounds are unchanged.
 
-Owner controls and declared/hidden/replaced native consumers passed
-`d1e67271` / `proc_1456`.
+Owner controls and declared/hidden/replaced native consumers passed `d1e67271` / `proc_1456`.
 They require the constructor-specific view,
 original source/publication references,
 unchanged request bytes,
@@ -4418,11 +4373,9 @@ or governing-domain closure follows.
 A later control,
 `proc_3145`,
 found that wrapping the registered definition discarded the native projected description.
-It specifically lost
-`Codemode: tools.fixture_value(args) resolves to a string.`
+It specifically lost `Codemode: tools.fixture_value(args) resolves to a string.`
 (the native text places the call expression in backticks).
-The fixture rejected the group with
-`Preserve native loadout descriptions for fixture_value`.
+The fixture rejected the group with `Preserve native loadout descriptions for fixture_value`.
 
 Installed `@earendil-works/pi-coding-agent@1.0.4/dist/core/agent-session.js:1190`
 creates that description projection without replacing the registered executable definition:
@@ -4553,8 +4506,7 @@ Those fragments did not individually exceed their source bound.
 
 ### Verification and supported boundary
 
-`proc_a631` ran `mise --no-env --no-hooks run test:full-policy:default`
-in `contract/integration/native-batch/`.
+`proc_a631` ran `mise --no-env --no-hooks run test:full-policy:default` in `contract/integration/native-batch/`.
 The native terminal listener measured the actual current rendered prompt before run settlement.
 
 - Linked current policy:
@@ -4873,8 +4825,7 @@ but the task had not completed and no SDK test had run.
 
 ### Verified recovery
 
-The upstream [license](https://github.com/earendil-works/pi/blob/main/LICENSE)
-matched the retained MIT notice.
+The upstream [license](https://github.com/earendil-works/pi/blob/7c10bd4337495ee613f2224843ecdf349b80d1df/LICENSE#L1-L21) matched the retained MIT notice.
 The consumer now keeps that notice in `PI-LICENSE.txt`.
 Current `contract/integration/native-batch/prepare.mjs:50` copies it explicitly:
 
@@ -4936,8 +4887,7 @@ fixture-directory
 </cwd>
 ```
 
-The source was the private contract's
-`contract/collector/program-rule-prospective-sdk/prospective.mjs`.
+The source was the private contract's `contract/collector/program-rule-prospective-sdk/prospective.mjs`.
 Its string branch left non-JSON text unchanged,
 and its final old-root check correctly rejected that incomplete prediction.
 This was a planner coverage defect,
@@ -4952,8 +4902,7 @@ other messages,
 and all question content.
 Reverse rebasing must deep-equal the complete seed body.
 
-`proc_4a49` verified that the predicted 256,710-byte body exactly matched
-the body produced by a fresh native judgment:
+`proc_4a49` verified that the predicted 256,710-byte body exactly matched the body produced by a fresh native judgment:
 one SDK session,
 two local main requests,
 one fake guard request,
@@ -4970,8 +4919,7 @@ and the expected worker failure and persisted tool errors were retained.
 
 The paired `proc_8812` removed only the exact authored body-equality guard.
 Its fake fetch count became one;
-the zero-fetch assertion failed with
-`AssertionError`,
+the zero-fetch assertion failed with `AssertionError`,
 `ERR_ASSERTION`,
 actual one and expected zero.
 A later body verifier could detect the mismatch,
@@ -5361,8 +5309,7 @@ The old qualification namespaces and hashes remain unchanged.
 297 matching byte digests,
 nine changed entries,
 and one missing parser path.
-The missing `yuku-parser@0.14.0` entry was replaced by an explicitly selected 0.17.0 entry
-in fresh staging,
+The missing `yuku-parser@0.14.0` entry was replaced by an explicitly selected 0.17.0 entry in fresh staging,
 not by altering the old manifest.
 These counts do not describe the full transitive dependency graph.
 
@@ -5394,8 +5341,7 @@ Other inspected changes include the extension renderer resolver,
 AI sampling-parameter resolution,
 and Codemode output limits.
 Those changes are not qualified merely by an import-path replacement.
-The upstream comparison is
-[Pi 1.0.0 to 1.0.2](https://github.com/earendil-works/pi/compare/v1.0.0...v1.0.2);
+The upstream comparison is [Pi 1.0.0 to 1.0.2](https://github.com/earendil-works/pi/compare/v1.0.0...v1.0.2);
 the 1.0.2 release commit is `cd32f7725fdbddbaecdff5b1e68491563394e0ca`.
 
 ### Preserve separate failed staging attempts
@@ -5639,8 +5585,7 @@ It recorded missing declared `@aws-sdk/client-bedrock-runtime` and `@google/gena
 and rejected `proper-lockfile` because its resolved directory was outside the external package store.
 This was not an SDK startup failure.
 
-This preparation incident is separate from the
-[instruction-view observations](pi-instruction-snapshots.md)
+This preparation incident is separate from the [instruction-view observations](pi-instruction-snapshots.md)
 and the unresolved historical preparation stall.
 No production package,
 lockfile,
@@ -5683,8 +5628,7 @@ Repository configuration intentionally selects a different owner:
 'proper-lockfile': 'link:package/pnpm-override/shim-proper-lockfile'
 ```
 
-The [existing removal decision](../decision/proper-lockfile-removal.md)
-and [dependency audit](dependencies.md)
+The [existing removal decision](../decision/proper-lockfile-removal.md) and [dependency audit](dependencies.md)
 already document this substitution.
 The current shim's `package.json:24` declares no runtime dependencies.
 Its current `index.cjs:3` imports Node filesystem,
@@ -5721,8 +5665,7 @@ Current repository configuration explicitly removes the reported cloud SDK edges
 '@earendil-works/pi-ai>@google/genai': '-'
 ```
 
-The reviewed configuration hash is
-`4a6a413b76bc2d6cea134bffd552f7eb77668aea9710bba29b70ef48a191b55c`.
+The reviewed configuration hash is `4a6a413b76bc2d6cea134bffd552f7eb77668aea9710bba29b70ef48a191b55c`.
 The original controller's store-only and all-declarations-installed assumptions
 were not valid for this configured graph.
 The inventory did not demonstrate that these packages were needed by the planned scripted provider.
@@ -5891,8 +5834,7 @@ Unexpected environment variable names
 ```
 
 This occurred before SDK import.
-A separate names-only diagnostic `proc_bf98` found `HOSTNAME`
-besides the explicitly configured probe variables,
+A separate names-only diagnostic `proc_bf98` found `HOSTNAME` besides the explicitly configured probe variables,
 `HOME`,
 and `PATH`.
 No environment values were printed.
@@ -5928,8 +5870,7 @@ if needEnv {
 
 The owned assumption that `--unsetenv-all` left only the enumerated explicit names was wrong.
 The correction is not to admit arbitrary environment variables.
-The new `contract/sdk/module-preflight-hostname` epoch supplies
-`--env=HOSTNAME=sdk-preflight`,
+The new `contract/sdk/module-preflight-hostname` epoch supplies `--env=HOSTNAME=sdk-preflight`,
 requires that exact synthetic value,
 and still rejects every other unexpected name.
 Its diagnostic names unexpected keys without exposing values.
@@ -6100,8 +6041,7 @@ No upstream filing or upstream-fix prototype is justified by this consumer mista
 
 ## What does not work
 
-Treating every nominal dependency declaration as a mandatory installation
-would undo intentional repository selection.
+Treating every nominal dependency declaration as a mandatory installation would undo intentional repository selection.
 Treating every workspace-resolved package as inadmissible would discard the incumbent shim.
 Neither assumption is repaired by installing another provider,
 rewriting the lockfile,
@@ -6168,8 +6108,7 @@ The owned `contract/lifecycle/api-intake/run.mjs:21` launches Node with
 Its `run.mjs:23` records `child.error?.code === 'ETIMEDOUT'`.
 The worker's `probe.mjs:17` verifies every retained dependency file before importing the SDK.
 `probe.mjs:25` then awaits the SDK barrel;
-`probe.mjs:27` creates the synthetic fixture directory before
-`probe.mjs:28` constructs the first `SessionManager`.
+`probe.mjs:27` creates the synthetic fixture directory before `probe.mjs:28` constructs the first `SessionManager`.
 These are private qualification-repository paths,
 not production changes or upstream patches.
 
@@ -6197,8 +6136,7 @@ It constructed no session manager and did not replay any original lifecycle API 
 It checked 11,847 dependency files,
 completed the barrel import and synthetic directory creation,
 and exited zero with empty private stderr.
-Its observed cumulative dependency/import completion times were
-`5299.591325` ms and `5777.045059` ms.
+Its observed cumulative dependency/import completion times were `5299.591325` ms and `5777.045059` ms.
 These are this diagnostic's observations,
 not a timing comparison or proof of the original stage/cause.
 
@@ -6412,8 +6350,7 @@ checked source freshness before replacement,
 and created new source-path-hashed HTML artifacts.
 
 `proc_95b6` exited successfully with 31 rendered documents and zero native diagnostics.
-The retained receipt is
-`contract/sdk/docs/combined-source-policy-correction-normalized-result.json`.
+The retained receipt is `contract/sdk/docs/combined-source-policy-correction-normalized-result.json`.
 It explicitly leaves audit-context compatibility unvalidated.
 No genuine witness inputs were read;
 `AGENTS.md` and the retiring Markdown linter were unchanged.
@@ -6547,8 +6484,7 @@ or upstream mutation follows from this source-only correction.
 ### Symptom
 
 The normal-task negative `proc_fddd` exited one.
-Node 26.10.0 emitted `AssertionError [ERR_ASSERTION]` at the owned
-`sdk-startup/fd-pair-control/check.mjs:20:8`:
+Node 26.10.0 emitted `AssertionError [ERR_ASSERTION]` at the owned `sdk-startup/fd-pair-control/check.mjs:20:8`:
 
 ```text
 // Private contract: combined-sdk-phase/sdk-startup/fd-pair-control/check.mjs:20
@@ -6639,8 +6575,7 @@ it does not repair or relabel `proc_fddd`.
 
 The consumed raw positive establishes descriptor identity for its own invocation.
 The prospective caller redirects the entire Mise startup into precreated private files.
-The builtin startup gate additionally compares its actual descriptors using
-`fstatSync()`,
+The builtin startup gate additionally compares its actual descriptors using `fstatSync()`,
 device,
 and inode before importing the controller.
 
@@ -6748,13 +6683,10 @@ An owned orchestration asserted `EOFDelivered: true` after awaiting the write to
 That assertion was withdrawn before the synthetic dependency run.
 A tool receipt is not evidence that the child consumed all bytes or observed EOF.
 
-Read-only source clone `pi-processes-write-source.nHfffTGG` is pinned at
-`510e9bc6e5d01b42e8175c2b664295fe1645fec0`.
+Read-only source clone `pi-processes-write-source.nHfffTGG` is pinned at `510e9bc6e5d01b42e8175c2b664295fe1645fec0`.
 Its decisive files match installed source:
-`extensions/processes/tools/write/index.ts` SHA-256
-`cf1c0bf2f6b4158657521eae08ce578d40f03bed476e61fe1f2501a17d2a1d78`;
-`src/manager/process-runtime-controller.ts` SHA-256
-`ad66b76a9920c5a148ea5839eaa3b648fd5cc0c5a2fd473974f5c9979a5904aa`.
+`extensions/processes/tools/write/index.ts` SHA-256 `cf1c0bf2f6b4158657521eae08ce578d40f03bed476e61fe1f2501a17d2a1d78`;
+`src/manager/process-runtime-controller.ts` SHA-256 `ad66b76a9920c5a148ea5839eaa3b648fd5cc0c5a2fd473974f5c9979a5904aa`.
 
 `src/manager/process-runtime-controller.ts:361` calls the stream synchronously:
 
@@ -6786,8 +6718,7 @@ Neither formatter waits for the child's input parser.
 ### Verification and consumer boundary
 
 Historical positive `proc_53ff` exited zero and saved a byte-identical 17,974-byte original record.
-Historical negative `proc_1e6f` received empty input and exited one with
-`SyntaxError: Unexpected end of JSON input`.
+Historical negative `proc_1e6f` received empty input and exited one with `SyntaxError: Unexpected end of JSON input`.
 Their consumed namespaces remain preserved;
 neither is replayed.
 
@@ -6950,8 +6881,7 @@ do not replay the consumed namespace unchanged.
 ### Separate generator failure and rejected approaches
 
 `proc_d0d3` separately failed while parsing the owned v2 generator.
-Node emitted `SyntaxError: Invalid regular expression`
-with `Unterminated group` at `stage.mjs:19`.
+Node emitted `SyntaxError: Invalid regular expression` with `Unterminated group` at `stage.mjs:19`.
 An extra escaping layer corrupted the regex literal;
 the generated parser module's newline spelling also needed correction.
 No SDK import occurred.
@@ -7032,8 +6962,7 @@ It retained the exact intended assertion failure:
 `AssertionError`,
 code `ERR_ASSERTION`,
 operator `throws`,
-message `Missing expected exception.`
-Neither native read executed.
+message `Missing expected exception.` Neither native read executed.
 
 The recovery task is `mise --no-env --no-hooks run check`
 from `contract/collector/instruction-meaning-reuse-reconciliation/`.
@@ -7144,8 +7073,7 @@ and coding-agent sources without editing installed packages or the upstream chec
 `mise run native:prepare` passes and reports 13 instrumented modules.
 `mise run lint:types` passes for the staging helper.
 
-The private root's `mise run dependencies:install` restored `satteri@0.10.5`
-with `pnpm install --ignore-scripts`.
+The private root's `mise run dependencies:install` restored `satteri@0.10.5` with `pnpm install --ignore-scripts`.
 It changed only that fixture workspace's manifest,
 catalog,
 lockfile,
@@ -7191,8 +7119,7 @@ it does not account for material returned by invoking callbacks or close the hos
 ### Isolated codemode worker dependency root
 
 After the owned domain consumer first returned approval,
-Pi's codemode result reported `Script sandbox failed` with `ENOENT` for
-`fixture-private-.../home/Monochromatic`.
+Pi's codemode result reported `Script sandbox failed` with `ENOENT` for `fixture-private-.../home/Monochromatic`.
 The native result also reported `No tool calls were made.`
 The fixture deliberately changes `HOME` to a disposable directory.
 The inherited test loader then derived its dependency root from that changed home in the worker.
@@ -7441,14 +7368,12 @@ oldRunner.invalidate();
 ```
 
 The replacement comes from the `new ExtensionRunner(...)` assignment in the same file at line 3637.
-Its native stale-context diagnostic begins
-`This extension ctx is stale after session replacement or reload.`
+Its native stale-context diagnostic begins `This extension ctx is stale after session replacement or reload.`
 The first test assertion expected different wording and was corrected to match this actual diagnostic.
 
 A separate direct-SDK fixture omission then prevented all provider and assessment calls.
 The original assistant error was `Original resource input frame changed`.
-The maintained guard in
-`package/pi-plugin/auto-mode/native/contract/integration/policy-source/system-slot.mjs:102`
+The maintained guard in `package/pi-plugin/auto-mode/native/contract/integration/policy-source/system-slot.mjs:102`
 compares the currently owned resource frame with the retained policy binding:
 
 ```javascript
@@ -7470,8 +7395,7 @@ The candidate host supplies Pi's current extension context and its original reso
 This adds presentation routing,
 not semantic admission or authorization facts.
 
-`mise run //package/pi-plugin/auto-mode:test:native:approval-context`
-checks native Allow,
+`mise run //package/pi-plugin/auto-mode:test:native:approval-context` checks native Allow,
 Deny,
 Stop,
 cancellation during selection,
@@ -7519,8 +7443,7 @@ logger internal error: sink verification failed for entry 3: Timed out after 500
 ```
 
 The original invocation did not capture the emitting process or pending verification operation.
-The [logger source trace](cli-git-logger-sink-verify-timeout.md#emitter)
-identifies the reporting path;
+The [logger source trace](cli-git-logger-sink-verify-timeout.md#emitter) identifies the reporting path;
 matching diagnostic text does not connect this incident to the earlier Git or synchronous-launcher incidents.
 Its cause remains unknown.
 
@@ -7687,12 +7610,10 @@ The unchanged loaded-input build then failed ordinary Allow twice and passed onc
 retains complete process durations and enclosing CPU counters.
 CPU profiles of separate Allow and prohibition cases both passed;
 they show repeated source-freshness validation and filesystem observation costs.
-An instrumented Allow case failed with
-`DependencyDeadlineError: Original dependency assessment deadline expired`
+An instrumented Allow case failed with `DependencyDeadlineError: Original dependency assessment deadline expired`
 after 23740 opens of the disposable `workspace/AGENTS.md`.
 It also recorded 47478 `lstatSync` calls each for the workspace and its policy file.
-The fixture-specific count log is
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/loaded-allow-fs.json`.
+The fixture-specific count log is `${HOME}/temp/agent/pi-tool-call-scope-20261014/loaded-allow-fs.json`.
 The instrumentation preserves native filesystem results;
 its timing overhead means it is not an uninstrumented latency estimate.
 
@@ -7736,8 +7657,7 @@ using validated judgment identities during approval measured 10634.
 Selecting the matching source before validation did not change that count in this fixture.
 Skipping the initial dependency check when complete source validation already performs it measured 10236 opens.
 These runs completed Allow but still failed the unchanged 10000-open assertion.
-The broader regression sequence is retained in
-`${HOME}/temp/agent/pi-native-source-boundary-regressions-20261014.log`.
+The broader regression sequence is retained in `${HOME}/temp/agent/pi-native-source-boundary-regressions-20261014.log`.
 
 The separate whole-request claim extraction error in `b3f980b0f8` now has direct built-consumer coverage.
 `test:native:request-claim` passes original request identity,
@@ -7875,8 +7795,7 @@ The retained stack places the failure at Go `runtime/os_linux.go:199`,
 through `runtime.newosproc`,
 `runtime.newm1`,
 and `runtime.newm`.
-The installed Go 1.27.2 source at
-`${HOME}/.local/share/mise/installs/go/1.27.2/src/runtime/os_linux.go:194`
+The installed Go 1.27.2 source at `${HOME}/.local/share/mise/installs/go/1.27.2/src/runtime/os_linux.go:194`
 contains the matching diagnostic path:
 
 ```go
@@ -7991,8 +7910,7 @@ and appended text.
 The resource-copy port added a synchronous logger emission to every `snapshotInput` entry.
 The counted permission consumer makes 169,893 snapshot calls and two constructor-option copies.
 
-`package/logger/core/src/create-logger.ts:285`
-retains each available sink write until its asynchronous completion:
+`package/logger/core/src/create-logger.ts:285` retains each available sink write until its asynchronous completion:
 
 ```typescript
 // package/logger/core/src/create-logger.ts
@@ -8012,8 +7930,7 @@ the instrumented passing copy retains both the imports and tagged logger constru
 
 ### Verification and correction
 
-The disposable comparison lives at
-`${HOME}/temp/agent/pi-resource-input-native-diff-KBHKYZ/run.ts`.
+The disposable comparison lives at `${HOME}/temp/agent/pi-resource-input-native-diff-KBHKYZ/run.ts`.
 It copies the built owned artifact,
 rebases its native absolute imports,
 and runs the same permission consumer with the original heap limit.
@@ -8058,8 +7975,7 @@ mise run //package/pi-plugin/auto-mode:build:native:owned
 mise run //package/pi-plugin/auto-mode:test:native:domain
 ```
 
-`ff55ced353` (2026-10-19) removed `build:native:owned` and `test:native:domain`
-with the native Pi build;
+`ff55ced353` (2026-10-19) removed `build:native:owned` and `test:native:domain` with the native Pi build;
 `lint:types` still resolves.
 No task in the working tree runs the native modules today.
 
@@ -8147,8 +8063,7 @@ and `package/config/typescript/tsconfig.options.json:144`:
 }
 ```
 
-The read-only TypeScript `v7.0.2` source checkout is commit
-`1e4744d68260a7cb91b62b12edc3f6a2187faaf1`.
+The read-only TypeScript `v7.0.2` source checkout is commit `1e4744d68260a7cb91b62b12edc3f6a2187faaf1`.
 Its `src/compiler/program.ts:4124` checks composite project membership:
 
 ```ts
@@ -8332,8 +8247,7 @@ There is nothing to file upstream from this bounded consumer repair.
 ### Symptom and observed boundary
 
 On 2026-10-14,
-`mise run //package/pi-plugin/auto-mode:build:js`
-stopped before Rolldown with this Node diagnostic:
+`mise run //package/pi-plugin/auto-mode:build:js` stopped before Rolldown with this Node diagnostic:
 
 ```text
 Error: spawnSync mise EPERM
@@ -8382,8 +8296,7 @@ mise run //package/pi-plugin/auto-mode:build:native:owned
 `ff55ced353` (2026-10-19) removed that task with the native Pi build;
 no task in the working tree runs the native modules today.
 
-`mise.toml:561` defines the child as
-`rolldown --configLoader native --config rolldown.node.config.ts`.
+`mise.toml:561` defines the child as `rolldown --configLoader native --config rolldown.node.config.ts`.
 That task passed with Rolldown 1.2.13,
 and the subsequent owned native build passed.
 The built sender passed isolated,
@@ -8614,8 +8527,7 @@ with one authored assessment.
 The next-decision consumer retains an input mutation and unused callback result,
 then blocks the following operation after its own assessment.
 Selected-policy changes and cancellation still stop the remaining child calls.
-The adopted timing and its measured contrasts are in
-`doc/planning/pi-auto-mode-governing-domain-closure.md`.
+The adopted timing and its measured contrasts are in `doc/planning/pi-auto-mode-governing-domain-closure.md`.
 
 ### Upstream filing decision
 
@@ -8828,8 +8740,7 @@ readonly effectOwnerFor?: NativeForwardedFunction;
 
 The installed bootstrap omits that callback.
 The original collector nevertheless called it unconditionally.
-`package/pi-plugin/auto-mode/native/contract/integration/action-policy/inputs.mjs:77`
-now retains the intended absence:
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/inputs.mjs:77` now retains the intended absence:
 
 ```js
 // package/pi-plugin/auto-mode/native/contract/integration/action-policy/inputs.mjs
@@ -9003,8 +8914,7 @@ Passing measured boundaries:
 - Three unchanged baseline runs retain 688,995,568 to 689,029,488 heap bytes.
   Three shared-text runs retain 3,609,280 to 3,610,472 heap bytes.
   Both sets use the same fixture and per-occurrence receipt accounting.
-- Actual native `stop` and `cancel` modes retain
-  `The user stopped execution. Wait for their next instructions.`
+- Actual native `stop` and `cancel` modes retain `The user stopped execution. Wait for their next instructions.`
   in every withheld result and execute no member.
 - The counter/Stop build passes decision fallback,
   prompt capacity,
@@ -9078,8 +8988,7 @@ and 153,547,688 to `createMessagePublication`.
 Its total sampled live allocation is 1,150,318,896 bytes.
 These are allocation samples,
 not exact object counts or exclusive proof of a complete-session cause.
-The private source is `allocation-summary.json` for fixture `pi-mimo-failure-rpc-e8GtWu`
-in the incident scratch.
+The private source is `allocation-summary.json` for fixture `pi-mimo-failure-rpc-e8GtWu` in the incident scratch.
 
 `package/pi-plugin/auto-mode/native/contract/integration/policy-source/run-messages.mjs:33`
 now owns shared checking methods within each governing snapshot.
@@ -9203,8 +9112,7 @@ The host imports logger source through configured extensions and also loads a bu
 Those module-local defaults have independent state.
 Both consumer outputs need rebuilding before replay can establish the memory repair at the Pi boundary.
 The logger package's
-[write completion and file ownership explanation](../../package/logger/core/doc/write-completion.md)
-records the roles,
+[write completion and file ownership explanation](../../package/logger/core/doc/write-completion.md) records the roles,
 alternatives,
 completion limits,
 and maintained regressions.
@@ -9540,8 +9448,7 @@ Upstream fixability,
 supported use case,
 contribution policy,
 willingness,
-and patch prototyping
-do not change that conclusion and were not investigated for a proposed upstream report.
+and patch prototyping do not change that conclusion and were not investigated for a proposed upstream report.
 The existing repository issue is the incident record;
 no duplicate or external comment was sent.
 
@@ -9591,8 +9498,7 @@ if (result.block) {
 
 ### Consumer verification and limits
 
-Run `mise run lint:types` and `mise run probe` in
-`~/temp/agent/pi-public-plugin-probe-20261019/`.
+Run `mise run lint:types` and `mise run probe` in `~/temp/agent/pi-public-plugin-probe-20261019/`.
 The disposable public-only consumer uses a scripted provider and inert tools.
 Its `results.json` records 20 asserted cases;
 `results-18-cases.json` preserves the previous results.

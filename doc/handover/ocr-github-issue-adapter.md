@@ -127,8 +127,7 @@ Non-interactive mode must never prompt,
 regardless of TTY detection.
 A missing required non-interactive input or decision is an error rather than an invitation to prompt.
 Without `--apply`,
-non-interactive mode validates and emits an exact JSON publication plan to standard output
-without GitHub mutations.
+non-interactive mode validates and emits an exact JSON publication plan to standard output without GitHub mutations.
 The plan includes the destination repository,
 complete generated titles and bodies for normal issues,
 label or title-prefix behavior,
@@ -379,8 +378,7 @@ the normal picker and final batch summary show normal issue titles rather than f
 Before confirming each selected security finding,
 the adapter displays its complete generated title and Markdown body.
 GitHub's current REST documentation and OpenAPI schema publish no title-length maximum or counting unit;
-see
-[`doc/troubleshooting/github-issue-title-length.md`][github-issue-title-length].
+see [`doc/troubleshooting/github-issue-title-length.md`][github-issue-title-length].
 The adapter owns a conservative 256-byte UTF-8 cap on the final title,
 including a `[needs-triage] ` fallback prefix when present.
 A title within the cap remains unchanged.
@@ -585,8 +583,7 @@ but no authorized disposable API mutation verified that undocumented boundary.
 The published GitHub Flavored Markdown specification is version 0.29-gfm.
 Its indented-code-block rule removes four leading spaces from each non-blank line
 and treats the remaining contents literally.
-Its fenced-code-block rule instead closes on a same-character fence
-at least as long as the opening fence.
+Its fenced-code-block rule instead closes on a same-character fence at least as long as the opening fence.
 No rendering choice has been made from this evidence yet.
 
 The pnpm `v11.8.0` source tag resolves to commit `93458600a8498412f85316d054e033319ba31ed6`.
@@ -601,8 +598,7 @@ unchecked,
 and cursor icons,
 enables vim keybindings,
 and catches Inquirer's `ExitPromptError` as a clean cancellation.
-A completed pairwise vet now compares `@clack/prompts` 1.7.0
-with `@inquirer/prompts` 8.5.2 in
+A completed pairwise vet now compares `@clack/prompts` 1.7.0 with `@inquirer/prompts` 8.5.2 in
 [`doc/audit/tech-clack-versus-inquirer-for-a-standalone-type-vet-2026-08-16.md`][prompt-vet].
 The no-context equal-weight baseline places Inquirer first,
 but dependency-surface weighting reverses the order,
@@ -649,8 +645,7 @@ and `@inquirer/input` 5.1.2 on 2026-08-16.
 
 CLI packages under `package/cli/<name>` use package names shaped
 `@monochromatic-dev/cli-<name>` and usually expose an unscoped `<name>` binary.
-No repository text or executable on the current `PATH` uses
-`ocr-github-issue`,
+No repository text or executable on the current `PATH` uses `ocr-github-issue`,
 `ocr-issue`,
 or `open-code-review-issue`.
 No package naming decision has been made from this evidence yet.
@@ -694,8 +689,7 @@ Verification completed on 2026-08-16:
   square checkbox states,
   absent security bulk shortcuts,
   and final fake publication;
-- final live verification created
-  [`Aquaticat/issues-api#2`](https://github.com/Aquaticat/issues-api/issues/2),
+- final live verification created [`Aquaticat/issues-api#2`](https://github.com/Aquaticat/issues-api/issues/2),
   verified its exact generated title and body,
   then the separate harness closed it with reason `completed`.
 
@@ -745,8 +739,7 @@ Record each external approval or rejection and every selected workspace-owned de
 The user initially approved `p-limit` as a direct adapter dependency for bounded issue creation.
 The workspace already catalogs `p-limit` at `>=7.3.1`,
 and multiple active packages consume it through `catalog:`.
-Inspection of
-`node_modules/.pnpm/p-limit@7.3.1/node_modules/p-limit/index.js`
+Inspection of `node_modules/.pnpm/p-limit@7.3.1/node_modules/p-limit/index.js`
 and its adjacent `index.d.ts` confirms a concurrency cap and `clearQueue()`.
 With `rejectOnClear: true`,
 clearing rejects queued tasks with `AbortError`,
@@ -1035,8 +1028,7 @@ The following branches were resolved one at a time in dependency order:
     prompt interaction tests,
     mocked `gh` boundaries,
     and end-user CLI exercise.
-    Live verification uses only the user-supplied private repository
-    `https://github.com/Aquaticat/issues-api`.
+    Live verification uses only the user-supplied private repository `https://github.com/Aquaticat/issues-api`.
     Read-only preflight confirmed administrative access,
     Issues enabled,
     an empty Issue history,
@@ -1138,8 +1130,7 @@ Do not inspect or add candidate dependencies until the relevant design branch ma
   rejected separate persistence for withheld security findings;
   only counts and input positions are reported.
 - 2026-08-16:
-  settled root-only Git repository inference with explicit
-  `--repo https://github.com/OWNER/NAME` override;
+  settled root-only Git repository inference with explicit `--repo https://github.com/OWNER/NAME` override;
   subdirectories and non-repository directories error with rerun instructions when the flag is absent.
 - 2026-08-16:
   settled deterministic issue titles using normalized category,

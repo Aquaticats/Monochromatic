@@ -149,8 +149,7 @@ record the inference and continue.
 
 Each broad vetting process checks in with the user before enumerating all possible candidates,
 because the user may delegate the enumeration to a cheaper model of their choosing
-(not necessarily Haiku)
-or run it themselves.
+(not necessarily Haiku) or run it themselves.
 A vetting process is broad when it names or finds candidates from anywhere other than:
 
 1.  the agent's memory or general knowledge;
@@ -304,6 +303,15 @@ Search all applicable classes:
    prior vet reports,
    decision records,
    and hand-rolled alternatives.
+   Search each candidate's name across `doc/` and package docs
+   (handovers,
+   troubleshooting,
+   audits,
+   READMEs,
+   paused packages);
+   every verdict found becomes counterevidence on that candidate.
+   A repository package that already owns the responsibility enters as a candidate to extend,
+   screened on the change it needs rather than on its current behaviour.
 
 Use category-appropriate registries and source hosts.
 Do not treat npm and GitHub as universal sources.
@@ -464,8 +472,7 @@ Before canonicalization:
   non-finite numbers,
   and values outside I-JSON.
 
-Serialize with the
-[RFC 8785 JSON Canonicalization Scheme](https://www.rfc-editor.org/rfc/rfc8785).
+Serialize with the [RFC 8785 JSON Canonicalization Scheme](https://www.rfc-editor.org/rfc/rfc8785).
 Hash the exact UTF-8 bytes with SHA-256.
 Store the full hash in report metadata.
 
@@ -822,12 +829,12 @@ When replacing an incumbent:
 A replacement is incomplete when it trades a known flaw for an unaudited flaw.
 
 RCO:
- Removing an incumbent:
- ledger every consumed responsibility with its owner,
- selection status,
- parity test,
- and retired behavior;
- recommend removal only when every entry has a viable owner.
+Removing an incumbent:
+ledger every consumed responsibility with its owner,
+selection status,
+parity test,
+and retired behavior;
+recommend removal only when every entry has a viable owner.
 
 ## Human-auditability overlay
 

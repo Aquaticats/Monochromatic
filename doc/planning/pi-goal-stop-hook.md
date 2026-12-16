@@ -1,20 +1,20 @@
 # Plan: repository-owned Pi goal stop hook
 
 Status:
- implemented in `package/pi-plugin/goal/`.
- The primary-model `goal_complete` interface and completion sections are superseded by
- `doc/planning/pi-goal-tool-free-completion.md` after the 2026-08-26 session diagnosis.
- This file remains the design record for unaffected lifecycle and reviewer behavior.
+implemented in `package/pi-plugin/goal/`.
+The primary-model `goal_complete` interface and completion sections are superseded by
+`doc/planning/pi-goal-tool-free-completion.md` after the 2026-08-26 session diagnosis.
+This file remains the design record for unaffected lifecycle and reviewer behavior.
 
 Note 2026-11-09T20:41:24-05:00:
- the package this record names `@monochromatic-dev/pi-goal` is renamed
- `@monochromatic-dev/pi-plugin-goal` so its name equals its path below `package/`
- (rule SGD,
- issue #1674).
- This record keeps the name of its time.
+the package this record names `@monochromatic-dev/pi-goal` is renamed
+`@monochromatic-dev/pi-plugin-goal` so its name equals its path below `package/`
+(rule SGD,
+issue #1674).
+This record keeps the name of its time.
 
 Tracking issue:
- [#360](https://github.com/Aquaticat/Monochromatic/issues/360).
+[#360](https://github.com/Aquaticat/Monochromatic/issues/360).
 
 ## Goal
 
@@ -96,15 +96,12 @@ The plan is based on these inspected sources:
   `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/
   @earendil-works/pi-coding-agent/docs/packages.md`.
 - Existing repository Pi package conventions under `package/pi-plugin/`.
-- Existing highest-expected-cost secondary-model selection in
-  `package/pi-plugin/advisor/` and
+- Existing highest-expected-cost secondary-model selection in `package/pi-plugin/advisor/` and
   `package/pi-shared/model-selection/`.
-- Structured judge transport and fallback behavior in
-  `package/pi-plugin/auto-mode/src/judge.ts`,
+- Structured judge transport and fallback behavior in `package/pi-plugin/auto-mode/src/judge.ts`,
   `package/pi-plugin/auto-mode/src/judge-stream.ts`,
   and `package/pi-plugin/auto-mode/src/judge-fallback.ts`.
-- Prior failed grilling assumptions and user corrections in
-  `doc/limitation/kimi.md`.
+- Prior failed grilling assumptions and user corrections in `doc/limitation/kimi.md`.
 
 Pi `0.80.6` exposes the lifecycle and control primitives this design needs:
 
@@ -632,8 +629,7 @@ Feedback must tell the primary model what remains.
 
 ### Reviewer model selection
 
-Resolve the effective Pi model scope through
-`@monochromatic-dev/pi-shared-model-selection`.
+Resolve the effective Pi model scope through `@monochromatic-dev/pi-shared-model-selection`.
 
 Exclude the active primary model by exact `provider/id` identity.
 The initial reviewer is the eligible scoped model with the highest expected call cost for its model-specific serialized

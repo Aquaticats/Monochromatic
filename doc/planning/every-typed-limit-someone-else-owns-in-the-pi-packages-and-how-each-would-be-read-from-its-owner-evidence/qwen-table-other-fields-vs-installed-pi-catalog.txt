@@ -1,0 +1,13 @@
+qwen3.8-max name same | input same | reasoning same
+qwen3.8-flash name same | input same | reasoning same
+qwen3.7-max name same | input same | reasoning same
+qwen3.7-plus name same | input same | reasoning same
+qwen3.6-flash name same | input same | reasoning same
+glm-5.2 name same | input same | reasoning same
+glm-5.3 name same | input same | reasoning same
+deepseek-v4-flash-0731 name same | input same | reasoning same
+deepseek-v4-pro name same | input same | reasoning same
+deepseek-v4-pro-0813 name same | input same | reasoning same
+deepseek-v4.1-flash name same | input same | reasoning same
+deepseek-v4.1-flash-1017 name same | input same | reasoning same
+ABSENT qwen4-max-preview

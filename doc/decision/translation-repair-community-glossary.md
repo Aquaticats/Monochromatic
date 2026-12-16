@@ -49,8 +49,7 @@ where the archive has `KAngel` of *Needy Streamer Overload*.
     it already sits on every slate that has it
     (the translate incumbent,
     the lane contest,
-    the consolidation standing)
-    and was chosen against twice for reasons that were not the term;
+    the consolidation standing) and was chosen against twice for reasons that were not the term;
     the term-level evidence is what was missing.
 
 ## What landed

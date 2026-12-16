@@ -1,0 +1,67 @@
+tag      master
+variant  patched
+cell     archonly-x86
+cwd      /home/ubuntu/xp/work/master-patched/ebpf_prog
+command  make KERNEL_VER=6.0 KERNEL_DIR=/home/ubuntu/xp/kern/a-i386/linux-6.0 KERNEL_HEADERS=/home/ubuntu/xp/kern/a-i386/linux-6.0 ARCH=x86
+----
+[...]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/arch/x86/include/asm/ptrace.h:262:16: error: no member named 'ds' in 'pt_regs'
+/home/ubuntu/xp/kern/a-i386/linux-6.0/arch/x86/include/asm/ptrace.h:263:16: error: no member named 'es' in 'pt_regs'
+/home/ubuntu/xp/kern/a-i386/linux-6.0/arch/x86/include/asm/ptrace.h:264:16: error: no member named 'fs' in 'pt_regs'
+/home/ubuntu/xp/kern/a-i386/linux-6.0/arch/x86/include/asm/ptrace.h:265:16: error: no member named 'gs' in 'pt_regs'
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:97:11: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:97:25: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:98:4: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:100:11: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:113:11: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:113:27: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:114:5: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:114:21: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:115:5: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:115:21: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:118:11: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:118:27: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 1 is past the end of the array (that has type 'const unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:197:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:210:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:241:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/include/linux/signal.h:254:10: warning: array index 1 is past the end of the array (that has type 'unsigned long[1]') [-Warray-bounds]
+[...]
+/home/ubuntu/xp/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+49 warnings and 4 errors generated.
+make: *** [Makefile:98: opensnitch-dns.bc] Error 1
+exit 2

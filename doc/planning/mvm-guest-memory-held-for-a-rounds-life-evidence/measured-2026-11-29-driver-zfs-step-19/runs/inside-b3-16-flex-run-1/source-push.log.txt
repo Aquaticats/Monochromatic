@@ -1,0 +1,3 @@
+[snapshot] copied in 902 ms
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/keep/logs/inside-b3-16-flex-run-1/subject.tar.gz -> /mnt/shared/subject.tar.gz in VM yp-z19-b1
+[snapshot] pushed /mnt/shared/subject.tar.gz

@@ -212,8 +212,7 @@ No external issue or comment was filed.
 
 The repository `.out-of-scope/` inventory was checked;
 it contains no util-linux exemption.
-Read-only searches of upstream issues and pull requests for `script child SIGTERM` returned no matches
-on `2026-10-18`.
+Read-only searches of upstream issues and pull requests for `script child SIGTERM` returned no matches on `2026-10-18`.
 That narrow search is not a claim that no related history exists.
 The upstream-fault gate already fails.
 

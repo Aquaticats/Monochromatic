@@ -4,14 +4,11 @@
 //!  containers,
 //!  object members,
 //!  keys,
-//!  numbers and
-//!           attached comments.
+//!  numbers and attached comments.
 //! Why:
 //!       Comments are data in this crate rather than discarded trivia,
-//!  so the model gives every
-//!           key and every value its own optional comment slot,
-//!  and every scalar keeps the source
-//!           spelling it was written with.
+//!  so the model gives every key and every value its own optional comment slot,
+//!  and every scalar keeps the source spelling it was written with.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,14 +19,16 @@
 ///      Import the failures a constructor can report.
 /// Why:
 ///       Building a value from a raw token can hit malformed text or a malformed number,
-///  and both are
-///           ordinary results rather than panics.
+///  and both are ordinary results rather than panics.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { JsoncNumberError, JsoncParseError } from './error';
 /// ```
-use crate::error::{JsoncNumberError, JsoncParseError};
+use crate::error::{
+    JsoncNumberError,
+    JsoncParseError,
+};
 /// What:
 ///      Import the exact mathematical identity used by number values.
 /// Why:
@@ -50,13 +49,15 @@ use crate::number::JsoncNumberIdentity;
 /// ```ts
 /// import { decodeQuoted, encodeQuoted } from './textUnits';
 /// ```
-use crate::text_units::{decode_quoted, encode_quoted};
+use crate::text_units::{
+    decode_quoted,
+    encode_quoted,
+};
 
 /// What:
 ///      How one attached comment was written in the source.
 /// Why:
-///       Canonical emission keeps a single-line comment trailing its value and moves a
-///           multi-line comment above it,
+///       Canonical emission keeps a single-line comment trailing its value and moves a multi-line comment above it,
 ///  so the style has to survive merging and reparsing.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,8 +81,7 @@ pub enum JsoncCommentKind {
 ///      One normalized attached comment.
 /// Why:
 ///       Callers query and replace comments without re-scanning source,
-///  and an owned body
-///           outlives the document text it came from.
+///  and an owned body outlives the document text it came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,12 +100,10 @@ pub struct JsoncComment {
 ///      One object member's key:
 ///  decoded UTF-16 code units,
 ///  the original quoted spelling,
-///  and
-///           its own comment.
+///  and its own comment.
 /// Why:
 ///       A key can hold an escaped unpaired surrogate that Rust `String` cannot represent,
-///  and
-///           its spelling must survive emission even when its comment is edited.
+///  and its spelling must survive emission even when its comment is edited.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +154,7 @@ pub struct JsoncEntry {
 ///      The payload of one JSONC value,
 ///  without its comment.
 /// Why:
-///       Separating payload from comment lets an edit replace a value while its comment stays
-///           attached,
+///       Separating payload from comment lets an edit replace a value while its comment stays attached,
 ///  which is the behavior the maintained TypeScript package guarantees.
 ///
 /// In TS you'd write (pseudocode):
@@ -231,8 +228,7 @@ pub enum JsoncKind {
         ///     Elements in source order.
         /// Why:
         ///      `elements` stores the ordered children,
-        ///  so emission and indexing agree with the
-        ///          document the caller parsed.
+        ///  so emission and indexing agree with the document the caller parsed.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -258,8 +254,7 @@ pub enum JsoncKind {
         ///     Members in source order.
         /// Why:
         ///      `entries` stores the ordered pairs,
-        ///  so lookups can pick the last duplicate the way
-        ///          the maintained TypeScript package does.
+        ///  so lookups can pick the last duplicate the way the maintained TypeScript package does.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -275,8 +270,7 @@ pub enum JsoncKind {
 /// Why:
 ///       This is the unit the read,
 ///  edit and emit surfaces all exchange,
-///  so a caller can hold a
-///           document,
+///  so a caller can hold a document,
 ///  derive a new one from an edit,
 ///  and keep using the old one.
 ///
@@ -296,8 +290,7 @@ pub struct JsoncValue {
 /// What:
 ///      Read-only questions about one parsed value.
 /// Why:
-///       Callers ask for members or elements by name instead of matching on the payload enum at
-///           every site,
+///       Callers ask for members or elements by name instead of matching on the payload enum at every site,
 ///  which keeps the container shape in one place.
 ///
 /// In TS you'd write (pseudocode):
@@ -308,8 +301,7 @@ impl JsoncValue {
     /// What:
     ///      Borrow the members of a record value.
     /// Why:
-    ///       Readers and editors need the ordered members without matching on the payload enum at
-    ///           every call site.
+    ///       Readers and editors need the ordered members without matching on the payload enum at every call site.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -323,7 +315,10 @@ impl JsoncValue {
         // ```ts
         // return this.kind.kind === 'record' ? this.kind.entries : undefined;
         // ```
-        if let JsoncKind::Record { entries } = &self.kind {
+        if let JsoncKind::Record {
+            entries,
+        } = &self.kind
+        {
             return Some(entries.as_slice());
         }
         return None;
@@ -339,7 +334,10 @@ impl JsoncValue {
     /// elements(): JsoncValue[] | undefined;
     /// ```
     pub fn elements(&self) -> Option<&[JsoncValue]> {
-        if let JsoncKind::Array { elements } = &self.kind {
+        if let JsoncKind::Array {
+            elements,
+        } = &self.kind
+        {
             return Some(elements.as_slice());
         }
         return None;
@@ -350,8 +348,7 @@ impl JsoncValue {
 ///      Constructors for the document model.
 /// Why:
 ///       An edit replaces a value with a new one,
-///  and building that value by hand would force every
-///           caller to repeat escape decoding,
+///  and building that value by hand would force every caller to repeat escape decoding,
 ///  number validation and comment-slot initialization.
 ///
 /// In TS you'd write (pseudocode):
@@ -369,7 +366,10 @@ impl JsoncValue {
     /// static null(): JsoncValue { return { kind: { kind: 'null' } }; }
     /// ```
     pub fn null() -> JsoncValue {
-        return JsoncValue { kind: JsoncKind::Null, comment: None };
+        return JsoncValue {
+            kind: JsoncKind::Null,
+            comment: None,
+        };
     }
 
     /// What:
@@ -382,7 +382,12 @@ impl JsoncValue {
     /// static boolean(value: boolean): JsoncValue;
     /// ```
     pub fn boolean(value: bool) -> JsoncValue {
-        return JsoncValue { kind: JsoncKind::Boolean { value }, comment: None };
+        return JsoncValue {
+            kind: JsoncKind::Boolean {
+                value,
+            },
+            comment: None,
+        };
     }
 
     /// What:
@@ -401,7 +406,10 @@ impl JsoncValue {
     pub fn text_from_token(raw: &str) -> Result<JsoncValue, JsoncParseError> {
         let units = decode_quoted(raw)?;
         return Ok(JsoncValue {
-            kind: JsoncKind::Text { units, raw: String::from(raw) },
+            kind: JsoncKind::Text {
+                units,
+                raw: String::from(raw),
+            },
             comment: None,
         });
     }
@@ -410,8 +418,7 @@ impl JsoncValue {
     ///      Build a string value from decoded code units,
     ///  deriving its quoted spelling.
     /// Why:
-    ///       A caller holding text (possibly with a lone surrogate) should not have to write JSON
-    ///           escapes by hand.
+    ///       A caller holding text (possibly with a lone surrogate) should not have to write JSON escapes by hand.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -419,7 +426,13 @@ impl JsoncValue {
     /// ```
     pub fn text_from_units(units: Vec<u16>) -> JsoncValue {
         let raw = encode_quoted(&units);
-        return JsoncValue { kind: JsoncKind::Text { units, raw }, comment: None };
+        return JsoncValue {
+            kind: JsoncKind::Text {
+                units,
+                raw,
+            },
+            comment: None,
+        };
     }
 
     /// What:
@@ -439,7 +452,10 @@ impl JsoncValue {
     pub fn number_from_token(token: &str) -> Result<JsoncValue, JsoncNumberError> {
         let identity = JsoncNumberIdentity::from_token(token)?;
         return Ok(JsoncValue {
-            kind: JsoncKind::Number { raw: String::from(token), identity },
+            kind: JsoncKind::Number {
+                raw: String::from(token),
+                identity,
+            },
             comment: None,
         });
     }
@@ -448,15 +464,19 @@ impl JsoncValue {
     ///      Build an array value from its elements.
     /// Why:
     ///       Element order and per-element comments are document data,
-    ///  so the caller supplies them
-    ///           already assembled.
+    ///  so the caller supplies them already assembled.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static array(elements: JsoncValue[]): JsoncValue;
     /// ```
     pub fn array(elements: Vec<JsoncValue>) -> JsoncValue {
-        return JsoncValue { kind: JsoncKind::Array { elements }, comment: None };
+        return JsoncValue {
+            kind: JsoncKind::Array {
+                elements,
+            },
+            comment: None,
+        };
     }
 
     /// What:
@@ -470,22 +490,30 @@ impl JsoncValue {
     /// static record(entries: JsoncEntry[]): JsoncValue;
     /// ```
     pub fn record(entries: Vec<JsoncEntry>) -> JsoncValue {
-        return JsoncValue { kind: JsoncKind::Record { entries }, comment: None };
+        return JsoncValue {
+            kind: JsoncKind::Record {
+                entries,
+            },
+            comment: None,
+        };
     }
 
     /// What:
     ///      Read a string value's decoded code units.
     /// Why:
     ///       A caller that wants Rust text needs the units first,
-    ///  because they may hold a lone
-    ///           surrogate that `String` cannot represent.
+    ///  because they may hold a lone surrogate that `String` cannot represent.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// textUnits(): number[] | undefined;
     /// ```
     pub fn text_units(&self) -> Option<&[u16]> {
-        if let JsoncKind::Text { units, .. } = &self.kind {
+        if let JsoncKind::Text {
+            units,
+            ..
+        } = &self.kind
+        {
             return Some(units.as_slice());
         }
         return None;
@@ -502,7 +530,11 @@ impl JsoncValue {
     /// numberToken(): string | undefined;
     /// ```
     pub fn number_token(&self) -> Option<&str> {
-        if let JsoncKind::Number { raw, .. } = &self.kind {
+        if let JsoncKind::Number {
+            raw,
+            ..
+        } = &self.kind
+        {
             return Some(raw.as_str());
         }
         return None;
@@ -514,8 +546,7 @@ impl JsoncValue {
 /// Why:
 ///       A key carries decoded units,
 ///  its quoted spelling and its own comment,
-///  and an edit that
-///           inserts a member must build all three consistently.
+///  and an edit that inserts a member must build all three consistently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -537,7 +568,11 @@ impl JsoncKey {
     /// Returns the scanner's failure when the token is not one complete quoted JSON string.
     pub fn from_token(raw: &str) -> Result<JsoncKey, JsoncParseError> {
         let units = decode_quoted(raw)?;
-        return Ok(JsoncKey { units, raw: String::from(raw), comment: None });
+        return Ok(JsoncKey {
+            units,
+            raw: String::from(raw),
+            comment: None,
+        });
     }
 
     /// What:
@@ -554,6 +589,10 @@ impl JsoncKey {
     pub fn from_text(text: &str) -> JsoncKey {
         let units: Vec<u16> = text.encode_utf16().collect();
         let raw = encode_quoted(&units);
-        return JsoncKey { units, raw, comment: None };
+        return JsoncKey {
+            units,
+            raw,
+            comment: None,
+        };
     }
 }

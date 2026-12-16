@@ -2,11 +2,12 @@
 <manifest xmlns:android='http://schemas.android.com/apk/res/android' xmlns:tools='http://schemas.android.com/tools'>
   <!-- Debug builds log main-thread I/O through StrictMode (see DebugApplication). -->
   <application android:name='.DebugApplication' tools:replace='android:name'>
-    <!-- Debug-only host that renders the production player screen over authored sample data for screenshots. -->
+    <!-- Debug-only host that renders the production player screen over authored sample data for screenshots.
+         It follows the device's orientation rather than locking portrait: the tabletop posture is captured in
+         the landscape window, which is the only window in which the Fold's hinge lies across it (E3). -->
     <activity
       android:name='.ProductionScreenActivity'
       android:exported='true'
-      android:screenOrientation='portrait'
     />
   </application>
 </manifest>

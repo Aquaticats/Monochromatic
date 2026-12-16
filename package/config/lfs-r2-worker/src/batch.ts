@@ -518,7 +518,7 @@ export type HandleBatchParams = {
    */
   readonly request: Request;
   /**
-   Worker env exposing the store and upload secret.
+   Worker env exposing the store, the clients database and the shared secret.
    */
   readonly env: WorkerEnv;
   /**
@@ -536,7 +536,7 @@ export type HandleBatchParams = {
 
  @param request - batch POST whose JSON body lists the requested objects
 
- @param env - Worker env exposing the store and upload secret
+ @param env - Worker env exposing the store, the clients database and the shared secret
 
  @param url - parsed request URL, used to derive absolute object hrefs
 
@@ -573,7 +573,7 @@ export async function handleBatch({
     },);
     hl.info(`${batch.operation} batch for ${batch.objects
       .length} object(s)`,);
-    if ((batch.operation === 'upload') && (!authorized({
+    if ((batch.operation === 'upload') && (!await authorized({
       request,
       env,
       l: hl,

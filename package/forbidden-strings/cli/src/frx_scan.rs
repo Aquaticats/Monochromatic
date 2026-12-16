@@ -2,33 +2,29 @@
 //!
 //! Stage two of the engine swap (#384) replaces the aho-corasick/resharp per-file
 //! scan with the engine's buffer-batch face.
-//!  A file's bytes are split into lines and
-//! handed to `RegexSet::line_matches(buf, starts)`,
-//!  which resolves per-line rule ids
-//! in one SIMD prefilter sweep.
+//!  A file's bytes are split into lines and handed to `RegexSet::line_matches(buf, starts)`,
+//!  which resolves per-line rule ids in one SIMD prefilter sweep.
 //!  Findings emit as `PATH:LINE rule=N`,
-//!  one per
-//! line-and-rule pair,
-//!  with no column segment (the engine reports per-line rule
-//! indices,
+//!  one per line-and-rule pair,
+//!  with no column segment (the engine reports per-line rule indices,
 //!  not spans).
 //!
 //! Line mechanics mirror the engine's contract:
 //!  split on `\n`,
-//!  one trailing `\r` and
-//! the terminator excluded by the matcher,
+//!  one trailing `\r` and the terminator excluded by the matcher,
 //!  empty lines skipped.
-//!  The batch call runs
-//! under a `catch_unwind` boundary so an engine panic fails closed as a synthetic
+//!  The batch call runs under a `catch_unwind` boundary so an engine panic fails closed as a synthetic
 //! finding rather than aborting the scan,
-//!  preserving the scanner's fail-closed
-//! guarantee against a secret-scanning gate exiting clean on an engine fault.
+//!  preserving the scanner's fail-closed guarantee against a secret-scanning gate exiting clean on an engine fault.
 
 /// Imports the SIMD newline scan used to build the line-start offsets.
 use memchr::memchr_iter;
 
 /// Imports the unwind boundary that turns an engine panic into a fail-closed finding.
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{
+    AssertUnwindSafe,
+    catch_unwind,
+};
 
 /// Imports the loaded rule sets scanned against each file.
 use crate::frx_load::LoadedRules;
@@ -39,16 +35,12 @@ use crate::scan_finding::ScanFinding;
 ///
 /// The engine's precondition is that `starts` ascends,
 ///  begins at 0,
-///  and every offset
-/// indexes within `buf`.
+///  and every offset indexes within `buf`.
 ///  This returns 0 followed by the offset just past each `\n`,
-/// dropping a final offset equal to `buf.len()` (the empty line after a trailing
-/// newline):
+/// dropping a final offset equal to `buf.len()` (the empty line after a trailing newline):
 ///  the matcher would skip it anyway,
-///  and omitting it keeps every offset a
-/// valid in-bounds index.
-///  Interior empty lines keep their offset and the matcher
-/// skips them,
+///  and omitting it keeps every offset a valid in-bounds index.
+///  Interior empty lines keep their offset and the matcher skips them,
 ///  so line numbering stays aligned with the file.
 fn line_starts(buf: &[u8]) -> Vec<usize> {
     let mut starts: Vec<usize> = Vec::with_capacity(buf.len() / 32 + 1);
@@ -61,7 +53,7 @@ fn line_starts(buf: &[u8]) -> Vec<usize> {
             starts.push(next);
         }
     }
-    return starts
+    return starts;
 }
 
 /// Renders the stable opaque identity of one matching rule.
@@ -69,7 +61,11 @@ fn line_starts(buf: &[u8]) -> Vec<usize> {
 /// Named rules use their section name;
 ///  unnamed rules use the set's base offset.
 /// This shared formatter keeps content and pathname findings consistent.
-pub(crate) fn rule_token(base: usize, names: &[Option<String>], rule_id: usize) -> String {
+pub(crate) fn rule_token(
+    base: usize,
+    names: &[Option<String>],
+    rule_id: usize,
+) -> String {
     // A borrowed name is copied only when a finding is emitted.
     if let Some(name) = names.get(rule_id).and_then(Option::as_deref) {
         return name.to_string();
@@ -81,10 +77,8 @@ pub(crate) fn rule_token(base: usize, names: &[Option<String>], rule_id: usize) 
 ///
 /// Normal `(line index, rule id)` pairs become typed content findings with one-based
 /// lines and the shared opaque rule identity.
-///  A caught panic becomes an explicit
-/// EngineError record,
-///  so neither embedded nor standalone callers can treat it as
-/// a clean scan.
+///  A caught panic becomes an explicit EngineError record,
+///  so neither embedded nor standalone callers can treat it as a clean scan.
 ///  Terminal rendering happens separately.
 fn scan_one_set<Match>(
     base: usize,
@@ -104,12 +98,12 @@ where
                     rule: rule_token(base, names, rule_id),
                 });
             }
-            return findings
+            return findings;
         }
         Err(_) => {
             // Fail closed: a caught engine panic becomes a redacted synthetic finding
             // so the run reports the file and exits non-zero instead of clean.
-            return vec![ScanFinding::EngineError]
+            return vec![ScanFinding::EngineError];
         }
     }
 }
@@ -121,9 +115,11 @@ where
 ///  Runtime rules precede the builtin baseline,
 /// and each set retains its rule-id offset and configured non-secret names.
 /// Empty input yields no findings.
-///  The caller supplies candidate identity and
-/// a sanitized display path outside this content-matching boundary.
-pub(crate) fn scan_content(buf: &[u8], loaded: &LoadedRules) -> Vec<ScanFinding> {
+///  The caller supplies candidate identity and a sanitized display path outside this content-matching boundary.
+pub(crate) fn scan_content(
+    buf: &[u8],
+    loaded: &LoadedRules,
+) -> Vec<ScanFinding> {
     if buf.is_empty() {
         return Vec::new();
     }
@@ -144,7 +140,7 @@ pub(crate) fn scan_content(buf: &[u8], loaded: &LoadedRules) -> Vec<ScanFinding>
         let matcher = AssertUnwindSafe(|| return scan_set.matcher.line_matches(buf, &starts));
         hits.extend(scan_one_set(scan_set.base, &scan_set.names, matcher));
     }
-    return hits
+    return hits;
 }
 
 /// What:
@@ -157,7 +153,11 @@ pub(crate) fn scan_content(buf: &[u8], loaded: &LoadedRules) -> Vec<ScanFinding>
 /// ```ts
 /// function scanFile(safeDisplayPath, bytes, loaded): string[];
 /// ```
-pub fn scan_file(path: &str, buf: &[u8], loaded: &LoadedRules) -> Vec<String> {
+pub fn scan_file(
+    path: &str,
+    buf: &[u8],
+    loaded: &LoadedRules,
+) -> Vec<String> {
     // Vec owns the variable-length terminal records, independently of the borrowed file bytes.
     let mut lines: Vec<String> = Vec::<String>::new();
     for finding in scan_content(buf, loaded) {

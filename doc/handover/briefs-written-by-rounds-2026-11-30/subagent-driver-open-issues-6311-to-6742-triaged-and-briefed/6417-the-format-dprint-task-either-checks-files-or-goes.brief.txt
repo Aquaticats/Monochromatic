@@ -1,0 +1,113 @@
+NAME: subagent-driver-the-format-dprint-task-either-checks-files-or-goes
+KIND: refactor
+ISSUES: 6417
+TITLE: Every package's `format:dprint` task formats files dprint is configured for, or is gone, and no package keeps a task that checks nothing.
+  CPU: 200
+MEMORY: 8G
+QUOTE: package/pi-shared/subagent-driver/mise.toml :: run = "dprint fmt src"
+QUOTE: package/config/dprint/index.json :: // Disabled: to be replaced by our oxlint-stylistic
+REPORT: which packages keep a `format:dprint` task and which lost one, the census of files each `src` folder holds that a configured plugin claims, what a person running the task sees before and after, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` is the driver that starts and supervises Pi runs.
+Like every package here it carries its own `mise.toml`, and that file's format task is one line:
+
+```toml
+# package/pi-shared/subagent-driver/mise.toml
+[tasks."format:dprint"]
+description = "Format this package's files with dprint"
+run = "dprint fmt src"
+```
+
+`dprint` reads the repository's configuration,
+`package/config/dprint/index.json`,
+which enables the TOML and markup plugins and leaves the TypeScript plugin commented out
+("Disabled: to be replaced by our oxlint-stylistic"),
+and `package/pi-shared/subagent-driver/src` holds only `.ts` files
+(333 of them, counted on 2026-11-30 with `ls src | sed 's/.*\.//' | sort | uniq -c`)
+and one folder of `.ts` templates.
+So the task has nothing to format, and it fails rather than doing nothing.
+
+The issue reports it:
+
+> Running the package's `format:dprint` task for `package/pi-shared/subagent-driver` ended with dprint's message "No files found to format", and the same for a second package that the report did not name.
+
+and says what would settle it:
+"Run `mise run //package/pi-shared/subagent-driver:format:dprint` on a clean checkout,
+find the include rule that matches no file,
+and fix the config (or remove the task) for each affected package;
+find the second package by running the task across the workspace."
+
+Measured here on 2026-11-30:
+`mise run //package/pi-shared/subagent-driver:format:dprint` printed
+`[//package/pi-shared/subagent-driver:format:dprint] $ dprint fmt src`,
+then `No files found to format with the specified plugins ...`, and exited 14,
+and `git status --short -- package/pi-shared/subagent-driver` was empty afterwards,
+so it wrote nothing while failing.
+
+Four sibling packages carry the same line
+(`package/git-clone-size/cli`, `package/music-player/desktop-e2e`,
+`package/repository-link/check`, `package/repository-move/cli`),
+and each of their `src` folders holds only `.ts` files as well,
+so the second package of the report is one of those four.
+
+## Your task
+
+One thing: a `format:dprint` task exists only where dprint has files to format,
+so the task a person runs either formats something or is not offered at all.
+
+1. Census first, by reading, not by writing:
+   every `mise.toml` in the workspace whose format task runs `dprint fmt`,
+   and for each, the files under the folder it names that a plugin in
+   `package/config/dprint/index.json` claims.
+   Give the count and the search in your report.
+   A package whose folder holds a file a configured plugin claims keeps a task that must be checked at its files;
+   one whose folder holds none loses the task.
+   Where a folder holds both kinds, say what the task should name and why.
+2. Make the change in each package that loses the task, and in each that keeps one, in that package's `mise.toml`.
+   The issue allows either repair, removing the task or pointing it at files it does format;
+   the route this brief takes is to delete a task in a package dprint formats nothing in,
+   because a task that fails on a clean checkout teaches a person to ignore it,
+   and to point the task at real files wherever one changed word would do that,
+   since a format check that checks something is worth more than no task at all.
+   Say in your report which route each package took and why.
+3. Nothing else moves: no formatter is added, no plugin is enabled in
+   `package/config/dprint/index.json`,
+   and the repository's own `lint:dprint` at the root keeps checking what it checks.
+4. A person's view after the change:
+   running the task in a package that kept one formats its files,
+   and in a package that lost one there is no such task to run
+   (`mise tasks ls` in that package shows what is left).
+
+`mise.toml` is not one of the files `file-enforcer` writes,
+so it is edited directly.
+
+## What the work has to meet
+
+The control for each package is the same and is shown before the change:
+the task, run at the package, prints the `No files found to format` sentence and exits non-zero.
+After the change the package either formats its files or has no such task,
+and the repository's root `mise run lint:dprint` still behaves as it did
+(run it before and after, and report both answers).
+
+Do not run a package's write task where the census says a plugin claims a file,
+before you are sure it is the only file it would change:
+run it in a clean tree and report what it rewrote, if anything.
+
+Once after the last change:
+
+- `mise tasks ls` in each touched package, showing the task is gone or how it reads now;
+- `mise run //package/pi-shared/subagent-driver:lint:types`
+  and the same task for each other touched package that has one;
+- `mise run lint:dprint` from the checkout root.
+
+## What your report must say
+
+The census, with the search and the count,
+and the answer for each package;
+which packages lost the task and which kept one, and why;
+the task's output before the change and after it, for one package of each kind;
+what you rewrote if you ran a write task;
+what the root `lint:dprint` answered before and after;
+and what you did not verify, and why.

@@ -290,7 +290,7 @@ export async function probeLanguages(
    Cache key for languages probe; `<owner>/<repo>` prevents repo collisions.
    */
   const key = `${owner}/${repo}`;
-  // Language data is immutable per published version, so `ttlMs` is omitted (never expires).
+  // Cached per repository and never expires because `ttlMs` is omitted.
   /**
    Cached Linguist response if previously fetched.
    */

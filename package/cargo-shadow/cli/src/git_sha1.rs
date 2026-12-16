@@ -1,6 +1,6 @@
 //! What:
-//! SHA-1,
-//! only to check that a stored Git object has the name it is stored under.
+//! The name Git gives an object,
+//! only to check that a stored object has the name it is stored under.
 //! Why:
 //! Round 6 (fifth review 5a F3):
 //! an object file whose contents hash to another name is not the object Git would read
@@ -8,102 +8,51 @@
 //! so the reader must check it too or decline.
 //! This is an integrity check of data the repository owner wrote,
 //! not a defence against a collision attack:
-//! a mismatch only
-//! makes the reader decline and leave the answer to Git.
+//! a mismatch only makes the reader decline and leave the answer to Git.
+//! The digest is the published `sha1` crate the rust catalog names,
+//! never a hand-written round function:
+//! a catalog crate that removes owned code is the one to use.
+//! The header and the body are streamed into one hasher in order,
+//! so naming an object never copies its payload.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! import { createHash } from 'node:crypto';
-//! export const sha1 = (...parts: Uint8Array[]): Uint8Array => createHash('sha1').update(...).digest();
+//! export const objectName = (kind: string, body: Uint8Array): Buffer =>
+//!   createHash('sha1').update(`${kind} ${body.length}\0`).update(body).digest();
 //! ```
 
-/// The bytes in one block of SHA-1 input.
-const BLOCK_BYTES: usize = 64;
-
-/// The bytes in a SHA-1 digest.
-pub(crate) const DIGEST_BYTES: usize = 20;
-
 /// What:
-/// `fn compress(state: &mut [u32; 5], block: &[u8])` mixes one 64-byte block into the state.
+/// `use sha1::{Digest, Sha1};` imports the published SHA-1 hasher (`Sha1`,
+/// whose sibling here is `sha2::Sha256`) and the `Digest` trait that gives it `new`,
+/// `update` and `finalize`.
 /// Why:
-/// It is the round function of SHA-1 (FIPS 180-4,
-/// section 6.1.2).
+/// The object name is a digest of two parts,
+/// and one hasher takes them one after the other without joining them into a second buffer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function compress(state: Uint32Array, block: Uint8Array): void
+/// import { createHash } from 'node:crypto';
 /// ```
-fn compress(state: &mut [u32; 5], block: &[u8]) {
-    let mut words: [u32; 80] = [0; 80];
-    for (index, chunk) in block.as_chunks::<4>().0.iter().enumerate() {
-        words[index] = u32::from_be_bytes(*chunk);
-    }
-    for index in 16..80 {
-        words[index] = (words[index - 3] ^ words[index - 8] ^ words[index - 14] ^ words[index - 16]).rotate_left(1);
-    }
-    let [mut a, mut b, mut c, mut d, mut e] = *state;
-    for (index, word) in words.iter().enumerate() {
-        let (mix, constant): (u32, u32) = match index {
-            0..=19 => ((b & c) | (!b & d), 0x5a82_7999),
-            20..=39 => (b ^ c ^ d, 0x6ed9_eba1),
-            40..=59 => ((b & c) | (b & d) | (c & d), 0x8f1b_bcdc),
-            _ => (b ^ c ^ d, 0xca62_c1d6),
-        };
-        let next: u32 = a.rotate_left(5).wrapping_add(mix).wrapping_add(e).wrapping_add(constant).wrapping_add(*word);
-        e = d;
-        d = c;
-        c = b.rotate_left(30);
-        b = a;
-        a = next;
-    }
-    state[0] = state[0].wrapping_add(a);
-    state[1] = state[1].wrapping_add(b);
-    state[2] = state[2].wrapping_add(c);
-    state[3] = state[3].wrapping_add(d);
-    state[4] = state[4].wrapping_add(e);
-}
+use sha1::{
+    Digest,
+    Sha1,
+};
 
 /// What:
-/// `pub(crate) fn sha1(parts: &[&[u8]]) -> [u8; DIGEST_BYTES]` is the SHA-1 digest of the parts joined in order.
+/// `const DIGEST_BYTES: usize` is the length of a SHA-1 digest,
+/// in the unsigned width of an array length (`usize`;
+/// the siblings `u32` and `u64` would need a cast to size an array).
 /// Why:
-/// An object's name is the digest of its header and its body,
-/// which are held apart.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sha1(parts: Uint8Array[]): Uint8Array
-/// ```
-pub(crate) fn sha1(parts: &[&[u8]]) -> [u8; DIGEST_BYTES] {
-    let mut state: [u32; 5] = [0x6745_2301, 0xefcd_ab89, 0x98ba_dcfe, 0x1032_5476, 0xc3d2_e1f0];
-    let mut pending: Vec<u8> = Vec::with_capacity(BLOCK_BYTES * 2);
-    let mut length: u64 = 0;
-    for part in parts {
-        length += part.len() as u64;
-        pending.extend_from_slice(part);
-        let whole: usize = pending.len() / BLOCK_BYTES * BLOCK_BYTES;
-        for block in pending[..whole].as_chunks::<BLOCK_BYTES>().0 {
-            compress(&mut state, block);
-        }
-        pending.drain(..whole);
-    }
-    pending.push(0x80);
-    while pending.len() % BLOCK_BYTES != BLOCK_BYTES - 8 {
-        pending.push(0);
-    }
-    pending.extend_from_slice(&(length * 8).to_be_bytes());
-    for block in pending.as_chunks::<BLOCK_BYTES>().0 {
-        compress(&mut state, block);
-    }
-    let mut digest: [u8; DIGEST_BYTES] = [0; DIGEST_BYTES];
-    for (slot, word) in digest.as_chunks_mut::<4>().0.iter_mut().zip(state) {
-        slot.copy_from_slice(&word.to_be_bytes());
-    }
-    return digest;
-}
+/// A Git object name is 20 bytes,
+/// and this number sizes the array the caller compares.
+const DIGEST_BYTES: usize = 20;
 
 /// What:
 /// `pub(crate) fn object_name(kind: &str, body: &[u8]) -> [u8; DIGEST_BYTES]` is the name Git gives an object:
-/// the digest of `<kind> <length>\0` and the body.
+/// the digest of `<kind> <length>\0` followed by the body.
+/// `kind` and `body` are borrowed (the caller keeps them);
+/// the returned 20-byte array is owned because the caller compares it after this call returns.
 /// Why:
 /// Comparing it with the name an object is stored under shows that the stored bytes are that object.
 ///
@@ -111,7 +60,55 @@ pub(crate) fn sha1(parts: &[&[u8]]) -> [u8; DIGEST_BYTES] {
 /// ```ts
 /// function objectName(kind: string, body: Uint8Array): Uint8Array
 /// ```
-pub(crate) fn object_name(kind: &str, body: &[u8]) -> [u8; DIGEST_BYTES] {
+pub(crate) fn object_name(
+    kind: &str,
+    body: &[u8],
+) -> [u8; DIGEST_BYTES] {
+    // What: `format!("{kind} {}\0", body.len())` builds Git's header for this object: the kind, a space, the body's
+    //       length in decimal, and a NUL byte. `String` (not `&str`) owns the text this call just made.
+    // Why: The header is the first part hashed, and the length is what makes the name cover the body's boundaries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const header = `${kind} ${body.length}\0`;
+    // ```
     let header: String = format!("{kind} {}\0", body.len());
-    return sha1(&[header.as_bytes(), body]);
+    // What: `Sha1::new()` starts a fresh SHA-1 hasher in its input state.
+    // Why: Each object name starts from the published initial state, never from a shared one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hasher = createHash('sha1');
+    // ```
+    let mut hasher: Sha1 = Sha1::new();
+    // What: `hasher.update(header.as_bytes())` feeds the header's UTF-8 bytes to the hasher (`as_bytes` borrows them;
+    //       it makes no copy), and the next `update(body)` feeds the payload the same way.
+    // Why: Streaming both parts keeps the payload where it already lies instead of copying it into a joined buffer.
+    // Gotcha: SHA-1 is computed over the concatenation, so the order of the two calls is part of the object name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hasher.update(header, 'utf8');
+    // hasher.update(body);
+    // ```
+    hasher.update(header.as_bytes());
+    hasher.update(body);
+    // What: `hasher.finalize()` pads and compresses the stream and hands back the 20-byte output array, and `.into()`
+    //       converts that borrowed-length array into the fixed `[u8; DIGEST_BYTES]` the caller compares
+    //       (no trailing `;` on `return` means the value goes back to the caller).
+    // Why: The caller holds object names as fixed 20-byte arrays, so a mismatch is one `!=` and not a slice copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return hasher.digest();
+    // ```
+    let finished: [u8; DIGEST_BYTES] = hasher.finalize().into();
+    return finished;
 }
+
+/// The tests of the object names this module computes.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "git_sha1_tests.rs"]
+mod git_sha1_tests;

@@ -15,8 +15,7 @@ export type TextStats = {
    */
   readonly maxCharLength: number;
   /**
-   Line count, using editor-style counting: a single trailing newline
-   does not add a phantom empty line.
+   Non-blank line count: empty and whitespace-only lines are excluded.
    */
   readonly lines: number;
   /**

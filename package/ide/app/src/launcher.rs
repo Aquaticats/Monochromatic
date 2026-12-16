@@ -16,8 +16,7 @@
 //!  Desktop shells match a window to its launcher entry by app id (`StartupWMClass` in
 //!      `share/applications/monochromatic.ide.desktop`);
 //!  Slint's default backend sets none,
-//!  and the id
-//!      cannot be changed after the window is created.
+//!  and the id cannot be changed after the window is created.
 //!  The device is opened here and handed to Slint
 //!       because nothing in the IDE paints on the CPU:
 //!  Slint's own adapter choice may land on a CPU adapter (lavapipe),
@@ -34,8 +33,7 @@
 use crate::gpu_device::open_hardware_device;
 /// What:
 ///  The trait that adds `with_name` (the Wayland app id) to winit window attributes;
-///  `use`
-///       brings it into scope like a TS import.
+///  `use` brings it into scope like a TS import.
 /// Why:
 ///  Without the trait in scope the method does not exist on the attributes value.
 ///
@@ -66,7 +64,10 @@ use i_slint_backend_winit::winit::window::WindowAttributes;
 /// ```ts
 /// import { BackendSelector, WGPUConfiguration } from 'slint';
 /// ```
-use slint::{BackendSelector, wgpu_30::WGPUConfiguration};
+use slint::{
+    BackendSelector,
+    wgpu_30::WGPUConfiguration,
+};
 
 /// What:
 ///  The app id.
@@ -91,8 +92,7 @@ const RENDERER: &str = "femtovg-wgpu";
 
 /// What:
 ///  The window-attributes hook:
-///  stamp the app id onto the window being created and hand the
-///       attributes back (taken and returned by value).
+///  stamp the app id onto the window being created and hand the attributes back (taken and returned by value).
 /// Why:
 ///  Passed to `BackendSelector::with_winit_window_attributes_hook(...)`,
 ///  which calls it at window creation.
@@ -200,8 +200,7 @@ fn choose_backend(requested: &str) -> anyhow::Result<BackendChoice> {
 /// What:
 ///  Open the GPU,
 ///  then install the winit backend on it with the app-id hook,
-///  unless the environment asks Slint for
-///       another backend.
+///  unless the environment asks Slint for another backend.
 ///  `anyhow::Result<()>` is success without a value,
 ///  or an error.
 /// Why:

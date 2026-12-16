@@ -5,6 +5,7 @@ import * as v from 'valibot';
 import type { AdvisorTheme, } from './ports.ts';
 import type { ForeignHostCapability, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { firstAdvisoryLine, } from './rendering-summary.ts';
+import { advisorStartReasonText, } from './operation-progress.ts';
 
 /**
  A legacy or malformed result must continue through the existing fallback renderer.
@@ -20,6 +21,11 @@ const OperationViewSchema = v.object({
       model: v.string(),
       attempt: v.number(),
       state: v.string(),
+      /**
+       Absent on records persisted before the ledger recorded start decisions,
+       and on any decision a later version adds.
+       */
+      startReason: v.exactOptional(v.string(),),
     },),),
     reviews: v.array(v.object({ model: v.string(), },),),
     usageIncomplete: v.boolean(),
@@ -92,13 +98,15 @@ export function renderAdvisorOperationSummary({
             === 1 ? '' : 's'}; ${operation.end ?? 'running'}`,
   );
   /**
-   Every attempted endpoint remains visible after partial progress is replaced.
+   Every attempted endpoint remains visible after partial progress is replaced,
+   and a collapsed row still says why an attempt was started.
    */
   const attempts = operation.attempts
     .map(function attemptLabel(attempt: {
       readonly model: string;
       readonly attempt: number;
-      readonly state: string
+      readonly state: string;
+      readonly startReason?: string;
     }): string {
     /**
      Icon and text remain distinguishable without color.
@@ -108,9 +116,13 @@ export function renderAdvisorOperationSummary({
      Color is a second cue rather than the only indication of state.
      */
       const color = attempt.state === 'succeeded' ? 'success' : attempt.state === 'failed' ? 'error' : (attempt.state === 'cancelled') || (attempt.state === 'empty') ? 'warning' : attempt.state === 'running' ? 'accent' : 'dim';
+    /**
+     Why the scheduler started this attempt, blank when its start explains itself.
+     */
+      const reason = advisorStartReasonText(attempt.startReason,);
       return theme.fg(
         color,
-        `${icon} ${attempt.model} #${String(attempt.attempt,)} ${attempt.state}`,
+        `${icon} ${attempt.model} #${String(attempt.attempt,)} ${attempt.state}${reason === '' ? '' : ` (${reason})`}`,
       );
     },)
     .join('; ',);

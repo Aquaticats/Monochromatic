@@ -6,10 +6,9 @@
 //! so a person asking for the version or the help
 //! learns there that a wrapper is in the way and where the real cargo is.
 //! Every other run stays unbranded:
-//! the manifest
-//! warnings name the manifests and the rule,
+//! the manifest warnings name the manifests and the rule,
 //! not the wrapper.
-//! This is how `hub` and `mpm-shadow` do it.
+//! This is how `hub` and `chromapm` do it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,11 +63,9 @@ pub const HELP_WORDS: [&str; 3] = ["--help", "-h", "help"];
 /// `pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest` classifies a command line.
 /// Why:
 /// Only a command line that is exactly one of those words is a top-level request.
-/// `cargo build --help` and
-/// `cargo help build` ask about a command,
+/// `cargo build --help` and `cargo help build` ask about a command,
 /// and `cargo --color never --version` has an option in front;
-/// each prints exactly what
-/// cargo printed,
+/// each prints exactly what cargo printed,
 /// with no notice.
 ///
 /// In TS you'd write (pseudocode):
@@ -102,7 +99,7 @@ pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest {
 /// Why:
 /// It names the wrapper,
 /// its version and the real cargo it ran,
-/// in the shape `hub` and `mpm-shadow` use.
+/// in the shape `hub` and `chromapm` use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,7 +107,11 @@ pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest {
 /// ```
 pub fn version_line(real_cargo: &Path) -> String {
     // `env!("CARGO_PKG_VERSION")` is the crate's version from `Cargo.toml`, read at compile time.
-    return format!("cargo-shadow {}, shadowing cargo at {}\n", env!("CARGO_PKG_VERSION"), real_cargo.display());
+    return format!(
+        "cargo-shadow {}, shadowing cargo at {}\n",
+        env!("CARGO_PKG_VERSION"),
+        real_cargo.display()
+    );
 }
 
 /// What:
@@ -145,10 +146,31 @@ other command goes straight to cargo.\n",
 /// ```ts
 /// export function noticeText(request: TopLevelRequest, realCargo: string): string | undefined
 /// ```
-pub fn notice_text(request: TopLevelRequest, real_cargo: &Path) -> Option<String> {
+pub fn notice_text(
+    request: TopLevelRequest,
+    real_cargo: &Path,
+) -> Option<String> {
     match request {
         TopLevelRequest::Version => return Some(version_line(real_cargo)),
         TopLevelRequest::Help => return Some(help_section(real_cargo)),
         TopLevelRequest::Other => return None,
     }
 }
+
+/// What:
+/// `#[cfg(test)] mod shadow_notice_tests;` declares the tests in `src/shadow_notice_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the notice:"
+/// so the behavior of `shadow_notice` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shadow_notice_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "shadow_notice_tests.rs"]
+mod shadow_notice_tests;

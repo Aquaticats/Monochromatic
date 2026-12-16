@@ -77,8 +77,7 @@ The recorded run used Node `26.13.0`.
 No browser account is needed.
 
 The clients derive paths from the current user's home.
-They expect the unpacked build and disposable profile under
-`${HOME}/temp/agent/chromium-live-repro-1733707`.
+They expect the unpacked build and disposable profile under `${HOME}/temp/agent/chromium-live-repro-1733707`.
 The browser needs a non-default `--user-data-dir`,
 `--remote-debugging-port=0`,
 `--no-first-run`,
@@ -122,8 +121,7 @@ The public evidence contains selected sanitized fields.
 ## Cleanup verification at 2026-11-03T10:15:25.739+00:00
 
 The primary measurement browser exited with code zero.
-The separate profile-placement probe emitted Chromium's
-`FATAL:content/common/zygote/zygote_communication_linux.cc:176`
+The separate profile-placement probe emitted Chromium's `FATAL:content/common/zygote/zygote_communication_linux.cc:176`
 with `NOTREACHED hit. Did not receive ping from zygote child`
 and exited with code `134` when its desktop and launcher scopes were stopped together.
 That is a separate teardown observation,

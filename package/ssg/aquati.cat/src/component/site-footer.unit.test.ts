@@ -11,6 +11,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  locales,
+  type Locale,
   siteFooterStyles,
   siteFooterHtml,
 } from '../../dist/final/node/index.mjs';
@@ -56,21 +58,72 @@ const CYCLE_SHIFT = 32;
  */
 const DELAY_SELECTOR = 'site-footer .ticker-stack > p:nth-child(';
 
+/**
+ One line of each translated ticker, quoted so a swap of two locales' arrays
+ cannot pass the comparison below.
+ */
+const SAMPLED_LINES = {
+  ca: 'Les marmotes es poden netejar amb corrons de pintura.',
+  en: 'Marmots can be cleaned with paint rollers.',
+  zh: '土拨鼠可以用油漆滚筒来清洗。',
+} as const satisfies Record<Locale, string>;
+
 //endregion Fixtures
 
 await describe({
   name: 'site footer newsticker',
   children: [
-    it({
-      name: 'renders one paragraph per quote inside the ticker stack',
-      fn: async function rendersOneParagraphPerQuote(): Promise<void> {
-        /**
-         Rendered footer markup.
-         */
-        const markup = siteFooterHtml();
+    ...locales.map(function localeTicker(lang,) {
+      return it({
+        name: `renders one paragraph per quote in ${lang}, so one timeline serves every locale`,
+        fn: async function rendersOneParagraphPerQuote(): Promise<void> {
+          /**
+           Rendered footer markup for this locale.
+           */
+          const markup = siteFooterHtml(lang,);
 
-        expect(markup.split('<p>',).length - 1,).toBe(QUOTE_COUNT,);
-        expect(markup,).toContain('class="ticker-stack"',);
+          expect(markup.split('<p>',).length - 1,).toBe(QUOTE_COUNT,);
+          expect(markup,).toContain('class="ticker-stack"',);
+        },
+      },);
+    },),
+    ...locales.map(function localeLine(lang,) {
+      return it({
+        name: `draws ${lang}'s own lines`,
+        fn: async function drawsOwnLines(): Promise<void> {
+          expect(siteFooterHtml(lang,),).toContain(SAMPLED_LINES[lang],);
+        },
+      },);
+    },),
+    it({
+      name: 'leaves no line in English on a Catalan or Chinese page',
+      fn: async function leavesNoEnglishLine(): Promise<void> {
+        /**
+         English lines, in the order the ticker cycles through them.
+         */
+        const englishLines = (siteFooterHtml('en',)
+          .split('<p>',)
+          .slice(1,)
+          .map(function lineText(chunk,) {
+            return chunk.slice(0, chunk.indexOf('</p>',),);
+          },));
+
+        for (const lang of ['ca', 'zh'] as const) {
+          /**
+           This locale's lines, in the same order.
+           */
+          const lines = siteFooterHtml(lang,)
+            .split('<p>',)
+            .slice(1,)
+            .map(function lineText(chunk,) {
+              return chunk.slice(0, chunk.indexOf('</p>',),);
+            },);
+
+          expect(lines,).toHaveLength(englishLines.length,);
+          for (const [index, line,] of lines.entries()) {
+            expect(line,).not.toBe(englishLines[index],);
+          }
+        }
       },
     },),
     it({

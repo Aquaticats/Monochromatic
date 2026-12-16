@@ -5,16 +5,13 @@
 > Use `~/temp/agent` for current work.
 
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
-source audits against the three iOS platform walls plus the kopia/music-player functional
-requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
-run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
-`../ios-iphone-x-music-player-kopia-stack.md`.
+source audits against the three iOS platform walls plus the kopia/music-player functional requirements),
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where run,
+live in `device-gate-results.md`;
+the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
 
@@ -64,29 +61,29 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- wkwebview-jit
+wkwebview-jit
 
 Quasar's UI logic is JavaScript,
- and it relies on JIT,
- but that JIT runs in the out-of-process WKWebView Web Content Process,
- which is the one process Apple grants the dynamic-codesigning (JIT) entitlement.
- No JIT or W^X violation occurs in the app process:
- Capacitor's host and any native plugins are AOT Swift/ObjC.
- This is the iOS-favorable mirror image of the NativeScript-on-Android DENY_EXECMEM problem;
- here the scripted UI is structurally quarantined in the allowed process.
- WKWebView's multi-process architecture (separate Web Content Process running the JS engine + JIT,
- IPC to the app process) is documented by Apple,
- and Capacitor explicitly uses WKWebView (not UIWebView).
+and it relies on JIT,
+but that JIT runs in the out-of-process WKWebView Web Content Process,
+which is the one process Apple grants the dynamic-codesigning (JIT) entitlement.
+No JIT or W^X violation occurs in the app process:
+Capacitor's host and any native plugins are AOT Swift/ObjC.
+This is the iOS-favorable mirror image of the NativeScript-on-Android DENY_EXECMEM problem;
+here the scripted UI is structurally quarantined in the allowed process.
+WKWebView's multi-process architecture (separate Web Content Process running the JS engine + JIT,
+IPC to the app process) is documented by Apple,
+and Capacitor explicitly uses WKWebView (not UIWebView).
 
 Source:
- Apple WKWebView docs (developer.
+Apple WKWebView docs (developer.
 apple.
 com/documentation/webkit/wkwebview:
- out-of-process Web Content Process runs JS JIT);
- capacitorjs.
+out-of-process Web Content Process runs JS JIT);
+capacitorjs.
 com/docs/ios ('Capacitor uses WKWebView,
- not the deprecated UIWebView');
- /tmp/agent/quasar-audit-20260612/app-vite/lib/modes/cordova/config-file.
+not the deprecated UIWebView');
+/tmp/agent/quasar-audit-20260612/app-vite/lib/modes/cordova/config-file.
 js:
 177 (cordova-plugin-wkwebview-engine / CDVWKWebViewEngine.
 m)
@@ -94,181 +91,181 @@ m)
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Not provided by Quasar;
- inherited from the Capacitor substrate.
- A Capacitor iOS plugin is a Swift class extending CAPPlugin + CAPBridgedPlugin
- that registers methods (pluginMethods array of CAPPluginMethod) exposed to JS over the CAPBridge (CAPPluginCall.
+Not provided by Quasar;
+inherited from the Capacitor substrate.
+A Capacitor iOS plugin is a Swift class extending CAPPlugin + CAPBridgedPlugin
+that registers methods (pluginMethods array of CAPPluginMethod) exposed to JS over the CAPBridge (CAPPluginCall.
 resolve/reject).
- That Swift plugin links a Rust/Go/C static library
- or XCFramework as a normal Xcode dependency declared via CocoaPods (.
+That Swift plugin links a Rust/Go/C static library
+or XCFramework as a normal Xcode dependency declared via CocoaPods (.
 podspec s.
 dependency) or Swift Package Manager (Package.
 swift),
- then calls it through the Swift/ObjC -> C FFI.
- kopia ships as a gomobile c-archive .
+then calls it through the Swift/ObjC -> C FFI.
+kopia ships as a gomobile c-archive .
 xcframework (or a Rust staticlib);
- the plugin calls it and surfaces results to the Vue UI over the JS bridge.
- Note this is a two-hop path:
- JS <-> Swift (Capacitor bridge) and Swift <-> Rust/Go (C FFI).
+the plugin calls it and surfaces results to the Vue UI over the JS bridge.
+Note this is a two-hop path:
+JS <-> Swift (Capacitor bridge) and Swift <-> Rust/Go (C FFI).
 
 Source:
- capacitorjs.
+capacitorjs.
 com/docs/plugins/ios (CAPPlugin/CAPBridgedPlugin,
- CAPPluginMethod,
- CocoaPods .
+CAPPluginMethod,
+CocoaPods .
 podspec / SPM Package.
 swift dependency linking of C/Rust/Go static libs and XCFrameworks);
- /tmp/agent/quasar-audit-20260612/app-vite/lib/modes/capacitor/capacitor-builder.
+/tmp/agent/quasar-audit-20260612/app-vite/lib/modes/capacitor/capacitor-builder.
 js (xcodebuild of the generated App.
 xcworkspace)
 
 ## Wall 3: background execution
 
 Inherited from the Capacitor/iOS substrate;
- no long-running foreground service exists.
- A multi-hour kopia snapshot cannot run as a continuous task
- and must be restructured around background URLSession
- (out-of-process uploads/downloads to pCloud that survive suspension) plus BGProcessingTask (short,
- idle/charging windows) driven from a native Capacitor plugin.
- The WKWebView/JS layer cannot keep work alive in the background;
- the transfer must live in the Swift plugin calling URLSession background sessions and BGTaskScheduler.
- Quasar contributes nothing here and adds nothing that changes it.
+no long-running foreground service exists.
+A multi-hour kopia snapshot cannot run as a continuous task
+and must be restructured around background URLSession
+(out-of-process uploads/downloads to pCloud that survive suspension) plus BGProcessingTask (short,
+idle/charging windows) driven from a native Capacitor plugin.
+The WKWebView/JS layer cannot keep work alive in the background;
+the transfer must live in the Swift plugin calling URLSession background sessions and BGTaskScheduler.
+Quasar contributes nothing here and adds nothing that changes it.
 
 Source:
- Apple iOS background execution model (URLSession background configuration + BGTaskScheduler/BGProcessingTask);
- Capacitor native-plugin mechanism per capacitorjs.
+Apple iOS background execution model (URLSession background configuration + BGTaskScheduler/BGProcessingTask);
+Capacitor native-plugin mechanism per capacitorjs.
 com/docs/plugins/ios.
- No Quasar source touches background execution (grep of app-vite found only WKWebView/build delegation).
+No Quasar source touches background execution (grep of app-vite found only WKWebView/build delegation).
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Not in the WebView;
- in a native Capacitor plugin.
- The in-app S3/HTTP endpoint kopia targets is run by Swift/ObjC native code
- (e.g. an embedded HTTP server library or the Go/Rust static lib's own listener bound to 127.0.0.1) inside the app
- process,
- exposed to JS only for control.
- The Vue UI cannot host a socket server itself;
- it orchestrates the native plugin over the CAPBridge.
+Not in the WebView;
+in a native Capacitor plugin.
+The in-app S3/HTTP endpoint kopia targets is run by Swift/ObjC native code
+(e.g. an embedded HTTP server library or the Go/Rust static lib's own listener bound to 127.0.0.1) inside the app
+process,
+exposed to JS only for control.
+The Vue UI cannot host a socket server itself;
+it orchestrates the native plugin over the CAPBridge.
 
 Source:
- capacitorjs.
+capacitorjs.
 com/docs/plugins/ios (native plugin runs arbitrary Swift/ObjC + linked C/Rust/Go code in-process);
- substrate capability,
- not a Quasar feature
+substrate capability,
+not a Quasar feature
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Two valid paths,
- both via the substrate.
- (1) Native:
- a Capacitor plugin uses URLSession (incl.
- background URLSession for the streaming/resumable transfer to pCloud),
- which is the correct path for multi-GB streamed uploads.
- (2) WebView:
- fetch/XHR/WebSocket from the Vue layer works for foreground requests but cannot stream in the background
- and is subject to WKWebView networking.
- For kopia-to-pCloud the native URLSession path is required.
- Note Quasar's Cordova mode injects a CDVWKWebViewEngine TLS-trust override (accepts server trust unconditionally),
- which is a security smell to avoid in the production HTTPS-to-pCloud path.
+Two valid paths,
+both via the substrate.
+(1) Native:
+a Capacitor plugin uses URLSession (incl.
+background URLSession for the streaming/resumable transfer to pCloud),
+which is the correct path for multi-GB streamed uploads.
+(2) WebView:
+fetch/XHR/WebSocket from the Vue layer works for foreground requests but cannot stream in the background
+and is subject to WKWebView networking.
+For kopia-to-pCloud the native URLSession path is required.
+Note Quasar's Cordova mode injects a CDVWKWebViewEngine TLS-trust override (accepts server trust unconditionally),
+which is a security smell to avoid in the production HTTPS-to-pCloud path.
 
 Source:
- /tmp/agent/quasar-audit-20260612/app-vite/lib/modes/cordova/config-file.
+/tmp/agent/quasar-audit-20260612/app-vite/lib/modes/cordova/config-file.
 js:
 160-210 (#prepareWkWebEngine injects didReceiveAuthenticationChallenge accepting serverTrust);
- capacitorjs.
+capacitorjs.
 com/docs/plugins/ios (native plugin -> URLSession)
 
 ## Audio (music-player port)
 
 Decode:
- symphonia 0.6 (all features) + libopus decode runs unchanged as Rust inside a native plugin's linked static lib;
- pure CPU/no platform API,
- reused via FFI.
+symphonia 0.6 (all features) + libopus decode runs unchanged as Rust inside a native plugin's linked static lib;
+pure CPU/no platform API,
+reused via FFI.
 
 Output:
- cpal 0.18 has a real iOS CoreAudio backend that uses RemoteIO Audio Units + AVAudioSession for output.
- The output stream is driven by RemoteIO AudioUnit render callbacks;
- the host module is cfg-gated for non-macOS Apple targets (iOS/tvOS).
- So cpal output is reused on iOS via FFI;
- no AVAudioEngine rewrite is required for audio output.
- Low-latency output is achievable through RemoteIO.
- Always-on true-peak normalization + on-disk peak cache are pure Rust and reuse unchanged.
+cpal 0.18 has a real iOS CoreAudio backend that uses RemoteIO Audio Units + AVAudioSession for output.
+The output stream is driven by RemoteIO AudioUnit render callbacks;
+the host module is cfg-gated for non-macOS Apple targets (iOS/tvOS).
+So cpal output is reused on iOS via FFI;
+no AVAudioEngine rewrite is required for audio output.
+Low-latency output is achievable through RemoteIO.
+Always-on true-peak normalization + on-disk peak cache are pure Rust and reuse unchanged.
 
 Rust core reuse:
- Reused via FFI,
- NOT rewritten on AVAudioEngine.
- The entire Rust core (symphonia decode + libopus + true-peak normalization + peak cache + cpal RemoteIO output) is
- kept behind a Capacitor native plugin and called through Swift<->Rust C FFI.
- What does NOT carry over is the Slint UI:
- the player's UI is a from-scratch rewrite in Vue/Quasar,
- and the Rust core is reached through two bridges (JS<->Swift Capacitor bridge,
- then Swift<->Rust C FFI).
- So 'reuse' means the audio/business core reuses;
- the app itself is a UI rewrite,
- not a port of the Slint app.
- The Slint master-rev pin with winit/femtovg/software renderers is irrelevant on this stack
- since rendering becomes WKWebView/Vue.
+Reused via FFI,
+NOT rewritten on AVAudioEngine.
+The entire Rust core (symphonia decode + libopus + true-peak normalization + peak cache + cpal RemoteIO output) is
+kept behind a Capacitor native plugin and called through Swift<->Rust C FFI.
+What does NOT carry over is the Slint UI:
+the player's UI is a from-scratch rewrite in Vue/Quasar,
+and the Rust core is reached through two bridges (JS<->Swift Capacitor bridge,
+then Swift<->Rust C FFI).
+So 'reuse' means the audio/business core reuses;
+the app itself is a UI rewrite,
+not a port of the Slint app.
+The Slint master-rev pin with winit/femtovg/software renderers is irrelevant on this stack
+since rendering becomes WKWebView/Vue.
 
 Source:
- /tmp/agent/cpal-audit-20260612/src/host/coreaudio/ios/`mod.rs`:
+/tmp/agent/cpal-audit-20260612/src/host/coreaudio/ios/`mod.rs`:
 1 ('CoreAudio implementation for iOS using AVAudioSession and RemoteIO Audio Units';
- objc2_avf_audio:
+objc2_avf_audio:
 :
 AVAudioSession;
- kAudioOutputUnitProperty_EnableIO);
- /tmp/agent/cpal-audit-20260612/src/host/coreaudio/`mod.rs`:
+kAudioOutputUnitProperty_EnableIO);
+/tmp/agent/cpal-audit-20260612/src/host/coreaudio/`mod.rs`:
 12-26 (#[cfg(not(target_os = "macos"))] mod ios);
- /tmp/agent/cpal-audit-20260612/`Cargo.toml`:
+/tmp/agent/cpal-audit-20260612/`Cargo.toml`:
 3 (version = 0.18.1)
 
 ## Gate probe and toolchain
 
 Minimal app:
- scaffold a Quasar Capacitor app (quasar dev/build -m capacitor -T ios),
- add one native Capacitor plugin (Swift CAPPlugin)
- that links a trivial Rust staticlib/XCFramework exporting a C function
- (e.g. returns a number or echoes a string over FFI),
- register one pluginMethod,
- and call it from a Vue page.
- Build the generated App.
+scaffold a Quasar Capacitor app (quasar dev/build -m capacitor -T ios),
+add one native Capacitor plugin (Swift CAPPlugin)
+that links a trivial Rust staticlib/XCFramework exporting a C function
+(e.g. returns a number or echoes a string over FFI),
+register one pluginMethod,
+and call it from a Vue page.
+Build the generated App.
 xcworkspace with xcodebuild,
- sign,
- install on the iPhone X.
- Exact on-device signal:
- the Vue WebView renders the value returned by the Rust FFI round-trip
- (JS -> CAPBridge -> Swift -> Rust staticlib -> back),
- proving wall 1 (link + call a native static lib from app code) on a real device.
- Wall 2 needs no probe:
- the UI JS JITs in the WKWebView content process by construction.
- Optional second probe:
- have the plugin start a 127.0.0.1 HTTP listener and a background URLSession to confirm the kopia-app substrate paths.
+sign,
+install on the iPhone X.
+Exact on-device signal:
+the Vue WebView renders the value returned by the Rust FFI round-trip
+(JS -> CAPBridge -> Swift -> Rust staticlib -> back),
+proving wall 1 (link + call a native static lib from app code) on a real device.
+Wall 2 needs no probe:
+the UI JS JITs in the WKWebView content process by construction.
+Optional second probe:
+have the plugin start a 127.0.0.1 HTTP listener and a background URLSession to confirm the kopia-app substrate paths.
 
 Toolchain:
- macOS with Xcode (>= 14,
- iOS 15+ SDK per Capacitor) + Command Line Tools;
- CocoaPods (and/or SPM,
- built into Xcode);
- Node.
+macOS with Xcode (>= 14,
+iOS 15+ SDK per Capacitor) + Command Line Tools;
+CocoaPods (and/or SPM,
+built into Xcode);
+Node.
 js + a package manager (pnpm/npm) with @quasar/cli and @quasar/app-vite;
- @capacitor/cli + @capacitor/ios;
- Rust toolchain with the aarch64-apple-ios target (rustup target add aarch64-apple-ios) plus cargo-lipo
- or cbindgen / `cargo build --target aarch64-apple-ios` to produce the staticlib/XCFramework;
- for kopia,
- the Go toolchain with gomobile to emit the c-archive .
+@capacitor/cli + @capacitor/ios;
+Rust toolchain with the aarch64-apple-ios target (rustup target add aarch64-apple-ios) plus cargo-lipo
+or cbindgen / `cargo build --target aarch64-apple-ios` to produce the staticlib/XCFramework;
+for kopia,
+the Go toolchain with gomobile to emit the c-archive .
 xcframework.
- A paid/free Apple developer signing identity for on-device install.
+A paid/free Apple developer signing identity for on-device install.
 
 ## Supporting-stack vets this framework drags in
 

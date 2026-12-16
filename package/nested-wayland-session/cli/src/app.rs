@@ -6,20 +6,17 @@
 //!
 //! `run` is the whole-program entry the binary calls.
 //!  It stays deliberately thin:
-//!  each
-//! subsystem (backend,
+//!  each subsystem (backend,
 //!  state,
 //!  child,
 //!  rendering,
-//!  per-event handling) lives in its own
-//! module,
+//!  per-event handling) lives in its own module,
 //!  and this file only connects them and owns the event loop.
 
 /// What:
 ///      Grouped `use` of the shared-memory import trait,
 ///  the winit event enum,
-///  the
-///           event loop,
+///  the event loop,
 ///  and the display.
 /// Why:
 ///       `run` and `handle_winit_event` reference these.
@@ -29,7 +26,10 @@
 /// import { ImportMemWl, WinitEvent, EventLoop, Display } from "smithay";
 /// ```
 use smithay::{
-    backend::{renderer::ImportMemWl, winit::WinitEvent},
+    backend::{
+        renderer::ImportMemWl,
+        winit::WinitEvent,
+    },
     reexports::{
         calloop::EventLoop,
         wayland_server::Display,
@@ -41,7 +41,10 @@ use smithay::{
 ///  Error helpers.
 /// Why:
 ///       `run` returns `Result<i32>` and annotates setup failures.
-use anyhow::{Context, Result};
+use anyhow::{
+    Context,
+    Result,
+};
 
 /// What:
 ///      Grouped `use` of our own modules' items.
@@ -56,15 +59,25 @@ use anyhow::{Context, Result};
 /// import { initBackend } from "./backend"; import { spawnChild, ... } from "./child"; ...
 /// ```
 use crate::{
-    lazy_error_text::failed_error,
-    appearance_portal::{AppearancePortal, PortalStart},
+    appearance_portal::{
+        AppearancePortal,
+        PortalStart,
+    },
     backend::init_backend,
     backend_headless::init_headless_backend,
-    backend_select::{select_backend, BackendKind, ParentEnvironment},
-    child::{register_exit_poll, spawn_child},
+    backend_select::{
+        BackendKind,
+        ParentEnvironment,
+        select_backend,
+    },
+    child::{
+        register_exit_poll,
+        spawn_child,
+    },
     cli::Config,
     control,
     launcher_listen::LauncherLog,
+    lazy_error_text::failed_error,
     plasma_services::PlasmaServices,
     private_bus::PrivateBus,
     render::redraw,
@@ -90,8 +103,7 @@ use tracing::info;
 ///           returns the hosted client's exit code (or an error if setup failed).
 /// Why:
 ///       The single top-level function the binary invokes;
-///  returning the code lets
-///           `main` propagate it to the shell.
+///  returning the code lets `main` propagate it to the shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,7 +345,11 @@ pub fn run(config: Config) -> Result<i32> {
 /// ```ts
 /// function onWinitEvent(event, _metadata, state) { handleWinitEvent(event, state); }
 /// ```
-fn on_winit_event(event: WinitEvent, _metadata: &mut (), state: &mut Compositor) {
+fn on_winit_event(
+    event: WinitEvent,
+    _metadata: &mut (),
+    state: &mut Compositor,
+) {
     handle_winit_event(event, state);
 }
 
@@ -348,7 +364,7 @@ fn on_winit_event(event: WinitEvent, _metadata: &mut (), state: &mut Compositor)
 /// const addressOfBus = (bus: PrivateBus): string => bus.address();
 /// ```
 fn address_of_bus(bus: &Arc<PrivateBus>) -> String {
-    return bus.address().to_owned()
+    return bus.address().to_owned();
 }
 
 /// What:
@@ -367,8 +383,7 @@ fn flush_after_dispatch(current: &mut Compositor) {
 
 /// What:
 ///      `fn handle_winit_event(event: WinitEvent, state: &mut Compositor)`.
-///  Private
-///           per-event handler.
+///  Private per-event handler.
 /// Why:
 ///       Keep the event match out of `run` so `run` reads as pure orchestration.
 ///
@@ -376,13 +391,19 @@ fn flush_after_dispatch(current: &mut Compositor) {
 /// ```ts
 /// function handleWinitEvent(event, state) { ... }
 /// ```
-fn handle_winit_event(event: WinitEvent, state: &mut Compositor) {
+fn handle_winit_event(
+    event: WinitEvent,
+    state: &mut Compositor,
+) {
     // What:     `match event { ... }`. Match the winit event enum. Only the variants the
     //           fixture cares about are handled; `_ => {}` ignores the rest (including
     //           `Input`, since the fixture injects its own input via the control API).
     // Why:      React to the parent window being resized or closed, and to redraw ticks.
     match event {
-        WinitEvent::Resized { size, .. } => {
+        WinitEvent::Resized {
+            size,
+            ..
+        } => {
             // What:     `WinitEvent::Resized { size, .. }` binds the new framebuffer size and
             //           ignores the other field (`..`), the parent output's scale.
             // Why:      The parent changed the nested window's size. `parent_resized` keeps

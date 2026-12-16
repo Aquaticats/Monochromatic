@@ -1,0 +1,2 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh push yz-s3 <round folder>/logs/smoke-of-this-rounds-own-helpers-run-3/smoke-detached.log.launch.sh /mnt/shared/smoke-detached.log.launch.sh
+pushed <round folder>/logs/smoke-of-this-rounds-own-helpers-run-3/smoke-detached.log.launch.sh -> /mnt/shared/smoke-detached.log.launch.sh in VM yz-s3

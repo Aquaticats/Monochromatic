@@ -1,21 +1,17 @@
 //! The cache-aware resolve that composes the cache and the resolver (service feature).
 //!
-//! This is the one call both the foreground current track and the background warming loop
-//! make:
+//! This is the one call both the foreground current track and the background warming loop make:
 //!  return the cached decision,
 //!  or open the source,
 //!  resolve it under the policy,
-//!  store
-//! the result,
+//!  store the result,
 //!  and return it.
 //!  The opener is invoked only on a miss,
-//!  so a cache hit never
-//! decodes.
+//!  so a cache hit never decodes.
 //!  The platform still owns concurrency,
 //!  priority,
 //!  and cancellation;
-//!  this is only the
-//! per-track get-or-resolve,
+//!  this is only the per-track get-or-resolve,
 //!  which the platform drives in whatever loop it likes.
 
 /// What:
@@ -28,7 +24,10 @@
 /// ```ts
 /// import { CacheError, DecisionCache } from "./cache";
 /// ```
-use crate::cache::{CacheError, DecisionCache};
+use crate::cache::{
+    CacheError,
+    DecisionCache,
+};
 
 /// What:
 ///      `use crate::decision::Decision;`.
@@ -68,8 +67,7 @@ use crate::policy::Policy;
 
 /// What:
 ///      `use crate::bucketpolicy::TrackProvenance;`.
-///  The provenance signals that pick
-///           a long track's bucket.
+///  The provenance signals that pick a long track's bucket.
 /// Why:
 ///       The caller supplies them;
 ///  the resolve on a miss is steered by them.
@@ -106,35 +104,29 @@ use crate::source::TruePeakSource;
 
 /// What:
 ///      `pub async fn cached_or_resolve<Open>(cache: &DecisionCache, policy: &Policy,
-///           fingerprint: u64, decoder_stack_id: u64, open: Open) -> Result<Decision,
-///           CacheError> where Open: FnOnce() -> Result<Box<dyn TruePeakSource>,
-///           TruePeakError>`.
+///           fingerprint: u64, decoder_stack_id: u64, provenance: TrackProvenance,
+///           bones_hot_bins: Option<&[usize]>, open: Open) -> Result<Decision,
+///           CacheError> where Open: FnOnce() -> Result<Box<dyn TruePeakSource>, TruePeakError>`.
 ///  Return the cached decision,
 ///  or open,
 ///  resolve,
 ///  store,
-///  and
-///           return.
-///  `Open` is a one-shot closure (sibling `Fn`/`FnMut`) called only on a
-///           miss;
-///  `Box<dyn TruePeakSource>` (sibling `&mut dyn`) is an owned source the
-///           closure hands over.
+///  and return.
+///  `Open` is a one-shot closure (sibling `Fn`/`FnMut`) called only on a miss;
+///  `Box<dyn TruePeakSource>` (sibling `&mut dyn`) is an owned source the closure hands over.
 /// Why:
 ///       One entry point for the foreground track and the warming loop,
-///  so both share
-///           the cache,
+///  so both share the cache,
 ///  the policy,
 ///  and the precedence rules.
 /// Gotcha:
 ///    The resolve performs a BLOCKING full or probe scan,
-///  so call this where blocking
-///           decode is acceptable (a worker thread or a blocking-tolerant task);
-///  the platform
-///           owns that scheduling and any concurrency around it.
+///  so call this where blocking decode is acceptable (a worker thread or a blocking-tolerant task);
+///  the platform owns that scheduling and any concurrency around it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function cachedOrResolve(cache, policy, fingerprint, decoderStackId, open): Promise<Decision> { ... }
+/// async function cachedOrResolve(cache, policy, fingerprint, decoderStackId, provenance, bonesHotBins, open): Promise<Decision> { ... }
 /// ```
 pub async fn cached_or_resolve<Open>(
     cache: &DecisionCache,
@@ -184,7 +176,11 @@ where
     // ```
     let mut source = open()
         .inspect_err(|error| tracing::warn!(cause = %error, "open failed on cache miss"))
-        .map_err(|error| return CacheError { message: error.to_string() })?;
+        .map_err(|error| {
+            return CacheError {
+                message: error.to_string(),
+            };
+        })?;
     // What:     `let decision = resolve_decision_for(policy, source.as_mut(), provenance,
     //           bones_hot_bins).inspect_err(|error| warn!(...)).map_err(...)?;`. Drive the
     //           source through the policy under the track's bucket; `.as_mut()` lends the
@@ -198,7 +194,11 @@ where
     // ```
     let decision = resolve_decision_for(policy, source.as_mut(), provenance, bones_hot_bins)
         .inspect_err(|error| tracing::warn!(cause = %error, "resolve failed on cache miss"))
-        .map_err(|error| return CacheError { message: error.to_string() })?;
+        .map_err(|error| {
+            return CacheError {
+                message: error.to_string(),
+            };
+        })?;
     // What:     `cache.put(fingerprint, identity, &decision).await?;`. Persist it; precedence
     //           in the cache keeps an exact row from being downgraded.
     // Why:      Later plays hit the cache.
@@ -217,13 +217,12 @@ where
     // ```ts
     // return decision;
     // ```
-    return Ok(decision)
+    return Ok(decision);
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "service_tests.rs"] mod tests;`.
-///  Test-only submodule in
-///           the sibling file,
+///  Test-only submodule in the sibling file,
 ///  gated to test builds of the `service` feature.
 /// Why:
 ///       Keep this file to production code;

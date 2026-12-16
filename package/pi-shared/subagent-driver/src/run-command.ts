@@ -25,9 +25,9 @@ const BYTES_PER_MEBIBYTE = 1_048_576;
 const COMMAND_OUTPUT_MEBIBYTES = 8;
 
 /**
- The largest output a command may print.
+ The largest output a command may print, which the runner that shows a command's lines as they come keeps to as well.
  */
-const COMMAND_OUTPUT_BYTES: number = COMMAND_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE;
+export const COMMAND_OUTPUT_BYTES: number = COMMAND_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE;
 
 /**
  Seconds a question of the machine may take. `systemctl show` and `ps -e` each answered in tens of milliseconds on this machine

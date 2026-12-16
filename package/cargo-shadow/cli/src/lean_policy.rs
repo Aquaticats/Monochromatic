@@ -6,7 +6,8 @@
 //! each with the measurement or decision it rests on.
 //! Why:
 //! The owner decided on 2026-11-07 that these are measured and recorded as coordinator picks with the owner's veto open
-//! (`doc/handover/questions-for-the-owner.md`);
+//! (`doc/planning/lean-build-dirs.md`,
+//! "Owner decision and what was built");
 //! a shipped limit cites its measurement beside the value.
 //! The measurements and their dates are in `doc/planning/lean-build-dirs.md`,
 //! section "Measured picks,
@@ -22,6 +23,54 @@ pub const DAY_SECONDS: i64 = 86_400;
 
 /// One gibibyte.
 pub const GIB: u64 = 1 << 30;
+
+/// The window in which the file system may hide a read of a file:
+/// one day,
+/// which is what `relatime` may leave unrecorded.
+/// The installed manual's own words (`man zfsprops`,
+/// the entry `relatime`):
+/// "Access time is only updated if the previous access time was earlier than the current modify or change time or if the
+/// existing access time hasn't been updated within the past 24 hours."
+/// So a read is recorded at most once a day,
+/// and an access time less than that window inside the bar proves nothing about the last day.
+pub const RELATIME_WINDOW_SECONDS: i64 = DAY_SECONDS;
+
+/// The bar of removal by age:
+/// two days,
+/// the day the owner named plus the window in which `relatime` may hide a read
+/// (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+/// "Suspend,
+/// propose it in lean (Recommended)":
+/// "once it was not built for a day";
+/// and `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "Whether a copied tree's units count as fresh",
+/// where the session took "an access time more than two days old" as the bar,
+/// open to the owner's veto).
+/// A unit whose access and status-change times are both older than this never counts as used within the day the owner named.
+pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
+
+/// The seconds the wall clock and this machine's own boot clock may move apart without the wall clock having been set.
+/// A pass weighs ages against the wall clock less the step the two clocks show,
+/// so this is the drift below which there is no step to subtract.
+/// Measured on this machine on 2026-12-01,
+/// eleven readings a minute apart between 14:38:46-05:00 and 14:48:46-05:00,
+/// `date +%s.%N` beside the first field of `/proc/uptime`:
+/// over the 600 s the wall clock moved 600.044 s while the boot clock moved 600.05 s,
+/// so the two drifted less than the hundredth of a second `/proc/uptime` reports with,
+/// which is under 0.01 s in 600 s
+/// (`doc/the-drift-of-the-two-clocks-2026-12-01.tsv` holds every reading).
+/// The tolerance is 60 s,
+/// which is what the two clocks must move apart by before the move is counted as a step.
+/// The measurement above spans 600 s,
+/// so the tolerance is more than six thousand times the drift that span saw;
+/// the span the tolerance is used for is the time between two passes,
+/// which is usually hours and may be days,
+/// and the drift over a span that long was not measured.
+/// At the rate the reading above saw,
+/// which is at most 0.01 s in 600 s,
+/// the drift would reach the tolerance in about six weeks.
+/// The tolerance is also 2880 times smaller than the two days the bar of the state it catches is written in.
+pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 
 /// The grace period of units,
 /// toolchains,

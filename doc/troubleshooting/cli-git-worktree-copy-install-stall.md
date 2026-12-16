@@ -23,10 +23,8 @@ Note 2026-11-09T16:47:44-05:00:
 these citations in this record name paths that no longer exist.
 `package/git-policy/cli/src/worktree-copy-scale.unit.test.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 `package/git-policy/cli/src/worktree-copy-recovery.unit.test.ts` left the tree on 2026-10-13 in `642b6d72cb`.
-`package/git-policy/cli/src/worktree-copy-interruption.unit.test.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
-`package/git-policy/cli/src/worktree-copy-settlement-wait.unit.test.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy-interruption.unit.test.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy-settlement-wait.unit.test.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
 ## Symptom
 
@@ -39,8 +37,7 @@ git worktree add --detach /var/home/user/worktrees/ccc-premerge 5f513eb64
 ```
 
 staged about 2 GB of ignored files beside the destination
-(`/var/home/user/worktrees/.cli-git-worktree-copy-EwlgHt`)
-and then made no visible progress and did not exit.
+(`/var/home/user/worktrees/.cli-git-worktree-copy-EwlgHt`) and then made no visible progress and did not exit.
 
 While it ran,
 wrapped Git commands in other linked worktrees failed with exit `2` and:
@@ -55,8 +52,7 @@ PID `970928` running this `worktree add`.
 
 After the process was stopped,
 every later wrapped command in a linked worktree still failed,
-now in startup recovery of the leftover journal
-`.git/cli-git-worktree-copy/v1/006ecda1-….json`.
+now in startup recovery of the leftover journal `.git/cli-git-worktree-copy/v1/006ecda1-….json`.
 Only removing the worktree by hand and deleting the journal,
 its `.tmp` sibling,
 and the stage directory restored wrapped Git.
@@ -108,8 +104,7 @@ The paths this record names under `package/git-policy/cli/src/` were removed on 
 `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
-bins and trust
-workflow);
+bins and trust workflow);
 no file in the working tree carries them now.
 
 `package/git-policy/cli/src/worktree-copy/transaction-journal.ts:72-104` builds a new record holding every intent so far
@@ -259,12 +254,10 @@ Measured on 2026-09-26 with `du --summarize --bytes` and `find -type f | wc --li
   713,625,306 bytes in 34,399 files.
 
 A freshly installed linked worktree
-(this investigation's worktree after `mise run prepare:pnpm:install` and a Rust build)
-held 48,457 ignored entries
+(this investigation's worktree after `mise run prepare:pnpm:install` and a Rust build) held 48,457 ignored entries
 (6,311 directories,
 40,100 files,
-2,046 symbolic links)
-totaling 1,164,023,181 bytes.
+2,046 symbolic links) totaling 1,164,023,181 bytes.
 Accumulated logs multiply both the entry count that the quadratic journal amplified and the bytes staged.
 This is recorded,
 not changed:
@@ -289,8 +282,7 @@ Verified on 2026-09-26 with:
 ### Harness
 
 The reproduction script
-(kept outside the repository)
-creates a main repository,
+(kept outside the repository) creates a main repository,
 a linked source worktree whose `node_modules/` holds pnpm-shaped packages
 (a `.pnpm/<name>@1.0.0/node_modules/<name>/lib` tree,
 hard links from a shared content store,
@@ -299,16 +291,14 @@ and a second linked worktree.
 It runs the built wrapper's `worktree add --detach <destination> HEAD` from the source,
 samples the journal directory every 100 ms,
 reads the wrapper's `/proc/<pid>/io`,
-optionally runs wrapped `git status --short` from the second linked worktree during staging and during
-installation,
+optionally runs wrapped `git status --short` from the second linked worktree during staging and during installation,
 and optionally `SIGKILL`s the wrapper mid-installation and runs later wrapped commands.
 
 The regression tests are the durable harness:
 
 - `package/git-policy/cli/src/worktree-copy-scale.unit.test.ts`
   bounds the wrapper's own `wchar` for a 2,401-entry copy at 16 MiB.
-- `package/git-policy/cli/src/worktree-copy-recovery.unit.test.ts`
-  covers recorded and claimed interrupted directories,
+- `package/git-policy/cli/src/worktree-copy-recovery.unit.test.ts` covers recorded and claimed interrupted directories,
   failed installations,
   directory rollback,
   a removed destination,
@@ -370,8 +360,7 @@ Post-fix measurements in the same container:
 - a creation killed after installation began is finished by the next wrapped command,
   and the destination tree equals the source tree;
 - a destination on its own mount point
-  (`--tmpfs /work/wt/dest`)
-  refuses the hard link with `EXDEV`,
+  (`--tmpfs /work/wt/dest`) refuses the hard link with `EXDEV`,
   falls back to copying,
   and still completes;
   the destination file has one link and a different inode from the source.
@@ -426,8 +415,7 @@ Commit `bb91a9f26` applies the decision's lock model to settlement:
 a worktree-creating command waits for a proven-live owner without a time limit after one stderr line naming its PID,
 retires a dead owner's lock after a re-read,
 and gives an owner record without evidence a bounded wait and a diagnostic.
-The test
-`package/git-policy/cli/src/worktree-copy-settlement-wait.unit.test.ts`
+The test `package/git-policy/cli/src/worktree-copy-settlement-wait.unit.test.ts`
 keeps a second creation waiting 2.5 s behind a live holder and then requires both to succeed;
 with the live-owner branch replaced by the old immediate timeout,
 that test fails.

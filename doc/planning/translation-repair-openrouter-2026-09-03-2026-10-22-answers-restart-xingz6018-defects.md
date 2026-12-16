@@ -140,13 +140,11 @@ with the follow-ups B821 to B825.
   Nothing in the provider package makes the run stop.
 - `stage/src/stage-call.ts:360` to `:377`:
   the `catch` rethrows only when the caller's signal aborted;
-  otherwise it logs `voice lost` (or `seat unreachable` for `NoProviderForModelError` only)
-  and returns `heard: false`.
+  otherwise it logs `voice lost` (or `seat unreachable` for `NoProviderForModelError` only) and returns `heard: false`.
   `EveryProviderDryError` is not a `NoProviderForModelError`.
   The decision-seat path has the same catch
   (`stage/src/stage-decision-call.ts:163` to `:204`,
-  whose TSDoc at `:76` says "a lost voice never throws unless the
-  caller aborted").
+  whose TSDoc at `:76` says "a lost voice never throws unless the caller aborted").
   The log has no abort line,
   so no signal was aborted.
 - `EveryProviderDryError` is named outside `provider/` only in tests
@@ -225,8 +223,7 @@ Fixed in ledger B820 (`SLICE_CACHE_VERSION` 43 to 44).
   All 12 issues were adjudicated `needs-human ... panel not on record` (lines 14418 to 14429;
   6 minor,
   5 major and 1 critical),
-  then came `chunk 85: nothing to edit, unchanged` (line 14430)
-  and `SLICE-COST ... exit=computed` (line 14431).
+  then came `chunk 85: nothing to edit, unchanged` (line 14430) and `SLICE-COST ... exit=computed` (line 14431).
 - No `NOT cached` warning printed for slice 85,
   unlike slices 82,
   83,
@@ -295,8 +292,7 @@ the second reader did not examine these four.
   The content bound did not end the line 14497 stream at 32,000 characters.
   - The watch checks the bound after each chunk
     (`provider-stream/src/stream-runaway-watch.ts:330` to `:338`,
-    cap `:85`)
-    and reads repetition first (`:318` to `:320`).
+    cap `:85`) and reads repetition first (`:318` to `:320`).
     The stream reported `degenerate` at 373,040 characters,
     so the count jumped past the cap inside one chunk;
     with 93 percent of the wire being content,

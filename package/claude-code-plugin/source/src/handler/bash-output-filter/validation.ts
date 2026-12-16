@@ -134,7 +134,7 @@ const STATE_BUILTIN_NAMES: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Marker emitted by filter to indicate end-of-filter execution.
+ End-of-filter marker from the retired wrapper; a command containing it is skipped.
  */
 const BOF_MARKER = '___BOF_EC:';
 

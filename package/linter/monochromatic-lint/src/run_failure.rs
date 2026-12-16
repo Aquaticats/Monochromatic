@@ -5,8 +5,7 @@
 //! Why:
 //!  A file that could not be read,
 //!  parsed,
-//!  mapped or safely fixed must appear in the JSONL
-//! output and fail the run with status 2;
+//!  mapped or safely fixed must appear in the JSONL output and fail the run with status 2;
 //!  it must never look like a clean file.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,7 +15,11 @@
 
 /// Import the finding model and both languages' position conventions.
 use crate::{
-    diagnostic::{Diagnostic, Severity, Span},
+    diagnostic::{
+        Diagnostic,
+        Severity,
+        Span,
+    },
     markdown_positions::MarkdownPositions,
     processors::ProcessorError,
     run_paths::Language,
@@ -28,8 +31,7 @@ use crate::{
 ///  Parse failures,
 ///  MDX errors,
 ///  caught panics,
-///  unreadable inputs and unavailable semantic
-/// coverage share one code;
+///  unreadable inputs and unavailable semantic coverage share one code;
 ///  the message names the operation that failed.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,8 +74,7 @@ pub fn file_start() -> Span {
 /// Why:
 ///  Rust findings use LF-delimited lines with byte columns;
 ///  Markdown findings use CR,
-///  LF or
-/// CRLF lines with UTF-16 columns.
+///  LF or CRLF lines with UTF-16 columns.
 ///  No parser runs here,
 ///  so a failure caused by a parser can still be placed.
 ///
@@ -81,7 +82,11 @@ pub fn file_start() -> Span {
 /// ```ts
 /// function hostSpan(language: Language, source: string, offset: number): Span;
 /// ```
-pub fn host_span(language: Language, source: &str, offset: usize) -> Span {
+pub fn host_span(
+    language: Language,
+    source: &str,
+    offset: usize,
+) -> Span {
     let clamped: usize = offset.min(source.len());
     if language != Language::Rust {
         return MarkdownPositions::new(source).span(clamped, 0);
@@ -111,7 +116,11 @@ pub fn host_span(language: Language, source: &str, offset: usize) -> Span {
 /// ```ts
 /// function processingFailure(filename: string, span: Span, message: string): Diagnostic;
 /// ```
-pub fn processing_failure(filename: &str, span: Span, message: String) -> Diagnostic {
+pub fn processing_failure(
+    filename: &str,
+    span: Span,
+    message: String,
+) -> Diagnostic {
     let mut finding: Diagnostic = Diagnostic::new(
         PROCESSING_FAILURE,
         Severity::Error,
@@ -134,7 +143,10 @@ pub fn processing_failure(filename: &str, span: Span, message: String) -> Diagno
 /// ```ts
 /// function fixRefused(filename: string, message: string): Diagnostic;
 /// ```
-pub fn fix_refused(filename: &str, message: String) -> Diagnostic {
+pub fn fix_refused(
+    filename: &str,
+    message: String,
+) -> Diagnostic {
     let mut finding: Diagnostic = Diagnostic::new(
         FIX_REFUSED,
         Severity::Error,
@@ -156,7 +168,11 @@ pub fn fix_refused(filename: &str, message: String) -> Diagnostic {
 /// ```ts
 /// function processorFailure(language: Language, source: string, error: ProcessorError): Diagnostic;
 /// ```
-pub fn processor_failure(language: Language, source: &str, error: &ProcessorError) -> Diagnostic {
+pub fn processor_failure(
+    language: Language,
+    source: &str,
+    error: &ProcessorError,
+) -> Diagnostic {
     return processing_failure(
         error.filename.as_str(),
         host_span(language, source, error.offset),

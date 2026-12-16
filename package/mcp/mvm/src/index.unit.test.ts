@@ -65,15 +65,13 @@ async function exchange(
     [BIN_PATH,],
     {
       cwd: REPO_ROOT,
-      stdin: {
-        string: `${
-          requests
-            .map(function serializeRequest(request,) {
-              return JSON.stringify(request,);
-            },)
-            .join('\n',)
-        }\n`,
-      },
+      input: `${
+        requests
+          .map(function serializeRequest(request,) {
+            return JSON.stringify(request,);
+          },)
+          .join('\n',)
+      }\n`,
     },
   );
   return stdout
@@ -188,7 +186,8 @@ await describe({
         expect(result.resultType,).toBe('complete',);
         expect(result.supportedVersions,).toEqual([PROTOCOL_VERSION,],);
         expect(result.capabilities,).toEqual({ tools: {}, },);
-        expect(result.instructions,).toContain('backend',);
+        expect(result.instructions,).toContain('must name its `backend` argument',);
+        expect(result.instructions,).toContain('there is no default',);
         expect((typeof result.ttlMs),).toBe('number',);
         expect(result.cacheScope,).toBe('private',);
       },
@@ -224,6 +223,7 @@ await describe({
           'update_templates',
           'push_to_vm',
           'pull_from_vm',
+          'list_sizes',
         ],);
       },
     },),
@@ -268,7 +268,7 @@ await describe({
         expect(schema?.anyOf,).toHaveLength(2,);
         expect(schema?.anyOf?.map(function requiredOf(branch,) {
           return branch.required;
-        },),).toEqual([['name',], ['all',],],);
+        },),).toEqual([['name', 'backend',], ['all', 'backend',],],);
         // Strict branches are what make the union exclusive: without them a bag carrying
         // both targets would satisfy each branch instead of neither.
         expect(schema?.anyOf?.every(function isStrict(branch,): boolean {
@@ -276,6 +276,115 @@ await describe({
         },),).toBe(true,);
       },
     },),
+    it({
+      name: 'advertises the network mode on the two tools that can start a guest',
+      fn: async () => {
+        /** Replies to a lone listing request. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 11,
+            method: 'tools/list',
+            params: REQUEST_META,
+          },],
+        },);
+        const result = replies[0]?.result as {
+          tools: readonly {
+            name: string;
+            description: string;
+            inputSchema: {
+              properties: Readonly<Record<string, {
+                description?: string;
+                enum?: readonly string[];
+              }>>;
+            };
+          }[];
+        };
+        /** The two tools that can ask for a guest with no network device. */
+        const startingTools = result.tools.filter(function startsAGuest(tool,): boolean {
+          return (tool.name === 'create_vm') || (tool.name === 'run_in_vm');
+        },);
+
+        expect(startingTools.map(function nameOf(tool,) {
+          return tool.name;
+        },),).toEqual(['create_vm', 'run_in_vm',],);
+        for (const tool of startingTools) {
+          /**
+           The advertised argument, which is what a client reads before it sends one.
+           */
+          const argument = tool.inputSchema.properties.network;
+
+          // The words are the CLI's own, so a person reading either finds one concept,
+          // and the enum is what lets a client refuse a word this build does not take
+          // before anything reaches the server.
+          expect(argument?.enum,).toEqual(['user', 'none',],);
+          expect(argument?.description,).toContain('user (the default)',);
+          expect(argument?.description,).toContain('none',);
+          expect(tool.description,).toContain('network',);
+        }
+      },
+    },),
+    it({
+      name: 'requires the backend argument in every advertised schema',
+      fn: async () => {
+        /** Replies to a lone listing request. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 9,
+            method: 'tools/list',
+            params: REQUEST_META,
+          },],
+        },);
+        const result = replies[0]?.result as {
+          tools: readonly {
+            name: string;
+            inputSchema: {
+              required?: readonly string[];
+              anyOf?: readonly { required?: readonly string[]; }[];
+            };
+          }[];
+        };
+        expect(result.tools.length,).toBeGreaterThan(0,);
+        for (const tool of result.tools) {
+          /**
+           One `required` list per branch, or the root's own when the schema is not a union.
+           */
+          const requiredLists = tool.inputSchema.anyOf?.map(function branchRequired(branch,) {
+            return branch.required ?? [];
+          },) ?? [tool.inputSchema.required ?? [],];
+          for (const required of requiredLists) {
+            expect(required,).toContain('backend',);
+          }
+        }
+      },
+    },),
+
+    it({
+      name: 'refuses a tool call that names no backend, naming the argument',
+      fn: async () => {
+        // The schema is what every client sees and what the server validates against, so a
+        // call that names no backend is refused here rather than resolved to one.
+        /** Replies to one call whose arguments omit `backend`. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 10,
+            method: 'tools/call',
+            params: {
+              ...REQUEST_META,
+              name: 'list_vms',
+              arguments: {},
+            },
+          },],
+        },);
+        const { error, } = replies[0] as { error: { code: number; message: string; }; };
+        expect(error.code,).toBe(JSON_RPC_INVALID_PARAMS,);
+        expect(error.message,).toContain('backend',);
+        expect(replies[0]?.result,).toBeUndefined();
+      },
+    },),
+
     it({
       name: 'refuses a request declaring a revision it does not implement',
       fn: async () => {

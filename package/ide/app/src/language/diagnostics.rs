@@ -3,7 +3,10 @@
 //!  grouped by source.
 
 /// Each stored set names the text and the server process it was accepted for.
-use super::identity::{DocumentStamp, ServerIdentity};
+use super::identity::{
+    DocumentStamp,
+    ServerIdentity,
+};
 /// Server ranges become character offsets only through the shared converter.
 use super::position::from_lsp_range;
 /// What:
@@ -17,7 +20,10 @@ use super::position::from_lsp_range;
 /// ```
 use helix_core::Rope;
 /// The protocol's diagnostic record and the column unit of the server that sent it.
-use helix_lsp::{OffsetEncoding, lsp};
+use helix_lsp::{
+    OffsetEncoding,
+    lsp,
+};
 /// What:
 ///  `Duration` is a time span.
 /// Why:
@@ -29,15 +35,12 @@ use helix_lsp::{OffsetEncoding, lsp};
 /// ```
 use std::time::Duration;
 
-/// How long an unversioned-diagnostics hold lasts for a server that answers no request after a
-/// reload.
+/// How long an unversioned-diagnostics hold lasts for a server that answers no request after a reload.
 ///  Chosen,
 ///  not measured:
-///  longer than the answers observed in the integration spike for
-/// the first request after a change,
+///  longer than the answers observed in the integration spike for the first request after a change,
 ///  short enough that diagnostics do not stay hidden.
-///  Public so
-/// tests can tell whether an observation fell inside the hold.
+///  Public so tests can tell whether an observation fell inside the hold.
 pub const HOLD_FALLBACK: Duration = Duration::from_secs(2);
 
 /// The store that decides which pushed and pulled sets are current.
@@ -211,8 +214,7 @@ fn code(raw: Option<&lsp::NumberOrString>) -> Option<String> {
 
 /// What:
 ///  Convert one protocol diagnostic against `text`.
-///  `&` parameters lend their values
-///       read-only;
+///  `&` parameters lend their values read-only;
 ///  the result is nothing when the range starts on a line the text lacks.
 /// Why:
 ///  A range that does not exist in the displayed text cannot be drawn.
@@ -246,8 +248,7 @@ fn convert(
 ///       `&mut Vec<SourceGroup>` lends the list for modification.
 /// Why:
 ///  The reader aggregates by `source`,
-///  so `rustc` and `rust-analyzer` stay apart even when
-///      one server reports both.
+///  so `rustc` and `rust-analyzer` stay apart even when one server reports both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,7 +258,11 @@ fn convert(
 ///   group.items.push(item);
 /// }
 /// ```
-fn add_to_group(groups: &mut Vec<SourceGroup>, source: &str, item: Diagnostic) {
+fn add_to_group(
+    groups: &mut Vec<SourceGroup>,
+    source: &str,
+    item: Diagnostic,
+) {
     // `iter_mut` walks the list handing out modifiable borrows of each group.
     for group in groups.iter_mut() {
         if group.source == source {

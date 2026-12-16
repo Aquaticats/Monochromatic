@@ -1,0 +1,7 @@
+# a gitlink written with git update-index --cacheinfo, and what git add --all does to it
+# plain Git git version 2.56.1, in a throwaway repository under the run's scratch
+# the commit object name the gitlink pointed at: a3156bfedf7b3076a433fc5f698cb6c89a28a9ed
+$ git ls-files --stage -- sub   # after git add --all
+# (no line above means the index holds no sub entry)
+$ git ls-files --stage | wc -l
+2

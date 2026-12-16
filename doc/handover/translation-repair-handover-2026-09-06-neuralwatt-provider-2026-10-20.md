@@ -123,8 +123,7 @@ That rule was the defect.
 The run went on spending Hyper until it was stopped at 22:30 UTC after 21 Hyper calls.
 The owner read the dashboard
 ("Your call only used 60.3J,
-which isn't even 0.0%")
-and ruled:
+which isn't even 0.0%") and ruled:
 "From here on just use NeuralWatt normally,
 I can tolerate some potential losses.
 If it works wrongly I'll tell you."
@@ -263,8 +262,7 @@ since a run now would lose those seats again and spend OpenRouter credit on a bu
 
 The account-wide count in w247 also had to take in tracking aliases:
 a call to `nw-flash`
-(which points at `deepseek-v4.1-flash`)
-is listed in `products[]` under `requested_model` `nw-flash`
+(which points at `deepseek-v4.1-flash`) is listed in `products[]` under `requested_model` `nw-flash`
 (`https://docs.neuralwatt.com/guides/tracking-aliases`),
 and the first w247 filter counted only the served ids and their `-flex` twins.
 The w247 agent was asked at 00:40 UTC on 2026-10-21 to count alias rows whose alias points at a covered model,

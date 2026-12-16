@@ -18,13 +18,11 @@ FIRST,
 from `#107`'s work:
 the repair lane deletes the archive's specifics.
 Ninety-seven of two hundred and sixteen distinctive words on `saurikissa`,
-and two hundred and fifty-five of one thousand two hundred and forty-eight
-pooled over eleven pre-window entries.
+and two hundred and fifty-five of one thousand two hundred and forty-eight pooled over eleven pre-window entries.
 
 SECOND,
 from `doc/audit/incumbent-almost-never-wins-a-contest.md`:
-on CONTESTED slices the translate judge replaces the archive thirty-seven times in
-thirty-nine,
+on CONTESTED slices the translate judge replaces the archive thirty-seven times in thirty-nine,
 94.9%.
 
 Each was recorded on its own and neither is new.

@@ -58,8 +58,7 @@ while retaining existing self-shim byte inspection for every candidate.
 
 Non-Windows platforms continue probing only `git`.
 The resolver accepts injected platform and PATHEXT values
-so Linux unit tests can reproduce Windows naming
-without pretending to execute a Windows binary.
+so Linux unit tests can reproduce Windows naming without pretending to execute a Windows binary.
 
 ## Verification
 

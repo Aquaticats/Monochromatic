@@ -1,0 +1,69 @@
+== the fixture as main makes it ==
+checkout: index second 1796761504, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w0: index second 1796761504, 0 of 7 entries refreshed
+    left out .gitignore (racy: stored second 1796761504 >= index second 1796761504)
+    left out README.md (racy: stored second 1796761504 >= index second 1796761504)
+    left out empty (not an entry a refresh counts)
+    left out link (racy: stored second 1796761504 >= index second 1796761504)
+    left out script.sh (racy: stored second 1796761504 >= index second 1796761504)
+    left out src/deep/er/leaf.txt (racy: stored second 1796761504 >= index second 1796761504)
+    left out src/main.rs (racy: stored second 1796761504 >= index second 1796761504)
+w1: index second 1796761504, 0 of 7 entries refreshed
+    left out .gitignore (racy: stored second 1796761504 >= index second 1796761504)
+    left out README.md (racy: stored second 1796761504 >= index second 1796761504)
+    left out empty (not an entry a refresh counts)
+    left out link (racy: stored second 1796761504 >= index second 1796761504)
+    left out script.sh (racy: stored second 1796761504 >= index second 1796761504)
+    left out src/deep/er/leaf.txt (racy: stored second 1796761504 >= index second 1796761504)
+    left out src/main.rs (racy: stored second 1796761504 >= index second 1796761504)
+w2: index second 1796761504, 0 of 7 entries refreshed
+    left out .gitignore (racy: stored second 1796761504 >= index second 1796761504)
+    left out README.md (racy: stored second 1796761504 >= index second 1796761504)
+    left out empty (not an entry a refresh counts)
+    left out link (racy: stored second 1796761504 >= index second 1796761504)
+    left out script.sh (racy: stored second 1796761504 >= index second 1796761504)
+    left out src/deep/er/leaf.txt (racy: stored second 1796761504 >= index second 1796761504)
+    left out src/main.rs (racy: stored second 1796761504 >= index second 1796761504)
+== the boundary a whole run met: every countable file in the earlier second ==
+w0: index second 1796760605, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w1: index second 1796760605, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w2: index second 1796760605, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+== the other boundary a whole run met: three countable files in the earlier second ==
+w0: index second 1796760605, 3 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+    left out script.sh (racy: stored second 1796760605 >= index second 1796760605)
+    left out src/deep/er/leaf.txt (racy: stored second 1796760605 >= index second 1796760605)
+    left out src/main.rs (racy: stored second 1796760605 >= index second 1796760605)
+w1: index second 1796760605, 3 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+    left out script.sh (racy: stored second 1796760605 >= index second 1796760605)
+    left out src/deep/er/leaf.txt (racy: stored second 1796760605 >= index second 1796760605)
+    left out src/main.rs (racy: stored second 1796760605 >= index second 1796760605)
+w2: index second 1796760605, 3 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+    left out script.sh (racy: stored second 1796760605 >= index second 1796760605)
+    left out src/deep/er/leaf.txt (racy: stored second 1796760605 >= index second 1796760605)
+    left out src/main.rs (racy: stored second 1796760605 >= index second 1796760605)
+== what the fixture now does: its files a quarter of an hour old, its index written after them ==
+w0, round 0: index second 1796761504, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w1, round 0: index second 1796761504, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w2, round 0: index second 1796761504, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w0, round 1: index second 1796761506, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w1, round 1: index second 1796761506, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w2, round 1: index second 1796761506, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w0, round 2: index second 1796761507, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w1, round 2: index second 1796761507, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)
+w2, round 2: index second 1796761507, 6 of 7 entries refreshed
+    left out empty (not an entry a refresh counts)

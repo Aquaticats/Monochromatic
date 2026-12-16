@@ -34,7 +34,7 @@ export const gateExitStatusMarker = 'gate-exit-status=';
  The status is captured and written into the log before the same status ends the unit, so the log holds the verdict even
  though the collected unit is gone by the time anyone asks.
 
- @param caps - the caps of this gate, whose container process limit is passed to the task
+ @param caps - the caps of this gate, whose container process limit and container memory bound are passed to the task
 
  @returns the text a shell runs inside the unit
 
@@ -44,11 +44,18 @@ export const gateExitStatusMarker = 'gate-exit-status=';
  ```
  */
 export function gateUnitShellCommand({ caps }: { readonly caps: GateCaps; }): string {
-  return `${taskRunnerProgram} run ${gateTask} -- --pids-limit ${String(caps.containerPidsLimit)}; status=$?; printf "\\n${gateExitStatusMarker}%s\\n" "$status"; exit "$status"`;
+  /**
+   The memory bound the task is told, empty when the gate runs its own measured bounds.
+   */
+  const memory = caps.containerMemory === undefined ? '' : ` --memory ${caps.containerMemory}`;
+  return `${taskRunnerProgram} run ${gateTask} -- --pids-limit ${String(caps.containerPidsLimit)}${memory}; status=$?; printf "\\n${gateExitStatusMarker}%s\\n" "$status"; exit "$status"`;
 }
 
 /**
  The arguments after the `systemd-run` program name, which start one gate as its own transient unit.
+
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the worktree path,
+ the log path or the body it runs (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
 
  The image tag is the unit's own name, so two gates never share a tested image, and the log is truncated at the start so
  a name reused in the same second never appends to an older verdict. The unit's standard error stays with the caller,
@@ -84,6 +91,7 @@ export function gateUnitArguments({
     '--user',
     `--unit=${name}`,
     '--collect',
+    '--expand-environment=no',
     `--working-directory=${worktree}`,
     `--setenv=${gateImageTagVariable}=${name}`,
     `--property=CPUQuota=${caps.unitCpuQuota}`,

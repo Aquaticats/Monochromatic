@@ -142,8 +142,7 @@ the carried work of an isolated merge,
 a private fetch of a push,
 a person's stash.
 Each of those goes away by itself,
-so a kept reference removed because one of them reached the commit would lose the commit when that
-holder went,
+so a kept reference removed because one of them reached the commit would lose the commit when that holder went,
 and the pass leaves it to the age rule instead.
 The question is asked again immediately before a reference goes for that reason,
 because a branch can move off the commit between the listing and the removal while the reference's
@@ -153,12 +152,10 @@ A pass plans at most sixteen removals and stops after twenty seconds,
 leaving the rest to the next pass,
 which runs in the commit service's after-commit upkeep after the next landed commit.
 `git monochromatic-git-policy-cli kept-references --prune` runs one pass at once,
-and `git monochromatic-git-policy-cli kept-references` lists what is kept and what the next pass
-takes,
+and `git monochromatic-git-policy-cli kept-references` lists what is kept and what the next pass takes,
 because it is the same judgement with the removals left out.
 
-The size is measured over the objects reachable from a kept reference and from no reference outside
-the kept folder,
+The size is measured over the objects reachable from a kept reference and from no reference outside the kept folder,
 in bytes on disk (`%(objectsize:disk)`),
 because that is what the repository gives back when the reference goes.
 
@@ -188,10 +185,8 @@ because that is what the repository gives back when the reference goes.
   so a burst takes tens of minutes and an hour covers several of them,
   which is what keeps a commit kept at the start of one out of the hands of the end of it.
 
-A run changes any of them with
-`CLI_GIT_KEPT_REFERENCE_MAX_AGE_SECONDS`,
-`CLI_GIT_KEPT_REFERENCE_MAX_BYTES` and
-`CLI_GIT_KEPT_REFERENCE_FLOOR_SECONDS`;
+A run changes any of them with `CLI_GIT_KEPT_REFERENCE_MAX_AGE_SECONDS`,
+`CLI_GIT_KEPT_REFERENCE_MAX_BYTES` and `CLI_GIT_KEPT_REFERENCE_FLOOR_SECONDS`;
 a value that is not a positive whole number keeps the shipped one,
 so a typo never removes a bound.
 Nothing in `doc/decision/` names these values:
@@ -227,8 +222,7 @@ adds a second line about the same reference with `"outcome":"refused"`,
 so a person reading both knows the removal did not happen.
 
 The time a reference was written is kept beside it while it exists,
-one small file per reference in
-`<common Git directory>/monochromatic-git-policy-cli/kept-references/`,
+one small file per reference in `<common Git directory>/monochromatic-git-policy-cli/kept-references/`,
 because a reference carries no time of its own:
 the wrapper writes no reflog for one.
 A reference a release before this one wrote has no such record,
@@ -252,10 +246,8 @@ and nothing else needs clearing.
 
 ## What a merge with the landing branch needs
 
-The branch
-`fix/git-policy-cli-landing-keeps-the-built-commit-when-a-keep-or-a-lock-is-refused`
-moves the landing's side-reference write out of
-`service_land_git_steps_and_import_stream.rs` into
+The branch `fix/git-policy-cli-landing-keeps-the-built-commit-when-a-keep-or-a-lock-is-refused`
+moves the landing's side-reference write out of `service_land_git_steps_and_import_stream.rs` into
 `service_land_side_reference_write.rs`,
 where `keep_on_a_side_ref(git, repository, name, tip)` replaces
 `keep_on_a_side_ref_only_if_free(git, repository, name, tip)`.
@@ -267,25 +259,20 @@ so it answers for both a merge produces.
 both of them the one name that moved:
 
 - `src/native/worktree/worktree_removal_held_commits.rs`,
-  where this branch adds `remember_the_worktree` and its two call sites beside the import that branch
-  renames.
+  where this branch adds `remember_the_worktree` and its two call sites beside the import that branch renames.
   The merge keeps that branch's import
-  (`crate::service_land_side_reference_write::keep_on_a_side_ref`)
-  and this branch's helper and calls.
+  (`crate::service_land_side_reference_write::keep_on_a_side_ref`) and this branch's helper and calls.
 - `src/native/worktree/worktree_removal_held_commits_tests.rs`,
   where the same rename reaches one call.
 
 Everything else merges cleanly.
 
 One line belongs after the merge rather than before it:
-`service_land_side_reference_write.rs` is where a landing's side-reference write lives after that
-branch,
-and the same `kept_reference_record::record_a_removals_kept_reference` call belongs after a
-successful write there,
+`service_land_side_reference_write.rs` is where a landing's side-reference write lives after that branch,
+and the same `kept_reference_record::record_a_removals_kept_reference` call belongs after a successful write there,
 so a commit a landing kept also names the worktree it was built in.
 This branch records the worktree only where a removal keeps a held commit
 (`worktree_removal_held_commits.rs`).
 Without that call,
-a reference a landing kept is dated by the first pass that lists it and its line says the worktree
-was not recorded,
+a reference a landing kept is dated by the first pass that lists it and its line says the worktree was not recorded,
 which loses no commit.

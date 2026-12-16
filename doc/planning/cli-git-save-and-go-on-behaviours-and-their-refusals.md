@@ -27,8 +27,7 @@ This is that look.
 
 The branch `refactor/git-policy-cli-guards-refuse-with-an-opt-out-where-the-wrapper-saved-and-went-on`
 converts one case
-(the second one below)
-and stops before the merge's carry,
+(the second one below) and stops before the merge's carry,
 which every agent of this repository merges through daily.
 The plan for the merge is under its own section.
 
@@ -38,8 +37,7 @@ The plan for the merge is under its own section.
   shown by running the wrapper on a disposable repository,
   with real Git's answer in the same state beside it.
   Every fixture had its own `HOME`,
-  its own `XDG_RUNTIME_DIR` (mode `0700`)
-  and a `bin/git` link to the wrapper,
+  its own `XDG_RUNTIME_DIR` (mode `0700`) and a `bin/git` link to the wrapper,
   under `${HOME}/temp/agent/guards-inventory-2026-11-12/` while the work ran;
   the transcripts are kept in
   `${HOME}/temp/agent/guards-refuse-with-an-opt-out-where-the-wrapper-saved-and-went-on-scratch/keep/runs-of-the-installed-and-branch-wrappers/`,
@@ -118,8 +116,7 @@ which runs the clean exactly as real Git runs it and keeps nothing
 `README.md`,
 "Discarding commands").
 The saving code is `policy_linked_worktree_nested_repositories.rs`,
-`command_clean_nested_repositories.rs` and
-`conflict/discarded_nested_repository.rs` (**code**).
+`command_clean_nested_repositories.rs` and `conflict/discarded_nested_repository.rs` (**code**).
 
 What stops working:
 nothing in this repository's scripts or `mise.toml` tasks runs `clean -ffdX`
@@ -153,9 +150,7 @@ as a person resolving it does.
 `git checkout --theirs -- a.rs`,
 `git checkout <rev> -- a.rs`,
 `git checkout --merge -- a.rs`,
-`git restore --ours|--theirs|--merge -- a.rs` and
-`git restore --source=<rev> -- a.rs`
-replace that file.
+`git restore --ours|--theirs|--merge -- a.rs` and `git restore --source=<rev> -- a.rs` replace that file.
 
 What the installed release does (**run**,
 `0.6.1-alpha.15`):
@@ -221,8 +216,7 @@ What stops working,
 and for whom:
 
 - A person or an agent who resolves a conflict by taking a side now gets a refusal.
-  They either
-  `--no-enforce-worktree`,
+  They either `--no-enforce-worktree`,
   or edit the file and commit it.
   That is the owner's answer of 2026-11-12T10:35:07-05:00 applied to this case.
 - Nothing in this repository's scripts,
@@ -232,8 +226,7 @@ and for whom:
   (**run**:
   a search over `*.toml`,
   `*.ts`,
-  `*.jsonc` and those documents for `--ours`/`--theirs` and
-  `restore --source` finds no use).
+  `*.jsonc` and those documents for `--ours`/`--theirs` and `restore --source` finds no use).
   Three records measured the old behaviour and now describe one that is gone;
   they are listed under "Documents that still describe the old reading".
 - The doctor and the audit still report the folder of saved copies,
@@ -293,8 +286,7 @@ an agent or a person who aborts a merge after resolving part of it now has to sa
 or pass the opt-out and lose it.
 Nothing in this repository's scripts or `mise.toml` tasks runs an abort form
 (**run**:
-a search over `*.toml` and `*.ts` for
-`(merge|rebase|cherry-pick|revert|am) --abort` finds none).
+a search over `*.toml` and `*.ts` for `(merge|rebase|cherry-pick|revert|am) --abort` finds none).
 
 Size of the change:
 medium.
@@ -399,8 +391,7 @@ so the window is real in the code and no run shows its width in practice.
 This branch does not reproduce it and does nothing about it:
 the carry is out of its conversion scope,
 and showing the window needs a stop the release does not have.
-The conversion's step 2 must therefore read each index entry again immediately before the write that
-replaces it,
+The conversion's step 2 must therefore read each index entry again immediately before the write that replaces it,
 the way the worktree layer already re-reads its file
 (`merge_isolation_take_asides.rs`),
 and carry that with a control that stages a newer line while the merge is held at that point.
@@ -529,13 +520,10 @@ Order:
    `binary_merge_carries_edits_moved_tests.rs`,
    and the `merge_isolation_carry_*_tests.rs`,
    `merge_isolation_kept_copies_tests.rs`,
-   `merge_isolation_take_asides*` tests and
-   `pull_untracked_paths_in_the_way_tests.rs`
-   go;
+   `merge_isolation_take_asides*` tests and `pull_untracked_paths_in_the_way_tests.rs` go;
    `binary_merge_isolation_tests.rs`,
    `binary_merge_never_fails_tests.rs`,
-   `binary_merge_notice_tests.rs` and
-   `merge/merge_isolation_recovery_tests.rs` stay,
+   `binary_merge_notice_tests.rs` and `merge/merge_isolation_recovery_tests.rs` stay,
    with their carry cases replaced by refusal cases.
 7. Rewrite `README.md`'s "Carrying the person's own work" and `SPEC.md`'s merge sections,
    which state the owner's 2026-11-02 answer "Carry edits forward" as current.
@@ -582,8 +570,7 @@ and what the owner's rule asks the wrapper to ask.
 The agent-facing briefs
 (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` says "Never restore,
 stash,
-reset or revert anyone else's work")
-do not teach the carry,
+reset or revert anyone else's work") do not teach the carry,
 so no brief has to change.
 
 Decisions of record that rest on the carry,
@@ -594,8 +581,7 @@ which a conversion has to amend through the owner rather than here
 - "Carry edits forward (Recommended)" of 2026-11-02,
   which this page's plan contradicts;
 - "Auto merging should never fail."
-  and
-  "Manual merge should never fail too.",
+  and "Manual merge should never fail too.",
   which the carry was built to serve
   (`doc/decision/` holds the merge's records;
   this branch does not edit them).
@@ -705,16 +691,14 @@ no copy was made.
 There is no save here to convert:
 the guard does not run.
 
-The conflict-side refusal of case 2 reaches such a repository only when the in-process index reader can read the
-index.
+The conflict-side refusal of case 2 reaches such a repository only when the in-process index reader can read the index.
 With a split index the reader declines,
 and the exemption then runs the command with no refusal and no copy (**run**,
 this branch's build:
 a merge stopped with `a.rs` conflicted,
 `git update-index --split-index` run,
 `git status --porcelain=v1` still printing `UU a.rs`,
-and `git checkout --theirs -- a.rs` exiting `0` with `a.rs` holding `topic\n` and no folder under the Git
-directory;
+and `git checkout --theirs -- a.rs` exiting `0` with `a.rs` holding `topic\n` and no folder under the Git directory;
 the wrapper printed the exemption notice,
 "Nothing was measured and nothing was saved").
 That is older than this change,
@@ -727,8 +711,7 @@ it is the exempt repository's hole (the case another branch owns),
 not the conflict-side save's.
 
 Turning the exemption into a refusal is the exempt-repository case,
-held by
-`fix/git-policy-cli-exempt-repository-saves-untracked-files-and-nested-repositories-before-it-discards`
+held by `fix/git-policy-cli-exempt-repository-saves-untracked-files-and-nested-repositories-before-it-discards`
 (reframed at about 10:38 to refuse with the opt-out).
 
 ## 7. `git worktree remove` and `git worktree prune`: the snapshot and the held commit
@@ -834,8 +817,7 @@ The commands the brief names were each read:
   case 8,
   plus the ignored-state copy into the new worktree,
   which is a copy the new worktree receives and nothing of the source loses;
-- `git monochromatic-git-policy-cli migrate-to-subvolume` and
-  `convert-worktree-to-subvolume`:
+- `git monochromatic-git-policy-cli migrate-to-subvolume` and `convert-worktree-to-subvolume`:
   a carry of files newer in the original and a rollback,
   and both already refuse until `--discard-left-out` or `--discard-unreadable` is given.
   No command runs over a loss.
@@ -942,8 +924,7 @@ Run against a build of the base,
 the audit's own reproduction
 (`merge_lock_save.ts`,
 copied and pointed at the worktree's executable,
-inside the private process namespace its README asks for)
-leaves nothing:
+inside the private process namespace its README asks for) leaves nothing:
 the finishing command printed the carry line twice (once per record),
 the refs were gone,
 and the third and fifth commands said nothing.
@@ -955,8 +936,7 @@ The control added in `33e994bc17` for exactly this state
 (one carried edit,
 a live holder,
 two records naming one capture,
-then the lock released)
-failed on the merged tree:
+then the lock released) failed on the merged tree:
 
 ```text
 assertion `left == right` failed: no record stays: monochromatic-git-policy-cli: a merge in this worktree is
@@ -1052,8 +1032,7 @@ whose parent is the commit that added this page.
    `magic_note` and `mode_note` in `conflict_side_modes.rs`,
    the copy calls and their failure paths in `conflict_side_guard.rs`,
    `AuditOutcome::SavedConflict`'s writer,
-   and the controls of
-   `binary/binary_conflict_side_tests.rs` and
+   and the controls of `binary/binary_conflict_side_tests.rs` and
    `binary/binary_conflict_side_hardening_tests.rs` that asserted a save,
    a copy failure,
    the folder's pruning,
@@ -1062,8 +1041,7 @@ whose parent is the commit that added this page.
    `AuditOutcome::SavedConflict`'s word stays,
    because `discard_audit_pins.rs` reads the lines an earlier release wrote.
 4. The documents:
-   `SPEC.md`'s
-   "Conflicted files during a merge,
+   `SPEC.md`'s "Conflicted files during a merge,
    rebase,
    cherry-pick or revert" rewritten as a refusal,
    its copy mechanics moved to "The folder of saved copies",

@@ -1,6 +1,11 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { join, } from 'node:path';
 
-import { VM_PREFIX, } from './config.ts';
+import {
+  VM_PREFIX,
+  VMS_DIR,
+} from './config.ts';
+import { readVmSizes, } from './vm-sizes.ts';
 import { virsh, } from './virsh.ts';
 
 /**
@@ -17,8 +22,32 @@ const l = tagged({ tag: 'mvm', },);
  Single VM entry with its display name and current libvirt state.
  */
 export type VmInfo = {
-  name: string;
-  state: string;
+  readonly name: string;
+  readonly state: string;
+  /**
+   The provider's own identifier for the machine, or absent when the backend keeps
+   none or the listing does not print one.
+
+   `mvm list` prints it only at the end of a row whose name another row of the same
+   listing also holds, because that is the one moment a person has to tell two rows
+   apart, and a column on every row would put a provider's identifier into each
+   listing a round reads.
+   */
+  readonly identifier?: string;
+  /**
+   Place the machine stands in, for a backend whose machines stand in more than
+   one: a cloud region's public name, or absent when the backend has one place.
+   */
+  readonly region?: string;
+  /**
+   Memory the guest was given, in gibibytes, or absent when the backend cannot
+   tell.
+   */
+  readonly memoryGiB?: number;
+  /**
+   Virtual CPUs the guest was given, or absent when the backend cannot tell.
+   */
+  readonly vcpus?: number;
 };
 
 /**
@@ -187,12 +216,13 @@ function parseVirshRow(
  Queries libvirt for all managed VMs and returns structured info.
  Parses `virsh list --all` output and filters for VMs with the `mvm-` prefix.
  
- @returns Array of VM entries with name (without prefix) and state
+ @returns Array of VM entries with name (without prefix) and state, plus the
+ size the VM was made with where mvm recorded one
  
  @example
  ```ts
  const vms = await list();
- // [{ name: 'dev-01', state: 'running' }, { name: 'dev-02', state: 'shut off' }]
+ // [{ name: 'dev-01', state: 'running', vcpus: 4, memoryGiB: 8 }]
  ```
  */
 export async function list(): Promise<readonly VmInfo[]> {
@@ -246,5 +276,15 @@ export async function list(): Promise<readonly VmInfo[]> {
   }
 
   rl.debug(`found ${String(vms.length,)} managed VMs`,);
-  return vms;
+  return await Promise.all(vms.map(async function withSize(vm,) {
+    return {
+      ...vm,
+      ...(await readVmSizes({
+        vmDir: join(
+          VMS_DIR,
+          vm.name,
+        ),
+      },)),
+    };
+  },));
 }

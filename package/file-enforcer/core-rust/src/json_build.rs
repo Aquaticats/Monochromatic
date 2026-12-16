@@ -2,11 +2,9 @@
 //!  Build JSON objects without the `serde_json::json!` macro.
 //! Why:
 //!  `json!` expands to `Result::unwrap`,
-//! which the repository's `disallowed_methods` lint denies (the same cause as the
-//!  schemars derive;
+//! which the repository's `disallowed_methods` lint denies (the same cause as the schemars derive;
 //! see doc/troubleshooting/schemars-derive-trips-disallowed-methods.md),
-//! so objects are assembled
-//!  from `Map::insert` calls instead.
+//! so objects are assembled from `Map::insert` calls instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,7 +13,10 @@
 
 /// Imports `Map`,
 /// `Value` from `serde_json`.
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 
 /// What:
 ///  Build a JSON object from key and value pairs,

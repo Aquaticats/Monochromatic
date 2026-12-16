@@ -2,19 +2,27 @@
 //! The removal of dated nightly Rust toolchains that no checkout's lock pins,
 //! after the grace period.
 //! Why:
-//! The repository installs a dated nightly per `toolchain:update` and rustup never removes one
+//! The repository installs a dated nightly per `chromapm:update` and rustup never removes one
 //! (20 toolchains of about 2.7 GiB each on 2026-11-04,
 //! `doc/planning/lean-build-dirs.md`).
 //! A toolchain is kept when any checkout pins it
-//! (`toolchain.lock.json` `.tools.rust.version`,
-//! `.cache/toolchain.env.json` `RUSTUP_TOOLCHAIN`,
-//! or a `rust-toolchain` file),
+//! (its toolchain lock's `.tools.rust.version`,
+//! in `chromapm.lock.json`,
+//! its `.cache` environment record's `RUSTUP_TOOLCHAIN`,
+//! in `.cache/chromapm.env.json`,
+//! or a `rust-toolchain`/`rust-toolchain.toml` file),
 //! when rustup's own settings name it as the default or an override,
 //! when a process runs a program from it or has it in its environment,
 //! or when it is younger than the grace period.
 //! Stable releases and the channel names are never touched.
 //! The removal is rustup's own (`rustup toolchain uninstall`),
 //! after the identity of the directory is checked once more.
+//! What a `rust-toolchain` file pins is what rustup reads from it,
+//! in both of the file names rustup reads and in both of its forms,
+//! and a pin file that is there and cannot be read as rustup reads it keeps every dated nightly:
+//! what a pass could not prove unwanted is kept,
+//! and the line that keeps them names the file
+//! (`doc/how-rustup-reads-a-pin-file.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,21 +31,72 @@
 
 /// The streaming log line.
 use crate::lean_run_report::emit;
+/// What:
+/// `mod pins;` declares the reading of the pin files a checkout leaves,
+/// in a file of its own because this one has no code line left (`rust/max-lines`,
+/// 300).
+/// Why:
+/// What pins a toolchain is what rustup reads,
+/// and that reading is a subject of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pins from './lean_rustup_toolchains/pins.ts'
+/// ```
+mod pins;
+
+/// Re-exports the pin set the retirement asks about,
+/// the read that builds it,
+/// the answer a pin of either spelling gives,
+/// and the path of rustup's fallback settings file,
+/// which the read takes as an input so a test can name its own.
+pub use self::pins::{
+    Pins,
+    pinned_by,
+    pinned_name_naming,
+};
+
+/// Re-exports the pin scan with its diagnostic rows and the path of rustup's fallback settings file,
+/// which the read takes as an input.
+pub(crate) use self::pins::{
+    fallback_settings_path,
+    pins_and_blocked_folders,
+};
+
 /// Files,
-/// sets and paths.
-use std::{collections::HashSet, fs, os::unix::fs::MetadataExt, path::{Path, PathBuf}};
+/// sets,
+/// the error kind that tells an absent pin file from an unreadable one,
+/// and paths.
+use std::{
+    collections::HashSet,
+    fs,
+    os::unix::fs::MetadataExt,
+    path::{
+        Path,
+        PathBuf,
+    },
+};
 
 /// The proof and the identity.
-use crate::lean_identity::{Deadline, Identity, identity_of};
+use crate::lean_identity::{
+    Deadline,
+    Identity,
+    identity_of,
+};
 /// Imports the names this file uses from `crate::lean_proc_scan`.
-use crate::lean_proc_scan::{ScanReport, scan_processes};
+use crate::lean_proc_scan::{
+    ScanReport,
+    scan_processes,
+};
+/// Imports the rule the tool counts bytes by.
+use crate::lean_removal::allocated_bytes_of;
 /// Imports the names this file uses from `crate::lean_sizes`.
 use crate::lean_sizes::tree_bytes;
 /// Named reads of directory entries.
 use crate::lean_text::is_directory;
 
 /// The environment variable that names a toolchain.
-const TOOLCHAIN_VARIABLE: &str = "RUSTUP_TOOLCHAIN";
+pub(crate) const TOOLCHAIN_VARIABLE: &str = "RUSTUP_TOOLCHAIN";
 
 /// One installed toolchain.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -72,7 +131,10 @@ pub enum ToolchainVerdict {
 /// Something that uninstalls a toolchain by name.
 pub trait Uninstaller {
     /// Uninstalls the toolchain with this directory name.
-    fn uninstall(&self, directory_name: &str) -> Result<(), String>;
+    fn uninstall(
+        &self,
+        directory_name: &str,
+    ) -> Result<(), String>;
 }
 
 /// What:
@@ -104,68 +166,6 @@ pub fn dated_nightly_name(directory_name: &str) -> Option<String> {
 }
 
 /// What:
-/// `fn pins_in(checkout: &Path, pinned: &mut HashSet<String>)` adds the toolchain names a checkout pins.
-/// Why:
-/// A checkout that has not re-run the install still uses the older nightly its environment file names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsIn(checkout: string, pinned: Set<string>): void
-/// ```
-fn pins_in(checkout: &Path, pinned: &mut HashSet<String>) {
-    if let Ok(text) = fs::read_to_string(checkout.join("toolchain.lock.json"))
-        && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
-        && let Some(version) = value.pointer("/tools/rust/version").and_then(serde_json::Value::as_str)
-    {
-        pinned.insert(version.to_string());
-    }
-    if let Ok(text) = fs::read_to_string(checkout.join(".cache").join("toolchain.env.json"))
-        && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
-        && let Some(name) = value.get(TOOLCHAIN_VARIABLE).and_then(serde_json::Value::as_str)
-    {
-        pinned.insert(name.to_string());
-    }
-    for file in ["rust-toolchain", "rust-toolchain.toml"] {
-        if let Ok(text) = fs::read_to_string(checkout.join(file)) {
-            for line in text.lines() {
-                let trimmed: &str = line.trim().trim_start_matches("channel").trim_start_matches([' ', '=']).trim_matches(['"', ' ']);
-                if trimmed.starts_with("nightly-") {
-                    pinned.insert(trimmed.to_string());
-                }
-            }
-        }
-    }
-}
-
-/// What:
-/// `pub fn pinned_by(checkouts: &[PathBuf], settings: &Path) -> HashSet<String>` is every toolchain name some checkout pins,
-/// plus the default and the overrides in rustup's settings file.
-/// Why:
-/// All of them are kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function pinnedBy(checkouts: string[], settings: string): Set<string>
-/// ```
-pub fn pinned_by(checkouts: &[PathBuf], settings: &Path) -> HashSet<String> {
-    let mut pinned: HashSet<String> = HashSet::new();
-    for checkout in checkouts {
-        pins_in(checkout, &mut pinned);
-    }
-    if let Ok(text) = fs::read_to_string(settings) {
-        for line in text.lines() {
-            if let Some((_, value)) = line.split_once('=') {
-                let name: &str = value.trim().trim_matches('"');
-                if name.starts_with("nightly-") {
-                    pinned.insert(name.to_string());
-                }
-            }
-        }
-    }
-    return pinned;
-}
-
-/// What:
 /// `fn is_nul(byte: &u8) -> bool` says whether a byte is the NUL that separates environment entries.
 /// Why:
 /// `/proc/<pid>/environ` is NUL-separated.
@@ -187,7 +187,10 @@ fn is_nul(byte: &u8) -> bool {
 /// ```ts
 /// const byDirectoryName = (a: Installed, b: Installed): number => a.directoryName.localeCompare(b.directoryName);
 /// ```
-fn by_directory_name(left: &Installed, right: &Installed) -> std::cmp::Ordering {
+fn by_directory_name(
+    left: &Installed,
+    right: &Installed,
+) -> std::cmp::Ordering {
     return left.directory_name.cmp(&right.directory_name);
 }
 
@@ -203,12 +206,16 @@ fn by_directory_name(left: &Installed, right: &Installed) -> std::cmp::Ordering 
 /// ```
 fn named_in_environments(proc_root: &Path) -> HashSet<String> {
     let mut named: HashSet<String> = HashSet::new();
-    let Ok(entries) = fs::read_dir(proc_root) else { return named };
+    let Ok(entries) = fs::read_dir(proc_root) else {
+        return named;
+    };
     for entry in entries.flatten() {
         if entry.file_name().to_string_lossy().parse::<i32>().is_err() {
             continue;
         }
-        let Ok(bytes) = fs::read(entry.path().join("environ")) else { continue };
+        let Ok(bytes) = fs::read(entry.path().join("environ")) else {
+            continue;
+        };
         for pair in bytes.split(is_nul) {
             let text: String = String::from_utf8_lossy(pair).to_string();
             if let Some(value) = text.strip_prefix("RUSTUP_TOOLCHAIN=") {
@@ -233,7 +240,10 @@ pub fn installed_toolchains(toolchains: &Path) -> Vec<Installed> {
     if let Ok(entries) = fs::read_dir(toolchains) {
         for entry in entries.flatten() {
             if is_directory(&entry) {
-                installed.push(Installed { directory_name: entry.file_name().to_string_lossy().to_string(), path: entry.path() });
+                installed.push(Installed {
+                    directory_name: entry.file_name().to_string_lossy().to_string(),
+                    path: entry.path(),
+                });
             }
         }
     }
@@ -242,12 +252,13 @@ pub fn installed_toolchains(toolchains: &Path) -> Vec<Installed> {
 }
 
 /// What:
-/// `pub fn retire_nightlies(installed: &[Installed], pinned: &HashSet<String>, proc_root: &Path, own_pid: i32, grace_seconds: i64, now: i64, dry_run: bool, uninstaller: &dyn Uninstaller, deadline: &Deadline, log: &mut Vec<String>) -> Vec<(String, ToolchainVerdict)>`
+/// `pub fn retire_nightlies(installed: &[Installed], pinned: &Pins, proc_root: &Path, own_pid: i32, grace_seconds: i64, now: i64, dry_run: bool, uninstaller: &dyn Uninstaller, deadline: &Deadline, log: &mut Vec<String>) -> Vec<(String, ToolchainVerdict)>`
 /// retires every dated nightly that nothing holds.
 /// Why:
 /// It is the owner's answer "Rust toolchains (Recommended)":
 /// nightlies no checkout's lock pins,
-/// each after the grace period.
+/// each after the grace period,
+/// and none of them while a pin file this pass could not read may name one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -255,7 +266,7 @@ pub fn installed_toolchains(toolchains: &Path) -> Vec<Installed> {
 /// ```
 pub fn retire_nightlies(
     installed: &[Installed],
-    pinned: &HashSet<String>,
+    pinned: &Pins,
     proc_root: &Path,
     own_pid: i32,
     grace_seconds: i64,
@@ -268,8 +279,23 @@ pub fn retire_nightlies(
     let mut verdicts: Vec<(String, ToolchainVerdict)> = Vec::new();
     let environment_names: HashSet<String> = named_in_environments(proc_root);
     for toolchain in installed {
-        let Some(short) = dated_nightly_name(&toolchain.directory_name) else { continue };
-        let verdict: ToolchainVerdict = judge(toolchain, &short, pinned, &environment_names, proc_root, own_pid, grace_seconds, now, dry_run, uninstaller, deadline, log);
+        let Some(short) = dated_nightly_name(&toolchain.directory_name) else {
+            continue;
+        };
+        let verdict: ToolchainVerdict = judge(
+            toolchain,
+            &short,
+            pinned,
+            &environment_names,
+            proc_root,
+            own_pid,
+            grace_seconds,
+            now,
+            dry_run,
+            uninstaller,
+            deadline,
+            log,
+        );
         verdicts.push((toolchain.directory_name.clone(), verdict));
     }
     return verdicts;
@@ -295,7 +321,7 @@ pub fn retire_nightlies(
 fn judge(
     toolchain: &Installed,
     short: &str,
-    pinned: &HashSet<String>,
+    pinned: &Pins,
     environment_names: &HashSet<String>,
     proc_root: &Path,
     own_pid: i32,
@@ -306,10 +332,42 @@ fn judge(
     deadline: &Deadline,
     log: &mut Vec<String>,
 ) -> ToolchainVerdict {
+    // What: a pin file that could not be read keeps every dated nightly, and the line names the file.
+    // Why: such a file may name this one, and a toolchain removed while a checkout uses it costs the download and every rebuild
+    // of its trees (High 1 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unread = pinned.unreadReason();
+    // if (unread !== undefined) return { keep: unread };
+    // ```
+    if let Some(why) = pinned.unread_reason() {
+        return ToolchainVerdict::Keep(why);
+    }
+    // What: `pinned_name_naming` answers a pin that names this toolchain under either spelling, with or without its triple, and
+    // `named_by` answers the files that wrote it.
+    // Why: a pin of `nightly-2026-11-16-x86_64-unknown-linux-gnu` names the folder `nightly-2026-11-16`
+    // (Low 2 of the alpha.21 read),
+    // and the line named the nightly alone, so a person looking for a `rust-toolchain.toml` left behind in a folder above a gone
+    // workspace had to search four kinds of place for it
+    // (Low 2 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pin = pinnedNameNaming(pinned.names, [short, toolchain.directoryName]);
+    // if (pin !== undefined) return { keep: `a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: ${pin}${held}" };
+    // ```
+    if let Some(pin) = pinned_name_naming(&pinned.names, short, toolchain.directory_name.as_str()) {
+        let files: Vec<PathBuf> = pinned.named_by(&pin);
+        let held: String = match files.first() {
+            Some(file) => format!(", written in {}", file.display()),
+            None => String::new(),
+        };
+        return ToolchainVerdict::Keep(format!(
+            "a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: {pin}{held}"
+        ));
+    }
     for name in [short, toolchain.directory_name.as_str()] {
-        if pinned.contains(name) {
-            return ToolchainVerdict::Keep(format!("a checkout's lock or rustup's settings pin {name}"));
-        }
         if environment_names.contains(name) {
             return ToolchainVerdict::Keep(format!("a process has {TOOLCHAIN_VARIABLE}={name}"));
         }
@@ -319,16 +377,50 @@ fn judge(
         Err(_) => now,
     };
     if now - modified <= grace_seconds {
-        return ToolchainVerdict::Keep(format!("installed or changed {} s ago, within the grace period of {grace_seconds} s", now - modified));
+        return ToolchainVerdict::Keep(format!(
+            "installed or changed {} s ago, within the grace period of {grace_seconds} s",
+            now - modified
+        ));
     }
-    let scan: ScanReport = scan_processes(proc_root, &[toolchain.path.as_path()], &[], own_pid);
+    // What: a scan the deadline stopped keeps the toolchain, and the reason says why.
+    // Why: the processes it never reached are the uncertain part of the proof, and a retirement that read the part it saw as "no
+    // process uses this" would uninstall a toolchain a build is running.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scan = scanProcesses(procRoot, [toolchain.path], [], ownPid, deadline); if (scan === undefined) return { keep: 'the deadline passed while scanning the processes, so nothing was retired' };
+    // ```
+    let Some(scan): Option<ScanReport> = scan_processes(
+        proc_root,
+        &[toolchain.path.as_path()],
+        &[],
+        own_pid,
+        deadline,
+    ) else {
+        return ToolchainVerdict::Keep(String::from(
+            "the deadline passed while scanning the processes, so nothing was retired",
+        ));
+    };
     if let Some(used) = scan.blocks(&toolchain.path) {
-        return ToolchainVerdict::Keep(format!("pid {} uses {} as {}", used.pid, used.path.display(), used.how));
+        return ToolchainVerdict::Keep(format!(
+            "pid {} uses {} as {}",
+            used.pid,
+            used.path.display(),
+            used.how
+        ));
     }
-    let bytes: u64 = tree_bytes(&toolchain.path, deadline).bytes;
+    let bytes: u64 = tree_bytes(&toolchain.path, deadline, allocated_bytes_of).bytes;
     if dry_run {
-        emit(log, format!("would retire toolchain {} ({bytes} bytes): no checkout's lock pins it, no process names or uses it", toolchain.directory_name));
-        return ToolchainVerdict::Retired { bytes };
+        emit(
+            log,
+            format!(
+                "would retire toolchain {} ({bytes} bytes): no pin file this pass reads names it, no process names or uses it",
+                toolchain.directory_name
+            ),
+        );
+        return ToolchainVerdict::Retired {
+            bytes,
+        };
     }
     let judged: Identity = match identity_of(&toolchain.path) {
         Ok(found) => found,
@@ -336,19 +428,50 @@ fn judge(
     };
     // The identity is read again just before rustup is asked to remove the directory.
     if identity_of(&toolchain.path).ok() != Some(judged) {
-        return ToolchainVerdict::Skip(String::from("the directory changed identity before the removal"));
+        return ToolchainVerdict::Skip(String::from(
+            "the directory changed identity before the removal",
+        ));
     }
-    emit(log, format!(
-        "retiring toolchain {} (device {} inode {}, {bytes} bytes): no checkout's lock pins it, no process names or uses it, last changed {} s ago; proof: {} ; pinned names considered: {}",
-        toolchain.directory_name,
-        judged.device,
-        judged.inode,
-        now - modified,
-        scan.describe(),
-        pinned.len()
-    ));
+    // What: the line says rustup is being asked, and the line that says the toolchain went is printed only once it has.
+    // Why: a refusal of the route, or any other failure of `rustup toolchain uninstall`, left a log that said "retiring" for a
+    // toolchain nothing had touched (Low 1 of the alpha.20 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // log(`asking rustup to uninstall toolchain ${name} (...)`)
+    // ```
+    emit(
+        log,
+        format!(
+            "asking rustup to uninstall toolchain {} (device {} inode {}, {bytes} bytes): no pin file this pass reads names it, no process names or uses it, last changed {} s ago; proof: {} ; pinned names considered: {}",
+            toolchain.directory_name,
+            judged.device,
+            judged.inode,
+            now - modified,
+            scan.describe(),
+            pinned.names.len()
+        ),
+    );
     return match uninstaller.uninstall(&toolchain.directory_name) {
-        Ok(()) => ToolchainVerdict::Retired { bytes },
+        Ok(()) => {
+            emit(
+                log,
+                format!(
+                    "retired toolchain {} ({bytes} bytes)",
+                    toolchain.directory_name
+                ),
+            );
+            ToolchainVerdict::Retired {
+                bytes,
+            }
+        }
         Err(reason) => ToolchainVerdict::Skip(reason),
     };
 }
+
+/// The tests of the toolchain retirement.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_rustup_toolchains_tests.rs"]
+mod lean_rustup_toolchains_tests;

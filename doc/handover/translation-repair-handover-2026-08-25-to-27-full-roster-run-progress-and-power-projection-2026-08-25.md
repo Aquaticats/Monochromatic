@@ -107,8 +107,7 @@ the earlier run's binary predated the fix that drives the lane at all.
 ## The `#200` power projection flips, on measured accrual (2026-08-25)
 
 `#200` recorded that 40 slices "lands a hair under the line",
-worst-case z 2.776 against a
-Bonferroni threshold of 2.807 at ten seats.
+worst-case z 2.776 against a Bonferroni threshold of 2.807 at ten seats.
 That rested on a projected 63 percent yield.
 Measured at 16 of 40 slices,
 the yield is 75 percent:
@@ -132,8 +131,7 @@ clearing 2.807 by 0.24.
 DO NOT ACT ON THIS EITHER,
 for the same reason the original projection carried.
 The effect size it holds was measured on FIVE models,
-and the pooled preference rate roughly halves
-at ten seats,
+and the pooled preference rate roughly halves at ten seats,
 so the z it implies could move in either direction.
 The margin is thin in both directions and the run measures the effect size directly.
 Read the standing when it exits;

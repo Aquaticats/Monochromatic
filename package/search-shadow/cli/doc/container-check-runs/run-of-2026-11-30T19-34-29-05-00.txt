@@ -1,0 +1,79 @@
+# What the package's own container check printed, and what the two lines it had before the
+# change print. Copied here at 2026-11-30T19:34:29-05:00 (date --iso-8601=seconds) from the
+# run whose durations the log itself shows: 46 PASS, 0 FAIL, ended with 'Finished in 7.60s'.
+# The run was made from commit 8fc28fa670, whose tree is the branch's; the runner was this
+# workstation's kernel, 7.3.6-3-cachyos, which a container shares with its host.
+[//package/search-shadow/cli:build] $ cargo build --release
+    Finished `release` profile [optimized] target(s) in 0.02s
+[//package/search-shadow/cli:test:container] $ const { execFileSync, spawnSync } = await import('node:child_process')
+[debug] [resolveBaseImage] resolving the base image of "search-shadow-test" for arch "x64", alpineVariant false
+[info] [resolveBaseImage] docker.io/cachyos/cachyos-v4:latest: the loader reports x86-64-v4 (supported, searched)
+STEP 1/3: FROM docker.io/cachyos/cachyos-v4:latest
+STEP 2/3: RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked     pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed       ripgrep grep findutils fd bfs tree coreutils ncdu tokei cloc the_silver_searcher ugrep util-linux       diffutils procps-ng perl cpanminus make     && /usr/bin/vendor_perl/cpanm --notest App::Ack     && ln --symbolic /usr/bin/site_perl/ack /usr/local/bin/ack     && rm --recursive --force /root/.cpanm
+--> Using cache 17bf342fbba45d05186e81e98785220cfe4aba9f713e4366f829d3546f7453a5
+--> 17bf342fbba4
+STEP 3/3: COPY search-shadow /usr/local/bin/search-shadow
+--> Using cache 269d1766cb0f359b5fa398732035e41222dbdc73ee35cebd462d15281b28d368
+COMMIT localhost/monochromatic/search-shadow-test:latest
+--> 269d1766cb0f
+Successfully tagged localhost/monochromatic/search-shadow-test:latest
+269d1766cb0f359b5fa398732035e41222dbdc73ee35cebd462d15281b28d368
+PASS link: rg is linked
+PASS link: grep is linked
+PASS link: egrep is linked
+PASS link: fgrep is linked
+PASS link: ugrep is linked
+PASS link: ug is linked
+PASS link: ag is linked
+PASS link: ack is linked
+PASS link: find is linked
+PASS link: fd is linked
+PASS link: bfs is linked
+PASS link: tree is linked
+PASS link: du is linked
+PASS link: ncdu is linked
+PASS link: tokei is linked
+PASS link: cloc is linked
+PASS link: fdfind (absent) is skipped
+PASS passthrough: rg --version is the real tool's plus the one announcement line
+PASS passthrough: grep --version is the real tool's plus the one announcement line
+PASS passthrough: egrep --version is the real tool's plus the one announcement line
+PASS passthrough: fgrep --version is the real tool's plus the one announcement line
+PASS passthrough: ugrep --version is the real tool's plus the one announcement line
+PASS passthrough: ug --version is the real tool's plus the one announcement line
+PASS passthrough: ag --version is the real tool's plus the one announcement line
+PASS passthrough: ack --version is the real tool's plus the one announcement line
+PASS passthrough: find --version is the real tool's plus the one announcement line
+PASS passthrough: fd --version is the real tool's plus the one announcement line
+PASS passthrough: bfs --version is the real tool's plus the one announcement line
+PASS passthrough: tree --version is the real tool's plus the one announcement line
+PASS passthrough: du --version is the real tool's plus the one announcement line
+PASS passthrough: ncdu --version is the real tool's plus the one announcement line
+PASS passthrough: tokei --version is the real tool's plus the one announcement line
+PASS passthrough: cloc --version is the real tool's plus the one announcement line
+PASS priority: a shadowed grep runs at best-effort level 7
+PASS name: a shadowed grep is found by its command line
+PASS priority: a shadowed find runs at best-effort level 7
+PASS name: a shadowed find is found by its command line
+note: this kernel named the shadowed grep grep and the shadowed find find
+PASS refusal: rg -rl
+PASS refusal: rg --hidden with no path
+PASS refusal: grep -rn with no path
+PASS refusal: egrep -r with no path
+PASS refusal: find . without a depth limit
+PASS refusal: bfs without a depth limit
+PASS allowed: grep -rn in a subdirectory
+PASS allowed: find with -maxdepth 2
+PASS allowed: tree, du and ag are only throttled
+Finished in 7.60s
+
+# Then the same two lines as 0.2.3-alpha.3 shipped them, in the same container image, against
+# a program started the way that release started one, and against a start through a link named
+# after the tool:
+kernel: 7.3.6-3-cachyos
+--- red: started through the descriptor, the way 0.2.3-alpha.3 starts a compiled program
+comm: 3
+pgrep --newest --exact grep found: 0 process(es)
+--- green: started through a link whose own name is the tool's name
+comm: grep
+pgrep --newest --exact grep found: 1 process(es)

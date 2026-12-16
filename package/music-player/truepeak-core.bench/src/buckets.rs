@@ -1,20 +1,18 @@
 //! The bucket-first composite:
 //!  per-provenance coverage and margin,
-//!  with the FLAC
-//! bones-guided probe.
+//!  with the FLAC bones-guided probe.
 //!
-//! Buckets come from embedded tags only (codec,
+//! Buckets come from embedded tags (codec,
 //!  store IDs,
 //!  iTunNORM,
-//!  youtube provenance;
-//! never path text).
+//!  youtube provenance);
+//!  a track missing from the tag sweep falls back to its file extension,
+//!  which can mark it FLAC or bare but never store- or youtube-tagged.
 //!  Their zoom tails diverge hard:
 //!  FLAC's frame sizes track signal level
 //! (lossless bits follow residual entropy),
-//!  so a bones-guided probe keeps FLAC accurate at
-//! a fraction of the decode cost,
-//!  and the freed seconds buy the risky untagged-lossy
-//! bucket more coverage.
+//!  so a bones-guided probe keeps FLAC accurate at a fraction of the decode cost,
+//!  and the freed seconds buy the risky untagged-lossy bucket more coverage.
 //!  Perceptual codecs' byte profiles were measured useless for this
 //! (bits follow busyness,
 //!  not height),
@@ -31,19 +29,30 @@ use std::collections::HashMap;
 /// Imports the line-by-line side-file readers.
 use std::fs::File;
 /// Imports buffered reading so the side files stream.
-use std::io::{BufRead, BufReader};
+use std::io::{
+    BufRead,
+    BufReader,
+};
 /// Imports the borrowed path type for side-file locations.
 use std::path::Path;
 
 /// Imports `anyhow` helpers for application-level error returns.
-use anyhow::{Context, Result};
+use anyhow::{
+    Context,
+    Result,
+};
 /// Imports serde's derive so side-file rows parse straight from each JSON line.
 use serde::Deserialize;
 /// Imports the shared dB conversion,
 ///  the policy,
 ///  the engine's bucket types,
 ///  and the production selection's grid.
-use truepeak_core::{BucketProbe, Policy, ProbeGrid, TrackProvenance};
+use truepeak_core::{
+    BucketProbe,
+    Policy,
+    ProbeGrid,
+    TrackProvenance,
+};
 
 /// One row of the embedded-tag sweep (analysis/tags-sweep.mjs output).
 #[derive(Deserialize)]
@@ -100,32 +109,41 @@ pub enum Bucket {
 ///
 /// What:
 ///  maps the bench bucket to the engine's provenance selection,
-///  so the bench
-/// evaluates exactly the table `truepeak_core::default_policy` ships.
+///  so the bench evaluates exactly the table `truepeak_core::default_policy` ships.
 ///  Why:
-///  one source
-/// of truth;
+///  one source of truth;
 ///  the bench validates the engine's dials instead of carrying its own copy.
-fn bucket_probe(policy: &Policy, bucket: Bucket, bones_present: bool) -> BucketProbe {
+fn bucket_probe(
+    policy: &Policy,
+    bucket: Bucket,
+    bones_present: bool,
+) -> BucketProbe {
     let provenance = match bucket {
-        Bucket::Flac => TrackProvenance { lossless: true, ..TrackProvenance::unknown() },
-        Bucket::Store => TrackProvenance { store_tagged: true, ..TrackProvenance::unknown() },
-        Bucket::Purl => TrackProvenance { youtube_tagged: true, ..TrackProvenance::unknown() },
+        Bucket::Flac => TrackProvenance {
+            lossless: true,
+            ..TrackProvenance::unknown()
+        },
+        Bucket::Store => TrackProvenance {
+            store_tagged: true,
+            ..TrackProvenance::unknown()
+        },
+        Bucket::Purl => TrackProvenance {
+            youtube_tagged: true,
+            ..TrackProvenance::unknown()
+        },
         Bucket::Bare => TrackProvenance::unknown(),
     };
-    return provenance.select(&policy.buckets, bones_present)
+    return provenance.select(&policy.buckets, bones_present);
 }
 
 /// Read the tag sweep into a per-path bucket map;
-///  tracks missing from the sweep fall
-/// back to their file extension.
+///  tracks missing from the sweep fall back to their file extension.
 ///
 /// What:
 ///  joins tags-full.jsonl rows to buckets.
 ///  Why:
-///  bucket assignment must be
-/// reproducible from committed side files,
-///  never from path text heuristics.
+///  bucket assignment must be reproducible from the tag sweep side file;
+///  the extension fallback covers only the FLAC and bare buckets.
 pub fn load_buckets(path: &Path) -> Result<HashMap<String, Bucket>> {
     // Stream rows and reduce each to its bucket.
     let file = File::open(path)?;
@@ -148,27 +166,29 @@ pub fn load_buckets(path: &Path) -> Result<HashMap<String, Bucket>> {
         };
         map.insert(row.path, bucket);
     }
-    return Ok(map)
+    return Ok(map);
 }
 
 /// The extension-fallback bucket for tracks the tag sweep missed.
 fn bucket_from_extension(path: &str) -> Bucket {
     if path.ends_with(".flac") {
-        return Bucket::Flac
+        return Bucket::Flac;
     } else {
-        return Bucket::Bare
+        return Bucket::Bare;
     }
 }
 
 /// Read the FLAC frame-size profiles into a per-path top-slot list.
 ///
 /// What:
-///  keeps only each profile's `top` largest byte slots (the policy's
-/// `bones_top_slots`).
+///  keeps only each profile's `top` largest byte slots (the policy's `bones_top_slots`).
 ///  Why:
 ///  the probe needs the slot indices,
 ///  not the raw profile.
-pub fn load_bones(path: &Path, top: usize) -> Result<HashMap<String, Vec<usize>>> {
+pub fn load_bones(
+    path: &Path,
+    top: usize,
+) -> Result<HashMap<String, Vec<usize>>> {
     // Stream rows, sort slot indices by byte count, keep the top few.
     let file = File::open(path)?;
     let reader = BufReader::new(file);
@@ -184,27 +204,28 @@ pub fn load_bones(path: &Path, top: usize) -> Result<HashMap<String, Vec<usize>>
         order.truncate(top);
         map.insert(row.path, order);
     }
-    return Ok(map)
+    return Ok(map);
 }
 
 /// The hybrid probe:
 ///  optional bones seed slots (each with its neighbour),
 ///  an even pass,
-///  then the production frontier
-/// climb;
+///  then the production frontier climb;
 ///  returns the loudest measured bin and decoded secs.
 ///
 /// What:
 ///  the shipped selection,
-///  seeded by byte-rate hot spots when a profile
-/// exists and otherwise climbing from the even pass alone.
+///  seeded by byte-rate hot spots when a profile exists and otherwise climbing from the even pass alone.
 /// Why:
 ///  for lossless codecs the byte profile points at loud passages,
-///  so the climb
-/// starts on the right hills at a fraction of the coverage,
-///  and scoring it through the production
-/// selection is what keeps this evidence equal to playback's.
-fn hybrid_probe(track: &Track, coverage: f64, even_coverage: f64, bones: Option<&Vec<usize>>) -> (f64, f64) {
+///  so the climb starts on the right hills at a fraction of the coverage,
+///  and scoring it through the production selection is what keeps this evidence equal to playback's.
+fn hybrid_probe(
+    track: &Track,
+    coverage: f64,
+    even_coverage: f64,
+    bones: Option<&Vec<usize>>,
+) -> (f64, f64) {
     let bins = &track.bin_peaks;
     let selection = select_over_bin_peaks(
         ProbeGrid {
@@ -215,7 +236,10 @@ fn hybrid_probe(track: &Track, coverage: f64, even_coverage: f64, bones: Option<
         },
         bins,
     );
-    return (f64::from(selection.peak), selection.used_bins as f64 * track.bin_seconds)
+    return (
+        f64::from(selection.peak),
+        selection.used_bins as f64 * track.bin_seconds,
+    );
 }
 
 /// One probed long track under the composite:
@@ -243,13 +267,11 @@ pub struct BucketRow {
 /// What:
 ///  loads the two side files (tag sweep,
 ///  FLAC profiles),
-///  evaluates the decided
-/// assignment,
+///  evaluates the decided assignment,
 ///  and prints the letter's measures.
 ///  Why:
 ///  the committed,
-///  reproducible
-/// evaluation of the bucket-first answer.
+///  reproducible evaluation of the bucket-first answer.
 pub fn report_buckets(
     tracks: &[Track],
     full_secs: f64,
@@ -257,10 +279,14 @@ pub fn report_buckets(
     args: &[String],
 ) -> Result<()> {
     // The side files are the non-flag arguments after the corpus path, in order.
-    let side: Vec<&String> = args.iter().skip(2).filter(|arg| return !arg.starts_with("--")).collect();
-    let tags_path = side
-        .first()
-        .context("usage: truepeak-core-bench <corpus> <tags-full.jsonl> [flac-profiles.jsonl] --buckets")?;
+    let side: Vec<&String> = args
+        .iter()
+        .skip(2)
+        .filter(|arg| return !arg.starts_with("--"))
+        .collect();
+    let tags_path = side.first().context(
+        "usage: truepeak-core-bench <corpus> <tags-full.jsonl> [flac-profiles.jsonl] --buckets",
+    )?;
     let buckets = load_buckets(Path::new(tags_path))?;
     let policy = truepeak_core::default_policy();
     let bones = match side.get(1) {
@@ -271,7 +297,10 @@ pub fn report_buckets(
     println!("\nbucket composite (the SHIPPED default_policy table; flac bones-guided):");
     for bucket in [Bucket::Flac, Bucket::Store, Bucket::Purl, Bucket::Bare] {
         let probe = bucket_probe(&policy, bucket, bucket == Bucket::Flac && !bones.is_empty());
-        let members = rows.iter().filter(|row| return row.bucket == bucket).count();
+        let members = rows
+            .iter()
+            .filter(|row| return row.bucket == bucket)
+            .count();
         println!(
             "  {bucket:?}: coverage={} margin={}dB long_tracks={members}",
             probe.coverage_fraction, probe.probe_margin_db
@@ -280,7 +309,11 @@ pub fn report_buckets(
     println!(
         "decoded={decoded:.0}s ({:.2}% of corpus) target={target_secs:.0}s {}",
         100.0 * decoded / full_secs,
-        if decoded <= target_secs { "IN BUDGET" } else { "OVER" }
+        if decoded <= target_secs {
+            "IN BUDGET"
+        } else {
+            "OVER"
+        }
     );
     // The letter's three measures over every track (shorts are exact, zero error).
     let mut clamps: HashMap<Bucket, usize> = HashMap::new();
@@ -310,7 +343,7 @@ pub fn report_buckets(
         worst_quiet,
         worst_over,
     );
-    return Ok(())
+    return Ok(());
 }
 
 /// Evaluate the shipped composite over the corpus.
@@ -318,12 +351,10 @@ pub fn report_buckets(
 /// What:
 ///  short tracks full-scan;
 ///  each long track probes under the SHIPPED policy's
-/// bucket coverage (FLAC hybrid when a profile exists) and carries its bucket's
-/// margin.
+/// bucket coverage (FLAC hybrid when a profile exists) and carries its bucket's margin.
 ///  Why:
 ///  one row per track is everything the report needs,
-///  and every dial comes
-/// from `truepeak_core::default_policy`.
+///  and every dial comes from `truepeak_core::default_policy`.
 pub fn evaluate_buckets(
     tracks: &[Track],
     policy: &Policy,
@@ -345,7 +376,11 @@ pub fn evaluate_buckets(
             .get(&track.path)
             .copied()
             .unwrap_or_else(|| return bucket_from_extension(&track.path));
-        let track_bones = if bucket == Bucket::Flac { bones.get(&track.path) } else { None };
+        let track_bones = if bucket == Bucket::Flac {
+            bones.get(&track.path)
+        } else {
+            None
+        };
         let probe = bucket_probe(policy, bucket, track_bones.is_some());
         let even = if track_bones.is_some() {
             policy.bones_even_coverage_fraction
@@ -361,7 +396,7 @@ pub fn evaluate_buckets(
             bucket,
         });
     }
-    return (decoded, rows)
+    return (decoded, rows);
 }
 
 /// What:

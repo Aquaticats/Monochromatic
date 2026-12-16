@@ -1,0 +1,648 @@
+The three Python scripts every count of the page beside this file rests on, as the round ran them on 2026-12-07.
+Each begins at a line of equals signs that names it. They read files only.
+
+==================== scan.py ====================
+"""Measure the uses a library's files make of the program's files on a tree.
+
+One pass over every .rs file under package/git-policy/cli/src:
+  - its module path, from the folder layout and the inline `mod x { }` stack;
+  - its placement (crate, target folder, file), from the plan's file-by-file
+    table, its rules for a module split after that table, and the decided rows;
+  - every crate::/super::self/self::/git_policy_cli:: path it names, including
+    the entries of a `::{ ... }` brace list, resolved to the file it reaches.
+
+Run:  python3 -I scan.py <worktree root> <output.json>
+"""
+
+import json
+import os
+import re
+import sys
+from collections import defaultdict
+
+WT = sys.argv[1]
+OUT = sys.argv[2]
+CLI = "package/git-policy/cli"
+SRC = os.path.join(WT, CLI, "src")
+
+
+# ---------------------------------------------------------------- placement
+def load_tree_rows():
+    page = os.path.join(WT, "doc/planning/cli-git-source-layout-target-tree-files.md")
+    crate_of_dir = {
+        "dependent-version-bump-check": "dependent-version-bump-check",
+        "parallel-work-within-a-budget": "parallel-work-within-a-budget",
+        "text-time-and-log-line-formats": "text-time-and-log-line-formats",
+        "safe-file-saving": "safe-file-saving",
+        "starting-and-watching-programs": "starting-and-watching-programs",
+        "fix-packages-after-copying-a-folder": "fix-packages-after-copying-a-folder",
+        "linux-file-and-disk-calls": "linux-file-and-disk-calls",
+        "talking-to-the-systemd-user-manager": "talking-to-the-systemd-user-manager",
+        "git-policy": "cli",
+    }
+    rows = {}
+    crate = None
+    folder = None
+    in_block = False
+    for raw in open(page, encoding="utf-8"):
+        line = raw.rstrip("\n")
+        if line.startswith("```text"):
+            in_block = True
+            continue
+        if line.startswith("```"):
+            in_block = False
+            crate = folder = None
+            continue
+        if not in_block:
+            continue
+        m = re.match(r"package/([a-z0-9-]+)/(?:core-rust|cli)/src/(.*?)/?$", line.strip())
+        if m:
+            crate = crate_of_dir[m.group(1)]
+            folder = m.group(2)
+            continue
+        m = re.match(r"\s*([A-Za-z0-9_]+)\.rs\s+<-\s+(src/\S+?)\.rs\b", line)
+        if m and crate is not None:
+            rows[m.group(2)[len("src/"):] + ".rs"] = [crate, folder, m.group(1)]
+    return rows
+
+
+def load_rules():
+    data = json.load(open(os.path.join(WT, "doc/planning/cli-git-source-layout-groups.json")))
+    after = data["after_the_reformat"]
+    decided = {}
+    dec_dir = os.path.join(WT, CLI, "layout-placement/decided")
+    for name in sorted(os.listdir(dec_dir)):
+        if name.endswith(".json"):
+            for path, row in json.load(open(os.path.join(dec_dir, name))).items():
+                decided[path] = [row["crate"], row["folder"], row["file"]]
+    return after["folder_placement"], decided
+
+
+def source_files():
+    out = []
+    for dirpath, _dirs, files in os.walk(SRC):
+        for f in files:
+            if f.endswith(".rs"):
+                out.append(os.path.relpath(os.path.join(dirpath, f), SRC).replace(os.sep, "/"))
+    return sorted(out)
+
+
+def make_placer(rows, folder_placement, decided, files):
+    by_folder = defaultdict(dict)  # folder -> stem -> placement
+    for rel, row in rows.items():
+        d = os.path.dirname(rel)
+        by_folder[d][os.path.basename(rel)[:-3]] = row
+
+    def place(rel):
+        if rel in decided:
+            return decided[rel]
+        if rel in rows:
+            return rows[rel]
+        stem = os.path.basename(rel)[:-3]
+        folder = os.path.dirname(rel)
+        best = ""
+        for cand in by_folder.get(folder, {}):
+            if stem.startswith(cand + "_") and len(cand) > len(best):
+                best = cand
+        if best:
+            row = by_folder[folder][best]
+            return [row[0], row[1], stem]
+        fp = folder_placement.get(folder)
+        if fp and len(fp) == 1:
+            crate, tfolder = fp[0]["target"].split("/", 1)
+            return [crate, tfolder, stem]
+        return None
+
+    return {rel: place(rel) for rel in files}
+
+
+# ---------------------------------------------------------------- reading
+def blank_non_code(text):
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        elif c == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append("".join("\n" if x == "\n" else " " for x in text[i:j]))
+            i = j
+        elif c == "r" and re.match(r'r#*"', text[i:]) and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_")):
+            m = re.match(r'r(#*)"', text[i:])
+            close = '"' + m.group(1)
+            j = text.find(close, i + len(m.group(0)))
+            j = n if j < 0 else j + len(close)
+            out.append("".join("\n" if x == "\n" else " " for x in text[i:j]))
+            i = j
+        elif c == '"':
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            out.append("".join("\n" if x == "\n" else " " for x in text[i:j]))
+            i = j
+        elif c == "'":
+            m = re.match(r"'(?:\\.|[^'\\])'", text[i:])
+            if m:
+                out.append(" " * len(m.group(0)))
+                i += len(m.group(0))
+            else:
+                out.append(c)
+                i += 1
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def inline_mod_stack(code):
+    """For each character offset, the inline `mod x {` names open at it."""
+    stack_at = [None] * (len(code) + 1)
+    stack = []
+    i = 0
+    n = len(code)
+    pending = []
+    while i < n:
+        c = code[i]
+        if c == "{" or c == "}":
+            pass
+        m = re.compile(r"\bmod\s+([A-Za-z0-9_]+)\s*\{").match(code, i)
+        if m:
+            pending.append(m.group(1))
+            i = m.end() - 1
+        elif c == "{":
+            stack.append(pending.pop() if pending else None)
+        elif c == "}":
+            if stack:
+                stack.pop()
+            if pending:
+                pending.pop()
+        stack_at[i] = tuple(x for x in stack if x)
+        i += 1
+    stack_at[n] = tuple(x for x in stack if x)
+    return stack_at
+
+
+REF = re.compile(r"\b(crate|super|self|git_policy_cli)\s*((?:::\s*[A-Za-z_][A-Za-z0-9_]*)+)\s*(::\s*\{)?")
+
+
+def top_level_entries(code, start):
+    """The first segments of a brace list that opens at `start`, or []."""
+    depth = 0
+    i = start
+    n = len(code)
+    out = []
+    cur = ""
+    while i < n:
+        c = code[i]
+        if c == "{":
+            depth += 1
+            if depth == 1:
+                i += 1
+                continue
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)", cur)
+                if m:
+                    out.append(m.group(1))
+                break
+        elif c == "," and depth == 1:
+            m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)", cur)
+            if m:
+                out.append(m.group(1))
+            cur = ""
+            i += 1
+            continue
+        cur += c
+        i += 1
+    return out
+
+
+def main():
+    rows = load_tree_rows()
+    folder_placement, decided = load_rules()
+    files = source_files()
+    placement = make_placer(rows, folder_placement, decided, files)
+
+    def module_of(rel):
+        parts = rel[:-3].split("/")
+        if parts[0] == "native":
+            parts = parts[1:]
+        if parts and parts[-1] in ("mod", "lib", "main"):
+            parts = parts[:-1]
+        return tuple(parts)
+
+    modules = {}
+    for rel in files:
+        modules[module_of(rel)] = rel
+
+    def resolve(parts):
+        for k in range(len(parts), 0, -1):
+            cand = tuple(parts[:k])
+            if cand in modules:
+                return cand
+        return None
+
+    uses = []
+    unresolved = defaultdict(int)
+    for rel in files:
+        text = open(os.path.join(SRC, rel), encoding="utf-8", errors="replace").read()
+        code = blank_non_code(text)
+        stack_at = inline_mod_stack(code)
+        base = module_of(rel)
+        for m in REF.finditer(code):
+            head = m.group(1)
+            segs = [s.strip() for s in re.split(r"::", m.group(2)) if s.strip()]
+            stack = stack_at[m.start()] or ()
+            current = tuple(base) + tuple(stack)
+            if head in ("crate", "git_policy_cli"):
+                targets = [tuple(segs)]
+            elif head == "self":
+                targets = [current + tuple(segs)]
+            else:
+                ups = 0
+                while ups < len(segs) and segs[ups] == "super":
+                    ups += 1
+                rest = segs[ups:]
+                cut = min(len(current), 1 + ups)
+                targets = [tuple(current[: len(current) - cut]) + tuple(rest)]
+            if m.group(3):
+                entries = top_level_entries(code, m.end() - 1)
+                if head == "crate":
+                    targets = [tuple(segs) + (e,) for e in entries] or targets
+                elif head == "self":
+                    targets = [current + tuple(segs) + (e,) for e in entries] or targets
+            for t in targets:
+                res = resolve(t)
+                if res is None:
+                    unresolved["::".join(t)] += 1
+                    continue
+                uses.append({"from_file": rel, "to_module": list(res), "to_file": modules[res],
+                             "ref": (head + "::" + "::".join(segs))})
+
+    json.dump({"files": len(files), "placement": placement, "uses": uses,
+               "unresolved": dict(sorted(unresolved.items(), key=lambda kv: -kv[1])[:40])},
+              open(OUT, "w"), indent=0, sort_keys=True)
+    print("files", len(files), "placed", sum(1 for v in placement.values() if v),
+          "uses", len(uses), "unresolved kinds", len(unresolved))
+
+
+main()
+
+==================== classify.py ====================
+"""Classify every measured library use by the change of the plan that closes it and by when it can close."""
+
+import json
+from collections import Counter, defaultdict
+
+SCAN = "<home>/temp/agent/survey-briefs-for-close-the-uses-that-keep-the-wrapper-s-libraries-from-standing-alone-split-round-of-2026-12-07-late-scratch/work/scan3.json"
+
+B1 = {
+    ("native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs", "native/commit/scratch_step_look_below.rs"),
+    ("native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs", "native/commit/scratch_step_stall_decided_once.rs"),
+    ("native/process/wait_after_the_stop_saying_the_kernel_holds_it.rs", "native/commit/scratch_step_look_below.rs"),
+    ("native/process/wait_after_the_stop_saying_the_kernel_holds_it.rs", "native/commit/scratch_step_held_by_the_kernel.rs"),
+    ("native/push/child_watch_one_shot_run.rs", "native/transaction/transaction_git_request_and_reply_types.rs"),
+    ("native/process/signal_relay_child_published_to_the_handler.rs", "native/commit/scratch_step_stall_decided_once.rs"),
+}
+B2 = {
+    ("native/foundation/scratch_location.rs", "native/foundation/wrapper_names_old_and_new.rs"),
+    ("native/foundation/runtime_probe.rs", "native/foundation/test_only_switches.rs"),
+    ("native/foundation/diagnostic_lines_off_the_calling_thread.rs", "native/service/wait_ceilings.rs"),
+    ("native/foundation/notice_stream_that_does_not_hold_its_writer.rs", "native/service/wait_ceilings.rs"),
+    ("native/push/push_progress.rs", "native/push/push_deadline_and_patience_settings.rs"),
+    ("native/push/push_progress.rs", "native/push/push_limit_held_for_an_ordering.rs"),
+    ("native/push/push_progress.rs", "native/service/wait_ceilings.rs"),
+}
+WAIT_LIFT = {
+    ("native/process/signal_relay.rs", "native/invocation/forwarding.rs"),
+    ("native/process/signal_relay_child_published_to_the_handler.rs", "native/invocation/forwarding.rs"),
+    ("native/process/signal_relay_without_relay.rs", "native/invocation/forwarding.rs"),
+    ("native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs", "native/invocation/forwarding.rs"),
+    ("native/repair/package_repair_tree_clone_placing.rs", "native/worktree_copying/worktree_copy_stage.rs"),
+}
+WAIT_MOVER = {
+    ("native/push/wait_progress.rs", "native/push/push_deadline_and_patience_settings.rs"),
+    ("native/foundation/scratch_location.rs", "native/invocation/child_environment.rs"),
+}
+WAIT_ROUND10 = {
+    ("native/repair/package_repair.rs", "native/repair/package_repair_relink_hand_over.rs"),
+    ("native/repair/package_repair_cargo.rs", "native/repair/package_repair_prewarm.rs"),
+    ("native/repair/package_repair_cargo_one_workspace.rs", "native/repair/package_repair_prewarm.rs"),
+    ("native/repair/package_repair_cargo_one_workspace.rs", "native/repair/package_repair_prewarm_job.rs"),
+    ("native/repair/package_repair_toolchain_copy_removal.rs", "native/repair/package_repair_relink_notice.rs"),
+}
+DECISION_REASON = {
+    ("native/repair/package_repair_cargo_concurrent.rs", "native/invocation/panic_notice.rs"): "panic_notice has no recorded shape; round 6 names it as the plan's to name or the owner's to decide",
+    ("native/foundation/blocking_job.rs", "native/invocation/panic_notice.rs"): "the same panic_notice use",
+    ("native/foundation/call_catching_panics_awaiting.rs", "native/invocation/panic_notice.rs"): "the same panic_notice use",
+    ("native/repair/package_repair_cargo_jobs.rs", "native/foundation/start_directory.rs"): "start_directory has no recorded shape; round 6 leaves it unnamed",
+    ("native/repair/package_repair_command_finding_the_program.rs", "native/foundation/start_directory.rs"): "the same start_directory use",
+    ("native/repair/package_repair_request.rs", "native/foundation/start_directory.rs"): "the same start_directory use",
+    ("native/repair/package_repair_command.rs", "native/service/wait_ceilings.rs"): "the repair's own ceilings have no recorded home; round 6 leaves them unnamed",
+    ("native/repair/package_repair_command_words.rs", "native/service/wait_ceilings.rs"): "the same repair ceiling use",
+    ("native/process/child_awaited_until_it_exits_or_the_service_is_stopped.rs", "native/push/bounded_push.rs"): "the stop of an owned child's tree has no recorded shape",
+    ("native/process/child_awaited_until_it_exits_or_the_service_is_stopped.rs", "native/lock/stopped_git_locks.rs"): "the same stop: the lock ledger it hands over",
+    ("native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs", "native/push/bounded_push.rs"): "the same stop, on the other wait",
+    ("native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs", "native/lock/stopped_git_locks.rs"): "the same stop: the lock ledger it hands over",
+    ("native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs", "native/service/wait_ceilings.rs"): "stall_ceiling_of has no recorded shape",
+    ("native/worktree/worktree_trash_remove.rs", "native/worktree/worktree_path_failure_message.rs"): "a program message builder read by a library file has no recorded shape",
+    ("native/foundation/log_lines_appended_without_a_lock.rs", "native/foundation/private_storage.rs"): "text-time-and-log-line-formats names a file of safe-file-saving, which itself names a file of text-time: a loop between two libraries that no change of the plan breaks",
+    ("native/foundation/work_awaited_within_a_ceiling.rs", "native/foundation/diagnostic_log.rs"): "parallel-work-within-a-budget names a file of text-time-and-log-line-formats, a library above it in the plan's order",
+}
+
+
+def load():
+    d = json.load(open(SCAN))
+    pl = {k: tuple(v) if v else None for k, v in d["placement"].items()}
+    ORDER = ["dependent-version-bump-check", "parallel-work-within-a-budget", "text-time-and-log-line-formats",
+             "safe-file-saving", "starting-and-watching-programs", "fix-packages-after-copying-a-folder",
+             "linux-file-and-disk-calls", "talking-to-the-systemd-user-manager"]
+    IDX = {c: i for i, c in enumerate(ORDER)}
+
+    def is_test(f):
+        return f.rsplit("/", 1)[-1].endswith("_tests.rs") or "/binary/" in f or "/testing/" in f or "/source_guard/" in f or "/candidate/" in f
+
+    rel, test_side = [], Counter()
+    for u in d["uses"]:
+        s, t = pl.get(u["from_file"]), pl.get(u["to_file"])
+        if not s or not t:
+            continue
+        sc, tc = s[0], t[0]
+        if sc not in IDX:
+            continue
+        if sc == tc:
+            continue
+        higher = tc != "cli" and IDX[tc] > IDX[sc]
+        if tc != "cli" and not higher:
+            continue
+        if is_test(u["from_file"]):
+            test_side[sc] += 1
+            continue
+        rel.append((u["from_file"], u["to_file"], sc, tc))
+    return sorted(set(rel)), test_side
+
+
+def main():
+    pairs, test_side = load()
+    buckets = defaultdict(list)
+    for p in pairs:
+        key = (p[0], p[1])
+        if key in B1:
+            buckets["B1"].append(p)
+        elif key in B2:
+            buckets["B2"].append(p)
+        elif key in WAIT_LIFT:
+            buckets["lift"].append(p)
+        elif key in WAIT_MOVER:
+            buckets["mover"].append(p)
+        elif key in WAIT_ROUND10:
+            buckets["round10"].append(p)
+        elif key in DECISION_REASON:
+            buckets["decision"].append(p)
+        else:
+            buckets["UNCLASSIFIED"].append(p)
+    for k in ("B1", "B2", "lift", "mover", "round10", "decision", "UNCLASSIFIED"):
+        print(f"{k}: {len(buckets[k])}")
+        for p in buckets[k]:
+            print("   ", p[0], "->", p[1])
+    total = sum(len(v) for v in buckets.values())
+    print("total pairs", total, "in", len({p[0] for p in pairs}), "library files")
+    print()
+    print("libraries touched:", Counter(p[2] for p in pairs))
+    print("targets:", Counter(("program" if p[3] == "cli" else "higher:" + p[3]) for p in pairs))
+    print()
+    print("test-side references by library (not production, the test-helpers work of step 9):", dict(test_side))
+    json.dump({"pairs": pairs, "buckets": {k: v for k, v in buckets.items()}, "test_side": test_side},
+              open("<home>/temp/agent/survey-briefs-for-close-the-uses-that-keep-the-wrapper-s-libraries-from-standing-alone-split-round-of-2026-12-07-late-scratch/keep/measured-uses-on-main.json", "w"),
+              indent=1)
+
+
+main()
+
+==================== check_quotes.py ====================
+"""Check every quotation and every file-and-line claim a brief makes against its file."""
+
+import json
+import re
+import sys
+
+WT = "<the checkout>/.claude/worktrees/pi-survey-briefs-for-close-the-uses-that-keep-the-wrapper-s-libraries-from-standing-alone-split-round-of-2026-12-07-late"
+BRIEFS = "<home>/temp/agent/survey-briefs-for-close-the-uses-that-keep-the-wrapper-s-libraries-from-standing-alone-split-round-of-2026-12-07-late-scratch/keep/briefs.json"
+
+
+def norm(text):
+    text = text.replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def lines_of(path):
+    with open(WT + "/" + path, encoding="utf-8") as fh:
+        return fh.read().splitlines()
+
+
+def check_quote(file, start, end, quote):
+    ls = lines_of(file)
+    window = norm("\n".join(ls[start - 1:end]))
+    if norm(quote) in window:
+        return True
+    # fall back to the whole file, reporting the range that did match
+    whole = norm("\n".join(ls))
+    if norm(quote) in whole:
+        print(f"  RANGE-OFF {file}: quote stands in the file but not in {start}..{end}")
+        return True
+    print(f"  MISSING {file} {start}..{end}: {norm(quote)[:110]}")
+    return False
+
+
+def line_holds(file, line, needle):
+    ls = lines_of(file)
+    actual = ls[line - 1]
+    ok = needle in actual
+    print(("  ok   " if ok else "  BAD  ") + f"{file}:{line} expects {needle!r} got {actual.strip()[:100]!r}")
+    return ok
+
+
+def main():
+    briefs = json.load(open(BRIEFS))
+    plan = "doc/planning/cli-git-source-layout-target-tree.md"
+    r6 = "doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md"
+    tree = "doc/planning/cli-git-source-layout-target-tree-files.md"
+    guide = "package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md"
+    ok = True
+
+    print("B1 quotes")
+    ok &= check_quote(plan, 6520, 6529,
+                      "Plain terms for the watcher. `WatchTerms::for_class(ChildClass)` and `grace_for(class, ...)` "
+                      "leave `child_watch_clock_marks_and_stopping`; the watcher takes a quiet window, a notice grace, "
+                      "the quiet window of a connected transfer and the name of the variable that changes the window, "
+                      "and the program's `child_class` builds them from its step classes. `child_watch` stops naming "
+                      "`ChildClass`, `CHILD_WAIT_VARIABLE` and `OBJECT_STEP_CEILING`; its callers pass the ceiling and "
+                      "the subject text.")
+    ok &= check_quote(plan, 1242, 1245,
+                      "for every file of a surviving library, every use of a file that goes into the program is printed "
+                      "with the item names, and the run reports how many there are. A surviving library must show none.")
+    ok &= check_quote(plan, 1305, 1308,
+                      "It may depend on lower libraries of this split that also pass (crates list their dependencies in "
+                      "`Cargo.toml`, never in `uses/`), never on anything that goes into the program.")
+    ok &= check_quote(plan, 6975, 6976,
+                      'The seven changes of "Changes so that a library stands alone", one commit each.')
+    ok &= check_quote(r6, 272, 284,
+                      "The watcher's own step names (inside change 1, not closed), 6 uses: "
+                      "`process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs` and "
+                      "`process/wait_after_the_stop_saying_the_kernel_holds_it.rs` reading `scratch_step_look_below`, "
+                      "`scratch_step_stall_decided_once`, `scratch_step_held_by_the_kernel` and "
+                      "`waiting_for_a_step_the_kernel_holds`, and `push/child_watch_one_shot_run.rs` reading "
+                      "`transaction_git_request_and_reply_types::ABANDONED_CHILD`. These are the program's step records "
+                      "and its one marker word; closing them means the value the library watches for arrives as a term "
+                      "or as a value, which is the same shape as the after-stop action of round 4.")
+    ok &= check_quote(plan, 6524, 6525, "the program's `child_class` builds them from its step classes")
+    ok &= check_quote("doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md",
+                      122, 125, "Each line comes from a predicate read from the tree, never from a merge, a branch "
+                                "name or a document.")
+    ok &= check_quote("doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md",
+                      135, 141, "It fails closed. Each predicate prints how many files it read, and a predicate that "
+                                "read none, or whose tool failed, is red.")
+    ok &= check_quote("doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md",
+                      71, 73, "Round 6 is not finished by the tree either.")
+
+    print("B2 quotes")
+    ok &= check_quote(plan, 6537, 6546,
+                      "Names of the program, its variables and its Git commands passed in. Every literal in a library "
+                      "file that names the program (`cli-git`), a `CLI_GIT_` variable, Git, LFS or a worktree becomes a "
+                      "value the caller passes in, or is reworded so it names the job; the constants move to the program.")
+    ok &= check_quote(plan, 1598, 1600,
+                      "The program name, the scratch folder name and the state folder name become values the caller "
+                      "passes in; the constants move to the program.")
+    ok &= check_quote(r6, 253, 268,
+                      "The program's names (change 3), the rest: `stop_cause_and_words.rs` and `push_progress.rs` "
+                      "reading `push_deadline_advice`, `push_minimum_rate`, `push_limit_held_for_an_ordering`, "
+                      "`wait_ceilings` and `push_deadline_and_patience_settings`; "
+                      "`foundation/diagnostic_lines_off_the_calling_thread.rs` and "
+                      "`foundation/notice_stream_that_does_not_hold_its_writer.rs` reading "
+                      "`wait_ceilings::WARNING_WRITE_CEILING`; `foundation/scratch_location.rs` reading "
+                      "`wrapper_names_old_and_new`; `foundation/runtime_probe.rs` reading `test_only_switches`. "
+                      "Each is a constant or a variable name that belongs to the program, so closing it means the "
+                      "value travels in from the caller")
+    ok &= check_quote(r6, 377, 380,
+                      "Closing them is change 3's remaining work: each prefix, thread name and variable name becomes a "
+                      "value its caller passes in, and the caller is the program.")
+    ok &= check_quote(plan, 1285, 1287,
+                      "Its job, README, name and public API mention nothing related to Git")
+    ok &= check_quote(plan, 6545, 6546, "it finds 45 lines in 18 files")
+    ok &= check_quote(r6, 370, 372, "`CLI_GIT_WAIT_NOTICE_SECONDS` name.")
+    ok &= check_quote("doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md",
+                      224, 226, "Corrections after the measuring round ended (2026-12-07T19:51:43-05:00)")
+
+    print("headings and line anchors")
+    ok &= line_holds(guide, 2963, "The size budget, and cutting as you go")
+    ok &= line_holds(guide, 1781, "One round's check, clippy and tests run on a rented machine")
+    ok &= line_holds(plan, 7124, "Which libraries are lifted is decided when round 10 is next.")
+    ok &= line_holds(plan, 7114, "`copy_file_exclusive` stays in `worktree_copying/` until its library is lifted,")
+    ok &= line_holds(plan, 7120, "`environment_value` moves to `foundation/scratch_location.rs` with the change")
+    ok &= line_holds("package/git-policy/cli/doc/where-each-step-of-the-crate-split-and-source-layout-stands-measured-2026-12-07.md",
+                     174, "`ChildOutcome` and `outcome_of` stay in `invocation/forwarding.rs:66` and `:179` until the lift;")
+    ok &= line_holds(tree, 300, "child_awaited_until_it_exits_the_stop_or_the_ceiling.rs  <- src/native/process/")
+    ok &= line_holds(tree, 323, "child_watch_one_shot_run.rs  <- src/native/push/child_watch_one_shot_run.rs")
+    ok &= line_holds(tree, 357, "wait_after_the_stop_saying_the_kernel_holds_it.rs  <- src/native/process/")
+    ok &= line_holds(tree, 2606, "what_a_git_run_asks_and_answers.rs  <- src/native/transaction/transaction_git_request_and_reply_types.rs")
+    ok &= line_holds(tree, 2628, "test_only_switches.rs  <- src/native/foundation/test_only_switches.rs")
+    ok &= line_holds(tree, 2825, "scratch_step_look_below.rs  <- src/native/commit/scratch_step_look_below.rs")
+    ok &= line_holds(tree, 2827, "scratch_step_held_by_the_kernel.rs  <- src/native/commit/scratch_step_held_by_the_kernel.rs")
+    ok &= line_holds(tree, 2839, "scratch_step_stall_decided_once.rs  <- src/native/commit/scratch_step_stall_decided_once.rs")
+    ok &= line_holds(tree, 242, "private_scratch_places.rs  <- src/native/foundation/scratch_location.rs")
+    ok &= line_holds(tree, 118, "runtime_probe.rs  <- src/native/foundation/runtime_probe.rs")
+    ok &= line_holds(tree, 190, "diagnostic_lines_off_the_calling_thread.rs  <- src/native/foundation/diagnostic_lines_off_the_calling_thread.rs")
+    ok &= line_holds(tree, 180, "notice_stream_that_does_not_hold_its_writer.rs  <- src/native/foundation/notice_stream_that_does_not_hold_its_writer.rs")
+    ok &= line_holds(tree, 349, "measuring_progress_of_a_program_and_what_it_started.rs  <- src/native/push/push_progress.rs")
+    ok &= line_holds(tree, 1729, "wrapper_names_old_and_new.rs  <- src/native/foundation/wrapper_names_old_and_new.rs")
+    ok &= line_holds(tree, 1225, "longest_waits.rs  <- src/native/service/wait_ceilings.rs")
+    ok &= line_holds(tree, 1223, "how_long_a_push_may_show_nothing.rs  <- src/native/push/push_deadline_and_patience_settings.rs")
+    ok &= line_holds(tree, 2406, "push_limit_held_for_an_ordering.rs  <- src/native/push/push_limit_held_for_an_ordering.rs")
+    for ln, name in ((102, "parallel-work-within-a-budget"), (169, "text-time-and-log-line-formats"),
+                     (220, "safe-file-saving"), (275, "starting-and-watching-programs"), (538, "git-policy")):
+        ok &= line_holds(tree, ln, f"package/{name}/")
+
+    print("inline quotes in the brief bodies")
+    briefs_now = json.load(open(BRIEFS))
+    groups = json.load(open(WT + "/doc/planning/cli-git-source-layout-groups.json"))
+    rule = groups["after_the_reformat"]["placement_rules"]["split_from"]
+    for b in briefs_now:
+        body = norm(b["body"])
+        for q, src in (
+            ("A module added since then joins the target of the placed module in its own folder whose name is its "
+             "longest prefix on an underscore boundary.", rule),
+            ("`copy_file_exclusive` stays in `worktree_copying/` until its library is lifted, because moving it now "
+             "adds two allow-list lines.",
+             norm("\n".join(lines_of(plan)[7113:7117]))),
+            ("`environment_value` moves to `foundation/scratch_location.rs` with the change of that function's "
+             "signature, as a round of its own after the mover has run.",
+             norm("\n".join(lines_of(plan)[7119:7122]))),
+        ):
+            appears = norm(q) in body
+            source_has = norm(q) in norm(src)
+            if appears:
+                status = "ok  " if source_has else "BAD "
+                print(f"  {status} body quote: {q[:60]!r} source_has={source_has}")
+                ok &= source_has
+
+    print()
+    print("ALL OK" if ok else "SOMETHING FAILED")
+    return 0 if ok else 1
+
+
+sys.exit(main())
+
+==================== print-the-whole-list.ts (the coordinating session's, 2026-12-07; run with node from anywhere; it imports the split command's own files) ====================
+// Prints every path the split command's round-five reading counts, grouped, by calling the command's own functions.
+const B = '<the checkout>/package/git-policy/cli/bin/';
+const { readCrateSources, sourceRootOf, } = await import(B + 'the-crate-split-rounds-left-sources.ts');
+const { placementDataOf, } = await import(B + 'the-crate-split-rounds-left-placement-data.ts');
+const { placementsIn, } = await import(B + 'the-crate-split-rounds-left-placements.ts');
+const { isPlacedByItsOwnRow, moduleOf, } = await import(B + 'the-crate-split-rounds-left-source-paths.ts');
+const { cratePathsIn, cratePath, moduleNamedBy, isTheProgram, } = await import(B + 'the-crate-split-rounds-left-library-uses.ts');
+const root = '<the checkout>';
+const sources = await readCrateSources({ root, },);
+const data = await placementDataOf({ root, },);
+const placements = placementsIn(data,);
+const sourceRoot: string = sourceRootOf({ root, },);
+const files: { under: string; absolute: string; crate: string }[] = [];
+const moduleCrates = new Map<string, string>();
+for (const file of sources.sources) {
+  const under = file.startsWith(sourceRoot + '/',) ? file.slice(sourceRoot.length + 1,) : file;
+  const { row, } = placements.rowOf(under,);
+  if (row === undefined) continue;
+  files.push({ under, absolute: file, crate: row.crate, },);
+  if (isPlacedByItsOwnRow({ pathUnderSource: under, },) && !moduleCrates.has(moduleOf({ pathUnderSource: under, },),))
+    moduleCrates.set(moduleOf({ pathUnderSource: under, },), row.crate,);
+}
+const rows: { user: string; file: string; test: boolean; module: string; crate: string; path: string }[] = [];
+const unplaced: string[] = [];
+let libraryFiles = 0;
+for (const file of files) {
+  if (isTheProgram({ crate: file.crate, folded: data.folded, },)) continue;
+  libraryFiles += 1;
+  const text = sources.texts.get(file.absolute,) ?? '';
+  for (const segments of cratePathsIn({ text, },)) {
+    const { module, } = moduleNamedBy({ segments, moduleCrates, },);
+    const crate = module === undefined ? undefined : moduleCrates.get(module,);
+    if (crate === undefined) { unplaced.push(`${file.under}: ${cratePath({ segments, },)}`,); continue; }
+    if (crate === file.crate) continue;
+    if (isTheProgram({ crate, folded: data.folded, },))
+      rows.push({ user: file.crate, file: file.under, test: /_tests?\.rs$|_test_support|fixture/.test(file.under,), module: module as string, crate, path: cratePath({ segments, },), },);
+  }
+}
+console.log(JSON.stringify({ libraryFiles, program: rows, unplaced, lifted: data.lifted, folded: data.folded, },),);

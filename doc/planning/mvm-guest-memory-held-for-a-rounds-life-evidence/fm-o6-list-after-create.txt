@@ -1,0 +1,1 @@
+fm-o6                    active  (2 vCPUs, 8 GiB)

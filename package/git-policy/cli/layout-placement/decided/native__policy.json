@@ -1,0 +1,92 @@
+{
+  "native/policy/direct_fix_install_preparing.rs": {
+    "crate": "cli",
+    "folder": "the_records_a_correction_install_hands_between_its_steps",
+    "file": "direct_fix_install_preparing",
+    "why": "It prepares every correction of one direct fix before any file of it is replaced, which is the first step of the install `putting_corrected_files_into_the_private_index` holds."
+  },
+  "native/policy/direct_fix_install_records.rs": {
+    "crate": "cli",
+    "folder": "the_records_a_correction_install_hands_between_its_steps",
+    "file": "direct_fix_install_records",
+    "why": "It holds the three records that install's steps hand between them, and `putting_corrected_files_into_the_private_index` is the install that reads every one of them."
+  },
+  "native/policy/name_description_characters.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "name_description_characters",
+    "why": "It reads one character of a name and where a word begins in it, which is part of the name-description check this folder ships."
+  },
+  "native/policy/name_description_markers.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "name_description_markers",
+    "why": "It reads the structural marks that make a name specific, which is part of the name-description check this folder ships."
+  },
+  "native/policy/name_description_namespace.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "name_description_namespace",
+    "why": "It splits a name into its namespace prefix and the words after it, which is part of the name-description check this folder ships."
+  },
+  "native/policy/name_description_refusal.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "name_description_refusal",
+    "why": "It is the sentence a refused name is reported with, and the name-description check that refuses it stands in this folder."
+  },
+  "native/policy/name_description_thresholds.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "name_description_thresholds",
+    "why": "It holds the name policy's thresholds, one constant each, which is the data the name-description check this folder ships is judged by."
+  },
+  "native/policy/name_description_verdict.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "name_description_verdict",
+    "why": "It gives one name's verdict and the two names the owner's answer exempts, which is what the name-description check answers."
+  },
+  "native/policy/name_description_words.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "name_description_words",
+    "why": "It splits a name into its words, which is part of the name-description check this folder ships."
+  },
+  "native/policy/policy_content_the_corrections_of_a_pass.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "policy_content_the_corrections_of_a_pass",
+    "why": "It holds the corrections one policy pass proposes and the corrected bytes a later pass reads, which is the state `running_policies_and_settling_their_corrections` keeps."
+  },
+  "native/policy/policy_events_kinds.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "policy_events_kinds",
+    "why": "It is the closed set of events one policy pass produces, which every reader in `running_policies_and_settling_their_corrections` matches on."
+  },
+  "native/policy/policy_name_description.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_name_description",
+    "why": "It is the name-description check itself, one of the checks the program ships from this folder."
+  },
+  "native/policy/policy_test_support.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "policy_test_support",
+    "why": "It is test-only support that scripts the repository facts a policy asks for, and it follows the engine whose interface it implements."
+  },
+  "native/policy/policy_test_support_answers.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "policy_test_support_answers",
+    "why": "It is test-only support that holds the scripted provider's answers to the facts interface, and it follows the support file it splits."
+  },
+  "native/policy/the_answers_a_policy_gives.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "the_answers_a_policy_gives",
+    "why": "It is the three answers every shipped check ends with, and the checks that end with one stand in this folder."
+  }
+}

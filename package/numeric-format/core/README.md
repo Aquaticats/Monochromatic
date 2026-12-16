@@ -5,7 +5,7 @@ Ready to publish.
 Numeric formatters for the gaps left by `Intl.DurationFormat` and `Intl.NumberFormat`.
 This package mirrors `@monochromatic-dev/const-core`:
 one file per category,
- re-exported from `index.ts`,
+re-exported from `index.ts`,
 consuming the matching constants category (`package/const/core/src/time.ts` etc.) instead of redefining ratios.
 
 The charter is narrow.
@@ -44,24 +44,24 @@ Anything `Intl` already handles should be called directly at the consumer.
 ## Why not `Intl.DurationFormat`
 
 `Intl.DurationFormat` shipped in Baseline 2025 (Firefox 136+,
- well within the project's Firefox ESR 140 baseline).
+well within the project's Firefox ESR 140 baseline).
 It does not cover developer-facing perf output for two reasons grounded in TC39 design decisions,
- not oversights.
+not oversights.
 
 ### 1. Sub-millisecond precision is not representable
 
 The Duration Record holds `[[Milliseconds]]`,
- `[[Microseconds]]`,
- `[[Nanoseconds]]` as three separate integer slots,
+`[[Microseconds]]`,
+`[[Nanoseconds]]` as three separate integer slots,
 sync'd with `Temporal.Duration` ([proposal-intl-duration-format#157][i157],
- [#199][i199]).
+[#199][i199]).
 Fractional milliseconds (e.g. `0.34ms` from `performance.now()`) cannot be expressed.
 
 A `"fractional"` style exists for seconds,
- milliseconds,
- microseconds ([#205][i205])
+milliseconds,
+microseconds ([#205][i205])
 but fractional minutes / hours / days were deferred ([proposal-intl-duration-format#65][i65] -> [ecma402#980][e980],
- still open).
+still open).
 @ryzokuken's reason in ecma402#980:
 
 > In the case of days,
@@ -75,12 +75,11 @@ but fractional minutes / hours / days were deferred ([proposal-intl-duration-for
 ### 2. Magnitude-driven unit selection is out of scope
 
 The auto-select-best-unit feature
-(`"0.3ms" -> "51ms" -> "1.2s"` depending on input magnitude)
-was redirected to a hypothetical
+(`"0.3ms" -> "51ms" -> "1.2s"` depending on input magnitude) was redirected to a hypothetical
 `Intl.RelativeTimeFormat` v2 ([ecma402#498][e498],
- still open).
+still open).
 The proposal team's framing in [proposal-intl-duration-format#174][i174],
- @sffc:
+@sffc:
 
 > I believe the thinking is that relative time format has generally been considered to be an approximation of time,
 > so a single unit is sufficient ... I believe the thinking was that if you need more precision then you should just
@@ -96,26 +95,24 @@ And @FrankYFTang on the charter:
 
 [#32][i32] is the longest thread on adaptive unit-set selection.
 The options debated
-(`smallestUnit` / `largestUnit` / `hideZeroValued` / `requiredFields`)
-all let the caller fix the field set;
+(`smallestUnit` / `largestUnit` / `hideZeroValued` / `requiredFields`) all let the caller fix the field set;
 none picks the field set from input magnitude.
 No `bestFit`-style option was added.
 
 ### Implication
 
 `formatDuration` (sub-ms fractional,
- magnitude-adaptive) is blocked by both points and is not on a TC39 roadmap.
+magnitude-adaptive) is blocked by both points and is not on a TC39 roadmap.
 The custom implementation here is justified.
 Use `Intl.DurationFormat` directly for any integer-seconds multi-unit case (e.g. `1h30min` clocks);
- they are not in scope for this package.
+they are not in scope for this package.
 
 ### `formatTrackedDuration` (productivity-app tracked time)
 
 `formatTrackedTime` was first migrated to `Intl.DurationFormat` with `style: 'digital'`,
- producing `H:MM:SS`.
+producing `H:MM:SS`.
 That shape forces mental arithmetic past 24h (a 3-day task renders `73:00:00`),
- so a second migration
-hand-rolled an ultra-compact ladder.
+so a second migration hand-rolled an ultra-compact ladder.
 The hand-roll is justified by three Intl gaps that compose:
 
 1. `Intl.DurationFormat` with `style: 'narrow'` produces `Xh Ym` (space-separated).
@@ -123,8 +120,8 @@ The hand-roll is justified by three Intl gaps that compose:
    Stripping the space post-format is locale-fragile.
 2. Narrow suffixes are locale data,
     not constants:
-    `週` and `日` in Japanese,
-    `세` and `일` in Korean.
+    `周` and `天` in Chinese,
+    `주` and `일` in Korean.
    The app wants ASCII single-letter suffixes everywhere so chip widths stay predictable
    and the visual scan does not depend on locale.
 3. The decomposition uses 30 days per month and 365 days per year.
@@ -134,11 +131,11 @@ The hand-roll is justified by three Intl gaps that compose:
    not an Intl default.
 
 Output rule:
- strict top-2 in adjacency.
+strict top-2 in adjacency.
 The biggest non-zero unit pairs with the immediately smaller unit,
- even if the smaller one is zero.
+even if the smaller one is zero.
 Seconds-only renders as top-1 (`Xs`),
- all-zero renders as `0s`.
+all-zero renders as `0s`.
 
 <table>
 <thead>
@@ -193,7 +190,7 @@ Seconds-only renders as top-1 (`Xs`),
 </table>
 
 Single-letter `m` is reused for both months and minutes;
- the secondary suffix always disambiguates.
+the secondary suffix always disambiguates.
 A standalone `Xm` chip never occurs because seconds-only renders as `Xs`.
 
 Trade-offs from strict adjacency and the 30 / 365 approximations:
@@ -213,17 +210,17 @@ Trade-offs from strict adjacency and the 30 / 365 approximations:
 ## Why not `Intl.NumberFormat` for bytes
 
 `Intl.NumberFormat` with `style: "unit"` supports the SI byte units (`byte`,
- `kilobyte`,
- `megabyte`,
- `gigabyte`,
- `terabyte`,
- `petabyte`),
+`kilobyte`,
+`megabyte`,
+`gigabyte`,
+`terabyte`,
+`petabyte`),
 sourced from CLDR's unit list.
 It has no entries for the IEC binary units (`kibibyte`,
- `mebibyte`,
- `gibibyte`),
+`mebibyte`,
+`gibibyte`),
 so any consumer that needs `KiB` / `MiB` / `GiB` display must hand-roll the format.
-That formatter (`formatBytes`) belongs in this package alongside `formatDuration` once it lands;
+That formatter (`formatBytes`) belongs in this package alongside `formatDuration`;
 SI byte display should go directly through `Intl.NumberFormat`.
 
 [i32]: https://github.com/tc39/proposal-intl-duration-format/issues/32

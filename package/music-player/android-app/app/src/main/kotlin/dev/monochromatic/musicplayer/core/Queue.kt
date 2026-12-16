@@ -147,9 +147,9 @@ class Queue private constructor(private val rng: Random) {
     //             ample and matches every list-index API.
     //           - `emptyList()` again seeds it empty.
     // Why:      This is the CURRENT SCOPE's playback order: the load-order indices of
-    //           the tracks playback walks right now (the current page for
-    //           `OFF`/`WITHIN_PAGE`, or the whole queue for `ALL`), sequential or
-    //           shuffled. Storing indices (not paths) lets the same scope reference
+    //           the tracks playback walks right now (the anchor's page, or the whole
+    //           queue for `SHUFFLE_ALL`), sequential or shuffled. Storing indices (not
+    //           paths) lets the same scope reference
     //           tracks cheaply and keep the `tracks` list as the single source of
     //           truth for the strings.
     //
@@ -670,7 +670,7 @@ class Queue private constructor(private val rng: Random) {
     // ```ts
     // playIndex(track: number): number | null {
     //   if (track >= this.tracks.length) return null;
-    //   if (this.shuffle === PlaybackMode.IN_ORDER) {
+    //   if (this.mode === PlaybackMode.IN_ORDER || this.mode === PlaybackMode.REPEAT) {
     //     const position = this.order.indexOf(track);
     //     if (position >= 0) this.pos = position;
     //     else this.rebuildScopeOrder(track);
@@ -708,27 +708,28 @@ class Queue private constructor(private val rng: Random) {
                 trackPages[trackPage].entries.map { entry -> entry.index }
             }
         }
-        // What:     The condition distinguishes both sequential modes from shuffle.
-        //           the shuffle mode. `==` compares the `shuffle` field against the
-        //           `OFF` enum constant (enum value equality, like TS `===`).
+        // What:     The condition distinguishes both sequential modes (`IN_ORDER` and `REPEAT`)
+        //           from the shuffle modes. `==` compares the `mode` field against the
+        //           `PlaybackMode.IN_ORDER` and `PlaybackMode.REPEAT` enum constants (enum
+        //           value equality, like TS `===`).
         // Why:      Just-in-time shuffle keeps NO reusable precomputed order, so a
         //           jump under shuffle cannot "find the track in the existing order"
-        //           the way the deterministic `OFF` order can; it must restart the
-        //           cycle at the chosen track. So `OFF` reuses its scope order when it
-        //           can, while shuffle always rebuilds.
+        //           the way the deterministic sequential order can; it must restart the
+        //           cycle at the chosen track. So the sequential modes reuse their scope
+        //           order when they can, while shuffle always rebuilds.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.shuffle === PlaybackMode.IN_ORDER) { /* find-or-rebuild */ } else { this.rebuildScopeOrder(track); }
+        // if (this.mode === PlaybackMode.IN_ORDER || this.mode === PlaybackMode.REPEAT) { /* find-or-rebuild */ } else { this.rebuildScopeOrder(track); }
         // ```
         if (mode == PlaybackMode.IN_ORDER || mode == PlaybackMode.REPEAT) {
             // What:     `val position: Int = order.indexOf(track)` declares a read-only
             //           local `position`. `order.indexOf(track)` is a stdlib `List`
             //           method returning the FIRST index at which `track` appears in
             //           `order`, or `-1` if absent.
-            // Why:      Under `OFF` the scope order is the deterministic page sequence,
-            //           so if the clicked track is already in it we can keep that order
-            //           and only move the cursor.
+            // Why:      Under the sequential modes the scope order is the deterministic
+            //           page sequence, so if the clicked track is already in it we can
+            //           keep that order and only move the cursor.
             // Gotcha:   `.indexOf` returns `-1` for "not found" (not `null`); the test
             //           below is `position >= 0`, not a null check.
             //
@@ -800,8 +801,8 @@ class Queue private constructor(private val rng: Random) {
     // advance(natural: boolean): number | null {
     //   if (this.pos === null) return null;
     //   const position = this.pos;
-    //   if (natural && this.repeatTrackFlag) return this.order[position];
-    //   if (this.shuffle !== PlaybackMode.IN_ORDER) {
+    //   if (natural && this.mode === PlaybackMode.REPEAT) return this.order[position];
+    //   if (this.mode === PlaybackMode.SHUFFLE_PAGE || this.mode === PlaybackMode.SHUFFLE_ALL) {
     //     if (position + 1 < this.order.length) { this.pos = position + 1; return this.order[position + 1]; }
     //     const pick = this.pickNextShuffle(this.order[position]);
     //     this.order = [...this.order, pick]; this.pos = this.order.length - 1; return pick;
@@ -953,7 +954,7 @@ class Queue private constructor(private val rng: Random) {
     // prev(): number | null {
     //   if (this.pos === null) return null;
     //   const position = this.pos;
-    //   if (this.shuffle !== PlaybackMode.IN_ORDER) {
+    //   if (this.mode === PlaybackMode.SHUFFLE_PAGE || this.mode === PlaybackMode.SHUFFLE_ALL) {
     //     if (position > 0) { this.pos = position - 1; return this.order[position - 1]; }
     //     return this.order[position]; // at history start: stay put
     //   }
@@ -1012,7 +1013,7 @@ class Queue private constructor(private val rng: Random) {
     // In TS you'd write (pseudocode):
     // ```ts
     // private scopeIndices(anchor: number): number[] {
-    //   if (this.shuffle === PlaybackMode.SHUFFLE_ALL) {
+    //   if (this.mode === PlaybackMode.SHUFFLE_ALL) {
     //     return [...this.tracks.keys()];
     //   }
     //   const names = this.displayPaths();
@@ -1029,13 +1030,13 @@ class Queue private constructor(private val rng: Random) {
      */
     private fun scopeIndices(anchor: Int): List<Int> {
         // What:     `if (mode == PlaybackMode.SHUFFLE_ALL) { ... }` is a control-flow check.
-        //           `==` compares the `shuffle` field against the `PlaybackMode.SHUFFLE_ALL`
+        //           `==` compares the `mode` field against the `PlaybackMode.SHUFFLE_ALL`
         //           enum constant (enum value equality, like TS `===`).
-        // Why:      `ALL` ignores pages entirely: the scope is every track.
+        // Why:      `SHUFFLE_ALL` ignores pages entirely: the scope is every track.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.shuffle === PlaybackMode.SHUFFLE_ALL) return [...this.tracks.keys()];
+        // if (this.mode === PlaybackMode.SHUFFLE_ALL) return [...this.tracks.keys()];
         // ```
         if (mode == PlaybackMode.SHUFFLE_ALL) {
             // What:     `return tracks.indices.toList()` builds and returns the list of
@@ -1138,7 +1139,7 @@ class Queue private constructor(private val rng: Random) {
             pages[page].entries.map { it.index }
         } else {
             // What:     `tracks.indices.toList()` is the `else`-branch value: the whole
-            //           queue's load-order indices, same construction as the `ALL`
+            //           queue's load-order indices, same construction as the `SHUFFLE_ALL`
             //           branch above (`tracks.indices` is the index range; `.toList()`
             //           materialises it into a `List<Int>`).
             // Why:      Defensive fallback: never produce an empty scope for a real
@@ -1184,7 +1185,7 @@ class Queue private constructor(private val rng: Random) {
     private fun pickNextShuffle(current: Int): Int {
         // What:     `val scope: List<Int> = scopeIndices(current)` declares a read-only
         //           `List<Int>` of the load-order indices eligible this cycle (the
-        //           anchor's page for `WITHIN_PAGE`, the whole queue for `ALL`).
+        //           anchor's page for `SHUFFLE_PAGE`, the whole queue for `SHUFFLE_ALL`).
         // Why:      The pool the pick is drawn from.
         //
         // In TS you'd write (pseudocode):
@@ -1312,7 +1313,7 @@ class Queue private constructor(private val rng: Random) {
     //   if (this.tracks.length === 0) { this.order = []; this.pos = null; return; }
     //   if (anchor === null) { this.order = []; this.pos = null; return; }
     //   const clamped = Math.min(anchor, this.tracks.length - 1);
-    //   if (this.shuffle === PlaybackMode.IN_ORDER) {
+    //   if (this.mode === PlaybackMode.IN_ORDER || this.mode === PlaybackMode.REPEAT) {
     //     const scope = this.scopeIndices(clamped);
     //     const found = scope.indexOf(clamped);
     //     this.order = scope;
@@ -1400,10 +1401,11 @@ class Queue private constructor(private val rng: Random) {
          * source and use.
          */
         val clamped: Int = minOf(anchor, tracks.size - 1)
-        // What:     The condition sends Repeat and In order through sequential rebuild.
-        //           rebuild on shuffle mode. `==` is enum value equality.
-        // Why:      `OFF` builds the FULL sequential page scope up front (it is
-        //           deterministic and needs no play history). The shuffle modes build no
+        // What:     The condition sends the sequential modes (`IN_ORDER` and `REPEAT`) through
+        //           the full sequential rebuild; the shuffle modes seed just the anchor.
+        //           `==` is enum value equality.
+        // Why:      The sequential modes build the FULL sequential page scope up front (they are
+        //           deterministic and need no play history). The shuffle modes build no
         //           permutation: `order` starts as just the anchor and grows as
         //           just-in-time picks are drawn (see `advance`), so the rebuild only
         //           seeds the single anchor and resets the cycle.
@@ -1415,7 +1417,7 @@ class Queue private constructor(private val rng: Random) {
         if (mode == PlaybackMode.IN_ORDER || mode == PlaybackMode.REPEAT) {
             // What:     `val scope: List<Int> = scopeIndices(clamped)` is the page's
             //           indices in ascending load order (the whole sequential scope).
-            // Why:      `OFF` plays the page in load order, so the scope IS the order.
+            // Why:      The sequential modes play the page in load order, so the scope IS the order.
             //
             // In TS you'd write (pseudocode):
             // ```ts

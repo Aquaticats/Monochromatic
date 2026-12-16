@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Native `kjf78stmkb` and GitHub `39122132487`
-execute the same ordinary allowed-failure fixture at
+Native `kjf78stmkb` and GitHub `39122132487` execute the same ordinary allowed-failure fixture at
 `f446852c42d4a382ba7931e6730a17cb3d8308e0`.
 Both consumers observe `needs.allowed_failure.result` as `success`.
 The native run aggregate and its GitHub App suite conclude failure;
@@ -16,8 +15,7 @@ The deliberate failed operation emits:
 IntentionalJobPolicyFailure [Error]: Intentional ordinary failure in a job with job-level continue-on-error true
 ```
 
-The [public receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json)
-retains the paired job observations,
+The [public receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json) retains the paired job observations,
 native App checks/suite,
 original ZIPs and exact source.
 

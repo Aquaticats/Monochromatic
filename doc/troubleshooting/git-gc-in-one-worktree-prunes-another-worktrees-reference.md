@@ -127,8 +127,7 @@ when its owner next edits it.
 
 Under test:
 Git 2.56.0 on the development host (`git --version`),
-with git/git at
-`1891de46f79dc444a47db1c87bd0c8c76b5463f2`.
+with git/git at `1891de46f79dc444a47db1c87bd0c8c76b5463f2`.
 
 A runnable harness,
 run in a directory you do not mind filling
@@ -265,12 +264,12 @@ on `refs/cli-git/kept/<batch>-rescue` when that name cannot be written,
 and the command stops with status 2 when neither can be
 (`package/git-policy/cli/SPEC.md`,
 "Cheap worktree creation and removal on btrfs,
-XFS and overlayfs";
+XFS,
+overlayfs and ZFS";
 commit `93ef6b2438`;
 controls in `src/native/binary/binary_worktree_removal_held_commit_tests.rs`).
 A forwarded `git gc --prune=now`,
-`git prune --expire=now` or `git repack -a -d`
-run from another checkout is **not** covered:
+`git prune --expire=now` or `git repack -a -d` run from another checkout is **not** covered:
 the wrapper forwards it,
 and until a removal keeps a held commit on a reference of the common Git directory,
 the only reference it has is its worktree's per-worktree one,
@@ -317,8 +316,7 @@ and none of the six constraints is left "not yet" without a reason.
 5. **Will they likely fix it?**
    No signal either way:
    no search of the list archive or the tracker was run,
-   because by 1 and 3
-   there is no claim of breakage to make.
+   because by 1 and 3 there is no claim of breakage to make.
    The GitHub tracker cannot answer that question at all:
    git/git has issues disabled
    (`gh repo view git/git --json hasIssuesEnabled` answered `false` on 2026-11-11),

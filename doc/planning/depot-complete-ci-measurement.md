@@ -81,11 +81,11 @@ It does not compute an affected-package graph.
 Its `fanout` enumerates immediate child tasks,
 which is different from selecting consumers of changed source.
 `mise.no-env.toml` was deleted on 2026-10-31,
- in `7bbe5719d5`,
- and `mise.toml` is hand-written since then:
- the `fanout` variable is `mise.toml:74`
- and `fanout_packages` is `mise.toml:105`,
- so the selector measurement in this section was taken against the generated pair that no longer exists.
+in `7bbe5719d5`,
+and `mise.toml` is hand-written since then:
+the `fanout` variable is `mise.toml:74`
+and `fanout_packages` is `mise.toml:105`,
+so the selector measurement in this section was taken against the generated pair that no longer exists.
 
 The existing logger and TOML workflows contain path selectors:
 `.github/workflows/logger-fuzz.yml` and `.github/workflows/toml-edit-fuzz.yml`.
@@ -98,8 +98,7 @@ and preserves deleted paths through a NUL-delimited diff with rename detection d
 `package/monorepo-task/core-exec/src/depends.ts` owns source/output freshness checks,
 not Git-diff consumer selection.
 
-The retained historical analysis in
-[the change-stream audit](../audit/depot-change-stream-2026-10-15.md)
+The retained historical analysis in [the change-stream audit](../audit/depot-change-stream-2026-10-15.md)
 already computes reverse consumers from dependency,
 development dependency,
 peer dependency,
@@ -507,8 +506,7 @@ and keeps the newly found literal dependencies.
 The AST audit adds no prerequisites beyond that conservative graph.
 It retains 772 barriers absent from the narrower AST projection;
 no prerequisite is removed for this measurement.
-The frozen manifest has SHA-256
-`f4cbd47f210f5b031d76c5fc1c28fa704b349621f91eefa3f4f3ad575acfedc3`.
+The frozen manifest has SHA-256 `f4cbd47f210f5b031d76c5fc1c28fa704b349621f91eefa3f4f3ad575acfedc3`.
 Adapter commit `d4a082cd47` partitions the remaining checks into container,
 fuzz,
 mutation,
@@ -535,8 +533,7 @@ full-package Oxlint keeps its authored configuration bootstrap.
 
 The Git policy native container checks require locally identified base images,
 not just `podman` on `PATH`.
-The authored native gate uses image
-`6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`.
+The authored native gate uses image `6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`.
 Its Git image builder requires Git revision `a018953688f1b10bddf91bff8747068f5f4746a4`
 and compiler image `84f24e75017a7d8afa1c69e51c52f37e7d8d644cd2597a01f4732ad0b386dc20`.
 The execution adapter preserves that Git image and Rust image
@@ -619,8 +616,7 @@ That host result does not diagnose a separate cloud failure using a fixed mise r
 
 ### Shared cohort identity
 
-The authoritative common manifest is the main-branch file
-`doc/audit/depot-complete-cohort-<cohort_id>.json`.
+The authoritative common manifest is the main-branch file `doc/audit/depot-complete-cohort-<cohort_id>.json`.
 Freeze and publish its exact bytes before creating the shared request timestamp.
 The file must be smaller than 1 MiB,
 use `schemaVersion: 1`,

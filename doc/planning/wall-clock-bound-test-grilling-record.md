@@ -8,26 +8,19 @@ what was proposed,
 what the owner corrected,
 and why two question rounds failed to reach a usable design.
 It is deliberately candid:
-the same framing mistakes should not be repeated
-by the next session.
+the same framing mistakes should not be repeated by the next session.
 
 It is not a decision record.
 No implementation is authorized.
-The current proposals are in
-[the execution architecture](test-harness-execution-architecture.md)
-and
+The current proposals are in [the execution architecture](test-harness-execution-architecture.md) and
 [the refined remediation plan](wall-clock-bound-test-remedies-refinement.md).
 
 ## What happened
 
-1.  I reviewed
-    [the approved remediation plan](wall-clock-bound-test-remedies.md)
-    against the tree,
+1.  I reviewed [the approved remediation plan](wall-clock-bound-test-remedies.md) against the tree,
     the issues,
     and the handover.
-    I posted
-    [the review](wall-clock-bound-test-remedies-review.md)
-    as a comment on [issue 1762][i1762]
+    I posted [the review](wall-clock-bound-test-remedies-review.md) as a comment on [issue 1762][i1762]
     ([comment][c1762-review]).
     The review found real defects:
     the inventory missed bash-poke,
@@ -42,10 +35,8 @@ and
     and commit granularity.
     The round was rejected.
     The correction was that we control the entire test harness,
-    so the
-    per-site framing was wrong.
-3.  I retracted the per-site framing and sent a second round about harness
-    capabilities:
+    so the per-site framing was wrong.
+3.  I retracted the per-site framing and sent a second round about harness capabilities:
     interval API shape,
     virtual-time mechanism,
     descriptor semantics,
@@ -58,8 +49,7 @@ and
     observations,
     and enforcement should live.
     It was rejected as well.
-    The owner paused the session and asked for written findings before
-    deciding whether to continue.
+    The owner paused the session and asked for written findings before deciding whether to continue.
 5.  This record and the two proposal documents are the result.
 
 ## The corrections, as design constraints
@@ -114,8 +104,7 @@ The file-placement question was the clearest failure.
 With harness ownership,
 the answer is neither option:
 the harness should not require process-global replacement at all.
-Asking the owner to choose between two workarounds for a self-imposed
-limitation is not an interview,
+Asking the owner to choose between two workarounds for a self-imposed limitation is not an interview,
 it is a design abdication.
 
 ### Round 2: mechanism menus that preserved unsafe defaults
@@ -127,8 +116,7 @@ The questions were:
   or both;
 - a production provider seam,
   a global timer multiplexer,
-  or an exclusivity
-  lock;
+  or an exclusivity lock;
 - memoize descriptors,
   throw on second consumption,
   or document the trap;
@@ -164,11 +152,9 @@ The questions were:
 - how the invariant should be enforced.
 
 These were closer,
-but they arrived only after the owner supplied the
-promise-race critique.
+but they arrived only after the owner supplied the promise-race critique.
 They were still option menus with hedged recommendations,
-and the recommended clock design was a hidden ambient seam rather than an
-explicit owner.
+and the recommended clock design was a hidden ambient seam rather than an explicit owner.
 The root question still went unasked.
 
 ### The root question that should have come first
@@ -186,8 +172,7 @@ What is the harness's execution contract?
 Once those are settled,
 per-site remedies,
 API shapes,
-and file placement
-follow.
+and file placement follow.
 Without them,
 every question is a workaround negotiation.
 
@@ -203,14 +188,11 @@ not settled:
 - Time should be a capability passed to timing code under test,
   not a process-global replacement.
 - Results should carry execution events,
-  so concurrency and deadline proofs
-  are observations.
+  so concurrency and deadline proofs are observations.
 - Descriptors should execute once per dispatch.
 - The runner should bound hung files at the process boundary.
-- Real-time supervision remains necessary for uncooperative work and real
-  subprocesses;
-  real-time verdicts should be audited exceptions enforced by a
-  repo check.
+- Real-time supervision remains necessary for uncooperative work and real subprocesses;
+  real-time verdicts should be audited exceptions enforced by a repo check.
 - The seven site fixes are acceptance cases for the scope,
   not the design itself.
 
@@ -242,8 +224,7 @@ The owner-level decisions are listed in
   Establish the invariant first;
   the rest is derivable.
 - When the owner corrects the framing,
-  rewrite the proposal rather than
-  rephrasing the same options.
+  rewrite the proposal rather than rephrasing the same options.
 
 ## Artifact index
 

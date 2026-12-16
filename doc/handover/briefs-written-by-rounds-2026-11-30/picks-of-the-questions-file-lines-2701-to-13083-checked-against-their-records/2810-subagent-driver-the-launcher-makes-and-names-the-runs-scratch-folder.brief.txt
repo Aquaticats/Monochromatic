@@ -1,0 +1,147 @@
+```text
+NAME: subagent-driver-the-launcher-makes-each-runs-scratch-folder-and-names-it-in-the-runs-first-prompt
+KIND: feat
+ISSUES: 6618
+TITLE: The launcher makes each run's scratch folder and names it to the run in its first prompt, so the folder a run writes in is the folder its launcher clears
+ CPU: 400
+MEMORY: 12G
+QUOTE: doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md :: So the launcher gives each run one scratch folder and deletes it when the run ends, except a `keep/` subfolder for its report, logs and measurements; a subagent's brief names one folder the same way and its starter deletes it on return;
+QUOTE: AGENTS.md :: Each run or subagent gets one scratch folder of its own; its starter deletes that folder when it ends, keeping only its `keep/` subfolder of reports, logs and measurements.
+QUOTE: package/pi-shared/subagent-driver/README.md :: The launcher clears it, and not `remove-finished-worktrees`: the launcher is the process that started the run, and it is still there when the run's unit ends, so the folder goes at the run's end rather than at the next sweep a coordinator runs by hand.
+QUOTE: package/pi-shared/subagent-driver/README.md :: A run no sweep ever reached is what left 346 folders under `~/temp/agent` (issue 6618), and the daily expiry of `~/temp` took each folder's `keep/` with the rest.
+QUOTE: package/pi-shared/subagent-driver/README.md :: Every brief names its run one scratch folder, `${HOME}/temp/agent/<the run's name>-scratch`, and everything the run writes outside its worktree goes there
+QUOTE: package/pi-shared/subagent-driver/src/scratch-folder-of-a-run.ts :: Names the scratch folder one run's agent writes in, or says why no folder may be named.
+QUOTE: package/pi-shared/subagent-driver/src/take-the-first-prompt.ts :: The prompt, which must be an ordinary file: a named pipe would wait for a writer.
+QUOTE: AGENTS.md :: A guard test proves nothing until shown to fail:
+REPORT: what the launcher does at each step before and after; the first prompt a run now receives, whole, with the folder named in it; each control's red and green; what refuses before anything is made; every README sentence changed with the lines they now match; what you did not verify, and why
+```
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` starts every agent run of this repository as a systemd unit and follows it to
+its end. `start-pi-run-in-a-worktree` is the launcher a person or a coordinator runs: it checks the start's
+refusals, makes the run's worktree, makes the run's own folder under the runs folder, starts the unit, and
+follows it. The unit runs `drive-pi-subagent`, which sends the run's brief as the run's first prompt and then
+watches the run.
+
+Rule `ATH` and `doc/rules-every-pi-brief-carries.md` give every run one scratch folder under
+`${HOME}/temp/agent`, named `<the run's name>-scratch`, and everything a run writes outside its worktree goes
+there. `package/pi-shared/subagent-driver/src/scratch-folder-of-a-run.ts` is where that folder is named and
+cleared: `scratchFolderOfARun` (`:83`) answers the folder or the refusal for a name it cannot build,
+and `clearScratchFolderOfARun` (`:287`) removes everything in it beside `keep/` once the run has ended,
+keeping `keep/` whole.
+
+What the launcher does today, on `main`:
+
+- it reads the folder every run's scratch lives in, `agentScratchFolder`, from the unit's own home
+  (`src/start-pi-run-in-a-worktree.ts:122`, built from `AGENT_SCRATCH_FOLDER_PARTS`);
+- after the unit ends, `finishTheRun` calls `clearScratchFolderOfARun`
+  (`src/finish-a-run.ts:352`) and prints one line saying what became of the folder;
+- it never makes the folder, and it never tells the run its path. Every brief names the folder to its run instead,
+  which is what `package/pi-shared/subagent-driver/README.md:1300` says.
+
+So a run whose brief names the folder wrongly, or names none, writes somewhere the clearing will not look,
+and the launcher, which is the process that knows the folder it will clear, says nothing about it.
+
+The record says which of the two halves is missing. The owner's words of 2026-11-13 are quoted in
+`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md:109`:
+"So the launcher gives each run one scratch folder and deletes it when the run ends,
+except a `keep/` subfolder for its report, logs and measurements;
+a subagent's brief names one folder the same way and its starter deletes it on return;".
+`AGENTS.md:763` carries it as rule `1SF`, in the same two halves. `main` holds the deleting half only.
+
+Issue 6618 is the round that built the deleting half: it was merged as `a40a99467c`
+(2026-11-27T14:17:06-05:00), and it left the making half open as a choice.
+
+## The pick, as the project's own, and open to a veto
+
+The project's record gives each run's scratch folder to the launcher twice, and only the second half is built.
+The pick this round follows from it:
+
+**The launcher makes each run's one scratch folder and names it to the run in the run's first prompt,
+so that the folder a run writes in is the folder its launcher clears.**
+
+It is open to the owner's veto, as every pick of that record's kind is.
+The other way, which the heading leaves open too, is to leave the making to the run's brief as today,
+and it costs nothing to build; it also leaves the folder's path in a document rather than in the process that
+clears it, which is the half the record states and `main` lacks.
+
+What this brief does **not** decide, and leaves to the coordinator: whether
+`remove-finished-worktrees` also clears a folder whose launcher was killed before its unit ended.
+That is a second choice of the same heading, it changes what that command is for, and it waits for the owner.
+
+## Your task
+
+One thing: the launcher makes the run's scratch folder and names it to the run.
+
+1. **Make the folder.** After the start's refusals pass and before the unit is started, the launcher makes the
+   folder `scratchFolderOfARun` names for this run, with the refusal that function already answers when it can
+   name none (a home that is not absolute, a run name holding a path separator, an empty name) ending the start
+   before anything is made, and no unit started. A folder that is already there is the run's own folder and is
+   left as it is. The launcher already makes the run's own folder in the runs folder the same way
+   (`src/start-pi-run-in-a-worktree.ts:355`, `mkdir` with `recursive: true` and no mode, so the umask decides);
+   follow that shape, or say in your report why the scratch folder needs another.
+2. **Name it to the run.** The run's first prompt is the brief file's text, read whole and sent unchanged
+   (`src/take-the-first-prompt.ts`, the `readOrdinaryFile(options.promptFile)` call, and
+   `src/unit-command-of-a-run.ts:186`, which hands the driver `--prompt-file=`). A run must read its folder's
+   path in that first prompt, in a sentence that says what the folder is for, and every word of the brief must
+   still reach the run.
+   Two shapes this round can see, and neither is the project's: the launcher passes the folder to the driver as
+   one more option, and the driver puts one line above the brief's own text; or the launcher writes a prompt of
+   its own that holds its line and the brief's text and points the unit at that. Take the shape that keeps the
+   driver's and the launcher's own reasons whole, and say what you chose and why.
+3. **Say what it did.** The launcher's own lines, and the feed, say the folder it made, in the shape the other
+   lines of a start use. A folder it did not make because it was already there says that too.
+4. **The second choice stays open.** Leave `remove-finished-worktrees` and its reading of a scratch folder as they
+   are. Do not let this task change which process clears a folder.
+
+The records that bear on this task, as the project's own:
+
+- `doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md:109`,
+  quoted above: the launcher gives the folder and deletes it.
+- `AGENTS.md:763`, rule `1SF`, quoted above.
+- `doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`, which decided that
+  `keep/` stays a run's place for its report, logs and measurements and the session that started the run rewrites
+  what lasts into the repository. Read it whole; the folder you make is the one it speaks of.
+
+The package's own records that bear on it:
+
+- `package/pi-shared/subagent-driver/README.md`, section "The scratch folder of a finished run" (`:1266`) and the
+  section on `remove-finished-worktrees` (`:1712`). Both say today that every brief names the folder and that the
+  launcher only clears it. A sentence of either that this change makes untrue changes with the code.
+- `package/pi-shared/subagent-driver/README.md` "Why a run is handed a short path to its temporary folder" and the
+  sections on what a start refuses, so the new refusal sits where the others do.
+
+## What the build has to meet
+
+- **A control shown red first**: with the launcher as it stands, a start that passes its refusals leaves no
+  scratch folder, and the run receives no line naming one. Show both red before you change either.
+- **What a person sees afterwards**: the folder `${HOME}/temp/agent/<the run's name>-scratch` exists when the
+  unit starts; the run's first prompt holds one line that names that folder and says what it is for, and the
+  brief's own text follows it whole; at the run's end the launcher's line and `keep/` are what they are today,
+  and the folder it made is the folder it cleared.
+- **The refusals**: a home that is not absolute, a run name holding a separator and the empty name each end the
+  start with the sentence `scratchFolderOfARun` already answers, before a worktree, a run folder or a unit is
+  made. A control for each, red first.
+- **The suite**: every control you add drives the package's own launcher and its stand-in Pi, as the package's
+  unit tests already do (`src/arming-the-stand-ins-of-a-run.ts`, `src/stand-in-pi-edits-a-path-plays-fixture.ts`,
+  and the tests beside the launcher), each with a home of its own and no path of the account's own.
+- **Once, after your last change**, from your worktree's root:
+  `mise run //package/pi-shared/subagent-driver:lint` and
+  `mise run //package/pi-shared/subagent-driver:test:unit`.
+  For the red-and-green loop, name the test files after the task's `--` and run it again.
+- **How this package's code and tests are written**: `.agents/skills/testing-practices/SKILL.md`, read whole
+  before your first change, and the package's own README sections on its tests. `AGENTS.md` rule `GFP`:
+  "A guard test proves nothing until shown to fail:".
+- Nothing of yours starts a unit of this account's service manager: a control that needs a unit runs inside the
+  package's stand-ins, and no control signals a process it did not start.
+
+## What the report must say
+
+What the launcher does at each step before and after, with the paths and lines.
+The first prompt a run now receives, quoted whole for one run, with the folder named in it.
+Each control: what it holds, its red output, and its green.
+Which refusals end a start before anything is made, and what each prints.
+Every README sentence and exact-sentence test that changed, with the line it now matches.
+What you chose where the brief left the shape open, and why.
+What you did not verify, and why.

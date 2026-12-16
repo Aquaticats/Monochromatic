@@ -42,8 +42,7 @@ two page-assembly passes after the class forty-five restore:
 (`corpus-run/contributor-name-restore.ts`,
 a name the original both heads a section with and signs is rendered everywhere as the archive's signature renders it,
 else as the page's own signature does;
-only slices a lane replaced are rewritten)
-and `unifyHeadingSeries`
+only slices a lane replaced are rewritten) and `unifyHeadingSeries`
 (`corpus-run/heading-series-unify.ts`,
 the original's `其一` to `其十` series rendered in the style most page headings took,
 the earliest on a tie,
@@ -126,8 +125,7 @@ five splits among them);
 running on XingZ612.
 `5bda732de` (2026-09-19,
 03:20 UTC):
-the untranslated tail budgeted from the pairing on the owner's "Do #1"
-(`coverage-tail.ts`,
+the untranslated tail budgeted from the pairing on the owner's "Do #1" (`coverage-tail.ts`,
 `readUntranslatedTail` and `interiorShortfall`,
 wired into `classifyInsertionCoverage` and the pass admission;
 guards red first at `c6c869267`;
@@ -399,8 +397,7 @@ Ran on Mio25 without being exercised
 `27109ca8b` (2026-09-16,
 22:55 UTC):
 class thirty-nine,
-the translate writer sheet carries the attested lines as an ATTESTED DETAILS block
-with `TRANSLATE_ATTESTED_RULE`,
+the translate writer sheet carries the attested lines as an ATTESTED DETAILS block with `TRANSLATE_ATTESTED_RULE`,
 threaded from the prepared pair through the translate stage and folded into `translateRunShape`
 (the pass log's "Class thirty-nine" heading dated 2026-09-16 22:55 UTC;
 guards red first at `e9f90c485`;
@@ -499,8 +496,7 @@ Held on Mio17 (the review's winning revision has the picture's speakers and the 
 `8d058d102` (2026-09-16,
 07:00 UTC):
 class thirty-two,
-the block floor's ceiling also admits the page's blocks plus every original block of a kind the page has
-no block of,
+the block floor's ceiling also admits the page's blocks plus every original block of a kind the page has no block of,
 so a farewell paragraph the archive stands in a poem's place can be followed by the poem's quote;
 the finding names the allowance and the lane sheet asks for the shape;
 red guard `9c06d6d63`.
@@ -512,8 +508,7 @@ the archive block review reads one transcript per corroborated picture,
 the one the other readers carry most (`mostCarriedReading`),
 instead of every reader's;
 the owner's decision on the Mio13 overrun,
-recorded in
-[the one-transcript decision](../decision/translation-repair-archive-review-one-transcript-2026-09-16.md);
+recorded in [the one-transcript decision](../decision/translation-repair-archive-review-one-transcript-2026-09-16.md);
 not yet run in a pass.
 `db090b955` (2026-09-16,
 03:01 UTC):

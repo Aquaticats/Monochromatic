@@ -38,7 +38,7 @@ on:
         - forbidden-strings
         - monochromatic-cargo-shadow
         - monochromatic-git-policy-cli
-        - monochromatic-mpm-shadow
+        - monochromatic-chromapm
         - monochromatic-jsonc-edit
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
@@ -51,6 +51,7 @@ on:
         - monochromatic-lint
         - monochromatic-pnpm-shadow
         - monochromatic-file-enforcer-cli
+        - monochromatic-zfs-request-to-openzfs-kernel-device
       from:
         description: 'Version the crate holds now (the run fails when its Cargo.toml holds another)'
         type: string
@@ -71,11 +72,16 @@ on:
 
 permissions: {}
 
-# One release at a time: two would bump and push over each other's main.
-# cancel-in-progress=false lets a running release finish; the next one queues.
+# One real release at a time: two would bump and push over each other's main.
+# cancel-in-progress=false lets a running release finish, and `queue: max` keeps every waiting dispatch in the queue
+# instead of letting an arriving one replace a pending run
+# (doc/troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md).
+# A dry run makes no release and pushes nothing, so each crate's dry run waits in a group of its own and dry runs of
+# different crates run together; those names stay apart from every group cargo-publish.yml uses.
 concurrency:
-  group: crate-release
+  group: ${{ inputs.dry-run && format('crate-release-rehearsal-{0}', inputs.crate) || 'crate-release' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   release:
@@ -101,10 +107,8 @@ jobs:
     - name: Install Node, pnpm and the workspace dependencies
       uses: ./.github/actions/task-cli-setup
 
-    - name: Install Rust toolchain
-      run: |
-        rustup toolchain install nightly --profile minimal --no-self-update
-        rustup default nightly
+    - name: Install the Rust toolchain chromapm.lock.json names
+      uses: ./.github/actions/rust-toolchain-setup
 
     - name: Install the system libraries the compositor crate links
       if: ${{ inputs.crate == 'monochromatic-nested-wayland-session' }}

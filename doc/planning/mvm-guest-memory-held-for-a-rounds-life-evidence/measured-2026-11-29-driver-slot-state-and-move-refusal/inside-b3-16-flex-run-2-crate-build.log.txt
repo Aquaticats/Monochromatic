@@ -1,0 +1,4 @@
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-slot-state/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 4m 51s
+DONE=0

@@ -19,8 +19,7 @@ and scoped manual confirmation.
 Source collection borrows those exact records and the original prepared serialization.
 Prepared data alone does not permit execution.
 
-`native/contract/collector/program-rule-batch-sdk-copy-v2/input/prepared-dispatch.mjs`
-prepares the complete group,
+`native/contract/collector/program-rule-batch-sdk-copy-v2/input/prepared-dispatch.mjs` prepares the complete group,
 requests its decision,
 and runs those same native preparations.
 Root calls and supported nested program calls use this dispatcher.

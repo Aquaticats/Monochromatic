@@ -159,12 +159,12 @@ export async function lsRemote(
 /**
  Reads host-reported repository storage as a clone-size proxy. GitHub exposes
  `.size` in KiB via `gh`; GitLab exposes `.statistics.repository_size` in bytes
- via `glab` (requires Reporter+). Returns undefined for unsupported hosts or
+ via `glab` (requires Reporter+). Returns {@link NO_STORAGE} for unsupported hosts or
  any failure (missing CLI, auth, private repo), never refusing.
  
  @param source - parsed remote with host/owner/repo
  
- @returns storage bytes proxy, or undefined when unavailable
+ @returns storage bytes proxy, or {@link NO_STORAGE} when unavailable
  
  @example
  ```ts
@@ -296,11 +296,11 @@ function parseLastPage(linkHeader: string,): number | typeof NO_LAST_PAGE {
  Default-branch commit count via the GitHub commits endpoint with
  `per_page=1`, reading the `Link` `rel=last` page number. A missing `rel=last`
  (GitHub omits it in some cases) yields a lower bound rather than a failure,
- widening the range. GitHub only; other hosts return undefined.
+ widening the range. GitHub only; other hosts return {@link NO_HOST_COMMITS}.
  
  @param source - parsed remote with host/owner/repo
  
- @returns commit count with a lower-bound flag, or undefined when unavailable
+ @returns commit count with a lower-bound flag, or {@link NO_HOST_COMMITS} when unavailable
  
  @example
  ```ts

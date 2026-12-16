@@ -25,8 +25,7 @@ Change the current Pi Linkup package into an Exa-first search and fetch extensio
 Historical note:
 provider order has since changed to DeepSeek first,
 then Exa,
-then Linkup for
-search,
+then Linkup for search,
 and `gh`,
 DeepSeek,
 Linkup,
@@ -41,7 +40,7 @@ Use these when the matching work starts:
    when changing or reviewing package tests.
 - `troubleshooting-doc`,
    when documenting provider quirks or externally verified behavior.
-- `grill-me`,
+- `grilling`,
    if another design branch needs user decisions.
 
 ## User decisions already made
@@ -87,19 +86,19 @@ Relevant prior artifacts:
 
 A broader Exa `/search` `auto` versus `fast` benchmark was run across 18 documentation and debugging queries.
 The query set included KDE failure cases,
- Bazzite docs,
- Node,
- TypeScript,
- Rust,
- MDN,
- Playwright,
- Vite,
+Bazzite docs,
+Node,
+TypeScript,
+Rust,
+MDN,
+Playwright,
+Vite,
 pnpm,
- mise,
- TypeBox,
- GitHub CLI,
- systemd,
- and Kirigami.
+mise,
+TypeBox,
+GitHub CLI,
+systemd,
+and Kirigami.
 
 Measured fields:
 
@@ -254,8 +253,8 @@ Add coverage for these branches:
 ## Verification commands
 
 After implementation,
- run package-scoped tasks through mise,
- not raw tools.
+run package-scoped tasks through mise,
+not raw tools.
 Use the renamed package path once the directory moves:
 
 ```sh
@@ -379,8 +378,7 @@ use `gh` as the underlying provider instead of the paid search providers.
 - Provider fallback details changed from a single `fallback` object to a `fallbackChain` array.
    Reason:
    three providers can now chain,
-   and one from and to pair cannot state which hop failed when gh and Linkup both fail before Exa
-   answers.
+   and one from and to pair cannot state which hop failed when gh and Linkup both fail before Exa answers.
 - A cancelled tool call rethrows instead of falling back.
    Reason:
    user cancellation must not silently turn into a paid provider fetch.
@@ -466,8 +464,7 @@ with the real migrated config and real gh children:
 - A blocklist entry for `github.com` threw before any gh child or provider request.
 - An already aborted signal threw `The operation was aborted` in 4 ms with no provider request.
 
-Live Pi wiring already loads this package from
-`/var/home/user/Monochromatic/package/pi-plugin/search-fetch`,
+Live Pi wiring already loads this package from `/var/home/user/Monochromatic/package/pi-plugin/search-fetch`,
 and the package `pi.extensions` entry points at the rebuilt `dist/final/node/index.mjs`.
 
 ### Commits
@@ -539,8 +536,7 @@ and the pull request diff carried no ANSI escapes.
 A NUL byte now counts as non-text alongside lossy UTF-8 decoding,
 because a byte round trip alone accepts valid UTF-8 that carries NUL.
 
-Provider fallback helpers moved to `src/provider-fallback.ts` to keep the router under the
-300 code-line budget.
+Provider fallback helpers moved to `src/provider-fallback.ts` to keep the router under the 300 code-line budget.
 
 Also corrected in `doc/troubleshooting/gh-view-comments-raw-output.md`:
 gh 2.101.0 rejects `--comments` together with `--json` through `cmdutil.MutuallyExclusive` at
@@ -580,8 +576,7 @@ Settled by requirement rather than by asking:
    A missing,
    unauthenticated,
    slow,
-   or failing `gh` already falls back to Linkup and then Exa with the reason recorded in
-   `fallbackChain`,
+   or failing `gh` already falls back to Linkup and then Exa with the reason recorded in `fallbackChain`,
    so a flag would only add a way to reach behavior the fallback already provides.
 
 ## Next immediate step

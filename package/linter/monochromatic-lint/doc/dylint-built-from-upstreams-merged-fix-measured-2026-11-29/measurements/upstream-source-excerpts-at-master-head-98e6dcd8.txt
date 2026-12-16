@@ -1,0 +1,412 @@
+=== driver/src/lib.rs:175-188 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+175: #[rustversion::all(since(2023-12-23), before(2024-03-05))]
+176: fn early_error(msg: impl Into<rustc_errors::DiagnosticMessage>) -> ! {
+177:     let handler =
+178:         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
+179:     handler.early_fatal(msg)
+180: }
+181: 
+182: #[rustversion::since(2024-03-05)]
+183: fn early_error(msg: impl Into<rustc_errors::DiagMessage>) -> ! {
+184:     #[allow(clippy::default_trait_access)]
+185:     let handler = rustc_session::EarlyDiagCtxt::new(Default::default());
+186:     handler.early_fatal(msg)
+187: }
+188: 
+
+=== utils/linting/src/lib.rs:782-795 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+782: #[rustversion::all(since(2023-12-23), before(2024-03-05))]
+783: fn early_error(msg: impl Into<rustc_errors::DiagnosticMessage>) -> ! {
+784:     let handler =
+785:         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
+786:     handler.early_fatal(msg)
+787: }
+788: 
+789: #[rustversion::since(2024-03-05)]
+790: fn early_error(msg: impl Into<rustc_errors::DiagMessage>) -> ! {
+791:     #[allow(clippy::default_trait_access)]
+792:     let handler = rustc_session::EarlyDiagCtxt::new(Default::default());
+793:     handler.early_fatal(msg)
+794: }
+
+=== dylint/src/driver_builder/mod.rs:44-66 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+44: 
+45: #[cfg_attr(
+46:     dylint_lib = "question_mark_in_expression",
+47:     allow(question_mark_in_expression)
+48: )]
+49: pub fn get(opts: &opts::Dylint, toolchain: &str) -> Result<PathBuf> {
+50:     let dylint_drivers = dylint_drivers(opts)?;
+51: 
+52:     let driver_dir = dylint_drivers.join(toolchain);
+53:     if !driver_dir.is_dir() {
+54:         create_dir_all(&driver_dir).with_context(|| {
+55:             format!(
+56:                 "`create_dir_all` failed for `{}`",
+57:                 driver_dir.to_string_lossy()
+58:             )
+59:         })?;
+60:     }
+61: 
+62:     let driver = driver_dir.join("dylint-driver");
+63:     if !driver.exists() || is_outdated(opts, toolchain, &driver)? {
+64:         build(opts, toolchain, &driver_dir)?;
+65:     }
+66: 
+
+=== dylint/src/driver_builder/mod.rs:70-113 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+70: fn dylint_drivers(opts: &opts::Dylint) -> Result<PathBuf> {
+71:     #[allow(deprecated)]
+72:     if let Ok(dylint_driver_path) = env::var(env::DYLINT_DRIVER_PATH) {
+73:         warn(
+74:             opts,
+75:             "`DYLINT_DRIVER_PATH` is deprecated; set `DYLINT_HOME` to relocate the drivers \
+76:              directory to `$DYLINT_HOME/drivers`",
+77:         );
+78:         let dylint_drivers = Path::new(&dylint_driver_path);
+79:         ensure!(dylint_drivers.is_dir());
+80:         Ok(dylint_drivers.to_path_buf())
+81:     } else {
+82:         let dylint_home = var_os(env::DYLINT_HOME);
+83:         let dylint_drivers = dylint_drivers_default(dylint_home)?;
+84:         if !dylint_drivers.is_dir() {
+85:             create_dir_all(&dylint_drivers).with_context(|| {
+86:                 format!(
+87:                     "`create_dir_all` failed for `{}`",
+88:                     dylint_drivers.to_string_lossy()
+89:                 )
+90:             })?;
+91:             let readme_txt = dylint_drivers.join("README.txt");
+92:             write(&readme_txt, README_TXT).with_context(|| {
+93:                 format!("`write` failed for `{}`", readme_txt.to_string_lossy())
+94:             })?;
+95:         }
+96:         Ok(dylint_drivers)
+97:     }
+98: }
+99: 
+100: fn dylint_drivers_default(dylint_home: Option<OsString>) -> Result<PathBuf> {
+101:     if let Some(path) = dylint_home {
+102:         let path = PathBuf::from(path);
+103:         ensure!(
+104:             path.is_absolute(),
+105:             "DYLINT_HOME contains `{}`, which is not absolute",
+106:             path.display()
+107:         );
+108:         Ok(path.join("drivers"))
+109:     } else {
+110:         let home = home_dir().ok_or_else(|| anyhow!("Could not find HOME directory"))?;
+111:         Ok(home.join(".dylint_drivers"))
+112:     }
+113: }
+
+=== dylint/src/driver_builder/mod.rs:115-133 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+115: fn is_outdated(opts: &opts::Dylint, toolchain: &str, driver: &Path) -> Result<bool> {
+116:     (|| -> Result<bool> {
+117:         let mut command = dylint_driver(toolchain, driver)?;
+118:         let output = command.args(["-V"]).logged_output(true)?;
+119:         let stdout = std::str::from_utf8(&output.stdout)?;
+120:         let theirs = stdout
+121:             .trim_end()
+122:             .rsplit_once(' ')
+123:             .map(|(_, s)| s)
+124:             .ok_or_else(|| anyhow!("Could not determine driver version"))?;
+125: 
+126:         let their_version = Version::parse(theirs)
+127:             .with_context(|| format!("Could not parse driver version `{theirs}`"))?;
+128: 
+129:         let our_version = Version::parse(env!("CARGO_PKG_VERSION"))?;
+130: 
+131:         Ok(their_version < our_version)
+132:     })()
+133:     .or_else(|error| {
+
+=== dylint/src/driver_builder/mod.rs:140-160 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+140: fn build(opts: &opts::Dylint, toolchain: &str, driver_dir: &Path) -> Result<()> {
+141:     let tempdir = tempdir().with_context(|| "`tempdir` failed")?;
+142:     let package = tempdir.path();
+143: 
+144:     initialize(toolchain, package)?;
+145: 
+146:     let metadata = cargo::metadata(package)?;
+147: 
+148:     let toolchain_path = toolchain_path(package)?;
+149: 
+150:     // smoelius: The commented-out code was the old behavior. It would cause the driver to have
+151:     // rpaths like `$ORIGIN/../../`... (see https://github.com/trailofbits/dylint/issues/54). The
+152:     // new behavior causes the driver to have absolute rpaths.
+153:     // let rustflags = "-C rpath=yes";
+154:     let rustflags = format!(
+155:         "{} -C link-args=-Wl,-rpath,{}/lib ",
+156:         env::var("RUSTFLAGS").unwrap_or_default(),
+157:         toolchain_path.to_string_lossy()
+158:     );
+159: 
+160:     #[cfg(debug_assertions)]
+
+=== dylint/src/driver_builder/mod.rs:212-241 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+212: // smoelius: `package` is a temporary directory. So there should be no race here.
+213: #[cfg_attr(dylint_lib = "general", allow(non_thread_safe_call_in_test))]
+214: fn initialize(toolchain: &str, package: &Path) -> Result<()> {
+215:     let version_spec = concat!("version = \"=", env!("CARGO_PKG_VERSION"), "\"");
+216: 
+217:     let path_spec = DYLINT_DRIVER_MANIFEST_DIR.map_or(String::new(), |path| {
+218:         format!(", path = {}", toml::Value::String(path.to_owned()))
+219:     });
+220: 
+221:     let dylint_driver_spec = format!("{version_spec}{path_spec}");
+222: 
+223:     let cargo_toml_path = package.join("Cargo.toml");
+224:     write(&cargo_toml_path, cargo_toml(toolchain, &dylint_driver_spec))
+225:         .with_context(|| format!("`write` failed for `{}`", cargo_toml_path.to_string_lossy()))?;
+226:     let rust_toolchain_toml_path = package.join("rust-toolchain.toml");
+227:     write(&rust_toolchain_toml_path, rust_toolchain(toolchain)).with_context(|| {
+228:         format!(
+229:             "`write` failed for `{}`",
+230:             rust_toolchain_toml_path.to_string_lossy()
+231:         )
+232:     })?;
+233:     let src = package.join("src");
+234:     create_dir_all(&src)
+235:         .with_context(|| format!("`create_dir_all` failed for `{}`", src.to_string_lossy()))?;
+236:     let main_rs = src.join("main.rs");
+237:     write(&main_rs, MAIN_RS)
+238:         .with_context(|| format!("`write` failed for `{}`", main_rs.to_string_lossy()))?;
+239: 
+240:     Ok(())
+241: }
+
+=== dylint/src/driver_builder/mod.rs:243-266 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+243: fn cargo_toml(toolchain: &str, dylint_driver_spec: &str) -> String {
+244:     format!(
+245:         r#"
+246: [package]
+247: name = "dylint_driver-{toolchain}"
+248: version = "0.1.0"
+249: edition = "2018"
+250: 
+251: [dependencies]
+252: anyhow = "1.0"
+253: env_logger = "0.11"
+254: dylint_driver = {{ {dylint_driver_spec} }}
+255: "#,
+256:     )
+257: }
+258: 
+259: fn rust_toolchain(toolchain: &str) -> String {
+260:     format!(
+261:         r#"
+262: [toolchain]
+263: channel = "{toolchain}"
+264: components = ["llvm-tools-preview", "rustc-dev"]
+265: "#,
+266:     )
+
+=== dylint/build.rs:13-46 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+13: fn write_dylint_driver_manifest_dir() {
+14:     let cargo_home = cargo_home().unwrap();
+15:     let out_dir = env::var(env::OUT_DIR).unwrap();
+16: 
+17:     #[cfg_attr(dylint_lib = "general", allow(abs_home_path))]
+18:     let dylint_manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+19: 
+20:     let dylint_driver_manifest_dir = if cfg!(feature = "__driver_from_crates_io")
+21:         || dylint_manifest_dir.starts_with(cargo_home)
+22:         || dylint_manifest_dir
+23:             .parent()
+24:             .is_some_and(|path| path.ends_with("target/package"))
+25:         || env::var(env::DOCS_RS).is_ok()
+26:     {
+27:         "None".to_owned()
+28:     } else {
+29:         let path_buf = dylint_manifest_dir.join("../driver");
+30: 
+31:         // smoelius: Ensure the path exists at build time.
+32:         assert!(
+33:             path_buf.is_dir(),
+34:             "`{}` is not a directory",
+35:             path_buf.display()
+36:         );
+37: 
+38:         format!("Some({:?})", path_buf.to_string_lossy())
+39:     };
+40: 
+41:     let mut file = OpenOptions::new()
+42:         .create(true)
+43:         .write(true)
+44:         .truncate(true)
+45:         .open(Path::new(&out_dir).join("dylint_driver_manifest_dir.rs"))
+46:         .unwrap();
+
+=== driver/build/extra_symbols.rs:20-56 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+20:     let out_dir = env::var(env::OUT_DIR)?;
+21:     let path_buf = PathBuf::from(out_dir).join("extra_symbols.rs");
+22:     // smoelius: `CARGO_MANIFEST_DIR` is the directory of the `dylint_driver` library, not the
+23:     // Dylint driver being built. We cannot easily access the Dylint driver's rust-toolchain file,
+24:     // so we use the `RUSTUP_TOOLCHAIN` environment variable instead.
+25:     let rustup_toolchain = env::var(env::RUSTUP_TOOLCHAIN)?;
+26:     let Some(channel) = clippy_utils_has_extra_symbols(&rustup_toolchain)? else {
+27:         write(&path_buf, "const EXTRA_SYMBOLS: &[&str] = &[];")
+28:             .with_context(|| format!("`write` failed for `{}`", path_buf.display()))?;
+29:         return Ok(());
+30:     };
+31:     let rev = rev_from_channel(&channel)?;
+32:     let sym_rs = clippy_utils_sym_rs(rev.oid)?;
+33:     let quoted_symbols = quoted_symbols(&sym_rs)?;
+34:     let mut file = OpenOptions::new()
+35:         .create(true)
+36:         .truncate(true)
+37:         .write(true)
+38:         .open(&path_buf)
+39:         .with_context(|| format!("Could not open `{}`", path_buf.display()))?;
+40:     writeln!(file, "const EXTRA_SYMBOLS: &[&str] = &[")
+41:         .with_context(|| format!("`writeln!` failed for `{}`", path_buf.display()))?;
+42:     for quoted_symbol in quoted_symbols {
+43:         writeln!(file, "    {quoted_symbol},")
+44:             .with_context(|| format!("`writeln!` failed for `{}`", path_buf.display()))?;
+45:     }
+46:     writeln!(file, "];")
+47:         .with_context(|| format!("`writeln!` failed for `{}`", path_buf.display()))?;
+48:     Ok(())
+49: }
+50: 
+51: fn clippy_utils_has_extra_symbols(rustup_toolchain: &str) -> Result<Option<String>> {
+52:     let (channel, _) = parse_toolchain(rustup_toolchain)
+53:         .ok_or_else(|| anyhow!("Could not parse toolchain: {rustup_toolchain}"))?;
+54: 
+55:     if channel == "nightly" {
+56:         return Ok(None);
+
+=== internal/src/clippy_utils/repository.rs:1-70 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+1: use crate::{clone, env, git2::Repository};
+2: use anyhow::{Context, Result, anyhow, ensure};
+3: use std::{cell::RefCell, env::var_os, path::PathBuf, rc::Rc};
+4: use tempfile::{TempDir, tempdir};
+5: 
+6: const RUST_CLIPPY_URL: &str = "https://github.com/rust-lang/rust-clippy";
+7: 
+8: // smoelius: `thread_local!` because `git2::Repository` cannot be shared between threads safely.
+9: thread_local! {
+10:     static TMPDIR_AND_REPOSITORY: RefCell<Option<(TempDir, Rc<Repository>)>> = const { RefCell::new(None) };
+11: }
+12: 
+13: pub fn clippy_repository(quiet: bool) -> Result<Rc<Repository>> {
+14:     TMPDIR_AND_REPOSITORY.with_borrow_mut(|cell| {
+15:         if let Some((_, repository)) = cell {
+16:             return Ok(repository.clone());
+17:         }
+18: 
+19:         let tempdir = tempdir().with_context(|| "`tempdir` failed")?;
+20: 
+21:         let repository = if let Some(path) = var_os(env::DYLINT_CLIPPY_REPO) {
+22:             ensure!(
+23:                 !path.is_empty(),
+24:                 "{} must not be empty",
+25:                 env::DYLINT_CLIPPY_REPO
+26:             );
+27:             let path = PathBuf::from(path);
+28:             ensure!(
+29:                 path.is_absolute(),
+30:                 "DYLINT_CLIPPY_REPO contains `{}`, which is not absolute",
+31:                 path.display()
+32:             );
+33:             // EricLiu2000: Revision searches change HEAD and the worktree. Keep the supplied
+34:             // repository unchanged, and clone only from its local object database.
+35:             let source = Repository::open(&path).with_context(|| {
+36:                 format!(
+37:                     "{} must point to a Git repository: `{}`",
+38:                     env::DYLINT_CLIPPY_REPO,
+39:                     path.display()
+40:                 )
+41:             })?;
+42:             let source_path = source.path().to_str().ok_or_else(|| {
+43:                 anyhow!(
+44:                     "Clippy Git repository path is not valid UTF-8: `{}`",
+45:                     source.path().display()
+46:                 )
+47:             })?;
+48:             Repository::clone(source_path, &tempdir).with_context(|| {
+49:                 format!(
+50:                     "Could not clone local Clippy repository `{}`",
+51:                     path.display()
+52:                 )
+53:             })?
+54:         } else {
+55:             clone(RUST_CLIPPY_URL, "main", tempdir.path(), quiet)?
+56:         };
+57:         let repository = Rc::new(repository);
+58: 
+59:         cell.replace((tempdir, repository.clone()));
+60: 
+61:         Ok(repository)
+62:     })
+63: }
+64: 
+65: #[cfg(test)]
+66: mod tests {
+67:     use super::*;
+68:     use crate::CommandExt;
+69:     use std::{
+70:         env::current_exe,
+
+=== internal/src/git.rs:16-42 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+16: pub fn clone(url: &str, refname: &str, path: &Path, quiet: bool) -> Result<Repository> {
+17:     let repository = if Command::new("git")
+18:         .args(["--version"])
+19:         .stdout(Stdio::null())
+20:         .success()
+21:         .is_ok()
+22:     {
+23:         clone_with_cli(url, path, quiet)
+24:     } else {
+25:         clone_with_git2(url, path, quiet)
+26:     }?;
+27: 
+28:     checkout(&repository, refname)?;
+29: 
+30:     Ok(repository)
+31: }
+32: 
+33: fn clone_with_cli(url: &str, path: &Path, quiet: bool) -> Result<Repository> {
+34:     let mut command = Command::new("git");
+35:     command.args(["clone", url, &path.to_string_lossy()]);
+36:     if quiet {
+37:         command.args(["--quiet"]);
+38:     }
+39:     command.success()?;
+40: 
+41:     Repository::open(path).map_err(Into::into)
+42: }
+
+=== internal/src/rustup.rs:15-31 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+15: impl SanitizeEnvironment for Command {
+16:     fn sanitize_environment(&mut self) -> &mut Self {
+17:         self.env_remove(env::CARGO);
+18:         self.env_remove(env::RUSTC);
+19:         self.env_remove(env::RUSTUP_TOOLCHAIN);
+20:         self
+21:     }
+22: }
+23: 
+24: impl SanitizeEnvironment for MetadataCommand {
+25:     fn sanitize_environment(&mut self) -> &mut Self {
+26:         self.env_remove(env::CARGO);
+27:         self.env_remove(env::RUSTC);
+28:         self.env_remove(env::RUSTUP_TOOLCHAIN);
+29:         self
+30:     }
+31: }
+
+=== driver/src/lib.rs:385-396 at 98e6dcd89af4811246a4952d122cfc1f879e9a06 ===
+385:     config.extra_symbols = EXTRA_SYMBOLS.into();
+386: }
+387: 
+388: pub fn dylint_driver<T: AsRef<OsStr>>(args: &[T]) -> Result<()> {
+389:     if args.len() <= 1 || args.iter().any(|arg| arg.as_ref() == "-V") {
+390:         println!("{} {}", env!("RUSTUP_TOOLCHAIN"), env!("CARGO_PKG_VERSION"));
+391:         return Ok(());
+392:     }
+393: 
+394:     run(&args[1..])
+395: }
+396: 

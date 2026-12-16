@@ -3,8 +3,7 @@
 //!  `--init` and `--print-config`.
 //! Why:
 //!  These modes describe the tool and its configuration;
-//!  their output must agree with what
-//! configuration parsing and matching actually do.
+//!  their output must agree with what configuration parsing and matching actually do.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,23 +12,65 @@
 
 /// Import the modes under test and the registries they must agree with.
 use super::{
-    RULES, STARTER_CONFIGURATION, SetupError, init_configuration, print_configuration, rule_info,
+    RULES,
+    STARTER_CONFIGURATION,
+    SetupError,
+    init_configuration,
+    print_configuration,
+    rule_info,
     rules_listing,
 };
 use crate::config_lookup::CONFIG_NAME;
-use crate::configuration::{ConfigBlock, parse_configuration};
+use crate::configuration::{
+    ConfigBlock,
+    parse_configuration,
+};
 use crate::configuration_rules::RULE_IDS;
 use crate::directive_findings::UNUSED;
 use crate::edits::FixClass;
 use crate::run_failure::PROCESSING_FAILURE;
 use crate::run_plan::ConfigStore;
-use crate::run_test_support::{read, records, write};
+use crate::run_test_support::{
+    read,
+    records,
+    write,
+};
 use crate::rust_rule_settings::DEFAULT_MAX_LINES;
 use crate::test_fs::Fixture;
 use monochromatic_jsonc_edit::{
-    JsoncPathSegment, JsoncValue, jsonc_key_path, jsonc_lookup, parse_jsonc,
+    JsoncPathSegment,
+    JsoncValue,
+    jsonc_key_path,
+    jsonc_lookup,
+    parse_jsonc,
 };
 use std::path::Path;
+
+/// The listing names every option its rule reads,
+///  so a reader of `--rules` learns that the image bound is an option of the LFS rule
+///  and that each layout rule takes the allow list its README documents.
+#[test]
+fn the_listing_names_the_options_each_rule_reads() {
+    let listing: String = rules_listing().expect("listing");
+    let lines: Vec<serde_json::Value> = records(listing.as_str());
+    for (id, expected) in [
+        ("markdown/lfs-image-url", vec!["exclude", "max-image-bytes"]),
+        ("rust/folder-uses-links", vec!["allow"]),
+        ("rust/file-order-in-folder", vec!["allow"]),
+    ] {
+        let row = lines
+            .iter()
+            .find(|row| return row["id"] == id)
+            .expect("every registered rule is listed");
+        let options: Vec<&str> = row["options"]
+            .as_array()
+            .expect("options")
+            .iter()
+            .map(|option| return option.as_str().expect("option name"))
+            .collect::<Vec<&str>>();
+        assert_eq!(options, expected, "{id}");
+    }
+}
 
 /// Markdown rules without a fixer:
 ///  their remedy is structural,
@@ -175,7 +216,10 @@ fn init_creates_once_and_never_overwrites() {
 }
 
 /// Read one string member from printed JSONC.
-fn member(document: &JsoncValue, key: &str) -> Option<String> {
+fn member(
+    document: &JsoncValue,
+    key: &str,
+) -> Option<String> {
     let value: &JsoncValue = jsonc_lookup(document, jsonc_key_path([key]).as_slice()).ok()?;
     return Some(String::from_utf16(value.text_units()?).expect("text"));
 }

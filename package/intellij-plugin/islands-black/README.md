@@ -4,10 +4,9 @@ OLED black variant of the JetBrains Islands Dark theme for IntelliJ-based IDEs.
 
 Extends Islands Dark by overriding its four base gray tokens (`gray-10` through `gray-40`) to `#000000`,
 producing true black backgrounds across all UI panels,
- toolbars,
- borders,
- and editor areas.
-Warnings retain their yellow underline but lose the olive background fill.
+toolbars,
+borders,
+and editor areas.
 
 ![Islands Black theme](https://monochromatic-lfs.aquaticat.workers.dev/06d9081f0b8d7fdfeda6cf4332717973ef315a91752e69660745db8668d45e00/package/intellij-plugin/islands-black/screenshot/islands-black.png)
 
@@ -25,8 +24,7 @@ Warnings retain their yellow underline but lose the olive background fill.
 ## Compatibility
 
 Requires IntelliJ platform build 252 or later (2025.2+),
-the first line whose bundled themes include the Islands Dark theme this one
-overrides:
+the first line whose bundled themes include the Islands Dark theme this one overrides:
 the platform resolves a theme's parent by id,
 and that id is registered from 252 (see `doc/troubleshooting/intellij-scheme-colors-and-islands-theme-lines.md`).
 Tested with WebStorm.
@@ -50,7 +48,6 @@ The editor color scheme extends Darcula and overrides:
 
 - Editor and gutter backgrounds to `#000000`
 - Disables caret row highlight
-- Removes warning background fill (keeps underline)
 - Removes injected language fragment background
 
 ## Terminal colors

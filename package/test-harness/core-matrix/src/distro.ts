@@ -15,11 +15,9 @@ import type {
 //region Distro-to-package-manager mapping
 
 /**
- Known distro prefixes and their package managers.
- Matches the beginning of the image name (before `:` tag or end of string).
- 
- Order matters: more specific entries should come first
- if there were overlapping prefixes (there are not currently).
+ Known distro names and their package managers.
+ Matches the whole image name (before any `:` tag or end of string) exactly.
+ Order has no effect.
  */
 const DISTRO_MANAGER_MAP: Record<string, PackageManager> = {
   ubuntu: 'apt',
@@ -145,7 +143,7 @@ export function prerequisiteCommand({
  System packages the node runtime needs on glibc distros.
  Official Node.js Linux builds need `libatomic.so.1`, which minimal container
  images omit; without it the locked Node binary fails to start. `jq` reads the
- pinned Node artifact rows out of `toolchain.lock.json` during the runtime
+ pinned Node artifact rows out of `chromapm.lock.json` during the runtime
  bootstrap. Bun and deno bundle their dependencies.
  */
 const NODE_DEPENDENCY_COMMANDS: Record<Exclude<PackageManager, 'apk'>, string> = {
@@ -204,7 +202,7 @@ export function runtimeDependencyCommand({
 
 /**
  User creation command for non-root context.
- Creates a user named `testuser` (uid 1000) with a home directory
+ Creates a user named `testuser` with a home directory
  and passwordless sudo access.
  
  Uses `adduser` on Alpine (BusyBox), `useradd` everywhere else.

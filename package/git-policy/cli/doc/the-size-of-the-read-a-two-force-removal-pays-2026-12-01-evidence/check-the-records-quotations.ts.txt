@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// What:
+//  The check that every quotation in the record is in the file it names.
+// Why:
+//  A record's quotation that its own file does not hold is a claim nobody can
+//  check, and the project asks for exactly this check before a commit.
+//  Each quotation is a fenced block whose line above it names the file,
+//  as `<!-- quote-block: <path> -->`; whitespace is collapsed on both sides,
+//  so the block may break a source line where a page does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// for (const quote of quotesOf(record)) assert(normalize(file(quote.path)).includes(normalize(quote.text)));
+// ```
+
+import {readFileSync} from 'node:fs';
+
+/** One quotation, and the file it says it comes from. */
+function quotesOf(record) {
+  const listed = [];
+  const lines = record.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const marker = lines[index].match(/^<!-- quote-block: (.+) -->$/);
+    if (marker === null) {
+      continue;
+    }
+    const path = marker[1].trim();
+    if (lines[index + 1] !== '```text') {
+      throw new Error(`the quotation over ${path} opens no \`\`\`text fence`);
+    }
+    const body = [];
+    let at = index + 2;
+    while (at < lines.length && lines[at] !== '```') {
+      body.push(lines[at]);
+      at += 1;
+    }
+    listed.push({
+      path,
+      line: index + 1,
+      text: body.join('\n'),
+    });
+    index = at;
+  }
+  return listed;
+}
+
+/** One text with every run of whitespace cut to one space, and its ends trimmed. */
+function normalize(text) {
+  return text.replace(/\s+/gu, ' ').trim();
+}
+
+const [recordPath] = process.argv.slice(2);
+if (recordPath === undefined) {
+  throw new Error('name the record to check');
+}
+const record = readFileSync(recordPath, 'utf8');
+const quotes = quotesOf(record);
+if (quotes.length === 0) {
+  throw new Error('the record holds no quotation, so this check proves nothing');
+}
+let failed = 0;
+for (const quote of quotes) {
+  const source = normalize(readFileSync(quote.path, 'utf8'));
+  const said = normalize(quote.text);
+  if (source.includes(said)) {
+    process.stdout.write(`in ${quote.path}: the quotation at line ${quote.line} stands\n`);
+    continue;
+  }
+  failed += 1;
+  process.stdout.write(`NOT in ${quote.path}: the quotation at line ${quote.line} is not the file's text\n`);
+}
+process.stdout.write(`QUOTATIONS ${quotes.length} checked, ${failed} not found\n`);
+process.exitCode = failed === 0 ? 0 : 1;

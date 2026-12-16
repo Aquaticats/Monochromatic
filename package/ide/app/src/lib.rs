@@ -124,8 +124,7 @@ pub mod language;
 
 /// The log:
 ///  warnings by default and `RUST_LOG` for detail,
-///  helix-lsp records labelled by what they
-/// are,
+///  helix-lsp records labelled by what they are,
 ///  and a writer thread so no logging thread waits for the output.
 pub mod logging;
 

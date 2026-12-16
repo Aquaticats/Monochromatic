@@ -55,8 +55,7 @@ and Codex parses that channel strictly.
    ```
 
 2.
-   Codex's `PostToolUse` handler treats exit 0 with non-empty stdout as an
-   output payload,
+   Codex's `PostToolUse` handler treats exit 0 with non-empty stdout as an output payload,
    and only when the payload parses does it proceed;
    when parsing fails but the text starts with `{` or `[`,
    it records the error
@@ -210,8 +209,7 @@ Catalog of output shapes:
    hook diagnostics move to stderr,
    which hosts surface only in hook failure details,
    and a handler that writes to stdout with raw `console.log`
-   (forbidden by `TLG` for production code)
-   would still pollute the channel,
+   (forbidden by `TLG` for production code) would still pollute the channel,
    because the knob routes tagged-logger records only.
 2.
    Emit nothing:
@@ -222,8 +220,7 @@ Catalog of output shapes:
    no decisions;
    acceptable for observe-only hooks.
 3.
-   `MONOCHROMATIC_LOG_CONSOLE=off`
-   drops console-sink records entirely
+   `MONOCHROMATIC_LOG_CONSOLE=off` drops console-sink records entirely
    (other sinks,
    such as the file sink,
    still receive them).
@@ -258,12 +255,10 @@ nothing to add;
 do not file.
 The defect was ours
 (diagnostics on a protocol channel),
-and the two upstream threads that touch this behavior already ask for
-everything our trace would add.
+and the two upstream threads that touch this behavior already ask for everything our trace would add.
 
 Duplicate and prior-art searches on 2026-10-31
-(`gh search issues --repo openai/codex` with
-`"invalid post-tool-use JSON output"`,
+(`gh search issues --repo openai/codex` with `"invalid post-tool-use JSON output"`,
 `"hook stdout log JSON"`,
 and `"hook returned invalid stop hook JSON"`):
 
@@ -294,8 +289,7 @@ No maintainer churn in the path this quarter,
 and no comment claims a fix for the diagnostics gap.
 
 Out-of-scope check:
-`.out-of-scope/codex-harness.md` records a maintenance commitment for
-Codex harness plugins in this repository;
+`.out-of-scope/codex-harness.md` records a maintenance commitment for Codex harness plugins in this repository;
 it is not an upstream-filing exemption and matched nothing here.
 
 Six-constraint walk:
@@ -339,7 +333,6 @@ Six-constraint walk:
 
 Risk to the poster:
 filing puts a real person's account in front of strangers,
-and repositories run trust or blocklist systems that can follow a person
-across projects.
+and repositories run trust or blocklist systems that can follow a person across projects.
 Nothing here recommends filing,
 and any future filing stays the poster's decision.

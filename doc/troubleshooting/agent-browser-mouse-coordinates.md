@@ -16,8 +16,7 @@ Process `proc_3a83` received:
 
 The arguments were present.
 The first coordinate was fractional.
-This is distinct from the partially visible element-center incident in
-`agent-browser-partial-viewport-click.md`.
+This is distinct from the partially visible element-center incident in `agent-browser-partial-viewport-click.md`.
 
 ## Root cause
 

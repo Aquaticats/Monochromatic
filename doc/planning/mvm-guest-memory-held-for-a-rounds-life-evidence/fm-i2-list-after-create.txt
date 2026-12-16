@@ -1,0 +1,1 @@
+fm-i2                    active  (2 vCPUs, 8 GiB)

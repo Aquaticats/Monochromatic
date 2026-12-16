@@ -6,7 +6,7 @@ Accepted 2026-09-17,
 after the brief on the re-run vet and the m1 measurement:
 the user answered "Accept twox-hash".
 Every decision here applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 Vet:
 [`tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md`](../audit/tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md),
 which supersedes the first pass in
@@ -14,8 +14,7 @@ which supersedes the first pass in
 Design:
 "Cache key hash after the collision findings" and "Cache key hash re-run vet result" in
 [`doc/planning/monorepo-manager-from-scratch-design.md`](../planning/monorepo-manager-from-scratch-design.md).
-Supersedes the `gxhash` hashing line in
-[`monorepo-manager-all-rust.md`](monorepo-manager-all-rust.md).
+Supersedes the `gxhash` hashing line in [`monorepo-manager-all-rust.md`](monorepo-manager-all-rust.md).
 
 An earlier record of this same choice was written on 2026-09-17 before the user saw a brief,
 then withdrawn and deleted;
@@ -36,8 +35,7 @@ rule `DRR` now requires the brief and acceptance first.
 - Cryptographic hashes were eligible
    ("non-crypto isn't a requirement",
    user,
-   2026-09-17)
-   and competed under speed-first weights ("A",
+   2026-09-17) and competed under speed-first weights ("A",
    user,
    2026-09-17).
 - Release-blocking builds are `x86-64-v4` and both aarch64 targets ("v4 block only",

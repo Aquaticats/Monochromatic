@@ -266,8 +266,7 @@ Verified on 2026-08-26 with:
   Fedora package `ghostty-1.3.1-1.fc44.x86_64`,
   GTK 4.22.4,
   source tag `v1.3.1` at `332b2aefc6e72d363aa93ab6ecfc86eeeeb5ed28`.
-- `monochromatic-nested-wayland-session` 0.1.1 at repository commit
-  `510cd545b177464981adc83b789cea3b1e8acb70`.
+- `monochromatic-nested-wayland-session` 0.1.1 at repository commit `510cd545b177464981adc83b789cea3b1e8acb70`.
 - `@earendil-works/pi-tui` 0.84.2.
 - KDE Wayland as the parent session.
 
@@ -586,8 +585,7 @@ Use it only at a shell prompt after an application exited without restoring term
 - Using `unconsumed:escape=end_search` when search isolation matters.
   It delivered `1b` both idle and during active search,
   so the same press closes Ghostty search and reaches the application.
-- Blaming the old GTK performable-accelerator bug
-  [ghostty-org/ghostty#4522][ghostty-4522].
+- Blaming the old GTK performable-accelerator bug [ghostty-org/ghostty#4522][ghostty-4522].
   It was fixed by [PR #5421][ghostty-5421] before Ghostty 1.3.1.
   The installed source contains the fix at `src/input/Binding.zig:2480-2485`:
 

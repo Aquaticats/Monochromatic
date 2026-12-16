@@ -462,18 +462,15 @@ gh release view https://github.com/cli/cli/releases/tag/v2.101.0
 The argument is not parsed as a URL.
 It becomes the tag name,
 and the repository still comes from implicit Git discovery,
-so the command fails outside a work tree with a Git diagnostic and fails inside one with a tag that does
-not exist.
+so the command fails outside a work tree with a Git diagnostic and fails inside one with a tag that does not exist.
 Supply the tag and `--repo` separately instead.
 
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers GitHub CLI repository discovery or the local Git wrapper.
-Searches of open `cli/cli` issues and pull requests for
-`issue list invokes git remote`,
+Searches of open `cli/cli` issues and pull requests for `issue list invokes git remote`,
 `failed to run git repository override`,
-and `repo override git remote`
-found no matching report.
+and `repo override git remote` found no matching report.
 
 1.  **Is it really upstream's fault?
     ** No.

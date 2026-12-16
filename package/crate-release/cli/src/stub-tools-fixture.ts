@@ -203,7 +203,7 @@ export async function createStubFixture(): Promise<StubFixture> {
       key,
       stdout,
       status,
-    }) {
+    }): Promise<void> {
       if (stdout !== undefined)
         await writeFile(
           join(
@@ -224,7 +224,7 @@ export async function createStubFixture(): Promise<StubFixture> {
     write: async function write({
       path,
       text,
-    }) {
+    }): Promise<void> {
       /**
        Absolute path inside the fixture.
        */
@@ -241,7 +241,7 @@ export async function createStubFixture(): Promise<StubFixture> {
         text
       );
     },
-    read: async function read(path) {
+    read: async function read(path): Promise<string> {
       return await readFile(
         resolve(
           directory,
@@ -250,7 +250,7 @@ export async function createStubFixture(): Promise<StubFixture> {
         'utf8'
       );
     },
-    calls: async function calls() {
+    calls: async function calls(): Promise<readonly RecordedCall[]> {
       return (await readFile(
         callLogPath,
         'utf8'
@@ -264,7 +264,7 @@ export async function createStubFixture(): Promise<StubFixture> {
         })
         .filter(isRecordedCall);
     },
-    environment: function environment() {
+    environment: function environment(): NodeJS.ProcessEnv {
       return {
         ...process.env,
         PATH: `${stubDirectory}:${process.env
@@ -272,7 +272,7 @@ export async function createStubFixture(): Promise<StubFixture> {
           ?? ''}`
       };
     },
-    [Symbol.asyncDispose]: async function dispose() {
+    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
       await rm(
         directory,
         {

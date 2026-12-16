@@ -2,9 +2,10 @@
  What a wrapper release requires of the btrfs controls on this host: the run, the deadline it is given, and the names a
  green run has to hold.
 
- The gate container runs on an overlay filesystem, where each control that needs the btrfs ioctls prints `BTRFS CONTROL
- NOT RUN` and passes, so the container gate is green without them. The owner decided on 2026-11-10 that a real wrapper
- release waits for `native:test:host:btrfs` on a btrfs host and that a control which did not run fails it.
+ The gate's fixtures live on a tmpfs the container makes, so no fixture root there is a btrfs filesystem; each control
+ that needs the btrfs ioctls prints `BTRFS CONTROL NOT RUN` and passes, so the container gate is green without them. The
+ owner decided on 2026-11-10 that a real wrapper release waits for `native:test:host:btrfs` on a btrfs host and that a
+ control which did not run fails it.
  */
 //region The run and its deadline
 
@@ -75,11 +76,11 @@ export type HostControlName = {
 export const requiredHostControls: readonly HostControlName[] = [
   {
     suite: 'monochromatic-git-policy-cli',
-    test: 'subvolume::fs_btrfs_ioctl::tests::btrfs_create_snapshot_and_destroy_each_work_once',
+    test: 'linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once',
   },
   {
     suite: 'monochromatic-git-policy-cli',
-    test: 'subvolume::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data',
+    test: 'linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data',
   },
   {
     suite: 'monochromatic-git-policy-cli::native_binary',

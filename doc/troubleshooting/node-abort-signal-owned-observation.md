@@ -44,8 +44,7 @@ if (request.signal
 
 The paths this record names under `package/module/translation-repair/src/corpus-run/` were removed
 on 2026-09-15 in `cbedea3574` (refactor(translation-repair):
-remove the provider-free preparation
-infrastructure no pass reaches);
+remove the provider-free preparation infrastructure no pass reaches);
 no file in the working tree carries them now.
 
 The outer catch at
@@ -87,8 +86,7 @@ if (signal.aborted) {
 }
 ```
 
-The native getter at `lib/internal/abort_controller.js:255`
-also refreshes composite source state:
+The native getter at `lib/internal/abort_controller.js:255` also refreshes composite source state:
 
 ```js
 // nodejs/node: lib/internal/abort_controller.js
@@ -99,8 +97,7 @@ get aborted() {
 }
 ```
 
-`refreshCompositeSignal` at `lib/internal/abort_controller.js:140`
-reads each surviving source's public accessors.
+`refreshCompositeSignal` at `lib/internal/abort_controller.js:140` reads each surviving source's public accessors.
 Applying the native getter directly bypasses an own override on an ordinary signal,
 but does not bypass a composite source's accessors:
 
@@ -118,8 +115,12 @@ implements `addAbortListener` using borrowed property lookups and a once-only li
 ```js
 // nodejs/node: lib/internal/events/abort_listener.js
 if (signal.aborted) {
+  queueMicrotask ??= require('internal/process/task_queues').queueMicrotask;
   queueMicrotask(() => listener());
 } else {
+  kResistStopPropagation ??= require('internal/event_target').kResistStopPropagation;
+  abortListenerOptions ??= ObjectFreeze({ __proto__: null, once: true, [kResistStopPropagation]: true });
+  // TODO(atlowChemi) add { subscription: true } and return directly
   signal.addEventListener('abort', listener, abortListenerOptions);
   removeEventListener = () => {
     signal.removeEventListener('abort', listener);
@@ -127,7 +128,7 @@ if (signal.aborted) {
 }
 ```
 
-Its frozen options at line 40 include `once: true`
+Its frozen options at line 39 include `once: true`
 and Node's propagation-resistance option:
 
 ```js

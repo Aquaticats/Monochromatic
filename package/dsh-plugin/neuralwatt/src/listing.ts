@@ -44,7 +44,7 @@ export {
   @example
   ```ts
   const providers = mapNeuralWattProviders({
-    listing: neuralWattListingSnapshot,
+    listing: neuralWattListingRecording,
   });
   ```
   */

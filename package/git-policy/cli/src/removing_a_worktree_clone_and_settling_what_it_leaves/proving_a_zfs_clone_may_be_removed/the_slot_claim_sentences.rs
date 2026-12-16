@@ -1,0 +1,58 @@
+//! What:
+//!  The two sentences a removal prints about who holds a slot's claim:
+//!  another command's own removal,
+//!  and a forced act that is still in flight.
+//! Why:
+//!  The two waits are different:
+//!  the command that forked the child has gone,
+//!  so a person sent to wait for a command would find none,
+//!  and the moment the claim was taken is what says how long the act has run.
+//!  Both are built from values rather than from the stop,
+//!  so they sit here and the file that walks every stop keeps to its own subject.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const said = theSlotClaimSentence(slot, pid, path, forcedActSince);
+//! ```
+
+/// Import the borrowed path a sentence names the claim file by.
+use std::path::Path;
+
+/// What:
+///  The sentence of a slot another command holds,
+///  or one a forced removal's detached child took over,
+///  which the moment it did decides.
+/// Why:
+///  A second command that meets a forced act is told that the act is in flight and since when,
+///  and a command's own removal is told to wait for the command,
+///  so neither is sent looking for a process the other one is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theSlotClaimSentence(slot, pid, path, forcedActSince): string
+/// ```
+pub(super) fn the_slot_claim_sentence(
+    slot: &str,
+    pid: i64,
+    path: &Path,
+    forced_act_since: Option<&str>,
+) -> String {
+    return match forced_act_since {
+        // What: the sentence a second command reads while a forced removal's detached child still acts.
+        // Why:  the wait is a forced act's and not another command's own removal, and a person who reads only the
+        //  words about a command would go looking for a command that has already gone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return forcedActInFlight(slot, pid, path, since);
+        // ```
+        Some(since) => format!(
+            "a forced act is in flight on the slot `{slot}` (process {pid}, claim file {}, since {since}), so this command took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that act to finish, and read the receipt it files for how it came out; the next command that reads this slot says that receipt's line once the act has answered, and a claim whose process has gone is taken over by the next command under the claim's own rule.",
+            path.display()
+        ),
+        None => format!(
+            "another command holds the claim on the slot `{slot}` (process {pid}, claim file {}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that command to end, or run the removal again once it has; a held slot is refused rather than queued, and a removal that was killed leaves a claim the next command takes over under the claim's own rule.",
+            path.display()
+        ),
+    };
+}

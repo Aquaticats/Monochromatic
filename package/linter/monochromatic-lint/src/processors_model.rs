@@ -10,7 +10,13 @@
 
 /// Import the host diagnostic and owned,
 ///  shared snapshot handle.
-use crate::diagnostic::{Diagnostic, Severity};
+use crate::diagnostic::{
+    Diagnostic,
+    Severity,
+};
+/// Import the original host's position index,
+///  which one snapshot builds at most once.
+use crate::processors_spans::HostPositions;
 /// What:
 ///  Arc shares immutable owned records,
 ///  unlike Rc (single-thread only) or Box (one owner).
@@ -22,6 +28,8 @@ use crate::diagnostic::{Diagnostic, Severity};
 /// // Immutable objects can share the same parent reference.
 /// ```
 use std::sync::Arc;
+/// Import the cell that holds a value built on the first question about it.
+use std::sync::OnceLock;
 
 /// Language determines parsing and the original host's column convention.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -66,7 +74,10 @@ pub struct ProcessorError {
 /// Render the affected host and operation for application error handling.
 impl std::fmt::Display for ProcessorError {
     /// Borrow the formatter only for this write.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return write!(
             formatter,
             "{} at byte {}: {}",
@@ -140,6 +151,9 @@ pub(crate) struct Mapping {
     pub guard: Guard,
     /// Position for empty snippets or extraction failures.
     pub anchor: usize,
+    /// The original host's line and column index,
+    ///  built at most once for this snapshot and shared by every finding projected through it.
+    pub positions: OnceLock<Arc<HostPositions>>,
 }
 
 /// Shared original-host operations for every immutable map layer.
@@ -161,8 +175,29 @@ impl Mapping {
         return current;
     }
 
+    /// What:
+    ///  The original host's line and column index,
+    ///  parsed on the first question and shared by every later one.
+    /// Why:
+    ///  A Rust host is parsed once for the whole file and not once for each label of each finding,
+    ///  which is what a Rust doc comment holding a finding for every line otherwise costs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function positions(): HostPositions;
+    /// ```
+    pub(crate) fn positions(&self) -> &HostPositions {
+        let root: &Mapping = self.root();
+        return root
+            .positions
+            .get_or_init(|| return Arc::new(HostPositions::new(root)));
+    }
+
     /// Carry an unsupported operation to its original host anchor.
-    pub(crate) fn error(&self, message: &str) -> ProcessorError {
+    pub(crate) fn error(
+        &self,
+        message: &str,
+    ) -> ProcessorError {
         // Delegate original-host addressing to the shared diagnostic mapper.
         let offset: usize = crate::processors_spans::anchor(self);
         return ProcessorError {
@@ -174,7 +209,11 @@ impl Mapping {
     }
 
     /// Carry a native extraction error at its actual direct-source position to the original host.
-    pub(crate) fn error_at(&self, offset: usize, message: &str) -> ProcessorError {
+    pub(crate) fn error_at(
+        &self,
+        offset: usize,
+        message: &str,
+    ) -> ProcessorError {
         let mut error: ProcessorError = self.error(message);
         if let Some((mapped, _)) = crate::processors_spans::host_range(self, offset, offset) {
             error.offset = mapped;
@@ -183,7 +222,10 @@ impl Mapping {
     }
 
     /// Produce the explicit processing-failure record expected by the fixing/output engines.
-    pub(crate) fn failure(&self, message: &str) -> Diagnostic {
+    pub(crate) fn failure(
+        &self,
+        message: &str,
+    ) -> Diagnostic {
         // Map the processor's authored anchor, never synthetic main text.
         let error: ProcessorError = self.error(message);
         let span = crate::processors_spans::host_span(self.root(), error.offset, 0);

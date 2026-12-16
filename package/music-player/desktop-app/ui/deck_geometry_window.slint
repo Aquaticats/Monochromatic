@@ -1,0 +1,35 @@
+// One transport deck filling a window, so the window tests can build the deck alone and read the geometry D135 and D136
+// decide. The player draws the deck at 100 percent text inside its cover and unfolded layouts, where the 2×2 and the
+// one-per-row arrangements of a larger text scale never appear together; this window lets a test choose the width, the
+// text scale and the folder name, and read the deck's own boxes. The app never instantiates it.
+import { TransportDeck } from "deck.slint";
+
+export component DeckGeometryWindow inherits Window {
+    // Folder name the Shuffle segment shows.
+    in property <string> shuffle-folder-label;
+    // Beginning of that name, drawn before D1's middle ellipsis when the name is wider than the label room.
+    in property <string> shuffle-folder-head;
+    // End of that name, drawn after the ellipsis.
+    in property <string> shuffle-folder-tail;
+    // Selected playback mode: 0 repeat, 1 in order, 2 shuffle folder, 3 shuffle all.
+    in property <int> mode;
+    // Multiplier for the deck's fonts; 2.0 reproduces the 200 percent capture, whose labels take four rows.
+    in property <float> text-scale: 1.0;
+    // Typeface of the deck's labels; an empty string selects the platform default.
+    in property <string> font-family: "";
+
+    // The deck under test, at the window's whole width.
+    deck := TransportDeck {
+        width: root.width;
+        title: "Another Xronixle";
+        subtitle: "1 of 16";
+        position-seconds: 4;
+        duration-seconds: 227;
+        mode: root.mode;
+        shuffle-folder-label: root.shuffle-folder-label;
+        shuffle-folder-head: root.shuffle-folder-head;
+        shuffle-folder-tail: root.shuffle-folder-tail;
+        text-scale: root.text-scale;
+        font-family: root.font-family;
+    }
+}

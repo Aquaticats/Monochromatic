@@ -42,8 +42,7 @@ and the stop condition in the index applies.
 
 `@monochromatic-dev/module-translation-repair`:
 a pure fn taking (original zh text,
-translated en text)
-and returning validated issues plus a conservative repaired candidate.
+translated en text) and returning validated issues plus a conservative repaired candidate.
 Built for individually unreliable flat-rate models;
 no single model output is ever a decision point.
 
@@ -53,27 +52,18 @@ consumers and deployment are deliberately out of scope for now.
 ## Where work lives
 
 - Worktree `${HOME}/worktrees/translation-repair`,
-  branch
-  `translation-repair-rebased` since 2026-08-06.
-  The work MOVED off
-  `translation-repair`:
+  branch `translation-repair-rebased` since 2026-08-06.
+  The work MOVED off `translation-repair`:
   that branch is protected against force-push,
-  so the
-  rebase onto main could never land on it,
-  and the remote copy is frozen at the
-  pre-rebase history.
+  so the rebase onto main could never land on it,
+  and the remote copy is frozen at the pre-rebase history.
   Work on `translation-repair-rebased` from now on,
-  and
-  treat `origin/translation-repair` as stale rather than as the branch to push
-  to.
-  The pre-rebase tip is also kept locally as
-  `translation-repair-prerebase-backup`.
-  Moved 2026-07-24 (`git worktree move`) out of the old in-repo
-  `.claude/worktrees/translation-repair`,
+  and treat `origin/translation-repair` as stale rather than as the branch to push to.
+  The pre-rebase tip is also kept locally as `translation-repair-prerebase-backup`.
+  Moved 2026-07-24 (`git worktree move`) out of the old in-repo `.claude/worktrees/translation-repair`,
   which risked the same stray-cleanup loss
   as `${HOME}/temp`;
-  it now sits alongside the repo's other worktrees under
-  `${HOME}/worktrees/`.
+  it now sits alongside the repo's other worktrees under `${HOME}/worktrees/`.
   After the move,
   run `mise trust` at the new path.
 - Use `/usr/bin/git` for commits in this worktree for this session (user authorization):
@@ -83,22 +73,18 @@ consumers and deployment are deliberately out of scope for now.
   `TRANSLATION_REPAIR_SYNTHETIC_API_KEY` resolves through mise sops (verified by name,
   never print values).
 - Corpus-pass driver and sentinel probe are COMMITTED SOURCE (2026-07-24,
-  user
-  directive "driver and probe should be source code") under
+  user directive "driver and probe should be source code") under
   `package/module/translation-repair/src/corpus-run/` (moved on 2026-10-18 to
   `package/translation-repair/*/src/corpus-run/`):
   `run-config.ts` (shared roster,
   budgets,
   corpus pin,
-  worktree/runs-dir
-  resolvers,
+  worktree/runs-dir resolvers,
   client factory),
   `corpus-pass.ts` (full-corpus accumulation pass),
   `sentinel-probe.ts` (named-entry validation).
-  They import the pipeline from
-  SIBLING SOURCE and are `import.meta.main`-guarded,
-  following the repo's
-  executable-in-src pattern (e.g. `package/dev-script/watch-restart/src/cli.ts`);
+  They import the pipeline from SIBLING SOURCE and are `import.meta.main`-guarded,
+  following the repo's executable-in-src pattern (e.g. `package/dev-script/watch-restart/src/cli.ts`);
   no hardcoded dist path.
   Run via mise tasks (package `mise.toml`):
   `mise run //package/module/translation-repair:corpus-pass` (moved on 2026-10-18 to
@@ -109,17 +95,14 @@ consumers and deployment are deliberately out of scope for now.
   ordering,
   key injection,
   and client construction),
-  and
-  `mise run //package/module/translation-repair:sentinel-probe -- <id>...` (moved on 2026-10-18 to
+  and `mise run //package/module/translation-repair:sentinel-probe -- <id>...` (moved on 2026-10-18 to
   `//package/translation-repair/bench:sentinel-probe`).
   Only the RUN OUTPUTS stay gitignored and out of git:
   per-entry artifacts,
   `attempts.json`,
-  and run logs live in
-  `node_modules/.monochromatic/translation-repair-runs/` (gitignored so
+  and run logs live in `node_modules/.monochromatic/translation-repair-runs/` (gitignored so
   UNLICENSED-corpus-derived artifacts can never be committed,
-  and outside
-  `${HOME}/temp` so cleanup cannot wipe them;
+  and outside `${HOME}/temp` so cleanup cannot wipe them;
   AGENTS.md rules TMP and NMD).
   Override that dir with `TRANSLATION_REPAIR_RUNS_DIR`.
 - Commits on branch:

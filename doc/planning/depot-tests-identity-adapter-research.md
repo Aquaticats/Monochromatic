@@ -152,12 +152,10 @@ absence was verified,
 and the private signed URL file was retired.
 No follow-up history allocation was needed.
 
-The [public evidence](../audit/depot-tests-identity-adapter-2026-10-18.evidence.json)
-records individual report hashes,
+The [public evidence](../audit/depot-tests-identity-adapter-2026-10-18.evidence.json) records individual report hashes,
 lookup counts,
 source/resource admission and cleanup.
-The source artifact (`../audit/depot-tests-identity-adapter-2026-10-18.sources.json.gz`)
-retains deciding sources,
+The source artifact (`../audit/depot-tests-identity-adapter-2026-10-18.sources.json.gz`) retains deciding sources,
 full fixtures,
 original report ZIPs and raw API/log evidence.
 This selected cohort does not qualify the complete 1,956-case suite or a speed benefit.

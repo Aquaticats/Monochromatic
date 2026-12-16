@@ -67,8 +67,7 @@ What the run shows:
   (",
   though",
   a gloss on "futa",
-  a "(ACG)" parenthetical)
-  and a worse slice 3
+  a "(ACG)" parenthetical) and a worse slice 3
   (又 lost,
   "came to" for 醒来,
   "rushed").
@@ -243,8 +242,7 @@ from the `SLICE-START`,
 - Lane contest 22:51:55 UTC to 22:54:55.514 UTC:
   3.0 min [0.5 min].
 - Consolidation 22:54:56 UTC to 23:04:41.933 UTC:
-  9.8 min [5.0 min]
-  (slice costs 218449,
+  9.8 min [5.0 min] (slice costs 218449,
   253375,
   501982 and 585131 ms [144363 to 299882 ms]).
 - The cause of the increase is one seat's grace.
@@ -386,8 +384,7 @@ and lists the key order by `servedBy`:
   so that is the one place it did not rule out.
   Why Hyper emits sorted keys
   (its tool schema handling,
-  or the models under forced tool use)
-  could not be told from stored replies;
+  or the models under forced tool use) could not be told from stored replies;
   a probe with a non-alphabetical schema would decide it,
   and none was run.
 - Whether reason-first changes votes was never measured
@@ -425,8 +422,7 @@ and they should not be read as one.
   the bullet "A tie the standing drew no ballot in is run off among the tied" at
   `package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md:171`,
   implemented by `standingDrewNoBallot` (line 163) and `judgeSingleRoundOverStanding` (the call at line 218) in
-  `package/translation-repair/consolidate/src/consolidate-settle-judge.ts`)
-  was in play once:
+  `package/translation-repair/consolidate/src/consolidate-settle-judge.ts`) was in play once:
   consolidation slice 2,
   `select round: 3/5 heard`,
   `minimax-m3` chose candidate 2,
@@ -463,8 +459,7 @@ and they should not be read as one.
   then `leaving it unedited in the composite`,
   line 688),
   repair slice 3 (line 1000,
-  `winner drew only weight 1 (ballots: 3, abstentions: 2) against a minimum of 2.00`)
-  and repair slice 0 (line 1053,
+  `winner drew only weight 1 (ballots: 3, abstentions: 2) against a minimum of 2.00`) and repair slice 0 (line 1053,
   `winner drew only weight 1.5 (ballots: 3, abstentions: 0)`).
 
 #### The accepted-claims note on the polish gate (ledger B731)
@@ -474,12 +469,10 @@ Unverifiable from the stored records.
 and a count of `acceptedRepairClaims` and `REPAIR PANEL CLAIMS` in the artifact finds nothing,
 so no stored record shows whether the fenced `REPAIR PANEL CLAIMS ACCEPTED` block
 (built by `acceptedRepairClaimsNote` in `package/translation-repair/archive/src/accepted-repair-claims.ts:74`,
-placed on the sheet at
-`package/translation-repair/consolidate/src/consolidation-polish-gate-wire.ts:414` to `419`)
+placed on the sheet at `package/translation-repair/consolidate/src/consolidation-polish-gate-wire.ts:414` to `419`)
 was on any gate sheet.
 No gate in this run was placed to show an effect either:
-slice 0's base text already read "went hungry"
-(the accepted claim about 吃不上饭,
+slice 0's base text already read "went hungry" (the accepted claim about 吃不上饭,
 issue 4 of the repair lane,
 is met in both candidates),
 and slice 1's proposal touched 觉得 and 信上帝,
@@ -505,8 +498,7 @@ The gate ballots do not mention a repair claim.
   The one short probe
   (`introduced-defect-probe round: 2/3 heard`,
   repair slice 1,
-  line 1085)
-  met its quorum of 2,
+  line 1085) met its quorum of 2,
   so the refusal did not apply;
   the line is not exercised.
 
@@ -574,8 +566,7 @@ The wording choices of the page are in
       serializes prompts for a uniqueness check,
       and whether its output reaches the schema was not read);
       the stored replies are alphabetical in every multi-key shape from Hyper
-      (1 of 103 reason first)
-      and reason first in 44 of 44 from NeuralWatt and OpenRouter.
+      (1 of 103 reason first) and reason first in 44 of 44 from NeuralWatt and OpenRouter.
     - It recurs whenever Hyper serves a ballot,
       and Hyper is now wet and serves 190 of 373 calls.
     - Effect on any page:

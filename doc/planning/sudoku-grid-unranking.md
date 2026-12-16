@@ -2,8 +2,7 @@
 
 ## Goal
 
-Build a package that maps every integer in
-`0n <= index < 6_670_903_752_021_072_936_960n`
+Build a package that maps every integer in `0n <= index < 6_670_903_752_021_072_936_960n`
 to exactly one completed 9 by 9 Sudoku grid.
 Every completed grid must have exactly one index.
 
@@ -29,8 +28,7 @@ It is not the implementation direction because it repeats exact completion count
 
 ## Structural unranking
 
-Felgenhauer and Jarvis counted
-`6_670_903_752_021_072_936_960` completed grids.
+Felgenhauer and Jarvis counted `6_670_903_752_021_072_936_960` completed grids.
 Their normalization separates each grid into:
 
 - one of `3_546_146_300_288` reduced grids;
@@ -54,8 +52,7 @@ Applying arbitrary Sudoku symmetry elements is insufficient because general symm
 
 ## Rejected flat T-Doku reduced-grid index
 
-T-Doku commit `af426180dc53aef89b82868e7b3fdfcf42165654`
-implements numbered access to the reduced grids.
+T-Doku commit `af426180dc53aef89b82868e7b3fdfcf42165654` implements numbered access to the reduced grids.
 It is retained as a reference enumerator and source of verified counts,
 not as the recommended package index.
 It combines 36,288 normalized top-band configurations with 36,288 normalized left-stack configurations.

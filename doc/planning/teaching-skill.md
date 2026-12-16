@@ -20,8 +20,7 @@ The delegated corrections are implemented and presented in a fresh tab.
 Implementation,
 browser/print/export checks,
 preservation,
-and cleanup are recorded in
-[the correction handover](../handover/promises-review-corrections.md).
+and cleanup are recorded in [the correction handover](../handover/promises-review-corrections.md).
 The user then identified missed opportunities to show `JSON.stringify` representations,
 requested `util.inspect` where JSON is insufficient,
 and supplied `showify` through the workspace catalog.
@@ -36,8 +35,7 @@ confusing layout,
 silent buttons,
 disabled-when-no-effect plus numbered one-shot buttons,
 the Rhythm Heaven Groove Yum-Bot Simulator model,
-a drawn factory scene with the controls
-inside it,
+a drawn factory scene with the controls inside it,
 an attempted pudding-as-Promise mapping,
 and the restored resolver-bundle snapshots.
 The user then clarified that an unused one-shot button remains actionable after settlement
@@ -53,8 +51,7 @@ Firefox ESR,
 and PDF text checks,
 but these do not prove its analogy.
 The user then challenged the factory logic.
-A source-and-browser audit found that the current
-pudding-as-Promise scene is not faithful to the game's cues,
+A source-and-browser audit found that the current pudding-as-Promise scene is not faithful to the game's cues,
 conveyor,
 laser disposal,
 or face grading.
@@ -78,11 +75,9 @@ native print,
 and independent PDF text inventory passed.
 The user then found that an observed outcome entered the belt only after a later Create action.
 The corrected lesson records each outcome when its observer reports it,
-including the current
-Promise,
+including the current Promise,
 while leaving the ticket available for ignored calls.
-The corrected build's
-combined suite,
+The corrected build's combined suite,
 native print,
 Firefox ESR,
 actual downloads,
@@ -104,8 +99,7 @@ The corrected Promise toy is built and the user responded,
 What next?”
 That is positive feedback on this artifact,
 not a learner-mastery finding or final skill approval.
-[A working cross-domain probe](teaching-skill-transfer-probe.md) now contrasts the user's
-rotated-chicken critique,
+[A working cross-domain probe](teaching-skill-transfer-probe.md) now contrasts the user's rotated-chicken critique,
 apples explanation,
 and Promise corrections.
 Its passing and near-miss cases are hypotheses for critique,
@@ -131,6 +125,11 @@ The user identified these failures in the AI response:
   The user wanted a specific product link for delivery or a map opened for an in-person trip.
 - "Set oven to 300degrees":
   omits the temperature scale and invites misunderstanding.
+
+Note added 2026-12-15T18:30:53-05:00:
+this record spells the quoted fragment `300degrees`,
+while [the acceptance draft](teaching-skill-acceptance.md) writes `300 degrees`;
+no record in the repository gives the user's exact spelling.
 
 ## Confirmed intake requirements
 
@@ -427,6 +426,12 @@ The frame bridge and corrected assertions yielded the completed passing run.
 The tool-specific scope evidence is in
 [`agent-browser-iframe-evaluation.md`](../troubleshooting/agent-browser-iframe-evaluation.md).
 
+Note added 2026-12-15T18:30:53-05:00:
+that path does not exist when checked,
+and no copy of the log is in the repository;
+it stood under `/tmp`,
+which rule `XTD` forbids for scratch and evidence.
+
 `~/temp/agent/verify-promises-delivery.ts` then exercised the downloaded reference and learner HTML,
 adversarial source text containing a mixed-case closing script tag,
 network-offline use,
@@ -445,8 +450,7 @@ and `promises-print-` prefixes.
 These verify rendering and operation,
 not pedagogical success.
 
-The exact lesson has been opened in Helium through the separate user-facing
-`promises-lesson-present` browser session.
+The exact lesson has been opened in Helium through the separate user-facing `promises-lesson-present` browser session.
 The page reported the correct file URL,
 document title,
 eight chapters,
@@ -466,8 +470,7 @@ focus was no longer on the page at that later moment.
 No claim of sustained keyboard focus is made.
 The temporary KWin script was unloaded without closing the user's lesson window.
 
-The delivered local file's SHA-256 is
-`dd9df982e76e4d4e4d7db9def3236a1f2f75af354637c4ae7074c3b4606f90ef`.
+The delivered local file's SHA-256 is `dd9df982e76e4d4e4d7db9def3236a1f2f75af354637c4ae7074c3b4606f90ef`.
 The artifact served as the concrete example for the recorded critique.
 It is not an accepted or proven teaching method.
 
@@ -899,12 +902,10 @@ It contains 14 chapters,
 ten foundation labs,
 ten workshop choices,
 and eleven native code editors.
-The post-presentation file SHA-256 is
-`d912a4ac357bb84a86a4dc7bc9d522d6a982273b559a800547c9c78ae0f155ba`.
+The post-presentation file SHA-256 is `d912a4ac357bb84a86a4dc7bc9d522d6a982273b559a800547c9c78ae0f155ba`.
 This was recorded after presentation,
 not captured by the earlier test run.
-The original file's SHA-256 remains
-`dd9df982e76e4d4e4d7db9def3236a1f2f75af354637c4ae7074c3b4606f90ef`.
+The original file's SHA-256 remains `dd9df982e76e4d4e4d7db9def3236a1f2f75af354637c4ae7074c3b4606f90ef`.
 Both HTML artifacts remain ignored and local-only.
 
 `mise run test:all` passed as `proc_28b9` in 104 seconds.
@@ -982,8 +983,7 @@ Required tool investigations are recorded in:
   and the additive upstream comment is only a local draft.
 - `doc/troubleshooting/agent-browser-offline-verification.md`:
   use a positively tested rejecting proxy rather than assuming emulation state survives navigation.
-- `doc/troubleshooting/agent-browser-print-lifecycle.md` and
-  `doc/troubleshooting/agent-browser-emulation-session.md`:
+- `doc/troubleshooting/agent-browser-print-lifecycle.md` and `doc/troubleshooting/agent-browser-emulation-session.md`:
   distinguish completed native cycles and same-session observations from premature or unmeasured assertions.
 
 The revised artifact was opened in headed Helium session `promises-revised-present`,
@@ -993,8 +993,7 @@ The title is `Build the connections behind a chat: revised Promise lesson`.
 Browser inspection confirmed its chapter/lab counts and ready highlighting/print material.
 KWin inspection confirmed the matching window active,
 non-minimized,
-and on the selected output `DP-2`
-at the time of handoff.
+and on the selected output `DP-2` at the time of handoff.
 The page was left at `#goal-preview`,
 with that preview fully in the viewport.
 The temporary KWin activation script was unloaded afterward.
@@ -1073,8 +1072,7 @@ No final skill confirmation or `AGENTS.md` edit follows from this critique.
 The user explicitly instructed the assistant to implement the correction after the assistant had only described it.
 Do not substitute another explanation or confirmation request for applying that authorized change.
 
-The rejected mechanical revision is preserved as
-`doc/planning/promises-teaching-mechanical-preview.local.html`.
+The rejected mechanical revision is preserved as `doc/planning/promises-teaching-mechanical-preview.local.html`.
 The original prototype remains separately preserved.
 All teaching HTML artifacts remain local-only.
 
@@ -1149,8 +1147,7 @@ foundations,
 and PDF/presentation checks,
 then exposed a premature native Cancel-control assertion.
 The corrected driver waits for both Cancel and Print/Save to be enabled.
-Evidence and the distinct cleanup boundary are recorded in
-`doc/troubleshooting/agent-browser-print-lifecycle.md`.
+Evidence and the distinct cleanup boundary are recorded in `doc/troubleshooting/agent-browser-print-lifecycle.md`.
 
 ### Current verification and handoff
 
@@ -1182,10 +1179,8 @@ Measured after these runs:
 - `doc/planning/promises-teaching.local.html`:
   413111 bytes;
   SHA-256 `aedb13c57ae4b49c22659a9dfb5ed12023d59ed89bb103ab45b2f4525fea9229`.
-- Original prototype SHA-256 remains
-  `dd9df982e76e4d4e4d7db9def3236a1f2f75af354637c4ae7074c3b4606f90ef`.
-- Preserved mechanical-preview SHA-256 remains
-  `d912a4ac357bb84a86a4dc7bc9d522d6a982273b559a800547c9c78ae0f155ba`.
+- Original prototype SHA-256 remains `dd9df982e76e4d4e4d7db9def3236a1f2f75af354637c4ae7074c3b4606f90ef`.
+- Preserved mechanical-preview SHA-256 remains `d912a4ac357bb84a86a4dc7bc9d522d6a982273b559a800547c9c78ae0f155ba`.
 - Current PDF:
   85 Letter pages,
   1707506 bytes,
@@ -1365,8 +1360,7 @@ the reference chat and independent-build criteria must allow multiple sends in o
 
 A fresh public session,
 `promises-open-chat-present`,
-was opened as `proc_2cb9` with title
-`Promises: build a shop chat`.
+was opened as `proc_2cb9` with title `Promises: build a shop chat`.
 KWin reported it active and non-minimized on `DP-3`.
 The earlier `promises-shop-present` window and its possible user work were left untouched.
 This is an interim view;
@@ -1575,8 +1569,7 @@ it delegated discovery of a failure to the user.
 This repeats the previously rejected move of asking the user to diagnose a teaching defect
 before the assistant shows its own reasoned interpretation.
 Q1 is retracted.
-[Primary-source research](teaching-skill-research-feedback.md)
-now identifies a bounded hypothesis:
+[Primary-source research](teaching-skill-research-feedback.md) now identifies a bounded hypothesis:
 at a consequential action,
 a learner may need a way to check their own result,
 interpret a mismatch,
@@ -1588,8 +1581,7 @@ asking another question merely to fulfill the earlier promise would repeat the e
 The settled learner-observation veto remains in force.
 A future `AGENTS.md` rule could require evidence-backed questions rather than open-ended
 requests for the user to invent counterexamples,
-but the user's no-`AGENTS.md` instruction
-precludes applying it here.
+but the user's no-`AGENTS.md` instruction precludes applying it here.
 
 ## Learner-result probe after the research
 
@@ -1599,17 +1591,13 @@ The “Handle rejection” starter displayed `Waiting…` plus an unhandled-reje
 its task and hint explicitly directed the learner to handle the error,
 and the worked comparison showed a useful reason.
 This is existing feedback,
-not a found
-regression or evidence that a learner used the hint.
-Two separate disposable learner-code variations displayed the same `Waiting…` with no
-error:
+not a found regression or evidence that a learner used the hint.
+Two separate disposable learner-code variations displayed the same `Waiting…` with no error:
 one Promise remained unresolved;
-the other received `"Hello Ada"` without
-updating the page.
+the other received `"Hello Ada"` without updating the page.
 Learner-visible records of handler and resolver calls distinguished
 those variations while the result text stayed unchanged.
-[The research note](teaching-skill-research-feedback.md) records the sourced cooking
-contrast,
+[The research note](teaching-skill-research-feedback.md) records the sourced cooking contrast,
 controls,
 and exact measured limits.
 The proposed skill check now asks for
@@ -1631,31 +1619,24 @@ independent practice,
 learner-owned checks,
 medium,
 and evidence claims.
-[The replay ledger](teaching-skill-outline-replay.md) applies those branches to the
-quoted cooking failures,
+[The replay ledger](teaching-skill-outline-replay.md) applies those branches to the quoted cooking failures,
 apples and callbacks,
-the rejected API-specification and
-open-ended interview questions,
+the rejected API-specification and open-ended interview questions,
 manual resolver semantics,
 identical Waiting displays,
 print parity,
 and design praise versus learner mastery.
 An independent review found false passes in the first outline:
-a cosmetic greeting edit
-could masquerade as independent chat construction,
-a later Create could masquerade as
-observation,
+a cosmetic greeting edit could masquerade as independent chat construction,
+a later Create could masquerade as observation,
 and a review could silently become a rewrite.
 The revised exit criteria require the applicable branch obligations,
-a destination-level
-learner task,
+a destination-level learner task,
 accepted semantic contracts,
 and evidence sufficient for each claim.
 This is a static specification replay,
-not evidence of automatic skill invocation or
-compliance by an agent.
-The model-invocation choice and cross-domain feedback rule
-remain proposed;
+not evidence of automatic skill invocation or compliance by an agent.
+The model-invocation choice and cross-domain feedback rule remain proposed;
 the user has not confirmed the whole process or asked for implementation.
 
 ## Continuation correction and confirmation gate
@@ -1681,11 +1662,9 @@ no `AGENTS.md` change is planned.
 
 That contract question was asked and rejected.
 The user answered:
-“We're far from that
-stage.
+“We're far from that stage.
 You didn't even review the Promise example yourself.
-You didn't call Astra with
-another pi to review it.
+You didn't call Astra with another pi to review it.
 You didn't confirm with me with your ‘good bad ugly’,
 ‘things tried,
 things that you can't put a finger on’ of that Promise example in mind.”
@@ -1693,37 +1672,31 @@ The required order is therefore:
 review the actual lesson,
 obtain an independent review,
 then discuss grounded findings with the user.
-Skill-contract confirmation stays gated
-behind that discussion;
+Skill-contract confirmation stays gated behind that discussion;
 a written contract is not a substitute for reviewing the artifact.
 
 ## Artifact review status
 
 The primary agent's own review is complete and recorded in
 [the Promise lesson self-review](promises-lesson-self-review.md),
-with measured
-good,
+with measured good,
 bad,
 and ugly findings,
 the actions actually tried,
 and unsettled judgment items.
 The separate Pi session running Astra was started with a bounded read-only prompt,
 produced no output in 1 hour 47 minutes (0-byte stdout;
-stderr held only model-pattern
-warnings),
+stderr held only model-pattern warnings),
 and the user cancelled it:
 “forget the other pi with astra.
-Kill it and
-continue as if the plan didn't ask for a separate Pi Astra review.”
+Kill it and continue as if the plan didn't ask for a separate Pi Astra review.”
 The process and its child are stopped and no stray browser session remains.
 The user took the troubleshooting write-up for that hang themselves,
-so no
-`doc/troubleshooting/` entry was created here.
+so no `doc/troubleshooting/` entry was created here.
 Scratch evidence:
 `/home/user/temp/agent/promise-lesson-astra-review{,-output,-stderr}.local.*`.
 No final `SKILL.md` exists.
-Do not reopen the learner-observation veto or treat a
-working artifact as mastery.
+Do not reopen the learner-observation veto or treat a working artifact as mastery.
 
 ## Interview correction: complements are not a question
 
@@ -1732,57 +1705,46 @@ the agent asked the user to choose between paced sittings,
 answer-first summaries,
 one long read,
 or no change,
-while stating that the first two are
-complements and ranking them above the rest.
+while stating that the first two are complements and ranking them above the rest.
 The user chose “A+B,
 of course” and objected to the question itself:
 “There was no need to burn this question on me because you already know and stated how you
 want to proceed based on what's the best.
-Your ‘complements’ also indicated you know A+B
-overwhelmingly crowds out every possible answer I could give you.”
+Your ‘complements’ also indicated you know A+B overwhelmingly crowds out every possible answer I could give you.”
 
 The failure is the one the existing rules already name:
-options that are complements were
-presented as alternatives,
-and a ranking that left one answer standing was still put to the
-user as a choice.
+options that are complements were presented as alternatives,
+and a ranking that left one answer standing was still put to the user as a choice.
 When the evidence and the agent's own ranking determine one answer,
 adopt it,
 record it,
 and invite veto instead of asking.
-A question is owed to the user only where two paths genuinely hinge on their preference or
-authority,
+A question is owed to the user only where two paths genuinely hinge on their preference or authority,
 and the options must be mutually exclusive.
 Applied here:
 both changes were implemented together,
 and the remaining items
-(the audience seam and the `Waiting…` ambiguity) are decided and recorded with reasons
-rather than offered as a menu.
+(the audience seam and the `Waiting…` ambiguity) are decided and recorded with reasons rather than offered as a menu.
 The user's instruction to leave `AGENTS.md` unchanged still stands,
-so this correction lives
-in the planning record only.
+so this correction lives in the planning record only.
 
 ## Next action
 
 The three measured defects,
 the paced sittings,
 the answer-first takeaways,
-the audience
-labels,
+the audience labels,
 and the `Waiting…` diagnosis exercise are implemented,
 guarded red-then-green,
 verified,
 and presented;
 see [the review record](promises-lesson-self-review.md).
-Hand the presented build to the user for critique before returning to the teaching-skill
-contract:
+Hand the presented build to the user for critique before returning to the teaching-skill contract:
 their reading of the repaired lesson is the evidence the contract discussion needs,
 and it is theirs to give,
 not something to infer from passing guards.
 Remaining recorded items that were deliberately left alone:
-the capstone's long worked
-comparison sharing one editor with the learner's attempt,
-the settlement scene's reliance on
-its disclaimer paragraph,
+the capstone's long worked comparison sharing one editor with the learner's attempt,
+the settlement scene's reliance on its disclaimer paragraph,
 and whether manually revealed shop replies prime the wrong model.
 Keep the final skill unimplemented and leave `AGENTS.md` unchanged.

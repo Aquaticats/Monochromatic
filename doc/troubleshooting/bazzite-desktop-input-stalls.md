@@ -285,8 +285,7 @@ A concurrent Rust build discovered afterward began at 02:59:17,
 after the recurrence,
 so it cannot explain either August 29 incident.
 
-The evidence is preserved at
-`/var/home/user/temp/agent/plasma-stall-captures/2026-08-29T06-49-systemwide-pressure`.
+The evidence is preserved at `/var/home/user/temp/agent/plasma-stall-captures/2026-08-29T06-49-systemwide-pressure`.
 
 ## Root cause
 
@@ -922,8 +921,7 @@ A full scrub checked 1.42 TiB from 06:14:26 through 09:42:27 local time in 3:28:
 The command and kernel both completed with status zero,
 and the scrub reported `Error summary: no errors found`.
 No `dm-1` checksum or I/O error appeared in the kernel journal during the scrub.
-The cumulative device statistics remained
-`wr 0, rd 0, flush 0, corrupt 405004, gen 0`,
+The cumulative device statistics remained `wr 0, rd 0, flush 0, corrupt 405004, gen 0`,
 so the scrub added no corruption event.
 After recording that result and the historical count,
 `btrfs device stats --reset` established a new all-zero baseline.
@@ -1441,8 +1439,7 @@ for (i = 0; i < fi_args.num_devices; ++i) {
 ```
 
 The same ordering remains in upstream commit `6797ce7600556138081382441bbc6104f35736e2`.
-No matching open or closed upstream issue or pull request was found using
-`scrub limit reset foreground`.
+No matching open or closed upstream issue or pull request was found using `scrub limit reset foreground`.
 
 The separate live command applied the requested limit:
 
@@ -1524,8 +1521,7 @@ The 04:25 episode on 6.5.0 did not capture a stack or panel-mask state.
 The later Plasma-centered episode recurred after the package and helpers were absent,
 so it adds no evidence for a Panel Colorizer defect.
 
-Issue
-[luisbocanegra/plasma-panel-colorizer#556](https://github.com/luisbocanegra/plasma-panel-colorizer/issues/556)
+Issue [luisbocanegra/plasma-panel-colorizer#556](https://github.com/luisbocanegra/plasma-panel-colorizer/issues/556)
 describes lag from repeated full `panelWidgets` configuration writes.
 The 04:25 episode had no matching dm-0 or PSI stall,
 and the later recurrence had no Panel Colorizer process that could write this setting.
@@ -1623,15 +1619,11 @@ but neither receives additive evidence from this investigation.
 
 ### Plasma or Qt Quick
 
-KDE bug
-[449163](https://bugs.kde.org/show_bug.cgi?id=449163)
-describes superficially similar Wayland panel freezes,
+KDE bug [449163](https://bugs.kde.org/show_bug.cgi?id=449163) describes superficially similar Wayland panel freezes,
 but it was closed for an older Qt Wayland root cause.
 KDE maintainers explicitly asked reporters to file focused new reports because similar freezes can have different
 causes.
-Qt bug
-[QTBUG-37677](https://bugreports.qt.io/browse/QTBUG-37677)
-documents input queuing when rendering is blocked,
+Qt bug [QTBUG-37677](https://bugreports.qt.io/browse/QTBUG-37677) documents input queuing when rendering is blocked,
 but concerns Qt 5 on Mir and X11 rather than this Qt 6 Wayland path.
 Neither is a demonstrated duplicate.
 

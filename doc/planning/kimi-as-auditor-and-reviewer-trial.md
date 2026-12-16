@@ -1,10 +1,8 @@
 # Kimi K3.1 Pro as auditor and reviewer: trial read at 2026-11-10T09:54:22-05:00
 
-The owner wrote
-"Try synthetic's hf:moonshotai/Kimi-K3.1-Pro as auditer and reviewer.
+The owner wrote "Try synthetic's hf:moonshotai/Kimi-K3.1-Pro as auditer and reviewer.
 If this works we can replace both GPT and Sonnet with it."
-and
-"Kimi K3.1 Pro has a tendency to cheat.
+and "Kimi K3.1 Pro has a tendency to cheat.
 I suggest you let deepseek look through on disk transcripts after the trial kimi runs.
 If it cheated,
 we need to disqualify it."

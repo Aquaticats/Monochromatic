@@ -12,29 +12,16 @@
 #[cfg(test)]
 use crate::bounded_run::ROUTE_OVERRIDE;
 /// The settings and the detection of the route.
-use crate::control_group_route_discovery::{RouteSettings, detect_route};
-/// The refusal text and the default discovery that the cache uses.
-use crate::bounded_run::reason_of;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+use crate::control_group_route_discovery::{
+    RouteSettings,
+    detect_route,
+};
 
 /// Imports the control group pieces for this file.
-use crate::control_group::{GroupUnavailable, Route};
+use crate::control_group::{
+    GroupUnavailable,
+    Route,
+};
 
 /// The answer of the manager,
 /// kept for the life of the process.
@@ -44,8 +31,10 @@ use crate::control_group::{GroupUnavailable, Route};
 /// an internal lock returns at once).
 pub(crate) struct RouteCache {
     /// The last answer,
-    /// a route or the reason there is none.
-    slot: std::sync::Mutex<Option<Result<Route, String>>>,
+    /// a route or the refusal that kept this process from one.
+    /// The refusal is kept whole and not only its words,
+    /// because a route no wait of this tool ends stops every run of the process that meets it (`GroupUnavailable::stops_the_call`).
+    slot: std::sync::Mutex<Option<Result<Route, GroupUnavailable>>>,
 }
 
 /// The methods of the type above.
@@ -60,7 +49,9 @@ impl RouteCache {
     /// static new(): RouteCache
     /// ```
     pub(crate) const fn new() -> RouteCache {
-        return RouteCache { slot: std::sync::Mutex::new(None) };
+        return RouteCache {
+            slot: std::sync::Mutex::new(None),
+        };
     }
 
     /// What:
@@ -75,15 +66,18 @@ impl RouteCache {
     /// ```ts
     /// getOrDiscover(discover: () => Route): Route  // throws GroupUnavailable
     /// ```
-    pub(crate) fn get_or_discover(&self, discover: &dyn Fn() -> Result<Route, GroupUnavailable>) -> Result<Route, GroupUnavailable> {
+    pub(crate) fn get_or_discover(
+        &self,
+        discover: &dyn Fn() -> Result<Route, GroupUnavailable>,
+    ) -> Result<Route, GroupUnavailable> {
         if let Ok(held) = self.slot.try_lock()
             && let Some(answer) = held.as_ref()
         {
-            return answer.clone().map_err(crate::control_group::unavailable);
+            return answer.clone();
         }
         let found: Result<Route, GroupUnavailable> = discover();
         if let Ok(mut held) = self.slot.try_lock() {
-            *held = Some(found.as_ref().map(Clone::clone).map_err(reason_of));
+            *held = Some(found.clone());
         }
         return found;
     }
@@ -103,7 +97,10 @@ impl RouteCache {
     /// holdForTest<T>(work: () => T): T
     /// ```
     #[cfg(test)]
-    pub(crate) fn hold_for_test<T>(&self, work: impl FnOnce() -> T) -> T {
+    pub(crate) fn hold_for_test<T>(
+        &self,
+        work: impl FnOnce() -> T,
+    ) -> T {
         let guard = self.slot.lock();
         let result: T = work();
         drop(guard);
@@ -144,7 +141,11 @@ pub(crate) fn find_route() -> Result<Route, GroupUnavailable> {
 /// ```
 #[cfg(test)]
 pub(crate) fn find_route() -> Result<Route, GroupUnavailable> {
-    let settings: RouteSettings = ROUTE_OVERRIDE.with(|slot| { return slot.borrow().clone(); }).unwrap_or_default();
+    let settings: RouteSettings = ROUTE_OVERRIDE
+        .with(|slot| {
+            return slot.borrow().clone();
+        })
+        .unwrap_or_default();
     return detect_route(&settings);
 }
 
@@ -161,7 +162,9 @@ pub(crate) fn find_route() -> Result<Route, GroupUnavailable> {
 /// ```
 #[cfg(test)]
 pub(crate) fn use_route_settings_for_test(settings: Option<RouteSettings>) {
-    ROUTE_OVERRIDE.with(|slot| { *slot.borrow_mut() = settings; });
+    ROUTE_OVERRIDE.with(|slot| {
+        *slot.borrow_mut() = settings;
+    });
 }
 
 /// What:

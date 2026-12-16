@@ -36,8 +36,7 @@ while the latter still lacks admission and recovery evidence.
 
 ## Required behavior
 
-The [Scorecard workflow](../../.github/workflows/scorecard.yml) specifies
-2 analyses per rolling minute,
+The [Scorecard workflow](../../.github/workflows/scorecard.yml) specifies 2 analyses per rolling minute,
 4 per rolling hour,
 and 8 per rolling day.
 Excess events are skipped rather than retried after capacity returns.
@@ -114,8 +113,7 @@ There is no persisted reservation between the decision and the downstream job be
 This is a modeled gap,
 not a demonstrated live budget violation.
 Making the executor faster does not establish that this gap disappears.
-[Source](../../.github/workflows/scorecard.yml)
-and [fixture evidence](../audit/depot-trial-2026-10-15.evidence.json).
+[Source](../../.github/workflows/scorecard.yml) and [fixture evidence](../audit/depot-trial-2026-10-15.evidence.json).
 
 Additional source and API boundaries require explicit acceptance tests before claiming exact execution accounting:
 
@@ -188,8 +186,7 @@ Restoring the guard returned the complete fixture task to passing.
 Only this guard received a removal control;
 the other rejection cases were exercised without separately removing their guards.
 
-The exact candidate script's read-only live probe at `2026-10-16T00:41:24.221Z`
-visited 959 historical runs,
+The exact candidate script's read-only live probe at `2026-10-16T00:41:24.221Z` visited 959 historical runs,
 used ten GraphQL requests and ten points,
 made zero REST requests,
 and rejected the event after counting eight day-window analyses.

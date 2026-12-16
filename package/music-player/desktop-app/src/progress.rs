@@ -1,21 +1,16 @@
 //! Progress-surface debounce helpers.
 //!
 //! The engine already throttles media-position messages by playback seconds,
-//!  but
-//! short or zero-duration tracks can still create rapid progress resets.
-//!  This
-//! module keeps the UI seek bar and the desktop taskbar progress from being
-//! repainted for every reset while still allowing play-state changes through
-//! immediately.
+//!  but short or zero-duration tracks can still create rapid progress resets.
+//!  This module keeps the UI seek bar and the desktop taskbar progress from being
+//! repainted for every reset while still allowing play-state changes through immediately.
 
 /// What:
 ///      `use std::time::Duration;`.
 ///  A standard-library span of time.
-///  Siblings a
-///           TS reader might expect:
+///  Siblings a TS reader might expect:
 ///  `Instant` (a monotonic timestamp,
-///  an absolute
-///           point) and a raw integer count of milliseconds.
+///  an absolute point) and a raw integer count of milliseconds.
 /// Why:
 ///       Debouncing compares elapsed spans;
 ///  `Duration` keeps the unit explicit
@@ -29,10 +24,8 @@ use std::time::Duration;
 
 /// What:
 ///      `pub const PROGRESS_UPDATE_DEBOUNCE_INTERVAL: Duration = Duration::from_millis(250);`.
-///           A public constant holding the minimum gap between ordinary progress
-///           repaints.
-///  `Duration::from_millis` builds the time span from an integer
-///           millisecond count,
+///           A public constant holding the minimum gap between ordinary progress repaints.
+///  `Duration::from_millis` builds the time span from an integer millisecond count,
 ///  evaluated at compile time.
 /// Why:
 ///       A quarter-second cap is fast enough for a seek bar but slow enough to
@@ -58,14 +51,12 @@ pub const PROGRESS_UPDATE_DEBOUNCE_INTERVAL: Duration = Duration::from_millis(25
 // ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 /// What:
-///      `pub enum ProgressUpdateKind { ... }` declares which debounce rule an
-///           update should use.
+///      `pub enum ProgressUpdateKind { ... }` declares which debounce rule an update should use.
 ///  It is public so the binary can classify Slint updates
 ///           before asking the debouncer.
 /// Why:
 ///       Position ticks can wait;
-///  play/pause visibility changes must surface
-///           immediately.
+///  play/pause visibility changes must surface immediately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,8 +66,7 @@ pub enum ProgressUpdateKind {
     /// What:
     ///      `Debounced` a fieldless enum variant (carries no data).
     /// Why:
-    ///       Ordinary progress movement or track-reset progress that may be
-    ///           rate-limited.
+    ///       Ordinary progress movement or track-reset progress that may be rate-limited.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -107,11 +97,9 @@ pub enum ProgressUpdateKind {
 // ```
 #[derive(Debug, Default)]
 /// What:
-///      `pub struct ProgressDebouncer { ... }` stores the last time a progress
-///           surface was allowed to repaint.
+///      `pub struct ProgressDebouncer { ... }` stores the last time a progress surface was allowed to repaint.
 /// Why:
-///       One small state object gates both the Slint seek bar and taskbar
-///           progress through the same timing rule.
+///       One small state object gates both the Slint seek bar and taskbar progress through the same timing rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,10 +107,8 @@ pub enum ProgressUpdateKind {
 /// ```
 pub struct ProgressDebouncer {
     /// What:
-    ///      `last_surface_at: Option<Duration>` remembers the elapsed time of the
-    ///           last accepted progress update.
-    ///  `Option<Duration>` is either
-    ///           `Some(duration)` or `None`;
+    ///      `last_surface_at: Option<Duration>` remembers the elapsed time of the last accepted progress update.
+    ///  `Option<Duration>` is either `Some(duration)` or `None`;
     ///  `None` means no update has surfaced yet
     ///           (Rust has no `null`,
     ///  so absence is an `Option`).
@@ -169,16 +155,14 @@ impl ProgressDebouncer {
         // ```ts
         // return new ProgressDebouncer();
         // ```
-        return Self::default()
+        return Self::default();
     }
 
     /// What:
     ///      `pub fn should_surface(&mut self, now: Duration, kind: ProgressUpdateKind) -> bool`.
-    ///           `&mut self` borrows the debouncer MUTABLY (this method updates the
-    ///           stored baseline);
+    ///           `&mut self` borrows the debouncer MUTABLY (this method updates the stored baseline);
     ///  `now` is the current elapsed span;
-    ///  `kind` is the
-    ///           update classification;
+    ///  `kind` is the update classification;
     ///  returns a `bool` decision.
     /// Why:
     ///       This is the single debounce decision used by UI and taskbar code.
@@ -190,7 +174,11 @@ impl ProgressDebouncer {
     /// ```ts
     /// shouldSurface(now: number, kind: ProgressUpdateKind): boolean { ... }
     /// ```
-    pub fn should_surface(&mut self, now: Duration, kind: ProgressUpdateKind) -> bool {
+    pub fn should_surface(
+        &mut self,
+        now: Duration,
+        kind: ProgressUpdateKind,
+    ) -> bool {
         // What:     `if kind == ProgressUpdateKind::Immediate { ... }`. Compare the
         //           passed kind against the immediate variant with `==` (available
         //           because the enum derives `PartialEq`).
@@ -286,25 +274,21 @@ impl ProgressDebouncer {
         // ```ts
         // return intervalElapsed;
         // ```
-        return interval_elapsed
+        return interval_elapsed;
     }
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "progress_tests.rs"] mod tests;` declares a
-///           test-only submodule whose code lives in the sibling file
-///           `progress_tests.rs`.
+///           test-only submodule whose code lives in the sibling file `progress_tests.rs`.
 ///  `#[cfg(test)]` gates it to test builds only;
 ///           `#[path = "..."]` aims the module at a flat sibling file instead of the
 ///           default `progress/tests.rs` subdirectory lookup.
-///  The file stays the
-///           `tests` CHILD of progress,
-///  so its `use super::*` reaches the module
-///           items (including private ones) unchanged.
+///  The file stays the `tests` CHILD of progress,
+///  so its `use super::*` reaches the module items (including private ones) unchanged.
 /// Why:
 ///       Keep `progress.rs` to production code;
-///  the tests live beside it without
-///           inflating this file or its max-lines budget (sibling `*_tests.rs` files
+///  the tests live beside it without inflating this file or its max-lines budget (sibling `*_tests.rs` files
 ///           are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):

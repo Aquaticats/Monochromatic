@@ -1,0 +1,211 @@
+arm	run	step	read-from	samples	anon-pages-peak-kib	mem-available-min-kib	swap-used-peak-kib
+inside-standing	1	wait-for-room	host-clock	no-sample			
+inside-standing	1	create	host-clock	no-sample			
+inside-standing	1	prepare	host-clock	no-sample			
+inside-standing	1	guest-facts	host-clock	no-sample			
+inside-standing	1	sampler-start	host-clock	1	50444	7427332	0
+inside-standing	1	tools	host-clock	18	351952	7092308	0
+inside-standing	1	build	host-clock	403	7207428	260968	309000
+inside-standing	1	arms	host-clock	23	91896	7354948	28936
+inside-standing	1	sampler-stop	host-clock	2	34964	7418948	28168
+inside-standing	1	destroy	host-clock	no-sample			
+outside-standing	0	wait-for-room	host-clock	no-sample			
+outside-standing	0	container-snapshot	host-clock	no-sample			
+outside-standing	0	create	host-clock	no-sample			
+outside-standing	0	prepare	host-clock	no-sample			
+outside-standing	0	guest-facts	host-clock	no-sample			
+outside-standing	0	sampler-start	host-clock	no-sample			
+outside-standing	0	tools	host-clock	no-sample			
+outside-standing	0	source-push	host-clock	no-sample			
+outside-standing	0	wait-for-slot	host-clock	no-sample			
+outside-standing	0	container-build	host-clock	no-sample			
+outside-standing	0	container-build	guest-log	no-sample			
+outside-standing	0b	wait-for-room	host-clock	no-sample			
+outside-standing	0b	container-snapshot	host-clock	no-sample			
+outside-standing	0b	create	host-clock	no-sample			
+outside-standing	0b	prepare	host-clock	no-sample			
+outside-standing	0b	guest-facts	host-clock	no-sample			
+outside-standing	0b	sampler-start	host-clock	no-sample			
+outside-standing	0b	tools	host-clock	no-sample			
+outside-standing	0b	source-push	host-clock	no-sample			
+outside-standing	0b	wait-for-slot	host-clock	no-sample			
+outside-standing	0b	container-build	host-clock	no-sample			
+outside-standing	0b	container-build	guest-log	no-sample			
+outside-standing	0c	wait-for-room	host-clock	no-sample			
+outside-standing	0c	container-snapshot	host-clock	no-sample			
+outside-standing	0c	create	host-clock	no-sample			
+outside-standing	0c	prepare	host-clock	no-sample			
+outside-standing	0c	guest-facts	host-clock	no-sample			
+outside-standing	0c	sampler-start	host-clock	no-sample			
+outside-standing	0c	tools	host-clock	no-sample			
+outside-standing	0d	wait-for-room	host-clock	no-sample			
+outside-standing	0d	container-snapshot	host-clock	no-sample			
+outside-standing	0d	create	host-clock	no-sample			
+outside-standing	0d	prepare	host-clock	no-sample			
+outside-standing	0d	guest-facts	host-clock	no-sample			
+outside-standing	0d	sampler-start	host-clock	no-sample			
+outside-standing	0d	tools	host-clock	no-sample			
+outside-standing	0d	source-push	host-clock	no-sample			
+outside-standing	0d	container-build	host-clock	no-sample			
+outside-standing	0d	container-build	guest-log	no-sample			
+inside-b3-16-flex	1	wait-for-room	host-clock	no-sample			
+inside-b3-16-flex	1	create	host-clock	no-sample			
+inside-b3-16-flex	1	prepare	host-clock	no-sample			
+inside-b3-16-flex	1	guest-facts	host-clock	no-sample			
+inside-b3-16-flex	1	sampler-start	host-clock	1	50200	15434412	0
+inside-b3-16-flex	1	tools	host-clock	19	200388	15185960	0
+inside-b3-16-flex	1	source-push	host-clock	4	57252	15405240	0
+inside-b3-16-flex	1	build	host-clock	327	7411544	8012028	0
+inside-b3-16-flex	1	build	guest-log	316	7411544	8012028	0
+inside-b3-16-flex	1	arms	host-clock	29	91520	15281376	0
+inside-b3-16-flex	1	sampler-stop	host-clock	2	56248	15360464	0
+inside-b3-16-flex	1	destroy	host-clock	no-sample			
+outside-standing	0e	wait-for-room	host-clock	no-sample			
+outside-standing	0e	container-snapshot	host-clock	no-sample			
+outside-standing	0e	destroy	host-clock	no-sample			
+outside-standing	0f	wait-for-room	host-clock	no-sample			
+outside-standing	0f	container-snapshot	host-clock	no-sample			
+outside-standing	0f	create	host-clock	no-sample			
+outside-standing	0f	prepare	host-clock	no-sample			
+outside-standing	0f	guest-facts	host-clock	no-sample			
+outside-standing	0f	sampler-start	host-clock	no-sample			
+outside-standing	0f	tools	host-clock	no-sample			
+outside-standing	0f	source-push	host-clock	no-sample			
+outside-standing	0f	container-build	host-clock	no-sample			
+outside-standing	0f	container-build	guest-log	no-sample			
+outside-standing	0f	artifacts-push	host-clock	no-sample			
+outside-standing	0f	pool	host-clock	no-sample			
+outside-standing	0g	wait-for-room	host-clock	no-sample			
+outside-standing	0g	container-snapshot	host-clock	no-sample			
+outside-standing	0g	create	host-clock	no-sample			
+outside-standing	0g	prepare	host-clock	no-sample			
+outside-standing	0g	guest-facts	host-clock	no-sample			
+outside-standing	0g	sampler-start	host-clock	no-sample			
+outside-standing	0g	tools	host-clock	no-sample			
+outside-standing	0g	source-push	host-clock	no-sample			
+outside-standing	0g	container-build	host-clock	no-sample			
+outside-standing	0g	container-build	guest-log	no-sample			
+outside-standing	0g	artifacts-push	host-clock	no-sample			
+outside-standing	0g	pool	host-clock	no-sample			
+outside-standing	0g	arms	host-clock	no-sample			
+outside-standing	0g	arms	guest-log	no-sample			
+outside-standing	0g	pull	host-clock	no-sample			
+outside-standing	0h	wait-for-room	host-clock	no-sample			
+outside-standing	0h	container-snapshot	host-clock	no-sample			
+outside-standing	0h	create	host-clock	no-sample			
+outside-standing	0h	prepare	host-clock	no-sample			
+outside-standing	0i	wait-for-room	host-clock	no-sample			
+outside-standing	0i	container-snapshot	host-clock	no-sample			
+outside-standing	0i	create	host-clock	no-sample			
+outside-standing	0i	prepare	host-clock	no-sample			
+outside-standing	0i	guest-facts	host-clock	no-sample			
+outside-standing	0i	destroy	host-clock	no-sample			
+outside-standing	1	wait-for-room	host-clock	no-sample			
+outside-standing	1	container-snapshot	host-clock	no-sample			
+outside-standing	1	create	host-clock	no-sample			
+outside-standing	1	prepare	host-clock	no-sample			
+outside-standing	1	guest-facts	host-clock	no-sample			
+outside-standing	1	sampler-start	host-clock	1	50052	7438228	0
+outside-standing	1	tools	host-clock	18	105616	7202132	0
+outside-standing	1	source-push	host-clock	11	56592	7338120	0
+outside-standing	1	container-build	host-clock	no-sample			
+outside-standing	1	container-build	guest-log	no-sample			
+outside-standing	1	artifacts-push	host-clock	13	56976	7302684	0
+outside-standing	1	pool	host-clock	7	53772	7379120	0
+outside-standing	1	arms	host-clock	11	76684	7292608	0
+outside-standing	1	arms	guest-log	2	76684	7317584	0
+outside-standing	1	pull	host-clock	1	51104	7367180	0
+outside-standing	1	sampler-stop	host-clock	1	51088	7368760	0
+outside-standing	1	destroy	host-clock	no-sample			
+outside-standing	2	wait-for-room	host-clock	no-sample			
+outside-standing	2	container-snapshot	host-clock	no-sample			
+outside-standing	2	create	host-clock	no-sample			
+outside-standing	2	prepare	host-clock	no-sample			
+outside-standing	2	guest-facts	host-clock	no-sample			
+outside-standing	2	sampler-start	host-clock	1	58520	7415828	0
+outside-standing	2	tools	host-clock	18	113100	7205040	0
+outside-standing	2	source-push	host-clock	14	64828	7343476	0
+outside-standing	2	container-build	host-clock	no-sample			
+outside-standing	2	container-build	guest-log	no-sample			
+outside-standing	2	artifacts-push	host-clock	15	65508	7282576	0
+outside-standing	2	pool	host-clock	10	61828	7369844	0
+outside-standing	2	arms	host-clock	14	73356	7326496	0
+outside-standing	2	arms	guest-log	3	73356	7326496	0
+outside-standing	2	pull	host-clock	2	60644	7369008	0
+outside-standing	2	sampler-stop	host-clock	1	59248	7371804	0
+outside-standing	2	destroy	host-clock	no-sample			
+inside-standing	0	wait-for-room	host-clock	no-sample			
+inside-standing	0	create	host-clock	no-sample			
+inside-standing	0	prepare	host-clock	no-sample			
+inside-standing	0	guest-facts	host-clock	no-sample			
+inside-standing	0	destroy	host-clock	no-sample			
+inside-standing	0a	wait-for-room	host-clock	no-sample			
+inside-standing	0a	create	host-clock	no-sample			
+inside-standing	0a	destroy	host-clock	no-sample			
+inside-standing	0b	wait-for-room	host-clock	no-sample			
+inside-standing	0b	create	host-clock	no-sample			
+inside-standing	0b	destroy	host-clock	no-sample			
+inside-standing	0c	wait-for-room	host-clock	no-sample			
+inside-standing	0c	create	host-clock	no-sample			
+inside-standing	0c	prepare	host-clock	no-sample			
+inside-standing	0c	destroy	host-clock	no-sample			
+inside-standing	0d	wait-for-room	host-clock	no-sample			
+inside-standing	0d	create	host-clock	no-sample			
+inside-standing	0d	prepare	host-clock	no-sample			
+inside-standing	0d	destroy	host-clock	no-sample			
+inside-standing	0e	wait-for-room	host-clock	no-sample			
+inside-standing	0e	create	host-clock	no-sample			
+inside-standing	0e	prepare	host-clock	no-sample			
+inside-standing	0e	destroy	host-clock	no-sample			
+inside-standing	0f	wait-for-room	host-clock	no-sample			
+inside-standing	0f	create	host-clock	no-sample			
+inside-standing	0f	destroy	host-clock	no-sample			
+inside-standing	0g	wait-for-room	host-clock	no-sample			
+inside-standing	0g	create	host-clock	no-sample			
+inside-standing	0g	prepare	host-clock	no-sample			
+inside-standing	0g	destroy	host-clock	no-sample			
+inside-b3-16-flex	2	wait-for-room	host-clock	no-sample			
+inside-b3-16-flex	2	create	host-clock	no-sample			
+inside-b3-16-flex	2	prepare	host-clock	no-sample			
+inside-b3-16-flex	2	guest-facts	host-clock	no-sample			
+inside-b3-16-flex	2	sampler-start	host-clock	2	58608	15414088	0
+inside-b3-16-flex	2	tools	host-clock	78	186132	15107792	0
+inside-b3-16-flex	2	source-push	host-clock	18	66208	15404324	0
+inside-b3-16-flex	2	build	host-clock	330	7436688	7910432	0
+inside-b3-16-flex	2	build	guest-log	316	7436688	7910432	0
+inside-b3-16-flex	2	arms	host-clock	41	124252	15294244	0
+inside-b3-16-flex	2	sampler-stop	host-clock	4	56392	15376052	0
+inside-b3-16-flex	2	destroy	host-clock	no-sample			
+inside-standing	2	wait-for-room	host-clock	no-sample			
+inside-standing	2	create	host-clock	no-sample			
+inside-standing	2	prepare	host-clock	no-sample			
+inside-standing	2	guest-facts	host-clock	no-sample			
+inside-standing	2	sampler-start	host-clock	1	50184	7436980	0
+inside-standing	2	tools	host-clock	17	175008	7168788	0
+inside-standing	2	build	host-clock	332	7213032	246956	301028
+inside-standing	2	arms	host-clock	21	205696	7219280	13028
+inside-standing	2	sampler-stop	host-clock	2	48292	7409884	12260
+inside-standing	2	destroy	host-clock	no-sample			
+inside-standing	1	whole-life	guest-log	447	7207428	260968	309000
+outside-standing	0	whole-life	guest-log	0			
+outside-standing	0b	whole-life	guest-log	0			
+outside-standing	0c	whole-life	guest-log	0			
+outside-standing	0d	whole-life	guest-log	0			
+inside-b3-16-flex	1	whole-life	guest-log	381	7411544	8012028	0
+outside-standing	0e	whole-life	guest-log	0			
+outside-standing	0f	whole-life	guest-log	0			
+outside-standing	0g	whole-life	guest-log	0			
+outside-standing	0h	whole-life	guest-log	0			
+outside-standing	0i	whole-life	guest-log	0			
+outside-standing	1	whole-life	guest-log	61	105616	7202132	0
+outside-standing	2	whole-life	guest-log	73	113100	7205040	0
+inside-standing	0	whole-life	guest-log	0			
+inside-standing	0a	whole-life	guest-log	0			
+inside-standing	0b	whole-life	guest-log	0			
+inside-standing	0c	whole-life	guest-log	0			
+inside-standing	0d	whole-life	guest-log	0			
+inside-standing	0e	whole-life	guest-log	0			
+inside-standing	0f	whole-life	guest-log	0			
+inside-standing	0g	whole-life	guest-log	0			
+inside-b3-16-flex	2	whole-life	guest-log	473	7436688	7910432	0
+inside-standing	2	whole-life	guest-log	372	7213032	246956	301028

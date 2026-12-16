@@ -11,11 +11,9 @@ which lists every file of this record.
 
 ## TianqiChen66624 read, 2026-10-15: SETTLED, one repeat carried, her last message told in the past
 
-TianqiChen66624 launched on 2026-10-15 at 08:30 UTC at `db6c26a486`
-through the runbook's unit form
+TianqiChen66624 launched on 2026-10-15 at 08:30 UTC at `db6c26a486` through the runbook's unit form
 (`mise run //package/module/translation-repair:corpus-pass -- --only TianqiChen666` (moved on 2026-10-18 to
-`//package/translation-repair/corpus-pass:corpus-pass`))
-into a throwaway runs directory,
+`//package/translation-repair/corpus-pass:corpus-pass`)) into a throwaway runs directory,
 and settled in 10,629,332 ms
 (`TALLY TianqiChen666 status=SETTLED slices=24`):
 130 repair issues,
@@ -88,8 +86,7 @@ Page lines 217 to 229 tell it in the past:
 "I felt like I might not make it to that day",
 "There were still so many kids who needed help",
 "I just couldn't hold on anymore".
-The human archive reads "I feel like I won't make it to that day"
-and "There are so many kids who need help."
+The human archive reads "I feel like I won't make it to that day" and "There are so many kids who need help."
 Her other quoted words on the page keep the present
 (page lines 141 to 156,
 185 to 190 and 208 to 211),
@@ -112,8 +109,7 @@ the package's audit ledger carries it.
 The pass found the two groups TianqiChen66623 named
 (`settled groups=2 changed slices=1`):
 
-- The repeated sentence 她想以可爱的样子陪伴在更多人的身边 (source lines 35 and 55)
-  was carried
+- The repeated sentence 她想以可爱的样子陪伴在更多人的身边 (source lines 35 and 55) was carried
   (`group 2 of 2: maximal verdict=asked placed=2 replaced=1`).
   Page lines 113 and 182 now give the same words,
   "stay by more people's sides in her cute form,
@@ -122,8 +118,7 @@ The pass found the two groups TianqiChen66623 named
   TianqiChen66623 left this group unlocated.
 - The refrain 所以她是个……女孩吧 (source lines 17,
   25,
-  33 and 37)
-  was asked and changed nothing
+  33 and 37) was asked and changed nothing
   (`group 1 of 2: refrain verdict=asked placed=4 replaced=0`).
   The page still gives it four frames
   (lines 26,
@@ -214,8 +209,7 @@ TianqiChen66623 and TianqiChen66624 had moved the same lines into the past.
 
 - The refrain 所以她是个……女孩吧 (source lines 17,
   25,
-  33 and 37)
-  now reads "So she was a girl …,
+  33 and 37) now reads "So she was a girl …,
   I suppose."
   at page lines 25 to 26,
   63 to 64 and 96 to 97.

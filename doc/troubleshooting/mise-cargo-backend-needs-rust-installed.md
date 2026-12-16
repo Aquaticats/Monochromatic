@@ -3,11 +3,11 @@ until `rust@nightly` is installed through mise,
 failing a CI job that has Rust only from rustup
 
 > Toolchain status:
->  `doc/decision/mpm-toolchain-adoption.md` (2026-10-26) moved tool provisioning off
+>  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
->  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
->  (`doc/troubleshooting/mpm-toolchain-migration.md`).
+>  Live provisioning runs `mise run chromapm:install` against `chromapm.lock.json`
+>  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 ## Symptom
 
@@ -99,21 +99,20 @@ so the toolchain mise installed is the repository's pinned one.
 
 Not tested:
 a version of mise other than `2026.10.9`,
-and removing `rust` from the configuration to use the system
-Rust (the hint's second suggestion),
+and removing `rust` from the configuration to use the system Rust (the hint's second suggestion),
 which would change the repository's toolchain pin.
 
 ## Verified workarounds
 
 Current toolchain:
- `mise run toolchain:install` stages `bin`,
- `uv`,
- `mpm`,
- `rust`,
- and `cargo-binstall` before the tools that depend on them
- (`doc/planning/mpm-toolchain-migration.md`,
- sections `Sync algorithm` and `Implementation record (toolchain-core, 2026-10-26)`),
- so the ordering this record establishes is now built into the sync.
+`mise run chromapm:install` stages `bin`,
+`uv`,
+`mpm`,
+`rust`,
+and `cargo-binstall` before the tools that depend on them
+(`doc/planning/previous-tool-manager-toolchain-migration.md`,
+sections `Sync algorithm` and `Implementation record (toolchain-core, 2026-10-26)`),
+so the ordering this record establishes is now built into the sync.
 
 Install Rust (and `cargo-binstall`) through mise before any `cargo:` tool,
 as shown above.
@@ -230,8 +229,7 @@ with all versions kept equal to the historical source lockfile.
 
 ## Expanded Linux graph repeats the configured installer omission
 
-GitHub Actions run [39135886118][expanded-prerequisite-failure] at harness
-`815591bf307b1237d31b1c4e644463d7c13654fa`
+GitHub Actions run [39135886118][expanded-prerequisite-failure] at harness `815591bf307b1237d31b1c4e644463d7c13654fa`
 used unchanged application cohort `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 Both standard GitHub jobs and both Depot GitHub runner jobs passed checkout,
 resource recording and mise installation,
@@ -270,8 +268,7 @@ The additional installer download is part of measured setup.
 Independent local preflight used the exact frozen configuration,
 fresh tool/home/cache state and anonymous public downloads in a two-CPU,
 two-GiB container.
-The official mise executable's SHA-256 is
-`6ab6646b52b83f6bbd51c9d0d3ae54264ffa90efd1ac6d7c0ec5a86bbc6a0030`.
+The official mise executable's SHA-256 is `6ab6646b52b83f6bbd51c9d0d3ae54264ffa90efd1ac6d7c0ec5a86bbc6a0030`.
 The prerequisite command passed in 35,568 ms;
 the separate Nextest install passed in 6,487 ms.
 Actual binary probes reported Node `26.12.0`,

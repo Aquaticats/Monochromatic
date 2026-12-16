@@ -118,8 +118,7 @@ So the run holds one path to its test binary for its whole life,
 and its first use of that path is inside a fresh stub process for every single test.
 `cargo` replaces the binary at that path when it rebuilds the unit:
 the file is written again in place,
-and a rebuild whose fingerprint directories change leaves the old
-`out/` path gone for good.
+and a rebuild whose fingerprint directories change leaves the old `out/` path gone for good.
 Whichever happens,
 the stub's `exec` is the first call that notices,
 and it notices once per test.
@@ -153,8 +152,7 @@ because a filtered run of one test had rebuilt the same crate while the suite ra
   the run above.
   3,633 of 6,271 tests failed,
   all with the `failed to exec` line,
-  and the summary was
-  `Summary [ 134.132s] 6271 tests run: 2638 passed, 3633 failed, 19 skipped`,
+  and the summary was `Summary [ 134.132s] 6271 tests run: 2638 passed, 3633 failed, 19 skipped`,
   task exit 100.
   The failing path is a test binary (`out/git_policy_cli-<hash>`) and the arguments are a test's own
   (`--exact <test name> --nocapture`),
@@ -187,6 +185,24 @@ and it exited 0.
 Both numbers are the same suite,
 the same crate and the same target directory;
 the only difference is that nothing rebuilt the binary while it ran.
+
+## Losing the test list during a fresh build at 2026-12-13T20:48:51+00:00
+
+Codex ran `native:test:host` alongside the Git wrapper's `native:build`.
+The latter runs `cargo clean --package` in `package/git-policy/cli/bin/native-build-fresh-steps.ts`.
+Its log reported 561 removed files.
+Nextest reported `[double-spawn] failed to exec` with `No such file or directory (os error 2)` on `--list`.
+The listed directory was missing.
+No test had run.
+After the build ended,
+the same target directory yielded 732 selected tests.
+Two stale assertions failed.
+After updating the affected controls,
+all 22 tests in those groups passed,
+including both failures.
+This check covers the collision during discovery.
+The exact unlink was not traced.
+Owner review remains open.
 
 ## Verified workarounds
 
@@ -255,8 +271,7 @@ Nothing filed,
 and nothing to add as a bug report:
 
 - nextest's behaviour is a named,
-  diagnostic failure with its own exit code and the exact command it could not
-  run.
+  diagnostic failure with its own exit code and the exact command it could not run.
   The cause is a file replaced underneath a plan that was made before the replacement,
   which nextest cannot prevent.
 - A duplicate search found no matching report
@@ -272,5 +287,4 @@ the minimal shape is:
 build the test binary,
 start `cargo nextest run`,
 replace the binary at the path nextest lists with another build of the same crate,
-and every remaining test
-fails with exit code 70 and `[double-spawn] failed to exec`.
+and every remaining test fails with exit code 70 and `[double-spawn] failed to exec`.

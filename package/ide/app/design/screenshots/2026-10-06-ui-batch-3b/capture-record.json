@@ -1534,7 +1534,8 @@
         },
         {
           "target": "zone-width-a-dark-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true
@@ -1567,7 +1568,8 @@
         },
         {
           "target": "zone-width-a-light-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true
@@ -1600,7 +1602,8 @@
         },
         {
           "target": "zone-width-b-dark-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true
@@ -1633,7 +1636,8 @@
         },
         {
           "target": "zone-width-b-light-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true
@@ -1666,7 +1670,8 @@
         },
         {
           "target": "zone-width-c-dark-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true
@@ -1699,7 +1704,8 @@
         },
         {
           "target": "zone-width-c-light-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true
@@ -1732,7 +1738,8 @@
         },
         {
           "target": "zone-width-d-dark-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true
@@ -1765,7 +1772,8 @@
         },
         {
           "target": "zone-width-d-light-outside.png",
-          "pixels": "1100x660"
+          "pixels": "1100x660",
+          "kept": false
         }
       ],
       "passed": true

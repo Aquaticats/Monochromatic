@@ -1,9 +1,9 @@
 # Restore OLED-black LibreWolf chrome after an update
 
 LibreWolf renders its dark chrome (tab strip,
- nav bar,
- sidebar) as a dark gray,
- not pure `#000000`.
+nav bar,
+sidebar) as a dark gray,
+not pure `#000000`.
 Pure black ("OLED black") on this machine comes from a small `userChrome.css` that forces the chrome
 background variables to `#000000`.
 A LibreWolf major update periodically renames those private theme variables,
@@ -11,33 +11,31 @@ at which point the override silently stops applying and the chrome reverts to gr
 This runbook re-derives the current variable names from the installed build and restores the override.
 
 What this proves:
- after the procedure,
- the tab strip,
- nav bar,
- and sidebar render `#000000`,
- while the active (selected) tab stays a visibly lighter shade so it remains distinguishable.
+after the procedure,
+the tab strip,
+nav bar,
+and sidebar render `#000000`,
+while the active (selected) tab stays a visibly lighter shade so it remains distinguishable.
 
 Bridges tried,
- so this is not an unconsidered handoff:
- the file edit itself is scriptable and an agent can perform it,
- but three things are inherently manual.
- First,
- the correct variable names change per LibreWolf release and must be read back from the
- installed `omni.ja` each time the override breaks.
- Second,
- `userChrome.css` is read only at startup,
- so a full quit and relaunch of the running browser
- is required,
- and that is the operator's own live session to restart.
- Third,
- the result lives in Firefox chrome,
- which `agent-browser` cannot introspect (it drives web
- content only),
- so the final visual confirmation is done by eye.
+so this is not an unconsidered handoff:
+the file edit itself is scriptable and an agent can perform it,
+but three things are inherently manual.
+First,
+the correct variable names change per LibreWolf release and must be read back from the
+installed `omni.ja` each time the override breaks.
+Second,
+`userChrome.css` is read only at startup,
+so a full quit and relaunch of the running browser is required,
+and that is the operator's own live session to restart.
+Third,
+the result lives in Firefox chrome,
+which `agent-browser` cannot introspect (it drives web content only),
+so the final visual confirmation is done by eye.
 
 Verified on LibreWolf 152.0 (rpm install on an atomic Fedora image).
 The pre-152 variable was `--toolbox-bgcolor`;
- 152 renamed it to `--toolbox-background-color`.
+152 renamed it to `--toolbox-background-color`.
 
 ## Setup
 
@@ -58,8 +56,7 @@ Prerequisites for a fresh machine:
   Confirm by typing **about:
   config** in the address bar,
    accepting the warning,
-   and searching for
-  `toolkit.legacyUserProfileCustomizations.stylesheets`.
+   and searching for `toolkit.legacyUserProfileCustomizations.stylesheets`.
   Expected:
    the value is `true`.
    If it is `false`,
@@ -73,10 +70,10 @@ find ~/.config/librewolf ~/.librewolf -name userChrome.css 2>/dev/null
 ```
 
 Expected:
- a path such as `~/.config/librewolf/librewolf/44i2kpg4.default-default/chrome/userChrome.css`.
+a path such as `~/.config/librewolf/librewolf/44i2kpg4.default-default/chrome/userChrome.css`.
 If nothing prints,
- the `chrome` directory does not exist yet;
- create it under the profile root
+the `chrome` directory does not exist yet;
+create it under the profile root
 (the directory holding `prefs.js`) and treat the file as new.
 
 ## Steps
@@ -116,8 +113,7 @@ TODO
      use those names in step 4.
 
 3.  Confirm the active-tab trap before editing:
-     the selected tab derives its color from the nav-bar
-    variable,
+     the selected tab derives its color from the nav-bar variable,
      so blacking that variable would flatten the active tab.
 
     ```sh
@@ -132,8 +128,7 @@ TODO
     so the toolbar variable is unnecessary as well as harmful.
 
 4.  Write the override.
-    Open the `userChrome.css` from Setup in any text editor and set its entire contents to exactly
-    this,
+    Open the `userChrome.css` from Setup in any text editor and set its entire contents to exactly this,
      substituting the names from step 2 if they differed:
 
     ```css
@@ -171,8 +166,7 @@ TODO
      three lines printing the toolbox,
      toolbox-inactive,
      and sidebar declarations,
-     each ending
-     `#000000 !important;`,
+     each ending `#000000 !important;`,
      and no `--toolbar-background-color` line.
 
 2.  Inspect the running window by eye (chrome cannot be read programmatically):
@@ -181,8 +175,7 @@ TODO
        the nav bar (address-bar row),
        and the sidebar are pure black `#000000`.
     - The active (selected) tab is a visibly lighter shade than the black background,
-       so the current
-      tab is distinguishable.
+       so the current tab is distinguishable.
        Inactive tabs sit on black.
 
     If the active tab is also black,
@@ -206,8 +199,7 @@ TODO
     or empty `userChrome.css` of the `:root` block.
     To disable all custom stylesheets at once instead,
      type **about:
-    config** in the address bar and
-    set `toolkit.legacyUserProfileCustomizations.stylesheets` to `false`.
+    config** in the address bar and set `toolkit.legacyUserProfileCustomizations.stylesheets` to `false`.
 
     Expected:
      after a quit (**Ctrl+Q**) and relaunch,

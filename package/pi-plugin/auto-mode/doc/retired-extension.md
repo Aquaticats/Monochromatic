@@ -49,8 +49,7 @@ type checks,
 native permission and prohibition controls,
 and configured installed-consumer replays verify the remaining path.
 
-Historical migration evidence remains in
-`doc/handover/pi-auto-mode-axiom-evaluation.md`
+Historical migration evidence remains in `doc/handover/pi-auto-mode-axiom-evaluation.md`
 and `doc/troubleshooting/pi-sdk-staging.md` at repository scope.
 Legacy source paths in those records identify removed implementations as of 2026-10-17;
 their current responsibilities are described by this package's architecture documents.

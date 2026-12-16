@@ -9,14 +9,16 @@
 //! Horizontal reveal,
 //!  static canvases,
 //!  app-owned vertical scrolling,
-//!  and lane sticky offsets live
-//! behind that layout interface.
+//!  and lane sticky offsets live behind that layout interface.
 
 /// What:
 ///  imports the single-slot cell used for the directory-read generation.
 /// Why:
 ///  directory panes get monotonically increasing snapshot generations.
-use std::cell::{Cell, RefCell};
+use std::cell::{
+    Cell,
+    RefCell,
+};
 /// What:
 ///  imports the borrowed path type.
 /// Why:
@@ -37,13 +39,20 @@ use gtk4::prelude::*;
 ///  imports concrete GTK fallback widget types.
 /// Why:
 ///  a missing pane or failed directory read degrades to a label widget.
-use gtk4::{Label, Widget};
+use gtk4::{
+    Label,
+    Widget,
+};
 
 /// What:
 ///  imports the layout adapter and its placement snapshot type.
 /// Why:
 ///  this controller delegates GTK reconciliation and scrolling to a deep layout module.
-use crate::layout::{PanePlacement, PaneWidgetBuilder, StripLayout};
+use crate::layout::{
+    PanePlacement,
+    PaneWidgetBuilder,
+    StripLayout,
+};
 /// What:
 ///  imports the pane-strip state machine.
 /// Why:
@@ -54,20 +63,30 @@ use crate::model::PaneStripState;
 /// Why:
 ///  a directory pane is a listing pane;
 ///  a preview pane renders a thumbnail or typed icon.
-use crate::pane::{build_listing_pane, build_preview_pane};
+use crate::pane::{
+    build_listing_pane,
+    build_preview_pane,
+};
 /// What:
 ///  imports thumbnail service and image-detection helper.
 /// Why:
 ///  preview panes need the service;
 ///  autopreview branches on `is_image`.
-use crate::thumbs::{Thumbnails, is_image};
+use crate::thumbs::{
+    Thumbnails,
+    is_image,
+};
 /// What:
 ///  imports entry,
 ///  id,
 ///  and location domain types.
 /// Why:
 ///  activating an entry maps it to a `PaneLocation` and returns a stable `PaneId`.
-use crate::types::{FileEntry, PaneId, PaneLocation};
+use crate::types::{
+    FileEntry,
+    PaneId,
+    PaneLocation,
+};
 
 /// What:
 ///  shared controller state captured by GTK closures.
@@ -92,8 +111,7 @@ pub(crate) struct StripInner {
 ///  owning handle to a built strip.
 /// Why:
 ///  the activation closures hold only `Weak<StripInner>`,
-///  so this strong handle must outlive
-///      the window or spawning would silently stop working.
+///  so this strong handle must outlive the window or spawning would silently stop working.
 pub struct StripController {
     /// The shared inner state.
     inner: Rc<StripInner>,
@@ -102,14 +120,12 @@ pub struct StripController {
 /// What:
 ///  public surface for constructing the strip,
 ///  exposing its root widget,
-///  and driving
-///       verification hooks.
+///  and driving verification hooks.
 /// Why:
 ///  callers build a strip,
 ///  place its widget,
 ///  and keep the handle alive;
-///  all interaction flows
-///      through the controller.
+///  all interaction flows through the controller.
 impl StripController {
     /// What:
     ///  build a strip rooted at `root`,
@@ -132,7 +148,9 @@ impl StripController {
             .open_root(PaneLocation::Directory(root.to_path_buf()));
         reconcile(&inner);
         crate::keys::install_column_nav(&inner);
-        return Self { inner }
+        return Self {
+            inner,
+        };
     }
 
     /// What:
@@ -140,15 +158,14 @@ impl StripController {
     /// Why:
     ///  the concrete GTK root lives behind `StripLayout` so callers do not depend on it.
     pub fn widget(&self) -> Widget {
-        return self.inner.layout.widget()
+        return self.inner.layout.widget();
     }
 
     /// What:
     ///  programmatically spawn the first sub-directory's child pane from the root,
     ///  then close it.
     /// Why:
-    ///  exercises the real activation -> spawn -> reconcile -> close path for unattended
-    ///      verification;
+    ///  exercises the real activation -> spawn -> reconcile -> close path for unattended verification;
     ///  gated behind the autospawn env var by the caller.
     pub fn autospawn_first_dir_for_test(&self) {
         let inner = &self.inner;
@@ -171,8 +188,7 @@ impl StripController {
     /// What:
     ///  programmatically spawn a preview pane for the first image file in the start directory.
     /// Why:
-    ///  exercises the real activation -> preview -> off-thread decode -> cache path for
-    ///      unattended verification;
+    ///  exercises the real activation -> preview -> off-thread decode -> cache path for unattended verification;
     ///  gated behind the autopreview env var by the caller.
     pub fn autopreview_first_image_for_test(&self) {
         let inner = &self.inner;
@@ -211,8 +227,11 @@ fn root_directory(inner: &Rc<StripInner>) -> Option<(PaneId, std::path::PathBuf)
 ///  or nothing when the pane is not live.
 /// Why:
 ///  callers release the state borrow before building widgets from the location.
-fn location_of(state: &PaneStripState, id: PaneId) -> Option<PaneLocation> {
-    return Some(state.pane(id)?.location.clone())
+fn location_of(
+    state: &PaneStripState,
+    id: PaneId,
+) -> Option<PaneLocation> {
+    return Some(state.pane(id)?.location.clone());
 }
 
 /// What:
@@ -220,19 +239,22 @@ fn location_of(state: &PaneStripState, id: PaneId) -> Option<PaneLocation> {
 ///  or nothing when the pane is not live.
 /// Why:
 ///  a spawn focuses the column of the pane it just created.
-fn column_of(state: &PaneStripState, id: PaneId) -> Option<usize> {
-    return Some(state.pane(id)?.column)
+fn column_of(
+    state: &PaneStripState,
+    id: PaneId,
+) -> Option<usize> {
+    return Some(state.pane(id)?.column);
 }
 
 /// What:
 ///  mint and record the next directory-read generation.
 /// Why:
-///  newer reads supersede stale snapshots;
-///  the counter only increases.
+///  the counter only increases,
+///  so each read gets a higher generation than the last.
 fn next_generation(inner: &Rc<StripInner>) -> u64 {
     let generation = inner.generation.get() + 1;
     inner.generation.set(generation);
-    return generation
+    return generation;
 }
 
 /// What:
@@ -263,8 +285,11 @@ impl PaneWidgetBuilder for Rc<StripInner> {
     /// Why:
     ///  forwards to `build_pane_widget`,
     ///  which owns the per-location construction.
-    fn build_widget(&self, id: PaneId) -> Widget {
-        return build_pane_widget(self, id)
+    fn build_widget(
+        &self,
+        id: PaneId,
+    ) -> Widget {
+        return build_pane_widget(self, id);
     }
 }
 
@@ -273,9 +298,11 @@ impl PaneWidgetBuilder for Rc<StripInner> {
 /// Why:
 ///  a directory becomes a listing pane wired to spawn;
 ///  a preview becomes a thumbnail pane;
-///  a
-///      missing pane degrades to a label.
-fn build_pane_widget(inner: &Rc<StripInner>, id: PaneId) -> Widget {
+///  a missing pane degrades to a label.
+fn build_pane_widget(
+    inner: &Rc<StripInner>,
+    id: PaneId,
+) -> Widget {
     let location = location_of(&inner.state.borrow(), id);
     match location {
         Some(PaneLocation::Directory(path)) => return build_directory_pane(inner, id, &path),
@@ -286,7 +313,7 @@ fn build_pane_widget(inner: &Rc<StripInner>, id: PaneId) -> Widget {
                     close_pane(&upgraded, id);
                 }
             })
-            .upcast::<Widget>()
+            .upcast::<Widget>();
         }
         None => return Label::new(Some("(missing pane)")).upcast::<Widget>(),
     }
@@ -297,9 +324,12 @@ fn build_pane_widget(inner: &Rc<StripInner>, id: PaneId) -> Widget {
 ///  wiring row activation to spawn a child.
 /// Why:
 ///  activating a row spawns `path`'s child from this pane via a weak back-reference,
-///  so the
-///      closure never keeps the strip alive.
-fn build_directory_pane(inner: &Rc<StripInner>, id: PaneId, path: &Path) -> Widget {
+///  so the closure never keeps the strip alive.
+fn build_directory_pane(
+    inner: &Rc<StripInner>,
+    id: PaneId,
+    path: &Path,
+) -> Widget {
     let generation = next_generation(inner);
     match crate::fs::read_directory(path, generation) {
         Ok(snapshot) => {
@@ -318,11 +348,12 @@ fn build_directory_pane(inner: &Rc<StripInner>, id: PaneId, path: &Path) -> Widg
                     }
                 },
             )
-            .upcast::<Widget>()
+            .upcast::<Widget>();
         }
         Err(error) => {
             tracing::error!(%error, path = %path.display(), "failed to read directory for pane");
-            return Label::new(Some(&format!("Cannot read {}: {error}", path.display()))).upcast::<Widget>()
+            return Label::new(Some(&format!("Cannot read {}: {error}", path.display())))
+                .upcast::<Widget>();
         }
     }
 }
@@ -331,14 +362,12 @@ fn build_directory_pane(inner: &Rc<StripInner>, id: PaneId, path: &Path) -> Widg
 ///  spawn a child pane from `source` for the activated `entry`,
 ///  reconcile,
 ///  reveal it,
-///  and
-///       return the new pane id;
+///  and return the new pane id;
 ///  `force_duplicate` skips dedup to mint a fresh pane.
 /// Why:
 ///  a directory (following symlinks) spawns a listing,
 ///  anything else a preview;
-///  dedup-and-focus
-///      lives in the model,
+///  dedup-and-focus lives in the model,
 ///  so a revisit focuses the existing pane unless Ctrl forced a duplicate.
 fn spawn_from(
     inner: &Rc<StripInner>,
@@ -368,7 +397,7 @@ fn spawn_from(
         columns = inner.state.borrow().column_count(),
         "spawned child pane"
     );
-    return spawned
+    return spawned;
 }
 
 /// What:
@@ -376,8 +405,15 @@ fn spawn_from(
 /// Why:
 ///  explicit close is the only way a pane dies;
 ///  layout reconciliation drops the widget.
-fn close_pane(inner: &Rc<StripInner>, id: PaneId) {
+fn close_pane(
+    inner: &Rc<StripInner>,
+    id: PaneId,
+) {
     inner.state.borrow_mut().close(id);
     reconcile(inner);
-    tracing::info!(closed = id.0, panes = inner.state.borrow().len(), "closed pane");
+    tracing::info!(
+        closed = id.0,
+        panes = inner.state.borrow().len(),
+        "closed pane"
+    );
 }

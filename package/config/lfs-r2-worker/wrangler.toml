@@ -5,15 +5,19 @@ main = "dist/final/neutral/worker.mjs"
 compatibility_date = "2026-06-01"
 workers_dev = true
 
-# Download is anonymous (public read). Upload is gated by the LFS_WRITE_TOKEN
-# secret, set out-of-band with: wrangler secret put LFS_WRITE_TOKEN
+# Download is anonymous (public read). Upload is authorized per machine by a row of the
+# clients table, and while a machine still pushes with the old shared secret, by the
+# LFS_WRITE_TOKEN secret as well. Once every machine holds a token of its own:
+#   wrangler secret delete LFS_WRITE_TOKEN
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "monochromatic-lfs"
 
-# Presence index (schema.sql). The batch handler asks it which oids exist with one
-# query, because one R2 `head` per object costs 0.25 to 0.45 ms of CPU and the
-# Workers Free plan allows 10 ms of CPU per request. R2 stays the source of truth.
+# Two tables of one database, both in schema.sql. `present` is the presence index: the
+# batch handler asks it which oids exist with one query, because one R2 `head` per
+# object costs 0.25 to 0.45 ms of CPU and the Workers Free plan allows 10 ms of CPU per
+# request; R2 stays the source of truth. `clients` holds one row per machine allowed to
+# upload, keyed by the Basic user name, with only the SHA-256 of its token stored.
 [[d1_databases]]
 binding = "INDEX"
 database_name = "monochromatic-lfs-index"

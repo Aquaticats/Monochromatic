@@ -20,6 +20,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   detectHypervisor,
   readConfig,
+  validateName,
   vmDir,
   writeConfig,
 } from './config.ts';
@@ -513,6 +514,8 @@ export async function bootVm(name: string,): Promise<void> {
     tag: bootVm.name,
     l,
   },);
+
+  validateName(name,);
 
   /**
    Detected hypervisor for the current platform.

@@ -21,8 +21,8 @@ bpf(BPF_OBJ_PIN, {pathname=".../connect4", bpf_fd=7, ...}, 168) = -1 EINVAL
 ```
 
 The same `EINVAL` occurs when pinning a map,
- program,
- or link at the bpffs root or in a nested directory.
+program,
+or link at the bpffs root or in a nested directory.
 
 A separate bpffs rule rejects any path component containing a dot with `EPERM`.
 It affected the loader's first hidden staging-directory design and would affect unencoded Ghostty scope names.
@@ -45,8 +45,7 @@ keeper state absent
 
 ## Root cause
 
-The source trace uses upstream Linux commit
-`8ba098e6b6ff0db8edf28528d1552be261af30d4` from 2026-07-30.
+The source trace uses upstream Linux commit `8ba098e6b6ff0db8edf28528d1552be261af30d4` from 2026-07-30.
 The running kernel is `7.1.3-ogc5.1.fc44.x86_64`.
 
 `kernel/bpf/inode.c:491-523` routes `BPF_OBJ_PIN` through security initialization and object creation:
@@ -72,8 +71,7 @@ static int bpf_obj_do_pin(int path_fd, const char __user *pathname, void *raw,
                 break;
 ```
 
-Each object creation reaches `security_inode_init_security()` at
-`kernel/bpf/inode.c:363-380`:
+Each object creation reaches `security_inode_init_security()` at `kernel/bpf/inode.c:363-380`:
 
 ```c
 ret = security_inode_init_security(inode, dir, &dentry->d_name,
@@ -86,7 +84,7 @@ if (ret && ret != -EOPNOTSUPP) {
 
 The affected SELinux implementation initializes the inode security state before checking whether the mount supports
 per-inode labels.
- `security/selinux/hooks.c:2983-2993` shows that order:
+`security/selinux/hooks.c:2983-2993` shows that order:
 
 ```c
 if (sbsec->flags & SE_SBINITIALIZED) {
@@ -108,9 +106,9 @@ backports.
 
 The earlier hypothesis that pin-directory depth or BPF object type caused `EINVAL` was wrong.
 Root-level and nested pins fail,
- and map,
- program,
- and link pins all fail.
+and map,
+program,
+and link pins all fail.
 The same failure also occurs on a fresh bpffs mounted in a disposable mount namespace.
 
 The independent dot-name failure is explicit in `kernel/bpf/inode.c:414-424`:
@@ -126,8 +124,8 @@ if ((dir->i_mode & S_IALLUGO) &&
 
 `wg-quicker-exempt` therefore encodes canonical cgroup path bytes as chunked hexadecimal components.
 That encoding is injective,
- contains no dots,
- and keeps each component within `NAME_MAX`.
+contains no dots,
+and keeps each component within `NAME_MAX`.
 
 ### Why the functional harness failed after kernel recovery
 
@@ -275,15 +273,15 @@ All four protocols receive the requested mark while the descriptors remain open.
 Dropping them cleanly detaches the marker.
 
 Tradeoff:
- the links do not survive holder-process exit.
+the links do not survive holder-process exit.
 `wg-quicker-exempt` now starts a detached holder through a two-phase handshake,
- persists transition state,
- validates PID,
+persists transition state,
+validates PID,
 start time,
- full command,
- mark,
- and cgroup before shutdown,
- and recovers interrupted replacement.
+full command,
+mark,
+and cgroup before shutdown,
+and recovers interrupted replacement.
 A holder crash safely detaches its links instead of leaving unowned kernel state.
 
 ### Inject typed pin failure in debug functional tests
@@ -301,7 +299,7 @@ Release builds contain no injection branch.
 The loader's hexadecimal canonical-path encoding avoids bpffs's reserved-dot rule and slash-replacement collisions.
 
 Tradeoff:
- encoded paths are not human-readable.
+encoded paths are not human-readable.
 The loader must compute them from the canonical cgroup path rather than expecting operators to derive them manually.
 
 ## What does not work
@@ -318,8 +316,7 @@ The loader must compute them from the canonical cgroup path rather than expectin
   `target/debug/build/.../out`.
 - A local VM could not be used for a fixed-kernel comparison because this host lacks `qemu-img`,
    `qemu-system-x86_64`,
-   and
-  `virsh`.
+   and `virsh`.
    The failure occurred before VM startup and does not provide kernel comparison evidence.
 
 Disabling SELinux was not attempted and is not an acceptable production workaround.
@@ -327,13 +324,12 @@ Disabling SELinux was not attempted and is not an acceptable production workarou
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers Linux,
- bpffs,
- BPF,
- or SELinux.
+bpffs,
+BPF,
+or SELinux.
 
 GitHub searches across open and closed issues and pull requests in `torvalds/linux` found no tracker item,
- but the Linux
-kernel uses mailing-list review and an exact upstream thread already exists:
+but the Linux kernel uses mailing-list review and an exact upstream thread already exists:
 
 - [Regression report and source diagnosis](https://lore.kernel.org/all/akWdcp6P0FkNDzBk@google.com/)
 - [Proposed fix](https://lists.openwall.net/linux-kernel/2026/07/30/2199)
@@ -357,8 +353,7 @@ The filing constraints resolve as follows:
     AI-assistance ban was found in the checked process and code-of-conduct documents.
 5.  **Likely resolution:**
      yes.
-     The patch was merged into `selinux/stable-7.2` and mainline as commit
-     `28254722a459938d97150d3b0712b81e06d0645e`.
+     The patch was merged into `selinux/stable-7.2` and mainline as commit `28254722a459938d97150d3b0712b81e06d0645e`.
 6.  **Compatible minimal fix:**
      yes.
      The upstream patch moves one existing guard before inode security initialization and

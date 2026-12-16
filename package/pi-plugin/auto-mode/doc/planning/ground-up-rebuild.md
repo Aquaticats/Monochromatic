@@ -18,8 +18,7 @@ and remaining questions.
 Open that review in Helium for the handoff.
 
 The previous first-pass useful-question selector and three-choice interpretation are withdrawn.
-Every effective rule is a first-pass question with the choices
-`approve`,
+Every effective rule is a first-pass question with the choices `approve`,
 `deny`,
 `ask`,
 and `not-applicable`.
@@ -72,8 +71,7 @@ including in-memory source transformation.
 Cleanup retires the unapproved architecture;
 replacement implementation remains stopped.
 
-The preserved reference worktree is
-`/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`
+The preserved reference worktree is `/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`
 at `e74f84bb9f60c3e1ea90f1325cf2e64947715ba0`.
 Worker edits were checkpointed in `3ef7f32d19`;
 `7ac15b19b4` deletes the old `src` from `main`.
@@ -96,8 +94,7 @@ The user explicitly rejects preventing tests merely because they run in another 
 A coding agent can inspect dependencies,
 test consumers,
 compare alternatives,
-and perform useful supporting work
-without the human enumerating every package and command.
+and perform useful supporting work without the human enumerating every package and command.
 The former mandatory positive request-scope gate and package-match follow-ups were too restrictive and are withdrawn.
 
 Assess the prepared outer call's actual effects and reversibility:
@@ -204,8 +201,7 @@ testing,
 documentation,
 and workflow.
 Those exclusions do not establish the new remit.
-Historical evidence in `doc/handover/pi-auto-mode-frontier-2026-10-18.md`
-records 25 retained of 211 classified rules;
+Historical evidence in `doc/handover/pi-auto-mode-frontier-2026-10-18.md` records 25 retained of 211 classified rules;
 it is not evidence for the new expected count.
 The old threshold and 200-question chunking are legacy choices requiring fresh qualification.
 
@@ -440,7 +436,7 @@ not unrelated siblings.
 The existing human Stop interaction aborts the run;
 that is distinct from automatic denial of an individual call.
 
-Pi 1.3.0 provides `ui.select` and `ui.input` in both TUI and RPC declarations.
+Pi 1.10.0 provides `ui.select` and `ui.input` in both TUI and RPC declarations.
 Use a choice followed by optional reason entry as the initial cross-mode proposal.
 Its `ui.custom` RPC implementation returns `undefined`,
 so a custom TUI form alone cannot satisfy both modes.
@@ -565,10 +561,10 @@ Pi retains scheduling,
 including result-dependent sequential preparation and parallel dispatch barriers.
 Independent judgment does not promise that A starts while B awaits review or a human decision.
 
-Installed Pi 1.3.0 source supplies separate dispatch paths in `dist/agent-loop.js`:
-`executeToolCalls` at line 366 selects the mode using configuration and tool execution metadata;
-`executeToolCallsSequential` at line 374 prepares and executes each call in its loop;
-`executeToolCallsParallel` at line 411 prepares calls before its `Promise.all` dispatch at line 453.
+Installed Pi 1.10.0 agent core source supplies separate dispatch paths in `@earendil-works/pi-agent-core/dist/agent-loop.js`:
+`executeToolCalls` at line 372 selects the mode using configuration and tool execution metadata;
+`executeToolCallsSequential` at line 380 prepares and executes each call in its loop;
+`executeToolCallsParallel` at line 414 prepares calls before its `Promise.all` dispatch at line 450.
 Source inspection supports the distinction,
 not a claim that the replacement integration already works.
 Verify configured modes,
@@ -737,7 +733,7 @@ fallback triggers,
 or private hooks to defend against them.
 This limitation is accepted,
 not an unresolved qualification blocker.
-`message_end` handler errors are reported and swallowed at `extensions/runner.js:889`;
+`message_end` handler errors are reported and swallowed at `dist/core/extensions/runner.js:901`;
 throwing there alone is not an execution gate.
 A pending or failed review must still block at `tool_call`.
 Do not wait for sibling `tool_call` events inside the first sibling handler:
@@ -1080,7 +1076,7 @@ The emitted import graph must verify this inventory rather than assuming tree sh
 
 Package:
 `@earendil-works/pi-coding-agent`,
-inspected `1.3.0`.
+inspected `1.10.0`.
 Proposed peer dependency plus catalog development dependency for declarations and host fixtures.
 
 - Supported plugin loading invokes the extension factory inside ordinary Pi.
@@ -1128,7 +1124,7 @@ Auto-mode's own runtime and emitted imports must contain no `pi-ai` or `openai` 
 
 Package:
 host-provided `@earendil-works/pi-agent-core`,
-inspected `1.3.0`.
+inspected `1.10.0`.
 No new direct application dependency or SDK copy is proposed.
 The proposed hook into `dist/agent-loop.js` is withdrawn under the no-Pi-modification constraint.
 
@@ -1588,8 +1584,7 @@ Current flowchart captures:
   and [dark](ground-up-rebuild-review/flowchart-human-dark.png).
 
 Before the reversibility correction,
-the staged HTML passed the disposable nested-browser interaction check
-on 2026-10-19.
+the staged HTML passed the disposable nested-browser interaction check on 2026-10-19.
 These counts describe that earlier form;
 the revised form has two open questions.
 Every scenario,
@@ -1621,8 +1616,7 @@ predating the terminal-verdict correction and withdrawal of Q2:
 [manual feedback](ground-up-rebuild-review/staged-manual-dark.png),
 [light appearance](ground-up-rebuild-review/staged-scenario-tests-light.png),
 and [narrow response form](ground-up-rebuild-review/staged-response-narrow.png).
-The later ask-explanation clarification is shown in
-[light](ground-up-rebuild-review/explained-ask-light.png)
+The later ask-explanation clarification is shown in [light](ground-up-rebuild-review/explained-ask-light.png)
 and [dark](ground-up-rebuild-review/explained-ask-dark.png).
 Its Approve/Stop examples passed with and without reasons,
 including literal markup in reason text.
@@ -1685,6 +1679,41 @@ it has no horizontal overflow,
 and page error and console records are empty.
 The updated interface was reopened in Helium.
 
+Archived captures of the individual charts and earlier review panels,
+kept beside the current captures in `ground-up-rebuild-review/`:
+
+- Individual chart captures:
+  adaptive follow-ups [light](ground-up-rebuild-review/individual-chart-adaptive-flow-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-adaptive-flow-dark.png),
+  ask routes [light](ground-up-rebuild-review/individual-chart-ask-routes-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-ask-routes-dark.png),
+  autonomy baseline [light](ground-up-rebuild-review/individual-chart-autonomy-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-autonomy-dark.png),
+  matching approval [light](ground-up-rebuild-review/individual-chart-case-exception-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-exception-dark.png),
+  required human choice [light](ground-up-rebuild-review/individual-chart-case-missing-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-missing-dark.png),
+  shared-state test effects [light](ground-up-rebuild-review/individual-chart-case-scope-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-scope-dark.png),
+  cross-package tests [light](ground-up-rebuild-review/individual-chart-case-tests-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-tests-dark.png),
+  group review [light](ground-up-rebuild-review/individual-chart-group-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-group-dark.png),
+  human decision [light](ground-up-rebuild-review/individual-chart-human-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-human-dark.png),
+  rule composition [light](ground-up-rebuild-review/individual-chart-rules-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-rules-dark.png),
+  startup [light](ground-up-rebuild-review/individual-chart-startup-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-startup-dark.png).
+- [Adaptive panel dark](ground-up-rebuild-review/adaptive-dark.png):
+  the earlier adaptive batch-selection illustration.
+- [Dependencies panel light](ground-up-rebuild-review/complete-review-dependencies-light.png)
+  and [dark](ground-up-rebuild-review/complete-review-dependencies-dark.png):
+  the complete review's later-questions panel.
+- [Explicit-approval scenario dark](ground-up-rebuild-review/scenario-exception-dark.png)
+  and [missing-fact scenario dark](ground-up-rebuild-review/scenario-missing-dark.png):
+  worked-scenario captures.
+
 ## Inspected sources
 
 These are source-reading facts,
@@ -1698,21 +1727,21 @@ not new runtime qualification results.
   and [adapter README][shell-readme].
 - [Shared test harness manifest][test-manifest] and [Node build configuration][build-config].
 - [Existing adaptive assessment requirements][assessment] and [Span 02 trial][span-trial].
-- Installed Pi `1.3.0` public declarations in
+- Installed Pi `1.10.0` public declarations in
   `package/pi-plugin/auto-mode/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts`
   and `dist/core/extensions/types.d.ts` under that same installed package.
-- Installed Pi agent core `1.3.0`,
+- Installed Pi agent core `1.10.0`,
   `dist/agent-loop.js`:
   `executeToolCalls`,
   `prepareToolCall`,
   and `runToolCall`.
   Resolved installed path:
-  `node_modules/.pnpm/@earendil-works+pi-agent-core@1.3.0_undici@8.12.2/node_modules/@earendil-works/pi-agent-core/dist/agent-loop.js`.
-- Installed Pi coding agent `1.3.0`,
-  `dist/core/agent-session.js:388` and `:401`:
+  `package/pi-plugin/auto-mode/node_modules/@earendil-works/pi-coding-agent/../pi-agent-core/dist/agent-loop.js`.
+- Installed Pi coding agent `1.10.0`,
+  `dist/core/agent-session.js:459` and `:472`:
   `_executeNestedToolCall` routes through core `runToolCall`.
-- Installed Pi coding agent `1.3.0`,
-  `dist/core/session-manager.js:256` and `:1058`:
+- Installed Pi coding agent `1.10.0`,
+  `dist/core/session-manager.js:285` and `:1103`:
   resolved projection differs from reading branch entries.
 - Installed Node declarations,
   `node_modules/@types/node/module.d.ts`:

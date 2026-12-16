@@ -1,0 +1,22 @@
+Running as unit: run-p2205653-i27347105.scope; invocation ID: 7e3504f3c40a43fab4f5d02f30060cbd
+measured_at=2026-11-30T21:12:31-05:00
+kernel=7.3.6-3-cachyos
+ripgrep 16.0.0
+grep (GNU grep) 3.12-modified
+find (GNU findutils) 4.11.0-modified
+tree=refused-tree refused_directories=2000
+tool=find tree=refused-tree status=1 stderr_bytes=94000 stderr_lines=2000 bytes_per_refused_directory=47.000 shortest_line=42 longest_line=42
+tool=grep tree=refused-tree status=2 stderr_bytes=82000 stderr_lines=2000 bytes_per_refused_directory=41.000 shortest_line=40 longest_line=40
+tool=rg tree=refused-tree status=2 stderr_bytes=156000 stderr_lines=2000 bytes_per_refused_directory=78.000 shortest_line=77 longest_line=77
+tree=volume-short-names refused_directories=64
+tool=find tree=volume-short-names status=1 stderr_bytes=3008 stderr_lines=64 bytes_per_refused_directory=47.000 shortest_line=42 longest_line=42
+tool=grep tree=volume-short-names status=2 stderr_bytes=2624 stderr_lines=64 bytes_per_refused_directory=41.000 shortest_line=40 longest_line=40
+tool=rg tree=volume-short-names status=2 stderr_bytes=4992 stderr_lines=64 bytes_per_refused_directory=78.000 shortest_line=77 longest_line=77
+tree=volume-long-names refused_directories=64
+tool=find tree=volume-long-names status=1 stderr_bytes=6592 stderr_lines=64 bytes_per_refused_directory=103.000 shortest_line=98 longest_line=98
+tool=grep tree=volume-long-names status=2 stderr_bytes=6208 stderr_lines=64 bytes_per_refused_directory=97.000 shortest_line=96 longest_line=96
+tool=rg tree=volume-long-names status=2 stderr_bytes=12160 stderr_lines=64 bytes_per_refused_directory=190.000 shortest_line=189 longest_line=189
+sample_lines_of_each_tool:
+/usr/bin/find: ‘./0626’: Permission denied
+/usr/bin/grep: ./0626: Permission denied
+rg: ./0626: IO error for operation on ./0626: Permission denied (os error 13)

@@ -146,7 +146,8 @@ import dev.monochromatic.musicplayer.core.SweepPauseGate
  *     items = tracks, workers = 4, dispatcher = pool, flushBatch = 32, notifyEvery = 16,
  *     maxTracks = Int.MAX_VALUE,
  *     process = { measureAndCache(ctx, it.uri.toUri(), pool) },
- *     onFlush = { PeakCacheStore.flush(ctx) },
+ *     // The native decision cache commits each write itself, so Kotlin has nothing to flush.
+ *     onFlush = { },
  *     onProgress = { done, total -> postProgress(done, total) },
  * )
  * ```

@@ -2,8 +2,7 @@
 
 ## Symptom
 
-The research graph at `815591bf307b1237d31b1c4e644463d7c13654fa`
-accepts a modified and staged tracked source file.
+The research graph at `815591bf307b1237d31b1c4e644463d7c13654fa` accepts a modified and staged tracked source file.
 Terminating its Node driver with `SIGTERM` leaves a detached owning command alive.
 These are repository harness defects;
 Git `2.39.5` and Node `26.12.0` behave according to their documented interfaces.
@@ -23,8 +22,7 @@ It does not establish either a product-test failure or successful graph executio
 
 ### The guard compares the working tree with the index
 
-The original `changedSource` in `.depot/research/graph/mise.toml:9`
-checks committed top-level object IDs,
+The original `changedSource` in `.depot/research/graph/mise.toml:9` checks committed top-level object IDs,
 then obtains uncommitted paths with this decoded driver expression:
 
 ```javascript
@@ -55,8 +53,7 @@ This form is to view the changes you have in your
  use HEAD to compare it with the latest commit.
 ```
 
-The deciding dispatch in `builtin/diff.c:578` sends a request without tree operands
-through `builtin_diff_files`.
+The deciding dispatch in `builtin/diff.c:578` sends a request without tree operands through `builtin_diff_files`.
 A request with one tree operand uses `builtin_diff_index` at line 600:
 
 ```c
@@ -143,8 +140,7 @@ The original controls retain the following outcomes:
 - `SIGTERM` terminates the driver while its detached owner remains alive.
   The fixture then explicitly kills and reaps that group inside the disposable container.
 
-Corrected source `234ccc92dabb81e998e0a0bb5e838713924dd83f`
-passes twelve controls.
+Corrected source `234ccc92dabb81e998e0a0bb5e838713924dd83f` passes twelve controls.
 It rejects both staged and unstaged changed working bytes before owning commands.
 Both `SIGINT` and `SIGTERM` controls use a resistant leader and resistant descendant.
 They retain a completed cancellation manifest,
@@ -167,8 +163,7 @@ The source archive retains fixture code,
 complete driver and bootstrap bytes,
 plans,
 raw results and 1878 log byte-length/SHA256 joins across original and corrected controls.
-The corrected decoded driver SHA256 is
-`28eda050606b50a28d5590db1d4dd2af1f2951ed22d0ae8abd476c1882c82521`.
+The corrected decoded driver SHA256 is `28eda050606b50a28d5590db1d4dd2af1f2951ed22d0ae8abd476c1882c82521`.
 
 A separate anonymous container with fresh Mise,
 Rustup,

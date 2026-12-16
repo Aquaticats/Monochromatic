@@ -22,9 +22,9 @@ This record keeps the names of its time.
 > `package/cli/forbidden-strings` is now `package/forbidden-strings/cli`.
 
 Updated:
- 2026-07-17,
- post-compact session resumed;
- subagent freeze lifted by the user.
+2026-07-17,
+post-compact session resumed;
+subagent freeze lifted by the user.
 
 ## URGENT context for the post-compact session
 
@@ -58,12 +58,10 @@ Updated:
   (the canary only proved scanning was live,
    not that skipping worked),
   and the dist rebuild was never the operative step:
-  the gate executes policy code from the frozen trusted snapshot under
-  `~/.local/state/cli-git/trust/v1/records/...`,
+  the gate executes policy code from the frozen trusted snapshot under `~/.local/state/cli-git/trust/v1/records/...`,
   which predated the fix.
   `git cli-git trust --yes` in the main worktree activated the fix;
-  afterwards `git cli-git check` on the modified
-  `builtin-rules.ported.txt` went from flagging line 111 (rule 193)
+  afterwards `git cli-git check` on the modified `builtin-rules.ported.txt` went from flagging line 111 (rule 193)
   to clean while a canary still flagged,
   a non-vacuous verification.
   Durable write-up:
@@ -72,14 +70,12 @@ Updated:
    pushed;
   user authorized mid-task):
   wrapper-only flag skipping the ignored-state worktree copy
-  (the copy feature landed concurrently as the user's `7b63241b3`)
-  for one invocation;
+  (the copy feature landed concurrently as the user's `7b63241b3`) for one invocation;
   parameterized the escape-hatch stripper for reuse;
   unit tests cover flag-position strip and value-position preservation;
   README + SPEC updated.
   Operational findings for opted-out throwaway worktrees:
-  the commit gate there needs the scanner binary copied to
-  `package/cli/forbidden-strings/target/release/`,
+  the commit gate there needs the scanner binary copied to `package/cli/forbidden-strings/target/release/`,
   a `node_modules` symlink to the main worktree,
   and `git cli-git trust --yes` (trust records are per-worktree).
 - #376 port results:
@@ -92,11 +88,9 @@ Updated:
   Review doc:
    `doc/planning/forbidden-strings-rule-port-review.md`.
 - DECIDED by user 2026-07-16 (corrected phrasing,
-   supersedes an earlier
-  blanket-strip reading):
+   supersedes an earlier blanket-strip reading):
   inline `(?i)` spans are NOT simply stripped.
-  Keyword literals under `(?i)` scope expand to a three-casing
-  non-capturing alternation:
+  Keyword literals under `(?i)` scope expand to a three-casing non-capturing alternation:
    lowercase,
    Capitalized,
    UPPERCASE
@@ -110,53 +104,40 @@ Updated:
   implement inside `dialectport.rs`,
    rerun,
    update the review doc
-  (these rules reclassify from semantically-changed to
-  approximately-preserving).
+  (these rules reclassify from semantically-changed to approximately-preserving).
 - STANDING PREFERENCE (user,
    2026-07-16):
   lossiness in the over-matching direction is wanted,
    not tolerated;
-  a false positive on a base64 blob that happens to embed a secret shape
-  is acceptable ("I'd deserve it").
+  a false positive on a base64 blob that happens to embed a secret shape is acceptable ("I'd deserve it").
   This ratifies aggressive context simplification generally and weighs
   toward strip-after-@ for the mongodb rule (pi verdict pending).
-  The planning doc's earlier "case-insensitivity is a non-issue" claim was
-  WRONG:
-   it measured only trailing `/i` flags and missed pervasive inline
-  `(?i)` groups;
+  The planning doc's earlier "case-insensitivity is a non-issue" claim was WRONG:
+   it measured only trailing `/i` flags and missed pervasive inline `(?i)` groups;
    the plan doc needs this correction.
   Recommendation:
-   ratify the strip (issue instruction said follow
-  `normalize.rs` precedent,
+   ratify the strip (issue instruction said follow `normalize.rs` precedent,
    which strips case flags;
-   user hinted the answer
-  is in what is already written),
-   gate a possible class-expansion
-  follow-up on #387's differential results.
+   user hinted the answer is in what is already written),
+   gate a possible class-expansion follow-up on #387's differential results.
 - DECIDED (pi advisor B > D > A > C;
-   aligns with user lossiness
-  preference):
+   aligns with user lossiness preference):
    rule 518 becomes the credential-bearing core only,
   `\bmongodb(?:\+srv)?://[!-9;-~]{3,50}:[!-?A-~]{3,88}@`.
   Rationale to quote in the review doc:
-  preserve the original credential payload but omit non-secret URI suffix
-  validation,
-   avoiding determinization blow-up and covering templated and
-  partially constructed connection strings
+  preserve the original credential payload but omit non-secret URI suffix validation,
+   avoiding determinization blow-up and covering templated and partially constructed connection strings
   (delimiter-excluding classes make the phases deterministic;
   interpolated hosts like `${MONGO_HOST}` now covered).
   Fallback if noisy:
-   append one plausible host-introducer byte
-  `(?:[A-Za-z0-9]|\[|%)`.
-  Full pi answer preserved durably at
-  `doc/planning/forbidden-strings-rule-518-pi-advice.md`.
+   append one plausible host-introducer byte `(?:[A-Za-z0-9]|\[|%)`.
+  Full pi answer preserved durably at `doc/planning/forbidden-strings-rule-518-pi-advice.md`.
 - Port rerun DONE,
    #376 CLOSED (legitimately;
    all criteria met):
   opus agent delivered `366b3cafa`
   (new `caseexpand.rs` three-casing module wired into `dialectport.rs`,
-  rule 518 credential-core special case)
-  and `3333f3e63` (review doc restructured;
+  rule 518 credential-core special case) and `3333f3e63` (review doc restructured;
   172 case rules reclassified approximately-preserving;
   518 rationale quoted;
    verification 261/261).
@@ -165,8 +146,7 @@ Updated:
    168 case rules three-cased,
   4 case rules byte-identical for lack of letters,
    plus 518;
-  append file unchanged)
-  with `Closes #376`,
+  append file unchanged) with `Closes #376`,
    through the gate,
    NO bypass.
   The agent correctly refused to bypass and correctly stopped at the wall;
@@ -187,17 +167,13 @@ Updated:
   `line_matches` 7.59M lines/s;
   so `line_matches` is 0.92x the per-line loop and 1.29x the concat hook.
   Reading for #381:
-   the seedless and line-start groups still resolve
-  per-line,
+   the seedless and line-start groups still resolve per-line,
    which is exactly the headroom #381 would target;
-  the absolute scanner workload (a few staged files per commit) makes
-  either path sub-millisecond,
-   so #381 remains a judgment call for the
-  user at its queue position.
+  the absolute scanner workload (a few staged files per commit) makes either path sub-millisecond,
+   so #381 remains a judgment call for the user at its queue position.
   Note for #384:
    the settled decision to use the batch API stands;
-  the delta versus a hand-rolled per-line loop is 8% on a corpus far
-  larger than any commit delta.
+  the delta versus a hand-rolled per-line loop is 8% on a corpus far larger than any commit delta.
 - #383 DONE and CLOSED (opus;
    spot-checked):
   `57a811aeb` (engine dependency),
@@ -225,8 +201,7 @@ Updated:
   serializes via `to_bytes` into `OUT_DIR`,
   `lib.rs` embeds via `include_bytes!`,
   runtime always `load_precompiled`,
-   never recompiles the baseline)
-  and `0a15c5c5a` (line-based scan path on `line_matches`,
+   never recompiles the baseline) and `0a15c5c5a` (line-based scan path on `line_matches`,
   columnless `PATH:LINE rule=N` on stderr,
   `catch_unwind` fail-closed kept,
    226/226 tests).
@@ -241,13 +216,11 @@ Updated:
 - LIVE-GATE FINDING (orchestrator canary,
    post-#384):
   the gate's finding path is format-broken until #388 lands:
-  a real finding now surfaces as `plugin-threw`
-  "Malformed forbidden-strings scanner output" instead of a redacted
+  a real finding now surfaces as `plugin-threw` "Malformed forbidden-strings scanner output" instead of a redacted
   finding.
   FAIL-CLOSED holds (finding-bearing commits still blocked),
   so no security hole,
-   but #388 became urgent and was dispatched
-  immediately.
+   but #388 became urgent and was dispatched immediately.
 - #388 DONE and CLOSED (opus;
    orchestrator canary re-verified):
   `b9b43ee60` (parser:
@@ -255,23 +228,18 @@ Updated:
   `lastIndexOf`-based split so colon-bearing paths stay safe,
   malformed lines fail closed redacted),
   `215957fba` (file-enforcer regen),
-  `68cf30c98` (empty marker commit with `Closes #388` after
-  trust-refresh and live verification;
+  `68cf30c98` (empty marker commit with `Closes #388` after trust-refresh and live verification;
   `--no-enforce-only` used correctly,
    the sanctioned empty-commit case).
-  Agent followed the trusted-snapshot activation steps and verified
-  non-vacuously;
-  orchestrator canary confirms
-  `Forbidden string matched at line 1 (rule 58).`
-  Real-binary integration test committed
+  Agent followed the trusted-snapshot activation steps and verified non-vacuously;
+  orchestrator canary confirms `Forbidden string matched at line 1 (rule 58).` Real-binary integration test committed
   (spawns the release scanner,
    runtime-built token,
    no leak).
   NOTE for #389's local-appendix port:
   rule indexes are environment-dependent
   (canary rule=58 under repo env versus rule=20 embedded-baseline-only),
-  which means the gate scan DOES load a local rules file first and
-  offsets the builtin baseline;
+  which means the gate scan DOES load a local rules file first and offsets the builtin baseline;
   the local file exists and is live in the gate path.
 - #385 DONE and CLOSED (opus;
    spot-checked:
@@ -279,30 +247,25 @@ Updated:
   binary self-reports 0.2.0):
   `a85bf020f` (27-file teardown,
    deps dropped,
-   unreferenced-ness
-  verified per deletion,
+   unreferenced-ness verified per deletion,
    `catch_unwind` and release hardening kept),
   `063f61fd7` (clippy gate widened to `--all-targets` and green;
   33 surviving implicit_return fixes),
   `aea61186a` (README + CLI-help rewrite for the new dialect,
   0.2.0 bump unpublished,
    troubleshooting pointer notes).
-  Its flag about the stale `algebra_tests.rs` entry in git-policy's
-  skip list is parked on #390 as a comment
+  Its flag about the stale `algebra_tests.rs` entry in git-policy's skip list is parked on #390 as a comment
   (with the trusted-snapshot activation chain reminder).
 - SEQUENCING CHANGE:
    #386 and #387 run SEQUENTIALLY,
    not parallel:
-  both touch the scanner package (fuzz sidecar and `fuzz_api.rs` versus
-  `PERF.md` and report),
-   and #387's perf re-measure needs a quiet
-  machine that a concurrent fuzz smoke pass would poison.
+  both touch the scanner package (fuzz sidecar and `fuzz_api.rs` versus `PERF.md` and report),
+   and #387's perf re-measure needs a quiet machine that a concurrent fuzz smoke pass would poison.
 - #386 DONE and CLOSED (opus;
    spot-checked):
   `1c5f3f51d` (fuzzing-gated API surface),
   `e60a8cbfe` (three retargeted targets,
-   two-form generator replacing
-  the 1636-line resharp generator,
+   two-form generator replacing the 1636-line resharp generator,
    3374 dead seeds pruned,
   40 fresh seeds,
    dictionary rewritten,
@@ -314,11 +277,9 @@ Updated:
    zero artifacts.
   PROCESS LESSON (now baked into prompts):
   a subagent's backgrounded processes are KILLED when it stops,
-  so background-build-and-wait loops both stall the agent and lose the
-  build;
+  so background-build-and-wait loops both stall the agent and lose the build;
    instruct agents to run long commands synchronously.
-  This agent stalled twice on Monitor waits before a firm
-  "synchronous only" steer finished it.
+  This agent stalled twice on Monitor waits before a firm "synchronous only" steer finished it.
 - #387 DONE and CLOSED (opus,
    44 tool calls;
    the cutover gate PASSED):
@@ -329,33 +290,27 @@ Updated:
    172 curl 2);
   rich rule-exercising corpus byte-identical after normalization;
   numbering calibrated (old 1-based source line,
-   new 0-based compiled
-  index) and cross-checked;
+   new 0-based compiled index) and cross-checked;
   perf within every budget (cold 13.7ms,
    `--all` 131.9ms,
    0.78x old).
 - DISCOVERED post-#387 (orchestrator measurements):
-  forbidden-strings 0.2.0 ALREADY LIVE on `crates.io` AND as GitHub
-  release `forbidden-strings-v0.2.0`
+  forbidden-strings 0.2.0 ALREADY LIVE on `crates.io` AND as GitHub release `forbidden-strings-v0.2.0`
   (the `aea61186a` version bump auto-triggered the publish lanes;
   benign,
    #387 validated exactly that binary,
-   but it voided the
-  "unpublished until cutover" intent).
+   but it voided the "unpublished until cutover" intent).
   Separately,
-   CI workflow `forbidden-strings.yml` has been RED since
-  2026-07-12:
+   CI workflow `forbidden-strings.yml` has been RED since 2026-07-12:
    it still copies `forbidden-strings.local.example.txt`,
   deleted by the user's de-root commit `58995afff`
-  (file-enforcer now composes appendixes into
-  `.cache/forbidden-strings.rules.txt`,
+  (file-enforcer now composes appendixes into `.cache/forbidden-strings.rules.txt`,
    `FORBIDDEN_STRINGS_RULES` env,
   `builtinRules` policy option).
   Zero green runs in the last 40;
    predates the engine swap.
 - MAINTAINER LEG OF #389 DONE by orchestrator (user-authorized):
-  verified the gitignored local appendix loads clean under the 0.2.0
-  strict loader (exit 0;
+  verified the gitignored local appendix loads clean under the 0.2.0 strict loader (exit 0;
    no port needed,
    dialect-compatible),
   then refreshed the stale `FORBIDDEN_STRINGS_LIST` repo secret from it
@@ -373,27 +328,22 @@ Updated:
    `Closes #389`).
   Verification PRs:
    #394 no-op GREEN,
-   #395 API-committed red case RED
-  with fully redacted output;
+   #395 API-committed red case RED with fully redacted output;
    both closed unmerged,
    branches deleted.
   0.2.0 publish criterion was already satisfied;
    nothing re-published.
 - OPEN DECISIONS FOR THE USER after #389 (recorded 2026-07-17):
-  1.  Push-to-main full-tree CI scan is legitimately RED with 7 redacted
-      findings:
+  1.  Push-to-main full-tree CI scan is legitimately RED with 7 redacted findings:
        the 6 accepted over-matches documented by #387
       (two planning docs,
        one troubleshooting doc,
-       one package README)
-      plus ONE secret-ruleset match at
-      `package-deprecated/audit/oph-common-look-and-feel/src/index.html`
-      line 2657 (local rule compiled index 4;
+       one package README) plus ONE secret-ruleset match at
+      `package-deprecated/audit/oph-common-look-and-feel/src/index.html` line 2657 (local rule compiled index 4;
       fires only with the sensitive ruleset;
       content deliberately not read by agents;
       maintainer must inspect).
-  2.  Same mechanism blocks committing any edit to
-      `doc/planning/forbidden-strings-rule-port-review.md`
+  2.  Same mechanism blocks committing any edit to `doc/planning/forbidden-strings-rule-port-review.md`
       (its rule 518 example strings self-match);
       the #389 agent could not land its pointer note there.
       Remediation options presented to the user,
@@ -410,47 +360,37 @@ Updated:
    after the migration chain closed):
   - #391 got a brainstorm comment (user asked for ideas):
     migration evidence (no escalations fired across the dispatches),
-    the recurring background-wait stall as a stronger persistence
-    candidate than escalation,
+    the recurring background-wait stall as a stronger persistence candidate than escalation,
     options ranked orchestration-doc > wontfix > `AGENTS.md`.
     Still undecided by user.
   - The index.html finding (open decision 1) was diagnosed:
     it is a three-byte bare-literal local appendix rule (term redacted),
-    coincidentally embedded in a ~49KB base64 asset on line 2657
-    between word bytes.
+    coincidentally embedded in a ~49KB base64 asset on line 2657 between word bytes.
     Not a real leak;
     a base64 substring collision.
     This finding is exactly what the word-boundary directive below fixes:
     once live,
-     the three-byte literal gates to whole-token matches and
-    stops firing inside the base64 blob.
+     the three-byte literal gates to whole-token matches and stops firing inside the base64 blob.
   - USER DIRECTIVE 2026-07-17:
-    "Bare literals under eight bytes should always require word
-    boundaries around them."
+    "Bare literals under eight bytes should always require word boundaries around them."
     IMPLEMENTED (`296c5169c`,
      pushed,
      code-complete):
     `literal_pattern` in `src/rule/frx/escape.rs` wraps a sub-8-byte bare
-    literal with `\b` at each end whose adjacent byte is an ASCII word
-    byte (per-end conditional,
+    literal with `\b` at each end whose adjacent byte is an ASCII word byte (per-end conditional,
      so CJK and punctuation ends stay plain,
-    since a `\b` beside a non-word byte asserts an ASCII edge CJK text
-    never provides).
+    since a `\b` beside a non-word byte asserts an ASCII edge CJK text never provides).
     Applied in `format.rs` at the literal call site;
-    `escape_literal` kept a pure exact-match transformer (fuzz target
-    intact).
+    `escape_literal` kept a pure exact-match transformer (fuzz target intact).
     Tests updated (four cases encoded old substring semantics);
-    example terms neutralized to `ABC`/`Ab Cd` so the test source does
-    not self-match the deny-list.
+    example terms neutralized to `ABC`/`Ab Cd` so the test source does not self-match the deny-list.
     ACTIVATION DEFERRED:
-     the local release binary and CI both still run
-    0.2.0 (old escaping);
+     the local release binary and CI both still run 0.2.0 (old escaping);
     making this live in CI needs a release
     (CI downloads the version-matched release binary),
     bundled with the rule-identity decision (the
     "RULE-IDENTITY DECIDED and NAME MIGRATION UNDERWAY" entry of 2026-07-20)
-    and the block-form format (#396) so one release covers all pending scanner
-    changes.
+    and the block-form format (#396) so one release covers all pending scanner changes.
   - ADOPTED 2026-07-20,
      tail-format sectioned rule files (#396):
     after a full choosing-technology vet
@@ -468,135 +408,101 @@ Updated:
      is its own named section
     (the `.literals` list form was rejected by maintainer correction);
     near-header lines fail closed;
-    format autodetection keeps legacy files working through the
-    transition.
+    format autodetection keeps legacy files working through the transition.
     Decision record `doc/decision/forbidden-strings-rule-file-format.md`;
     normative spec `doc/planning/forbidden-strings-tail-rule-format.md`;
-    the block-form draft is superseded but keeps the verified engine
-    facts.
+    the block-form draft is superseded but keeps the verified engine facts.
     Section names give the rule-identity decision its carrier
     (baseline sections get betterleaks ids at conversion).
     CRITICAL sequencing unchanged:
      binary and release first,
-     gate/CI
-    move second,
+     gate/CI move second,
      data-file conversion third.
     IMPLEMENTATION LANDED (`36e299efc`,
      pushed,
      #396 auto-closed):
     `sections.rs` parser + 4 redacted line-numbered LoadError variants +
-    autodetection in `format.rs` (legacy byte-identical) + build.rs
-    embed wiring;
+    autodetection in `format.rs` (legacy byte-identical) + build.rs embed wiring;
      112/112 tests,
      all lints green,
-     boundary-verified
-    with the release binary (tail findings fire,
-     near-header fails
-    closed redacted,
+     boundary-verified with the release binary (tail findings fire,
+     near-header fails closed redacted,
      legacy unchanged).
     NEAR-HEADER HARDENING LANDED (`d15e60397`,
      done in-session,
-     no
-    subagent,
+     no subagent,
      per maintainer instruction):
-     code now matches spec ruling
-    `65dd44404`;
-     any line whose trimmed form starts with `==>` that is
-    not exactly a strict header is a redacted line-numbered
+     code now matches spec ruling `65dd44404`;
+     any line whose trimmed form starts with `==>` that is not exactly a strict header is a redacted line-numbered
     `NearHeader` error (out-of-alphabet middles,
      indented headers,
     missing-space arrows alike;
      `#`-comment arrow mentions unaffected;
     `[=]` in a bare literal stays literal,
      new test).
-     The grammar was
-    also simplified on maintainer prompt (a `?`-chained `strict_name`
-    helper,
+     The grammar was also simplified on maintainer prompt (a `?`-chained `strict_name` helper,
      extracted `close_section`,
-     functional detection and
-    duplicate-name tracking).
+     functional detection and duplicate-name tracking).
      116/116 tests,
      all three lints green,
     boundary re-verified:
-     `==> /etc/passwd <==` in a rules file fails
-    closed printing only its line number,
-     and a good tail file still
-    yields findings.
+     `==> /etc/passwd <==` in a rules file fails closed printing only its line number,
+     and a good tail file still yields findings.
   - RULE-IDENTITY DECIDED and NAME MIGRATION UNDERWAY (2026-07-20,
     maintainer:
      "migrating the rules so every rule can have a sanitized
     name that forbidden-string rule match outputs can refer to.
-     But for
-    *.local.*
+     But for *.local.*
      rules:
-     Hide even the fact they're about China
-    specifically."
+     Hide even the fact they're about China specifically."
      plus "Re-write the porter or recover it from git and
-    still auto generate the rule and make the generate rules task refer
-    to it.").
+    still auto generate the rule and make the generate rules task refer to it.").
      Landed this session,
      all pushed:
     `d95a3a72a` porter chain (TS porter emits `==> id <==` headers,
-     two
-    named demo sections,
+     two named demo sections,
      `.cache` stage-one intermediate;
-     dialectport +
-    caseexpand recovered from `5a5b9e3b7^` as the standing stage two;
+     dialectport + caseexpand recovered from `5a5b9e3b7^` as the standing stage two;
     generate:rules runs both;
-     MONGODB_CORE concat!-split against rule
-    518 self-match);
+     MONGODB_CORE concat!-split against rule 518 self-match);
     `20db3b030` gate parser relays alphabet-validated rule tokens
     (names verbatim,
      numeric ids kept,
      `rule=0` no longer rejected;
-    stale walker-exclusion test realigned with the #389 pruned skip
-    list,
+    stale walker-exclusion test realigned with the #389 pruned skip list,
      red since `2d3d1d8b0`);
     `2e89b498f` docs/templates (identity decision recorded;
-     seed and
-    cache templates describe tail + opaque naming;
+     seed and cache templates describe tail + opaque naming;
      scan:all repaired);
     `c8de3b8f1` scanner name support (compile_rules with name table,
     BUILTIN_NAMES build-time sidecar,
      cross-set collision fail-closed,
     named findings `rule=<name>` with numeric fallback;
-     fuzz scan-format
-    contract widened;
+     fuzz scan-format contract widened;
      dialectport split into src/dialectport/ modules
     for max-lines);
      122/122 tests,
      clippy -D warnings green,
-     fuzzing
-    check green,
+     fuzzing check green,
      rust-linter green on scanner and bench;
     `79abdfe59` baseline converted to tail sections via the chain,
-     all
-    259 rule bodies verified byte-identical (compare script kept the
-    #387 differential validity).
+     all 259 rule bodies verified byte-identical (compare script kept the #387 differential validity).
   - NAME MIGRATION COMPLETE (2026-07-20,
      same session):
     `2ff0ee2c5` bumped 0.3.0 (three locks regenerated;
-     the fuzz lock
-    also shed a stale orphaned subtree,
+     the fuzz lock also shed a stale orphaned subtree,
      zmij and serde leftovers);
     cargo-publish run 29781894639 succeeded,
-     release
-    `forbidden-strings-v0.3.0` live with 7 attested assets and the
-    crates.io publish;
+     release `forbidden-strings-v0.3.0` live with 7 attested assets and the crates.io publish;
     git-policy dists rebuilt and `git cli-git trust --yes` refreshed
     BEFORE any appendix converted (parser accepts both token forms,
-     so
-    the refresh was format-independent);
-    gate canary relayed "Forbidden string matched at line 1 (rule
-    age-secret-key)" through `git cli-git check`,
+     so the refresh was format-independent);
+    gate canary relayed "Forbidden string matched at line 1 (rule age-secret-key)" through `git cli-git check`,
      non-vacuous;
-    `6382098ce` converted `forbidden-strings.append.txt` (sections
-    ncd-reserved-shortcodes,
+    `6382098ce` converted `forbidden-strings.append.txt` (sections ncd-reserved-shortcodes,
      ncd-reserved-shortcode-families);
-    the gitignored local appendix converted to 36 opaque `local-NNN`
-    sections (numbering append-only;
-     names deliberately reveal nothing
-    about a rule's subject,
+    the gitignored local appendix converted to 36 opaque `local-NNN` sections (numbering append-only;
+     names deliberately reveal nothing about a rule's subject,
      per maintainer instruction);
     `.cache/forbidden-strings.rules.txt` regenerated (38 sections);
     `FORBIDDEN_STRINGS_LIST` refreshed from the converted local file
@@ -607,71 +513,50 @@ Updated:
     `rule=age-secret-key`),
      and the word-boundary gate is live
     (`xxCCPxx` glued does not fire;
-     the standalone token fires as
-    `rule=local-005` and the gate relays it).
-    CI run 29783022880 on `6382098ce` downloaded and
-    attestation-verified 0.3.0 and is red with EXACTLY the six known
+     the standalone token fires as `rule=local-005` and the gate relays it).
+    CI run 29783022880 on `6382098ce` downloaded and attestation-verified 0.3.0 and is red with EXACTLY the six known
     accepted over-matches,
      now named (`rule=curl-auth-user` twice,
     `rule=mongodb-connection-string` four times,
-     in the two planning
-    docs,
+     in the two planning docs,
      one troubleshooting doc,
      one package README);
-     the
-    `index.html` base64 collision finding is GONE (boundary fix
-    confirmed in CI).
-  - DOC EXAMPLES RESHAPED (maintainer directive "Reshape the doc
-    examples",
+     the `index.html` base64 collision finding is GONE (boundary fix confirmed in CI).
+  - DOC EXAMPLES RESHAPED (maintainer directive "Reshape the doc examples",
      closing #389's open decision 1 via its ranked option B):
     `b3808ad16` drops the two mongodb examples to a two-byte password
-    below the rule's three-byte minimum (annotated so the illustration
-    stays honest),
+    below the rule's three-byte minimum (annotated so the illustration stays honest),
      hoists the podman example's uid:gid into a variable,
-    and quotes the android-exempt-unused task path whose `-unused:run`
-    tail matched the curl credential rule.
+    and quotes the android-exempt-unused task path whose `-unused:run` tail matched the curl credential rule.
     At that cutover,
-     the rule had no leading token boundary and any
-    `...-u<word>:<word>` doc line could match it.
-    The later decision in
-    `doc/decision/forbidden-strings-curl-auth-user-boundary.md`
+     the rule had no leading token boundary and any `...-u<word>:<word>` doc line could match it.
+    The later decision in `doc/decision/forbidden-strings-curl-auth-user-boundary.md`
     partially supersedes that behavior:
      line start or horizontal whitespace must now precede the option.
-    The commit also went through the gate cleanly on
-    `doc/planning/forbidden-strings-rule-port-review.md`,
-     ending that
-    file's commit block.
+    The commit also went through the gate cleanly on `doc/planning/forbidden-strings-rule-port-review.md`,
+     ending that file's commit block.
      Side correction:
      the MONGODB_CORE concat!
     split was reverted;
-     probing showed the pattern text cannot
-    self-match (the rule wants `://` right after the scheme,
-     the text
-    interposes `(?:\+srv)?`).
+     probing showed the pattern text cannot self-match (the rule wants `://` right after the scheme,
+     the text interposes `(?:\+srv)?`).
     CI run 29784124951 on `b3808ad16` concluded SUCCESS:
-     the only
-    green push-event run among the last 40 (workflow red since
-    2026-07-12),
+     the only green push-event run among the last 40 (workflow red since 2026-07-12),
      and the local full-tree scan exits 0.
     Unratified proposal from an earlier session:
      AGENTS.md rule `RFY`
     ("'X must change' ratifies the problem,
      not your design;
-     present
-    options per OPT and get the concrete design ratified before
+     present options per OPT and get the concrete design ratified before
     implementing or dispatching") awaits maintainer wording approval.
   - OPEN DECISION,
-     rule-identity UX (user asked "how does one know which
-    rule is the trigger?"):
+     rule-identity UX (user asked "how does one know which rule is the trigger?"):
     the finding `PATH:LINE rule=N` is opaque and the index DRIFTS
     (same builtin rule is `rule=20` alone,
-     `rule=58` with the ~38 local
-    rules loaded,
-     because local rules take `0..k` and builtin is offset
-    above).
+     `rule=58` with the ~38 local rules loaded,
+     because local rules take `0..k` and builtin is offset above).
     KEY CONSTRAINT found:
-     the binary embeds only the compiled baseline
-    automaton and the port stripped all betterleaks descriptions,
+     the binary embeds only the compiled baseline automaton and the port stripped all betterleaks descriptions,
     so a baseline match cannot be mapped to a name/text at runtime;
     `explain`/names/hashes for the baseline all need a build-time
     identity sidecar from `build.rs` (which already parses the source).
@@ -684,15 +569,13 @@ Updated:
     `explain` thin over both.
     User floated a rule HASH;
     assessed:
-     stable across baseline versions but a membership oracle for
-    low-entropy sensitive local rules (needs keyed/HMAC),
+     stable across baseline versions but a membership oracle for low-entropy sensitive local rules (needs keyed/HMAC),
     and names dominate it for the public baseline.
     Forks awaiting user:
     namespaced ids yes/no;
     baseline names vs hashes vs full source;
     local index vs keyed hash.
-    FULL design analysis preserved durably at
-    `doc/planning/forbidden-strings-rule-identity-ux.md`
+    FULL design analysis preserved durably at `doc/planning/forbidden-strings-rule-identity-ux.md`
     (problem,
      redaction scope,
      the runtime-identity constraint,
@@ -740,8 +623,7 @@ Updated:
   the loader (#383) MUST embed a precompiled serialized `RegexSet`
   (`to_bytes`/`from_bytes`);
   update the planning doc's open-questions section.
-- The working tree is clean (agent removed its `probe.rs` debris before
-  committing).
+- The working tree is clean (agent removed its `probe.rs` debris before committing).
 
 Fresh milestones (details in State of play):
 
@@ -756,8 +638,7 @@ Fresh milestones (details in State of play):
 - Remaining in flight:
   #376 only.
   Grace timer FIRED;
-  orchestrator stop procedure was aborted because the user directly told
-  the agent to clean up and commit ASAP;
+  orchestrator stop procedure was aborted because the user directly told the agent to clean up and commit ASAP;
   it reports back imminently with a design decision to resolve,
   which the user believes is answerable from what is already written
   (resolve by citation,
@@ -795,8 +676,7 @@ Assume nothing else survived compaction;
   Persistence of this policy is tracked in #391 (needs-triage);
   do not add it to `AGENTS.md` (user vetoed,
    too specific).
-- The user is authenticated on `crates.io` and authorized publishing
-  `forbidden-regex` from this machine;
+- The user is authenticated on `crates.io` and authorized publishing `forbidden-regex` from this machine;
   the orchestrator (not a subagent) runs the actual `cargo publish`.
   Trusted publishing config comes after the first version exists.
 - Handover duty:
@@ -822,8 +702,7 @@ Assume nothing else survived compaction;
 
 ## Subagent supervision (no timeouts exist)
 
-- The Agent tool has NO timeout parameter (verified against the tool schema
-  2026-07-16);
+- The Agent tool has NO timeout parameter (verified against the tool schema 2026-07-16);
   the #376 and #377 agents were launched unbounded.
   The user is aware and chose not to kill or relaunch them.
 - Available levers:
@@ -833,28 +712,23 @@ Assume nothing else survived compaction;
 - Prompt-embedded stop conditions are the only per-task budget mechanism.
   Prompts so far include scoped ones
   (stop-and-report on max-lines,
-   report-not-fix on new lint families)
-  but no overall effort budget.
+   report-not-fix on new lint families) but no overall effort budget.
 - Policy for every future launch:
   include a soft budget line in the prompt,
-  for example "if this exceeds roughly five hundred tool calls or you hit a
-  wall,
+  for example "if this exceeds roughly five hundred tool calls or you hit a wall,
    stop and report state instead of pushing on".
   The user set the calibration:
   forty is extremely low;
   five hundred is about right.
-- If an agent looks stalled (no completion notification for an unreasonable
-  span),
-   inspect via `TaskList` and stop it with `TaskStop` rather than
-  launching a duplicate into the same crate.
+- If an agent looks stalled (no completion notification for an unreasonable span),
+   inspect via `TaskList` and stop it with `TaskStop` rather than launching a duplicate into the same crate.
 
 ## Hard sequencing constraints
 
 - Never two agents concurrently in the same crate
   (auto-commit on main plus auto-push makes same-crate churn collide).
 - Agents commit with explicit scoped pathspecs
-  (repo git guards reject bulk staging)
-  and put `Closes #N` in the final commit body once acceptance criteria verified;
+  (repo git guards reject bulk staging) and put `Closes #N` in the final commit body once acceptance criteria verified;
   auto-push closes the issue.
 - On push race:
   `git pull --rebase`,
@@ -879,8 +753,7 @@ Done:
    pushed,
    spot-checked.
   API:
-   `RegexSet::line_matches(buf, starts) -> Vec<(usize, usize)>`
-  in `src/regex/batch.rs`;
+   `RegexSet::line_matches(buf, starts) -> Vec<(usize, usize)>` in `src/regex/batch.rs`;
   naive per-line `matches()` loop;
   output ordering line-ascending,
    `matches()` order within a line;
@@ -894,8 +767,7 @@ Done:
 - #378 single-sweep fast path.
   Commit `4575442f3`,
    pushed.
-  `line_matches` now calls `sweep_candidates(buf, starts)` once on the
-  caller's buffer (zero copy);
+  `line_matches` now calls `sweep_candidates(buf, starts)` once on the caller's buffer (zero copy);
   private `resolve_matches(line, has_seed)` gates only the seeded group;
   line-start and seedless groups untouched (deferred to #381);
   ordering contract preserved;
@@ -936,8 +808,7 @@ Running (completion notifications arrive automatically):
   user directly told the agent to clean up and commit ASAP;
   its report arrives imminently and carries a design decision to resolve.
   User guidance:
-   the decision is likely answerable from what is already
-  written (planning doc,
+   the decision is likely answerable from what is already written (planning doc,
    engine README,
    port review conventions);
   resolve by citation,
@@ -948,13 +819,11 @@ Running (completion notifications arrive automatically):
 Also done (session spin-offs):
 
 - #392 in two commits:
-  `25fd8b9c6` (60 test-module implicit_return fixes plus clippy gate widened
-  to `--all-targets`;
+  `25fd8b9c6` (60 test-module implicit_return fixes plus clippy gate widened to `--all-targets`;
   agent correctly stopped on the foreign `disallowed_methods` family)
   and `260823a4a` (60 test `Result::unwrap()` to `.expect()` conversions;
   gate green).
-  Triage decision came from root `clippy.toml` reason text plus
-  sibling-crate precedent (expect,
+  Triage decision came from root `clippy.toml` reason text plus sibling-crate precedent (expect,
    never suppress).
   Scope note posted to #385:
   widen the scanner crate's lib-only clippy task during the teardown.
@@ -964,7 +833,7 @@ Also done (session spin-offs):
   workflow lane in `4b502af20`.
 
 Filed,
- not started:
+not started:
 
 - #391 escalation-policy persistence decision (needs-triage,
    human).
@@ -974,8 +843,7 @@ Filed,
 1.  On #377 completion:
     launch #378 (fast path,
      opus,
-     engine crate)
-    and #379 (differential fuzz target,
+     engine crate) and #379 (differential fuzz target,
      sonnet,
      fuzz sidecar) in parallel.
 2.  On #378 completion:
@@ -983,8 +851,7 @@ Filed,
      engine crate;
     its widened gate then also covers test code added by #377/#378).
 3.  After #378 and #392:
-    orchestrator publishes `forbidden-regex` 0.1.0 and extends
-    `cargo-publish.yml` (#382).
+    orchestrator publishes `forbidden-regex` 0.1.0 and extends `cargo-publish.yml` (#382).
     Publish is authorized;
     run it from this session.
 4.  On #376 plus #377 completion:
@@ -995,8 +862,7 @@ Filed,
      sequential,
      same crate.
 5.  After #385:
-    #386 (fuzz retarget) and #387 (differential validation plus perf)
-    and #388 (git-policy parser,
+    #386 (fuzz retarget) and #387 (differential validation plus perf) and #388 (git-policy parser,
      after #384 in fact) as crates free up.
 6.  #389 cutover reclassified ready-for-agent (user,
      2026-07-17):
@@ -1007,13 +873,11 @@ Filed,
     RESOLVED by user 2026-07-17:
     the current gh secret is STALE;
     the gitignored local rules file is authoritative,
-    so the cutover overwrites the secret from the ported local file
-    without preserving the old value.
+    so the cutover overwrites the secret from the ported local file without preserving the old value.
     AUTHORIZATION (user,
      2026-07-17,
      supersedes the earlier no-read rule):
-    the agent may freely read and manipulate the gitignored local
-    ruleset files;
+    the agent may freely read and manipulate the gitignored local ruleset files;
     the constraint is human exposure,
      not agent context.
     Contents must still never reach any human other than the maintainer:
@@ -1062,8 +926,7 @@ Filed,
    leak-safe error type by construction,
   tracing-subscriber redaction test beyond the letter of the spec,
   correct #217 partial-coverage judgment,
-   disciplined scope on the
-  pre-existing clippy debt).
+   disciplined scope on the pre-existing clippy debt).
   #384 up to par (129 calls;
    one mid-build stall,
    nudged once).
@@ -1078,13 +941,11 @@ Filed,
   pin proven positively,
    zero unexplained deltas).
   #389 up to par and then some (92 calls;
-  isolated the `index.html` finding to the secret ruleset without
-  reading content,
+  isolated the `index.html` finding to the secret ruleset without reading content,
    refused unilateral skip-list expansion,
   flagged the review-doc friction instead of working around it).
 - Standing conclusion:
-   no escalations needed anywhere in the
-  migration;
+   no escalations needed anywhere in the migration;
    sonnet for mechanical,
    opus for bounded judgment held.
 - No escalations recorded yet.
@@ -1092,7 +953,7 @@ Filed,
 ## Sequencing refinement discovered en route
 
 #380 (bench coverage) is blocked in practice by #376,
- not only by #378:
+not only by #378:
 the bench sidecar crate is where #376's port bin lives,
 so #380 launches only after #376 completes.
 
@@ -1100,18 +961,14 @@ so #380 launches only after #376 completes.
 
 - Spot-check each agent's landed commit against the issue's acceptance criteria;
   reopen the auto-closed issue if deficient and relaunch one class up.
-- The differential validation (#387) and the cutover (#389) are the
-  fail-open safety nets;
+- The differential validation (#387) and the cutover (#389) are the fail-open safety nets;
   do not let schedule pressure skip them.
 
 ## The gate was running a 0.1.9 binary against a 0.3.0 parser
 
 Found 2026-08-14 while merging main into `translation-repair-rebased`.
-Every
- push from that worktree was refused with `plugin-threw` and
- `Malformed forbidden-strings scanner output`,
-the same symptom this document
- records against `#388`,
+Every push from that worktree was refused with `plugin-threw` and `Malformed forbidden-strings scanner output`,
+the same symptom this document records against `#388`,
 on a tree where `#388` had long since closed.
 
 ### `#388` was correct; the deployment was not
@@ -1122,8 +979,7 @@ crate source   version = "0.3.0"         2026-08-05
 ```
 
 Two minor versions and three weeks apart.
-The formats differ exactly where the
- parser broke:
+The formats differ exactly where the parser broke:
 
 ```text
 0.1.9   candidate-0:2:5..24 rule=415
@@ -1132,65 +988,49 @@ The formats differ exactly where the
 
 So `#388`'s parser,
 which drops columns and reads a named rule,
-matches the
- SOURCE and always did.
-The real-binary integration test it shipped was red for
- the same reason:
+matches the SOURCE and always did.
+The real-binary integration test it shipped was red for the same reason:
 it spawns `target/release/forbidden-strings`,
-and that path
- held the pre-migration build.
+and that path held the pre-migration build.
 
 `mise run //package/cli/forbidden-strings:build` resolves it.
-After the rebuild
- the strict parser accepts real output untouched,
+After the rebuild the strict parser accepts real output untouched,
 the integration test passes,
- and a full `--all --builtin-rules` sweep of the tree reports nothing.
+and a full `--all --builtin-rules` sweep of the tree reports nothing.
 
 ### The wrong fix, recorded because it was tempting
 
 The first response was to teach the parser to accept both shapes.
 That is worse
- than the bug.
+than the bug.
 A stale binary scans with a stale rule BASELINE,
-so a tolerant
- parser makes the gate report success while missing whatever the current rules
- catch,
+so a tolerant parser makes the gate report success while missing whatever the current rules catch,
 and it does so silently.
 Fail-closed is correct here;
-the tolerance was
- reverted.
+the tolerance was reverted.
 
 What survives is the diagnostic.
-All five throw sites now name the expected
- shape,
+All five throw sites now name the expected shape,
 identify a column span or a numeric rule id as the pre-0.3.0 format,
-say
- the executed binary predates the crate source,
+say the executed binary predates the crate source,
 and give the rebuild command.
 
 ### Why nothing caught it
 
 The integration test exists precisely to catch this drift,
 and it did:
-it was
- red.
+it was red.
 Nobody read it.
-That is the same shape as every other defect found in this
- session's sweep,
+That is the same shape as every other defect found in this session's sweep,
 a signal produced and not consumed,
-and it is worth noting that
- the signal here was a FAILING TEST rather than a log line.
+and it is worth noting that the signal here was a FAILING TEST rather than a log line.
 
 Two smaller consequences worth keeping.
-The gate's numeric `rule=` ids in old
- reports (`rule=28`,
+The gate's numeric `rule=` ids in old reports (`rule=28`,
 `rule=152`,
 `rule=183`,
-`rule=415`) are 0.1.9 indices and do
- not correspond to anything in the current named-rule file,
-so any earlier
- triage that resolved them by line number in `.cache/forbidden-strings.rules.txt`
- was reading an unrelated table.
-And the appendix self-match that
- `doc/troubleshooting/forbidden-strings-appendix-self-match.md` documents no
- longer trips under 0.3.0.
+`rule=415`) are 0.1.9 indices and do not correspond to anything in the current named-rule file,
+so any earlier triage that resolved them by line number in `.cache/forbidden-strings.rules.txt`
+was reading an unrelated table.
+And the appendix self-match that `doc/troubleshooting/forbidden-strings-appendix-self-match.md` documents no
+longer trips under 0.3.0.

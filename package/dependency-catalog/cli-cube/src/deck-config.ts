@@ -180,12 +180,13 @@ export function computeSceneBounds(
  9. Origin label (`O`)
  10. Axis capital labels (`X`, `Y`, `Z`)
  11. Axis dim-name subtitles
- 12. Per-glyph name labels (when toggled)
  
- Display-toggles skip individual layers; `null` returns from
- factories (e.g. empty unknown cluster, no threshold guides) are
- filtered out. The `showWireframe` toggle now controls the
- coordinate planes (the bounding-box wireframe is gone).
+ Per-glyph name labels are baked into the scatter layer textures rather
+ than drawn as a separate layer. Display-toggles skip individual layers;
+ empty layer arrays flatten away, and only the threshold factory returns
+ the {@link NO_THRESHOLD_LAYER} sentinel, which is filtered out. The
+ `showWireframe` toggle now controls the coordinate planes (the
+ bounding-box wireframe is gone).
  
  @param probes - Full probe array.
  

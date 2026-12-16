@@ -1,23 +1,34 @@
 //! Watches for the language servers with a fake kernel:
 //!  shared with the tree,
-//!  given up for the tree under
-//! the limit,
+//!  given up for the tree under the limit,
 //!  their own limit state logged once,
 //!  and retried after the backoff.
 
 /// The decisions under test.
-use super::{ServerRequest, ServerWatches, TreeFirst, reconcile_servers};
+use super::{
+    ServerRequest,
+    ServerWatches,
+    TreeFirst,
+    reconcile_servers,
+};
 /// The tree's decisions,
 ///  run through the sharing kernel.
-use crate::change_watch::reconcile::{Kernel, Request, Watches, reconcile};
+use crate::change_watch::reconcile::{
+    Kernel,
+    Request,
+    Watches,
+    reconcile,
+};
 /// The backoff's first wait,
 ///  and why an add failed.
-use crate::change_watch::{limit::FIRST_LIMIT_RETRY, watch_ops::WatchFailure};
+use crate::change_watch::{
+    limit::FIRST_LIMIT_RETRY,
+    watch_ops::WatchFailure,
+};
 /// What:
 ///  ordered path sets;
 ///  `Path`/`PathBuf` are a borrowed and an owned path;
-///  `Duration`/`Instant`
-///       a time span and a monotonic time point.
+///  `Duration`/`Instant` a time span and a monotonic time point.
 /// Why:
 ///  Every wake gets a time the test chooses,
 ///  so the backoff is checked without waiting.
@@ -28,8 +39,14 @@ use crate::change_watch::{limit::FIRST_LIMIT_RETRY, watch_ops::WatchFailure};
 /// ```
 use std::{
     collections::BTreeSet,
-    path::{Path, PathBuf},
-    time::{Duration, Instant},
+    path::{
+        Path,
+        PathBuf,
+    },
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// A kernel with `free` watches left before it answers with the limit,
@@ -48,7 +65,10 @@ struct Fake {
 impl Kernel for Fake {
     /// Succeed while watches are free,
     ///  then answer with the limit.
-    fn add(&mut self, path: &Path) -> Result<(), WatchFailure> {
+    fn add(
+        &mut self,
+        path: &Path,
+    ) -> Result<(), WatchFailure> {
         self.adds.push(path.to_path_buf());
         assert!(
             !self.live.contains(path),
@@ -64,7 +84,10 @@ impl Kernel for Fake {
     }
 
     /// A removed watch is free again.
-    fn remove(&mut self, path: &Path) {
+    fn remove(
+        &mut self,
+        path: &Path,
+    ) {
         assert!(
             self.live.remove(path),
             "removed a watch that did not exist: {}",
@@ -94,8 +117,7 @@ fn kernel(free: usize) -> Fake {
 }
 
 /// A folder the tree and the servers both want keeps one kernel watch,
-///  and collapsing it in the tree
-/// does not remove the servers' watch.
+///  and collapsing it in the tree does not remove the servers' watch.
 #[test]
 fn a_folder_both_want_keeps_one_watch() {
     let now = Instant::now();
@@ -200,8 +222,7 @@ fn a_folder_the_servers_watch_is_shared_with_the_tree() {
 /// Under the limit,
 ///  the tree gets the watches:
 ///  one held only for the servers is given up,
-///  the servers
-/// enter their own limit state once,
+///  the servers enter their own limit state once,
 ///  and they retry only after the backoff.
 #[test]
 fn the_tree_comes_first_under_the_limit() {

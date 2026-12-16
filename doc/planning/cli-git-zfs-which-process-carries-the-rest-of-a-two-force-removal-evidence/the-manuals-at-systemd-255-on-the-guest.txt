@@ -1,0 +1,183 @@
+==== date
+2026-12-02T03:34:57+00:00
+==== the manager's version, and the kernel's
+systemd 255 (255.4-1ubuntu8.19)
++PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified
+6.8.0-136-generic
+==== the manuals this guest holds, by path
+/usr/share/man/man5/logind.conf.5.gz
+/usr/share/man/man5/systemd.exec.5.gz
+/usr/share/man/man5/systemd.service.5.gz
+/usr/share/man/man5/systemd.kill.5.gz
+/usr/share/man/man8/systemd-logind.service.8.gz
+==== logind.conf(5): UserStopDelaySec
+       UserStopDelaySec=
+           Specifies how long to keep the user record and per-user service
+           user@.service around for a user after they logged out fully. If set
+           to zero, the per-user service is terminated immediately when the
+           last session of the user has ended. If this option is configured to
+           non-zero rapid logout/login cycles are sped up, as the user's
+           service manager is not constantly restarted. If set to "infinity"
+           the per-user service for a user is never terminated again after
+           first login, and continues to run until system shutdown. Defaults
+           to 10s.
+
+           Added in version 240.
+
+       HandlePowerKey=, HandlePowerKeyLongPress=, HandleRebootKey=,
+       HandleRebootKeyLongPress=, HandleSuspendKey=,
+==== logind.conf(5): KillUserProcesses
+       KillUserProcesses=
+           Takes a boolean argument. Configures whether the processes of a
+           user should be killed when the user logs out. If true, the scope
+           unit corresponding to the session and all processes inside that
+           scope will be terminated. If false, the scope is "abandoned", see
+           systemd.scope(5), and processes are not killed. Defaults to "no",
+           but see the options KillOnlyUsers= and KillExcludeUsers= below.
+
+           In addition to session processes, user process may run under the
+           user manager unit user@.service. Depending on the linger settings,
+           this may allow users to run processes independent of their login
+           sessions. See the description of enable-linger in loginctl(1).
+
+           Note that setting KillUserProcesses=yes will break tools like
+           screen(1) and tmux(1), unless they are moved out of the session
+           scope. See example in systemd-run(1).
+
+       KillOnlyUsers=, KillExcludeUsers=
+           These settings take space-separated lists of usernames that
+           override the KillUserProcesses= setting. A user name may be added
+           to KillExcludeUsers= to exclude the processes in the session scopes
+           of that user from being killed even if KillUserProcesses=yes is
+           set. If KillExcludeUsers= is not set, the "root" user is excluded
+           by default.  KillExcludeUsers= may be set to an empty value to
+           override this default. If a user is not excluded, KillOnlyUsers= is
+           checked next. If this setting is specified, only the processes in
+           the session scopes of those users will be killed. Otherwise, users
+           are subject to the KillUserProcesses=yes setting.
+
+       IdleAction=
+==== logind.conf(5): RemoveIPC
+       RemoveIPC=
+           Controls whether System V and POSIX IPC objects belonging to the
+           user shall be removed when the user fully logs out. Takes a boolean
+           argument. If enabled, the user may not consume IPC resources after
+           the last of the user's sessions terminated. This covers System V
+           semaphores, shared memory and message queues, as well as POSIX
+           shared memory and message queues. Note that IPC objects of the root
+           user and other system users are excluded from the effect of this
+           setting. Defaults to "yes".
+
+           Added in version 212.
+
+       StopIdleSessionSec=
+==== systemd-logind.service(8): every line naming the user manager
+==== systemd.exec(5): WorkingDirectory
+       •   Units with WorkingDirectory=, RootDirectory=, RootImage=,
+           RuntimeDirectory=, StateDirectory=, CacheDirectory=, LogsDirectory=
+           or ConfigurationDirectory= set automatically gain dependencies of
+           type Requires= and After= on all mount units required to access the
+           specified paths. This is equivalent to having them listed
+           explicitly in RequiresMountsFor=.
+
+       •   Similarly, units with PrivateTmp= enabled automatically get mount
+           unit dependencies for all mounts required to access /tmp/ and
+           /var/tmp/. They will also gain an automatic After= dependency on
+           systemd-tmpfiles-setup.service(8).
+
+       •   Units whose standard output or error output is connected to journal
+           or kmsg (or their combinations with console output, see below)
+           automatically acquire dependencies of type After= on
+           systemd-journald.socket.
+
+--
+       WorkingDirectory=
+           Takes a directory path relative to the service's root directory
+           specified by RootDirectory=, or the special value "~". Sets the
+           working directory for executed processes. If set to "~", the home
+           directory of the user specified in User= is used. If not set,
+           defaults to the root directory when systemd is running as a system
+           instance and the respective user's home directory if run as user.
+           If the setting is prefixed with the "-" character, a missing
+           working directory is not considered fatal. If
+           RootDirectory=/RootImage= is not set, then WorkingDirectory= is
+           relative to the root of the system running the service manager.
+           Note that setting this parameter might result in additional
+==== systemd.exec(5): PAMName
+       PAMName=
+           Sets the PAM service name to set up a session as. If set, the
+           executed process will be registered as a PAM session under the
+           specified service name. This is only useful in conjunction with the
+           User= setting, and is otherwise ignored. If not set, no PAM session
+           will be opened for the executed processes. See pam(8) for details.
+
+           Note that for each unit making use of this option a PAM session
+           handler process will be maintained as part of the unit and stays
+           around as long as the unit is active, to ensure that appropriate
+           actions can be taken when the unit and hence the PAM session
+--
+           originally started from (and for which PAMName= was configured),
+           and the session scope unit. Any child processes of that process
+           will however be associated with the session scope unit only. This
+           has implications when used in combination with NotifyAccess=all, as
+           these child processes will not be able to affect changes in the
+           original unit through notification messages. These messages will be
+           considered belonging to the session scope unit and not the original
+           unit. It is hence not recommended to use PAMName= in combination
+==== systemd.service(5): Type=simple
+           •   If set to simple (the default if ExecStart= is specified but
+               neither Type= nor BusName= are), the service manager will
+               consider the unit started immediately after the main service
+               process has been forked off (i.e. immediately after fork(), and
+               before various process attributes have been configured and in
+               particular before the new process has called execve() to invoke
+               the actual service binary). Typically, Type=exec is the better
+               choice, see below.
+
+               It is expected that the process configured with ExecStart= is
+               the main process of the service. In this mode, if the process
+               offers functionality to other processes on the system, its
+               communication channels should be installed before the service
+==== systemd.kill(5): KillMode=
+       KillMode=
+           Specifies how processes of this unit shall be killed. One of
+           control-group, mixed, process, none.
+
+           If set to control-group, all remaining processes in the control
+           group of this unit will be killed on unit stop (for services: after
+           the stop command is executed, as configured with ExecStop=). If set
+           to mixed, the SIGTERM signal (see below) is sent to the main
+           process while the subsequent SIGKILL signal (see below) is sent to
+           all remaining processes of the unit's control group. If set to
+           process, only the main process itself is killed (not recommended!).
+           If set to none, no process is killed (strongly recommended
+           against!). In this case, only the stop command will be executed on
+           unit stop, but no process will be killed otherwise. Processes
+           remaining alive after stop are left in their control group and the
+           control group continues to exist after stop unless empty.
+
+           Note that it is not recommended to set KillMode= to process or even
+           none, as this allows processes to escape the service manager's
+           lifecycle and resource management, and to remain running even while
+           their service is considered stopped and is assumed to not consume
+           any resources.
+
+           Processes will first be terminated via SIGTERM (unless the signal
+           to send is changed via KillSignal= or RestartKillSignal=).
+           Optionally, this is immediately followed by a SIGHUP (if enabled
+           with SendSIGHUP=). If processes still remain after:
+
+           •   the main process of a unit has exited (applies to KillMode=:
+               mixed)
+
+           •   the delay configured via the TimeoutStopSec= has passed
+               (applies to KillMode=: control-group, mixed, process)
+
+           the termination request is repeated with the SIGKILL signal or the
+           signal specified via FinalKillSignal= (unless this is disabled via
+           the SendSIGKILL= option). See kill(2) for more information.
+
+           Defaults to control-group.
+
+==== date
+2026-12-02T03:34:57+00:00

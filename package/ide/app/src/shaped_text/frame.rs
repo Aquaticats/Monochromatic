@@ -9,7 +9,10 @@ use crate::annotation_layout::AnnotationFrame;
 ///  where each line's code row starts and how tall rows and the caret are.
 use crate::row_map::RowMap;
 /// Shaped rows and the rectangles that reading geometry derives from them.
-use crate::shaped_row::{ReadingRect, ShapedRow};
+use crate::shaped_row::{
+    ReadingRect,
+    ShapedRow,
+};
 
 /// What:
 ///  The part of a tile's lines that its raster holds,
@@ -66,8 +69,7 @@ pub struct ShapedView {
     /// Physical raster height.
     pub height: u32,
     /// Top of the raster in logical pixels from the top of the text:
-    ///  the top of the first materialized
-    /// line's block,
+    ///  the top of the first materialized line's block,
     /// or the clip's top below it.
     pub origin: f32,
     /// The vertical mapping this frame was shaped against;

@@ -12,7 +12,7 @@
  ```typescript
  // Auto-discovered from ~/.pi/agent/extensions/terminal-title/index.ts
  // or loaded via pi install / pi -e
- pi -e ./packages/pi-plugin/terminal-title/src/index.ts
+ pi -e ./package/pi-plugin/terminal-title/src/index.ts
  ```
  
  @module
@@ -185,7 +185,7 @@ function setTerminalTitle(
  @example
  ```typescript
  // In ~/.pi/agent/settings.json:
- { "packages": ["./packages/pi-plugin/terminal-title"] }
+ { "packages": ["./package/pi-plugin/terminal-title"] }
  ```
  */
 export default function terminalTitle(pi: ForeignBorrowed<ExtensionAPI>,): void {
@@ -303,7 +303,7 @@ export default function terminalTitle(pi: ForeignBorrowed<ExtensionAPI>,): void 
   pi.on(
     'before_agent_start',
     function handleBeforeAgentStart(
-      event: Readonly<BeforeAgentStartEvent>,
+      event: ForeignBorrowed<Readonly<BeforeAgentStartEvent>>,
       ctx: TitleContext,
     ) {
       // Only user-triggered runs carry a prompt; custom-triggered runs get no prompt title.
@@ -323,3 +323,22 @@ export default function terminalTitle(pi: ForeignBorrowed<ExtensionAPI>,): void 
 }
 
 //endregion
+
+//region Internal surface the tests read from built output
+// A test of this package reads the artifact consumers load, never sibling source,
+// so the title building those tests exercise is exported here and marked internal.
+
+/**
+ Internal title building exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  TITLE_PREFIX,
+  titleForEvent,
+  titleForTool,
+  type EventData,
+  type HandledEventType,
+} from './title-builder.ts';
+
+//endregion Internal surface

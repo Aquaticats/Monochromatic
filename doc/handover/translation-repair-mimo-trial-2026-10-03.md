@@ -169,8 +169,7 @@ This trial adds to three letters:
 B for a defect in the package (the ledger's "Recurring code families" section),
 M for a mistake made while fixing ("Process mistakes in this audit"),
 and T for a gap in the tests ("Test suite").
-These three sections moved on 2026-10-23 from `audit-ledger.md`
-to the [areas file][ledger-areas] of the ledger,
+These three sections moved on 2026-10-23 from `audit-ledger.md` to the [areas file][ledger-areas] of the ledger,
 `audit-ledger-areas-of-the-audit-and-the-files-filed-under-each.md`,
 where each stands under the same heading.
 
@@ -186,8 +185,7 @@ where each stands under the same heading.
   in `src/contributor-name-authority.unit.test.ts`,
   "READS NO NAME from a link whose label is empty,
   which shows a reader nothing,
-  rather than its markup (T8)"
-  expects `['Pebble']`
+  rather than its markup (T8)" expects `['Pebble']`
   and gets `['[](https://example.test/whisker)', 'Pebble']`
   (measured).
   The new case in `src/corpus-run/canadian-spelling.unit.test.ts` passes (measured).
@@ -258,8 +256,7 @@ A choice the stated rules and a measurement settle is settled:
 make it and record it (`AGENTS.md` rules QDF,
 QGR,
 QNX).
-A choice that still turns on preference alone
-takes the option that serves the quality of the shipped page,
+A choice that still turns on preference alone takes the option that serves the quality of the shipped page,
 the owner's standing directive of 2026-09-28;
 act on it,
 and record it under "Decisions for the owner to review" with the options,
@@ -347,8 +344,7 @@ a temporary git repository the container's `git` could not make,
 the shallow clone,
 or a case that needs a user other than root;
 one `pass-entry` case
-(an outcome of `resumable-failure` where `stopped` was expected)
-was not traced.
+(an outcome of `resumable-failure` where `stopped` was expected) was not traced.
 On the owner's machine the same suite printed no FAIL line at `14e4e2cea`,
 and the census refuses a suite that fails,
 so work on the owner's machine.
@@ -358,8 +354,7 @@ so work on the owner's machine.
 The symptom is in "Where things stand on 2026-10-03".
 The cause,
 read from the source:
-`contributorForm` in `src/contributor-name-authority.ts`
-finds a link's label end with `unmarked.indexOf('](')`
+`contributorForm` in `src/contributor-name-authority.ts` finds a link's label end with `unmarked.indexOf('](')`
 and returns the token unchanged when `labelEnd <= 1`.
 That one check joins two different cases:
 `-1`,
@@ -515,8 +510,7 @@ one batch per group of files,
 so a batch stays reviewable.
 Before writing anything,
 read how earlier batches recorded their work:
-`git show --stat 23090a91d` (bundle 1)
-and `git show --stat dc9f0449b` (the `page` batch).
+`git show --stat 23090a91d` (bundle 1) and `git show --stat dc9f0449b` (the `page` batch).
 Their messages are the model for yours.
 
 For each stretch,
@@ -527,8 +521,7 @@ then decide which of three it is.
     and the code does the right thing.
     Add a case that runs it and checks what it does,
     in the module's own `*.unit.test.ts`;
-    a module with no test file of its own and no export reaching the package index
-    is cased through an exported caller,
+    a module with no test file of its own and no export reaching the package index is cased through an exported caller,
     as the `page` batch did.
     Assert the result,
     never only that it ran;
@@ -613,15 +606,13 @@ Close the batch in this order:
 4.  Record the batch in one docs commit,
     `docs(module-translation-repair): record T8 <cluster>`:
     a paragraph at the end of the T8 entry of the [audit ledger][ledger]
-    (the T8 entry moved on 2026-10-23 to the [areas file][ledger-areas] of the ledger)
-    naming the cluster,
+    (the T8 entry moved on 2026-10-23 to the [areas file][ledger-areas] of the ledger) naming the cluster,
     the commits,
     the census reading
     and any B entries found,
     and one line under "Trial log" in this file.
 5.  Take a whole-suite census at that commit as the next batch's baseline,
-    and name it under "Trial log"
-    (the practice the snapshot's 2026-09-29 checkpoint records for every batch).
+    and name it under "Trial log" (the practice the snapshot's 2026-09-29 checkpoint records for every batch).
 
 Then the next cluster.
 
@@ -650,19 +641,16 @@ then read the result line named.
 
 - Build:
   `mise run //package/module/translation-repair:build` (moved on 2026-10-18 to
-  `//package/translation-repair/<package>:build`)
-  (measured;
+  `//package/translation-repair/<package>:build`) (measured;
   rolldown prints `Finished` at the end).
 - Build and full suite:
   `mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
-  `//package/translation-repair/<package>:buildAndTest`)
-  (measured;
+  `//package/translation-repair/<package>:buildAndTest`) (measured;
   read the `[PASS]` and `[FAIL]` counts).
 - Named test files,
   after a build:
   `mise run //package/module/translation-repair:test:unit src/<a>.unit.test.ts src/<b>.unit.test.ts` (moved on
-  2026-10-18 to `//package/translation-repair/<package>:test:unit`)
-  (measured).
+  2026-10-18 to `//package/translation-repair/<package>:test:unit`) (measured).
 - Lint:
   `mise run //package/module/translation-repair:lint` (moved on 2026-10-18 to
   `//package/translation-repair/<package>:lint`),
@@ -672,13 +660,11 @@ then read the result line named.
   so it was not run there).
 - Types:
   `mise run //package/module/translation-repair:lint:types` (moved on 2026-10-18 to
-  `//package/translation-repair/<package>:lint:types`)
-  after any TypeScript edit (`AGENTS.md` rule CM6;
+  `//package/translation-repair/<package>:lint:types`) after any TypeScript edit (`AGENTS.md` rule CM6;
   not run in the cloud copy).
 - Source scans:
   `mise run //package/module/translation-repair:source-scans` (moved on 2026-10-18 to
-  `//package/translation-repair/source-scan:source-scans`)
-  for every commit touching the package's source,
+  `//package/translation-repair/source-scan:source-scans`) for every commit touching the package's source,
   docs,
   README or task file,
   since several scans read the docs;
@@ -695,8 +681,7 @@ then read the result line named.
   one cluster at a time".
 - Cache versions before any launch:
   `mise run //package/module/translation-repair:cache-account-audit` (moved on 2026-10-18 to
-  `//package/translation-repair/slice-cache:cache-account-audit`)
-  (the prevention doc's "Before a run launches").
+  `//package/translation-repair/slice-cache:cache-account-audit`) (the prevention doc's "Before a run launches").
 
 ## Rules from `AGENTS.md` that bite in this package
 
@@ -768,7 +753,7 @@ these are the ones the code here trips most.
   each family of mistakes,
   its rule,
   and "Before a run launches".
-- [The package README](../../package/translation-repair/README.md),
+- [The package README](../../package-paused/translation-repair/README.md),
   "Where the rest lives":
   configuration,
   roster,
@@ -777,8 +762,7 @@ these are the ones the code here trips most.
 - [The 2026-09-06 snapshot](translation-repair-handover-2026-09-06.md):
   the operating history,
   "Repository state",
-  "How a pass is launched now"
-  and "Standing constraints".
+  "How a pass is launched now" and "Standing constraints".
 - [The corpus-pass runbook](../runbook/translation-repair-corpus-pass.md),
   for the launch this trial does not make.
 
@@ -914,8 +898,7 @@ and its commit.
   the `gitOutput` catch's rethrow (`33fc7a459`):
   options were keeping the rethrow,
   with the T8 stretch staying open on it,
-  or wrapping every throwable as the sibling `readCorpusBytes` catch
-  already does.
+  or wrapping every throwable as the sibling `readCorpusBytes` catch already does.
   Evidence:
   nano-spawn funnels every throwable through its `getErrorInstance`
   and wraps it as `SubprocessError`
@@ -923,19 +906,17 @@ and its commit.
   `source/spawn.js`;
   its one raw escape needs `options.input`,
   which the corpus call never sends),
-  and a probe on the built package delivered a `CorpusReadError` of kind
-  `other` for a NUL-byte `gitPath`,
+  and a probe on the built package delivered a `CorpusReadError` of kind `other` for a NUL-byte `gitPath`,
   an empty one and a missing binary
   (`~/temp/agent/mimo-trial/corpus-rethrow-probe.mjs`).
   Taken:
   the wrap,
-  since the `kind` field still distinguishes `missing-object` from
-  `other`,
+  since the `kind` field still distinguishes `missing-object` from `other`,
   a catcher reads one failure class either way,
   and T8 has no fourth outcome for a stretch.
   The owner may veto and restore the rethrow,
   which returns the stretch to T8's open count.
 
-[ledger]: ../../package/translation-repair/doc/audit-ledger.md
-[ledger-areas]: ../../package/translation-repair/doc/audit-ledger-areas-of-the-audit-and-the-files-filed-under-each.md
-[prevent]: ../../package/translation-repair/doc/mistake-prevention.md
+[ledger]: ../../package-paused/translation-repair/doc/audit-ledger.md
+[ledger-areas]: ../../package-paused/translation-repair/doc/audit-ledger-areas-of-the-audit-and-the-files-filed-under-each.md
+[prevent]: ../../package-paused/translation-repair/doc/mistake-prevention.md

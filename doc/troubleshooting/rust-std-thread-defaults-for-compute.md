@@ -27,7 +27,7 @@ a single-pattern `RegexSet::compile_lenient` got slower even though one pattern 
   45.6 microseconds per call
 
 `forbidden-strings` validates each user rule with a one-element `RegexSet::new` call
-(`package/forbidden-strings/cli/src/rule/frx.rs:111`),
+(`package/forbidden-strings/cli/src/rule/frx.rs:153`),
 so the uncached lookup would have added its cost once per rule.
 
 ### Stack overflow on deeply nested patterns in spawned threads
@@ -355,8 +355,7 @@ no entry covers Rust std or its thread API.
     Not applicable.
 
 Duplicate search:
-`gh search issues --repo rust-lang/rust 'available_parallelism'` returned
-rust-lang/rust#98168
+`gh search issues --repo rust-lang/rust 'available_parallelism'` returned rust-lang/rust#98168
 ("compile-time regression from switch from num_cpus to available_parallelism needs a regression test"),
 the closest related thread about the call's cost.
 Nothing here advances it:

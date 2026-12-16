@@ -1,14 +1,12 @@
 //! What:
 //! Drift reproduction:
 //! manifests as they were committed before the catalog floors were tightened,
-//! synced
-//! against the catalog of that commit,
+//! synced against the catalog of that commit,
 //! must become exactly what the TypeScript file-enforcer wrote.
 //! Why:
 //! The fixed-point test proves the library changes nothing when nothing should change;
-//! this proves it
-//! makes the same changes as the TypeScript tool when something must.
-//! The fixtures are byte copies of
+//! this proves it makes the same changes as the TypeScript tool when something must.
+//! The fixtures are based on
 //! four real manifests (stale and TypeScript-regenerated) and the catalog they were synced against.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,7 +16,14 @@
 //! ```
 
 /// Imports `monochromatic_dependency_catalog::{Change, ManifestFile, SyncInput, SyncOutput, check, sync}`.
-use monochromatic_dependency_catalog::{Change, ManifestFile, SyncInput, SyncOutput, check, sync};
+use monochromatic_dependency_catalog::{
+    Change,
+    ManifestFile,
+    SyncInput,
+    SyncOutput,
+    check,
+    sync,
+};
 
 /// One real crate:
 /// its path and the stale and expected manifest texts.
@@ -35,15 +40,14 @@ struct Fixture {
 const CATALOG: &str = include_str!("fixtures/drift/catalog.toml");
 
 /// The four real crates;
-/// `desktop-app` depends on `truepeak-core` by path and carries `default-features = false`
-/// sites,
+/// `desktop-app` depends on `truepeak-core` by path and carries `default-features = false` sites,
 /// git-free but feature-rich entries and target-specific tables.
 fn fixtures() -> [Fixture; 4] {
     return [
         Fixture {
-            path: "package/mpm-shadow/cli/Cargo.toml",
-            stale: include_str!("fixtures/drift/mpm-shadow.stale.toml"),
-            expected: include_str!("fixtures/drift/mpm-shadow.expected.toml"),
+            path: "package/chromapm/cli/Cargo.toml",
+            stale: include_str!("fixtures/drift/chromapm.stale.toml"),
+            expected: include_str!("fixtures/drift/chromapm.expected.toml"),
         },
         Fixture {
             path: "package/music-player/desktop-app/Cargo.toml",
@@ -66,11 +70,9 @@ fn fixtures() -> [Fixture; 4] {
 /// The frozen catalog narrowed to the four fixture crates.
 ///
 /// The full catalog holds entries only other crates use and has `catalogPrune = true`,
-/// so syncing four crates
-/// against it prunes the rest;
+/// so syncing four crates against it prunes the rest;
 /// that pruning is the only catalog change,
-/// and the narrowed text is the catalog the
-/// remaining tests use.
+/// and the narrowed text is the catalog the remaining tests use.
 fn narrowed_catalog() -> String {
     let manifests: Vec<ManifestFile> = stale_manifests();
     let input = SyncInput {
@@ -81,7 +83,10 @@ fn narrowed_catalog() -> String {
     let output: SyncOutput = sync(&input).expect("fixtures sync");
     assert!(!output.catalog.changes.is_empty());
     for change in &output.catalog.changes {
-        assert!(matches!(change, Change::CatalogEntryPruned { .. }), "unexpected catalog change {change:?}");
+        assert!(
+            matches!(change, Change::CatalogEntryPruned { .. }),
+            "unexpected catalog change {change:?}"
+        );
     }
     return output.catalog.expected;
 }
@@ -112,7 +117,12 @@ fn stale_manifests_become_the_typescript_output() {
     let output: SyncOutput = sync(&input).expect("fixtures sync");
     assert_eq!(output.catalog.expected, catalog);
     for fixture in fixtures() {
-        assert_eq!(output.expected_manifest(fixture.path), Some(fixture.expected), "{}", fixture.path);
+        assert_eq!(
+            output.expected_manifest(fixture.path),
+            Some(fixture.expected),
+            "{}",
+            fixture.path
+        );
     }
 }
 
@@ -131,7 +141,12 @@ fn check_mode_names_the_drifting_crates() {
     assert!(!report.is_clean());
     assert_eq!(report.drifts.len(), 4);
     for drift in &report.drifts {
-        assert_eq!(drift.changes, vec![Change::GeneratedTableWritten], "{}", drift.path);
+        assert_eq!(
+            drift.changes,
+            vec![Change::GeneratedTableWritten],
+            "{}",
+            drift.path
+        );
         assert_ne!(drift.actual, drift.expected);
     }
     assert_eq!(report.affected_crates.len(), 4);

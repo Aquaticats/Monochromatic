@@ -466,6 +466,62 @@ function buildTwoSlideDeck(): FigmaFile {
 }
 
 /**
+ Build a FigmaFile with a frame nested in another frame, and a text in the inner frame.
+ 
+ The outer frame hangs off the canvas, the inner frame hangs off the outer frame,
+ and the text hangs off the inner frame, so each shape's enclosing frame differs
+ from its own id.
+ */
+function buildNestedFrameFixture(): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.FRAME',
+      name: 'Outer Frame',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 3, },
+      type: 'NodeType.FRAME',
+      name: 'Inner Frame',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 2, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.TEXT',
+      name: 'Nested Text',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 3, }, position: '!', },
+      characters: 'Nested',
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Nested Frame Fixture',
+  },);
+}
+
+/**
  Decode a real Figma export into the value the shipped converter accepts.
  
  The parser reports an absent document with a unique symbol, and the converter's
@@ -661,6 +717,43 @@ await describe({
             expect(frames,).toHaveLength(2,);
             for (const frame of frames)
               expect(frame.parentId,).toBe(ZERO_UUID,);
+          },
+        },),
+        it({
+          name: 'points a canvas frame at the page root frame in frameId, not itself',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildTestFigmaFile(), },);
+            const frame = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'My Frame',),
+            );
+            expect(frame.frameId,).toBe(ZERO_UUID,);
+          },
+        },),
+        it({
+          name: 'points a nested frame at the outer frame in frameId, not itself',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildNestedFrameFixture(), },);
+            const outer = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'Outer Frame',),
+            );
+            const inner = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'Inner Frame',),
+            );
+            expect(outer.frameId,).toBe(ZERO_UUID,);
+            expect(inner.frameId,).toBe(outer.id,);
+          },
+        },),
+        it({
+          name: 'points a child shape at its enclosing frame in frameId',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildNestedFrameFixture(), },);
+            const inner = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'Inner Frame',),
+            );
+            const text = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'Nested Text',),
+            );
+            expect(text.frameId,).toBe(inner.id,);
           },
         },),
         it({

@@ -1,5 +1,11 @@
 # cargo-shadow lean build folders
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+and `mise run toolchain:install` is now `mise run chromapm:install`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+Records of earlier moments keep the names of their time.
+
 Open work and current state of the lean-build-folders plan
 (`doc/planning/lean-build-dirs.md`,
 owner decision of 2026-11-07,
@@ -31,7 +37,7 @@ the retention is wired on the seventeen sibling producers that write records of 
 and the process scan classifies what it cannot read instead of calling it another user's.
 The installed 0.1.5-alpha.8 has `lean records`,
 so the wiring works today;
-the widened name list is in the sources only and needs a release and `mise run toolchain:install`
+the widened name list is in the sources only and needs a release and `mise run chromapm:install`
 before the tasks sweep the names it adds.
 
 ## State
@@ -166,7 +172,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   not the retention's.
   The wiring works against the installed 0.1.5-alpha.8,
   which has `lean records`;
-  the widened name list needs a release and `mise run toolchain:install` before it sweeps anything.
+  the widened name list needs a release and `mise run chromapm:install` before it sweeps anything.
   No producing task was run while making this change.
 - A for container builds:
   `package/ide/app/mise.toml` and `package/nested-wayland-session/cli/mise.toml` do not set the keyed folder.
@@ -254,8 +260,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   `cargo package` verifies by unpacking the crate and building it.
   Measured 2026-11-08 in a disposable crate with `CARGO_BUILD_BUILD_DIR=<base>/{workspace-path-hash}`,
   the same shape as this host's `~/.cargo/config.toml`:
-  it compiled
-  `<base>/75/4a9477468c27be/package/tiny-probe-0.1.0`,
+  it compiled `<base>/75/4a9477468c27be/package/tiny-probe-0.1.0`,
   so the unpacked copy lives inside the workspace's own build tree and no new tree is made.
   The hash-shaped trees of the host build base hold 2,131 `package/tmp-crate` directories
   and 6,763 unpacked crate directories over 45 distinct crate versions
@@ -299,8 +304,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   the skip of `target/**/incremental`,
   `target/verification` and the caches entered at version 0.5.14
   (`5e773a62f4`,
-  2026-11-02)
-  and first shipped in `monochromatic-git-policy-cli-v0.5.18`.
+  2026-11-02) and first shipped in `monochromatic-git-policy-cli-v0.5.18`.
   The brief's 49.5 GB per add is within a percent of its listed total minus incremental state only (49.2 GB),
   which is what a build before 0.5.18 would have written;
   a build carrying this rule would also have left out `target/verification` (6.2 GiB),
@@ -316,8 +320,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   so a record such a process holds can be removed.
   Until 2026-11-08T18:18:16-05:00 every one of those was counted as "unreadable (other users)",
   which was wrong twice:
-  the sweep of one package's directory printed
-  "426 processes read,
+  the sweep of one package's directory printed "426 processes read,
   681 unreadable (other users),
   58 in other mount namespaces judged by identity,
   0 uses under the root",
@@ -387,6 +390,9 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   `lean_sweep_tests::a_unit_a_process_runs_a_program_from_is_kept_even_through_a_link`,
   `lean_idle_trees_tests::a_tree_a_process_runs_a_program_from_is_kept_even_through_a_link`,
   and `lean_proc_scan_tests::a_process_in_another_mount_namespace_holding_a_build_lock_blocks_every_entry_of_the_root`.
+  (Since `60ecd08eef` of 2026-11-27 the second and third of these are reached as
+  `lean_idle_trees::lean_idle_trees_tests::...` and `lean_proc_scan::lean_proc_scan_tests::...`:
+  each test file is declared by the module it tests.)
 - No lean pass can explain the run that lost its test binaries on 2026-11-11:
   the day's pass started 04:30:00,
   finished the trees at 06:21:28 and the units at 07:31:34,
@@ -453,7 +459,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   A budget per mechanism is still open work;
   what replaces the starvation is the position each long pass records
   (see the point below on where a run continues).
-  Until a release and `mise run toolchain:install`,
+  Until a release and `mise run chromapm:install`,
   the timer keeps running the installed 0.1.5-alpha.7 and its old order.
 - Where a run continues,
   in the sources only (2026-11-10,
@@ -513,8 +519,7 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   Every run started those two passes at the front,
   so the trees and profile directories past the bound were never reached.
   Measured times,
-  `RUN_DEADLINE_SECONDS` and the end time are in the README section
-  "The order a run takes its mechanisms in";
+  `RUN_DEADLINE_SECONDS` and the end time are in the README section "The order a run takes its mechanisms in";
   the numbers are also below under "Measured 2026-11-10".
 - The read-only directory that stopped a removal,
   answered in the same branch (issue 6282):
@@ -563,6 +568,88 @@ with the real one it reads the real `build.build-dir` and sweeps the real host b
   volume,
   container,
   build folder or timer was touched while fixing this.
+- The safety and bound fixes of the pre-hold branch
+  `fix/cargo-shadow-lean-keeps-what-its-check-refused-and-never-waits-on-a-fifo`
+  (tip `335462b6fd`) are ported onto `main` in `f78ff589ef`
+  (round of 2026-12-11,
+  `package/cargo-shadow/cli`,
+  `Refs #6376`):
+  every name of a checkout,
+  a Cargo configuration,
+  a build lock,
+  a fingerprint and a toolchain pin is opened so a pipe at it cannot hold the pass;
+  a trash claim's name records the identity the entry was judged at,
+  so a refused entry and a hand-made directory in the trash are left and named;
+  the trash sweep runs before a pass decides whether it has anything of its own to remove;
+  the Podman removal loop,
+  the read of a profile directory and the trash sweep stop at the run's deadline;
+  and a note both mechanisms of the units pass write is named once.
+  Red-first controls and their red answers are in
+  `~/temp/agent/cargo-shadow-cli-issue-6376-lean-deadline-fifo-and-trash-safety-scratch/keep/report.md`
+  (that folder expires;
+  the findings below are this file's durable part).
+  The two gaps this file left open are ported onto `main` in `2940113226`
+  and the three commits after it on the same branch
+  (`5e7caf402b`,
+  `7cb1adfcad`,
+  `3bf23a2f44`;
+  round of 2026-12-11,
+  `package/cargo-shadow/cli`,
+  `Refs #6376`),
+  built from four commits of the branch:
+  `e50b70ceaf`,
+  `02ea358690`,
+  `faeb63daca` and `13d65214f5`,
+  and adapted to the modules `main` has since split those files into:
+  - The tree pass surveys one age per tree,
+    the newest time among the tree's root,
+    its profile directories and their working directories,
+    before it judges one,
+    and judges the whole window oldest write first
+    (`src/lean_idle_trees/survey_and_order.rs`).
+    That time is a lower bound of the tree's newest write,
+    so a tree whose hint is younger than its idle period is kept without the walk over every unit it holds
+    (`src/lean_build_trees/recent_write.rs`,
+    `tree_qualification.rs`),
+    and a tree with an older hint is walked as before.
+    A pass that is cut leaves the last tree it reached along the path order as its position,
+    because the count of judged trees indexes no place in an age order.
+  - The base listing,
+    the profile-directory walk and the `/proc` scan carry the deadline and answer a cut of their own:
+    `list_trees_with_the_folders_not_listed` answers `None`,
+    `profile_dirs_of` answers `WalkUnknown::DeadlinePassed`,
+    and `scan_processes` answers nothing at all rather than the report of the processes it read.
+    Each caller turns that into "judged nothing" or "removed nothing":
+    the trees pass and the units pass name the listing they cut,
+    the tree removal and the guard skip with the walk or the scan named,
+    the run-record retention removes nothing and its summary names the directories it left,
+    and the toolchain retirement keeps every toolchain.
+  - A cut of the records read or of the age survey judges nothing at all,
+    and the report says which of the two ended the pass
+    (`the deadline passed while this pass read the records|the ages of the trees of its window, so it judged nothing`).
+  Red-first controls,
+    each shown to fail with its guard removed:
+  `lean_build_trees_tests::a_base_listing_the_deadline_stopped_answers_no_listing_at_all`,
+  `a_profile_walk_the_deadline_stopped_answers_that_and_finds_no_directory`,
+  `lean_proc_scan_tests::a_scan_the_deadline_stopped_answers_nothing_at_all`,
+  `lean_guard_tests::a_guard_whose_scan_the_deadline_stopped_skips_the_directory_and_never_is_ready`,
+  `lean_run_records_tests::a_record_whose_scan_the_deadline_stopped_is_not_removed`
+  (whose red state removed the record),
+  `lean_idle_trees_tests::a_removal_whose_profile_walk_the_deadline_stopped_removes_nothing`,
+  `the_pass_judges_the_oldest_idle_trees_before_the_younger_ones`,
+  and `a_unit_folder_nothing_can_list_keeps_a_young_tree_from_its_directories_and_an_older_one_from_the_walk`.
+  The red answers are in
+  `~/temp/agent/cargo-shadow-cli-issue-6376-base-scan-deadlines-and-age-first-order-scratch/keep/report.md`
+  (that folder expires;
+  the controls are the durable part).
+  The deletion walk of a claimed tree still has no bound,
+  which the crate README records as the decision it is.
+  Not measured on `main`:
+  what the age survey costs on the real base,
+  and what a bounded pass frees now that it judges oldest first.
+  The branch measured both on its machine
+  (12,555 of 56,521 trees judged in 1,190 s with nothing freed in path order,
+  and the two trees that would have gone reached within 610 s ordered by age).
 
 ## Timer off until the moved checkouts are checked, recorded 2026-11-08T12:43:37-05:00
 
@@ -790,8 +877,7 @@ The log lines with the proof of each removal are in `~/temp/agent/lean`
   before at 2026-11-07T23:52:28-05:00,
   after at 2026-11-08T01:24:39-05:00):
   `/var/mnt/encrypted` (the 860 drive,
-  which also holds the repository move's 150 GiB margin) 976.30 GB to 1113.87 GB
-  available,
+  which also holds the repository move's 150 GiB margin) 976.30 GB to 1113.87 GB available,
   +137.56 GB (128.1 GiB),
   142.25 GB less used;
   `/var/home` (the filesystem of the home directory,

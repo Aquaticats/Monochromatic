@@ -1,0 +1,10 @@
+ye-inside-b3-16-flex-1   active  (4 vCPUs, 16 GiB)  in <region>
+yz-c1                    active  (2 vCPUs, 8 GiB)  in <region>
+yi-outside-standing-1    active  (2 vCPUs, 8 GiB)  in <region>
+yo-probe-in-2            active  (2 vCPUs, 8 GiB)  in <region>
+yk-o1                    active  (2 vCPUs, 8 GiB)  in <region>
+ym-in1                   active  (2 vCPUs, 8 GiB)  in <region>
+yb-doc-i2                active  (2 vCPUs, 8 GiB)  in <region>
+yr-a2                    active  (2 vCPUs, 8 GiB)  in <region>
+yl-o1                    active  (2 vCPUs, 8 GiB)  in <region>
+qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in <region>

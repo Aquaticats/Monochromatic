@@ -1,21 +1,17 @@
 //! Decoding:
 //!  turn an audio file on disk into interleaved `f32` PCM samples.
 //!
-//! One demux path (symphonia probes the container and demuxes packets) feeds
-//! two decode paths:
+//! One demux path (symphonia probes the container and demuxes packets) feeds two decode paths:
 //!  symphonia's own decoders for FLAC/WAV/MP3/Vorbis/AAC/ALAC,
 //! and the `opus` crate (libopus) for Opus,
-//!  because the symphonia 0.6 meta-crate
-//! exposes no Opus decoder (the `symphonia-codec-opus` crate exists but is not
+//!  because the symphonia 0.6 meta-crate exposes no Opus decoder (the `symphonia-codec-opus` crate exists but is not
 //! wired into the `all` feature set).
 //!  `open()` picks the path;
-//!  both implement
-//! `Source`.
+//!  both implement `Source`.
 
 /// What:
 ///      `use std::fs::File;` brings the file-handle type into scope.
-///  `File` is an
-///           owning handle to an open OS file;
+///  `File` is an owning handle to an open OS file;
 ///  dropping it closes the file.
 /// Why:
 ///       We open the audio file and hand the handle to symphonia's stream.
@@ -28,18 +24,15 @@ use std::fs::File;
 
 /// What:
 ///      `use std::path::Path;` imports the borrowed filesystem-path type.
-///  `Path` is an
-///           unsized,
+///  `Path` is an unsized,
 ///  borrowed view of a path (sibling:
 ///  `PathBuf`,
 ///  the owned,
-///  growable
-///           version,
+///  growable version,
 ///  like `&str` vs `String`).
 /// Why:
 ///       `open`/`decode_all` take `&Path` because they only read the path,
-///  they do not
-///           need to own it.
+///  they do not need to own it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,34 +44,32 @@ use std::path::Path;
 ///      `use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};`
 ///           imports decode machinery from the 0.6 `audio` codec sub-module:
 ///           `AudioDecoder` (the trait every audio decoder implements;
-///  was the un-prefixed
-///           `Decoder` in 0.5,
-///  renamed because 0.6 also has video and subtitle decoder
-///           traits),
+///  was the un-prefixed `Decoder` in 0.5,
+///  renamed because 0.6 also has video and subtitle decoder traits),
 ///  `AudioDecoderOptions` (decoder knobs;
 ///  we use defaults,
-///  which keep
-///           gapless playback on;
+///  which keep gapless playback on;
 ///  was `DecoderOptions` in 0.5).
 /// Why:
-///       `SymphoniaSource` holds a `Box<dyn AudioDecoder>` and builds it with default
-///           options.
+///       `SymphoniaSource` holds a `Box<dyn AudioDecoder>` and builds it with default options.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { AudioDecoder, AudioDecoderOptions } from "symphonia/codecs/audio";
 /// ```
-use symphonia::core::codecs::audio::{AudioCodecParameters, AudioDecoder, AudioDecoderOptions};
+use symphonia::core::codecs::audio::{
+    AudioCodecParameters,
+    AudioDecoder,
+    AudioDecoderOptions,
+};
 
 /// What:
 ///      `use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;` imports the
 ///           Opus codec id constant (an `AudioCodecId`,
 ///  a newtype around `u32`,
-///  value
-///           0x1001).
+///  value 0x1001).
 ///  In 0.5 this was the top-level `CODEC_TYPE_OPUS`;
-///  0.6 moved well-known
-///           codec ids into a `well_known` sub-module and made each codec family
+///  0.6 moved well-known codec ids into a `well_known` sub-module and made each codec family
 ///           (audio/video/subtitle) its own id type.
 /// Why:
 ///       We compare the track's codec id against it to route Opus to libopus.
@@ -108,10 +99,8 @@ use symphonia::core::errors::Error;
 /// What:
 ///      `use symphonia::core::formats::probe::Hint;` imports a struct that gives the
 ///           prober a hint (like the file extension) to speed format detection.
-///  In 0.5 this
-///           lived at `symphonia::core::probe::Hint`;
-///  0.6 moved the whole `probe` module
-///           under `formats`.
+///  In 0.5 this lived at `symphonia::core::probe::Hint`;
+///  0.6 moved the whole `probe` module under `formats`.
 /// Why:
 ///       We pass the file extension so probing is fast and reliable.
 ///
@@ -126,36 +115,36 @@ use symphonia::core::formats::probe::Hint;
 ///  `FormatOptions`
 ///           (demux knobs,
 ///  defaults),
-///  `FormatReader` (the trait a demuxed container
-///           implements:
+///  `FormatReader` (the trait a demuxed container implements:
 ///  lists tracks,
 ///  yields packets),
 ///  `SeekMode` (Accurate vs Coarse),
 ///           `SeekTo` (where to seek:
 ///  by time or by frame),
-///  `Track` (one track's id + codec
-///           params + timing),
+///  `Track` (one track's id + codec params + timing),
 ///  `TrackType` (audio / video / subtitle,
-///  used to ask for the
-///           first audio track).
+///  used to ask for the first audio track).
 /// Why:
 ///       We probe into a `FormatReader`,
 ///  pick the first audio `Track`,
 ///  pull packets,
-///  and
-///           seek by absolute frame.
+///  and seek by absolute frame.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { FormatOptions, FormatReader, SeekMode, SeekTo, Track, TrackType } from "symphonia/formats";
 /// ```
 use symphonia::core::formats::{
-    FormatOptions, FormatReader, SeekMode, SeekTo, Track, TrackType,
+    FormatOptions,
+    FormatReader,
+    SeekMode,
+    SeekTo,
+    Track,
+    TrackType,
 };
 
 /// What:
-///      `use symphonia::core::io::MediaSourceStream;` imports the buffered stream
-///           wrapper symphonia reads bytes from.
+///      `use symphonia::core::io::MediaSourceStream;` imports the buffered stream wrapper symphonia reads bytes from.
 /// Why:
 ///       symphonia's probe takes a `MediaSourceStream`,
 ///  not a raw `File`.
@@ -180,29 +169,23 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 
 /// What:
-///      `use symphonia::core::units::{Duration, Timestamp};` imports symphonia's 0.6
-///           timeline new-types.
+///      `use symphonia::core::units::{Duration, Timestamp};` imports symphonia's 0.6 timeline new-types.
 ///  `Timestamp` wraps an `i64` count of timebase ticks (for
 ///           these audio formats one tick = one frame at the sample rate);
-///  `Duration` wraps
-///           a `u64` span of the same ticks.
+///  `Duration` wraps a `u64` span of the same ticks.
 ///  In 0.5 `TimeStamp` was a bare `u64` alias;
-///  0.6
-///           made both real types that force checked/saturating arithmetic.
-///  Sibling you
-///           might expect for seeking:
+///  0.6 made both real types that force checked/saturating arithmetic.
+///  Sibling you might expect for seeking:
 ///  `Time` (seconds),
 ///  which we deliberately do NOT use,
 ///           because `SeekTo::Time` maps second 0 to frame 0,
-///  and Ogg/Opus streams start at
-///           a non-zero frame (the encoder pre-skip),
+///  and Ogg/Opus streams start at a non-zero frame (the encoder pre-skip),
 ///  so "seek to 0 seconds" gets rejected
 ///           as out-of-range;
 ///  we seek by absolute frame instead (see `seek_format`).
 /// Why:
 ///       `SeekTo::Timestamp` needs a `Timestamp`;
-///  `Timestamp::saturating_add` adds a
-///           `Duration`,
+///  `Timestamp::saturating_add` adds a `Duration`,
 ///  which lets us offset the stream's start frame so "the beginning"
 ///           lands on the real first frame rather than the invalid frame 0.
 ///
@@ -210,12 +193,14 @@ use symphonia::core::meta::MetadataOptions;
 /// ```ts
 /// import { Duration, Timestamp } from "symphonia/units";
 /// ```
-use symphonia::core::units::{Duration, Timestamp};
+use symphonia::core::units::{
+    Duration,
+    Timestamp,
+};
 
 /// What:
 ///      `use crate::error::PlayerError;` imports our one app-wide error type.
-///  `crate::`
-///           means "from the root of this crate" (sibling form:
+///  `crate::` means "from the root of this crate" (sibling form:
 ///  `super::` = parent module,
 ///           `self::` = current module).
 /// Why:
@@ -251,8 +236,7 @@ use crate::opus::OpusSource;
 // ```
 #[derive(Clone, Copy, Debug)]
 /// What:
-///      `pub struct AudioSpec { ... }` declares a public record describing a decoded
-///           stream's shape.
+///      `pub struct AudioSpec { ... }` declares a public record describing a decoded stream's shape.
 ///  Fields:
 ///           - `rate: u32`.
 ///  Unsigned 32-bit integer of samples-per-second (e.g. 44100,
@@ -265,11 +249,9 @@ use crate::opus::OpusSource;
 ///  Channel count (1 = mono,
 ///  2 = stereo).
 ///  Siblings:
-///  `u8` (would
-///             fit,
+///  `u8` (would fit,
 ///  but `u16` is the conventional audio-API width),
-///  `usize` (that's for
-///             memory indexing),
+///  `usize` (that's for memory indexing),
 ///  `u32` (more range than any real layout needs).
 ///           - `duration_secs: f64`.
 ///  Track length in seconds as a 64-bit float.
@@ -280,8 +262,7 @@ use crate::opus::OpusSource;
 /// Why:
 ///       Callers (engine,
 ///  UI,
-///  tests) need rate + channels to configure PipeWire and the
-///           seek/position bar's total length.
+///  tests) need rate + channels to configure PipeWire and the seek/position bar's total length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -291,8 +272,7 @@ pub struct AudioSpec {
     /// What:
     ///      `pub rate: u32`.
     ///  Samples per second;
-    ///  see the struct comment for the type
-    ///           choice.
+    ///  see the struct comment for the type choice.
     /// Why:
     ///       PipeWire needs the native rate to set up the stream.
     ///
@@ -304,8 +284,7 @@ pub struct AudioSpec {
     /// What:
     ///      `pub channels: u16`.
     ///  Channel count;
-    ///  see the struct comment for the type
-    ///           choice.
+    ///  see the struct comment for the type choice.
     /// Why:
     ///       Interleaving and PipeWire layout both need the channel count.
     ///
@@ -317,8 +296,7 @@ pub struct AudioSpec {
     /// What:
     ///      `pub duration_secs: f64`.
     ///  Total seconds;
-    ///  see the struct comment for the type
-    ///           choice.
+    ///  see the struct comment for the type choice.
     /// Why:
     ///       The seek bar's maximum and the "x:xx / y:yy" label use it.
     ///
@@ -330,21 +308,15 @@ pub struct AudioSpec {
 }
 
 /// What:
-///      `pub trait Source: Send { ... }` declares an interface (`trait`) that any
-///           decode source must implement.
-///  `: Send` is a SUPERTRAIT bound meaning "values of
-///           this type are safe to move to another thread".
+///      `pub trait Source: Send { ... }` declares an interface (`trait`) that any decode source must implement.
+///  `: Send` is a SUPERTRAIT bound meaning "values of this type are safe to move to another thread".
 ///  Sibling bound:
-///  `Sync` ("safe to
-///           share by reference across threads") which we do NOT require,
-///  because only one
-///           thread (the engine) ever touches a `Source`.
+///  `Sync` ("safe to share by reference across threads") which we do NOT require,
+///  because only one thread (the engine) ever touches a `Source`.
 /// Why:
 ///       The engine runs on its own thread and owns the active source,
-///  so the source
-///           must be `Send`.
-///  The trait lets symphonia and Opus sources be used
-///           interchangeably behind `Box<dyn Source>`.
+///  so the source must be `Send`.
+///  The trait lets symphonia and Opus sources be used interchangeably behind `Box<dyn Source>`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,8 +329,7 @@ pub struct AudioSpec {
 pub trait Source: Send {
     /// What:
     ///      `fn spec(&self) -> AudioSpec;` a method signature (no body,
-    ///  the implementor
-    ///           provides it).
+    ///  the implementor provides it).
     ///  `&self` borrows the source read-only.
     /// Why:
     ///       Callers query rate/channels/duration without consuming it.
@@ -371,16 +342,13 @@ pub trait Source: Send {
 
     /// What:
     ///      `fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError>;`.
-    ///  `&mut self` =
-    ///           exclusive borrow (decoding advances internal state).
+    ///  `&mut self` = exclusive borrow (decoding advances internal state).
     ///  `Vec<f32>` is an owned,
     ///           growable array of 32-bit floats (sibling:
     ///  `&[f32]` borrowed slice,
-    ///  `[f32; N]`
-    ///           fixed array);
+    ///  `[f32; N]` fixed array);
     ///  we return owned so the caller can keep it past this call.
-    ///  An
-    ///           EMPTY `Vec` is the agreed signal for end-of-stream.
+    ///  An EMPTY `Vec` is the agreed signal for end-of-stream.
     /// Why:
     ///       Pull the next block of interleaved samples,
     ///  or learn we are done.
@@ -393,8 +361,7 @@ pub trait Source: Send {
 
     /// What:
     ///      `fn seek(&mut self, secs: f64) -> Result<(), PlayerError>;`.
-    ///  `Result<(), E>`
-    ///           means "succeeds with no value,
+    ///  `Result<(), E>` means "succeeds with no value,
     ///  or fails with E";
     ///  `()` is the empty/unit type
     ///           (like `void`).
@@ -405,7 +372,10 @@ pub trait Source: Send {
     /// ```ts
     /// seek(secs: number): void;
     /// ```
-    fn seek(&mut self, secs: f64) -> Result<(), PlayerError>;
+    fn seek(
+        &mut self,
+        secs: f64,
+    ) -> Result<(), PlayerError>;
 }
 
 /// What:
@@ -438,7 +408,10 @@ pub(crate) fn audio_params_of(track: &Track) -> Option<&AudioCodecParameters> {
 /// ```ts
 /// function audioParamsOrUnsupported(track: Track, message: string): AudioCodecParameters { ... throw new PlayerError.Unsupported(message) ... }
 /// ```
-pub(crate) fn audio_params_or_unsupported<'track>(track: &'track Track, message: &str) -> Result<&'track AudioCodecParameters, PlayerError> {
+pub(crate) fn audio_params_or_unsupported<'track>(
+    track: &'track Track,
+    message: &str,
+) -> Result<&'track AudioCodecParameters, PlayerError> {
     return match audio_params_of(track) {
         Some(params) => Ok(params),
         None => Err(PlayerError::Unsupported(message.to_string())),
@@ -447,19 +420,16 @@ pub(crate) fn audio_params_or_unsupported<'track>(track: &'track Track, message:
 
 /// What:
 ///      `pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError>`.
-///  `Box<dyn
-///           Source>` is an owning pointer to a heap value whose concrete type is erased to
+///  `Box<dyn Source>` is an owning pointer to a heap value whose concrete type is erased to
 ///           "something implementing `Source`" (dynamic dispatch).
 ///  Siblings:
-///  `Rc<dyn Source>`
-///           / `Arc<dyn Source>` are SHARED pointers;
+///  `Rc<dyn Source>` / `Arc<dyn Source>` are SHARED pointers;
 ///  we use `Box` because exactly one owner
 ///           (the engine) holds the source.
 /// Why:
 ///       Probe the file,
 ///  find its audio track,
-///  and return the right kind of decoder
-///           without the caller caring which.
+///  and return the right kind of decoder without the caller caring which.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -588,7 +558,8 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
         // const audio = track.codecParams?.audio();
         // if (!audio) throw new PlayerError.Unsupported("track has no audio codec parameters");
         // ```
-        let audio_params = audio_params_or_unsupported(track, "track has no audio codec parameters")?;
+        let audio_params =
+            audio_params_or_unsupported(track, "track has no audio codec parameters")?;
 
         // What:     `(track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())`.
         //           `track.id` is a `u32` (Copy). `audio_params.codec == CODEC_ID_OPUS`
@@ -634,7 +605,7 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
         // ```ts
         // return source;
         // ```
-        return Ok(Box::new(source))
+        return Ok(Box::new(source));
     } else {
         // What:     `SymphoniaSource::new(format, track, track_id)?`. Builds the
         //           symphonia-decoder source, moving `format`/`track` in.
@@ -653,34 +624,26 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
         // ```ts
         // return source;
         // ```
-        return Ok(Box::new(source))
+        return Ok(Box::new(source));
     }
 }
 
 /// What:
 ///      `pub(crate) fn seek_format(format: &mut dyn FormatReader, track_id: u32, secs: f64) -> Result<(), PlayerError>`.
 ///           Reposition a demuxer to a wall-clock offset,
-///  expressed as SECONDS FROM THE
-///           AUDIBLE START,
-///  by converting it to an ABSOLUTE frame timestamp the container
-///           accepts.
-///  `&mut dyn FormatReader` is a mutable borrow of any demuxer (we lend
-///           it,
+///  expressed as SECONDS FROM THE AUDIBLE START,
+///  by converting it to an ABSOLUTE frame timestamp the container accepts.
+///  `&mut dyn FormatReader` is a mutable borrow of any demuxer (we lend it,
 ///  the caller keeps ownership;
-///  sibling `Box<dyn FormatReader>` would take
-///           ownership,
+///  sibling `Box<dyn FormatReader>` would take ownership,
 ///  which we do not want here).
 /// Why:
 ///       `SeekTo::Time { time: 0s }` maps to frame 0,
-///  but Ogg/Opus streams begin at a
-///           non-zero frame (the encoder pre-skip becomes the track's `start_ts`),
-///  so seeking
-///           to "0 seconds" was rejected with "requested seek timestamp is out-of-range for
+///  but Ogg/Opus streams begin at a non-zero frame (the encoder pre-skip becomes the track's `start_ts`),
+///  so seeking to "0 seconds" was rejected with "requested seek timestamp is out-of-range for
 ///           stream" whenever the user dragged the bar to the very beginning.
-///  Adding
-///           `start_ts` makes second 0 land on the real first audible frame.
-///  Shared by both
-///           decode paths (`SymphoniaSource` here and `OpusSource` in `opus.rs`) so the fix
+///  Adding `start_ts` makes second 0 land on the real first audible frame.
+///  Shared by both decode paths (`SymphoniaSource` here and `OpusSource` in `opus.rs`) so the fix
 ///           and the timeline math live in exactly one place.
 ///
 /// In TS you'd write (pseudocode):
@@ -721,7 +684,9 @@ pub(crate) fn seek_format(
         }
     }
     let Some(track) = found else {
-        return Err(PlayerError::Unsupported("seek: track not found".to_string()));
+        return Err(PlayerError::Unsupported(
+            "seek: track not found".to_string(),
+        ));
     };
 
     // What:     `let start_ts: Timestamp = track.start_ts;`. Copy the track's first-frame
@@ -753,7 +718,9 @@ pub(crate) fn seek_format(
         None => None,
     };
     let Some(rate) = known_rate else {
-        return Err(PlayerError::Unsupported("seek: unknown sample rate".to_string()));
+        return Err(PlayerError::Unsupported(
+            "seek: unknown sample rate".to_string(),
+        ));
     };
 
     // What:     `let n_frames = track.num_frames;`. Copy the optional total audible frame
@@ -869,16 +836,14 @@ pub(crate) fn seek_format(
     // ```ts
     // return;
     // ```
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
 ///      `struct SymphoniaSource { ... }`.
-///  A record holding the live decode state for a
-///           non-Opus track.
+///  A record holding the live decode state for a non-Opus track.
 /// Why:
-///       Bundles the demuxer + decoder + reusable buffer so `next_chunk`/`seek` can
-///           advance them.
+///       Bundles the demuxer + decoder + reusable buffer so `next_chunk`/`seek` can advance them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -916,10 +881,8 @@ struct SymphoniaSource {
     decoder: Box<dyn AudioDecoder>,
     /// What:
     ///      `track_id: u32`.
-    ///  The id of the track we decode (a packet stream may
-    ///           interleave several tracks).
-    ///  `u32` because symphonia ids are `u32` (sibling
-    ///           `usize` would force casts against the API).
+    ///  The id of the track we decode (a packet stream may interleave several tracks).
+    ///  `u32` because symphonia ids are `u32` (sibling `usize` would force casts against the API).
     /// Why:
     ///       Skip packets that belong to other tracks.
     ///
@@ -933,8 +896,7 @@ struct SymphoniaSource {
     ///  The cached rate/channels/duration.
     ///  NOTE:
     ///  for some codecs
-    ///           (AAC/ALAC in MP4) the channel count is unknown until the first packet is
-    ///           decoded,
+    ///           (AAC/ALAC in MP4) the channel count is unknown until the first packet is decoded,
     ///  so `new` refreshes this after priming.
     /// Why:
     ///       `spec()` returns it without recomputing.
@@ -947,8 +909,7 @@ struct SymphoniaSource {
     /// What:
     ///      `pending: Option<Vec<f32>>`.
     ///  The first decoded chunk,
-    ///  buffered by `new` while
-    ///           priming.
+    ///  buffered by `new` while priming.
     ///  `Some(chunk)` until the first `next_chunk` consumes it,
     ///  then `None`.
     /// Why:
@@ -963,13 +924,10 @@ struct SymphoniaSource {
     /// What:
     ///      `n_frames: Option<u64>`.
     ///  Total decoded frames the container reported,
-    ///  if
-    ///           known (`u64` because frame counts of long tracks exceed `u32`;
-    ///  sibling
-    ///           `usize` would vary by platform width).
+    ///  if known (`u64` because frame counts of long tracks exceed `u32`;
+    ///  sibling `usize` would vary by platform width).
     /// Why:
-    ///       Duration is recomputed (`n_frames / rate`) after priming reveals the true
-    ///           rate.
+    ///       Duration is recomputed (`n_frames / rate`) after priming reveals the true rate.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -980,8 +938,7 @@ struct SymphoniaSource {
 
 /// What:
 ///      `impl SymphoniaSource { ... }`.
-///  An inherent-method block (methods tied to the
-///           type itself,
+///  An inherent-method block (methods tied to the type itself,
 ///  not to a trait).
 /// Why:
 ///       Holds the `new` constructor and the `decode_next_raw` helper.
@@ -994,10 +951,8 @@ impl SymphoniaSource {
     /// What:
     ///      `fn new(format: Box<dyn FormatReader>, track: Track, track_id: u32) -> Result<Self, PlayerError>`.
     ///           `Self` is the type being impl'd (`SymphoniaSource`).
-    ///  Takes ownership of
-    ///           `format` and the owned `track` (0.6 moved timing onto `Track`,
-    ///  so we keep the
-    ///           whole track instead of just the codec params).
+    ///  Takes ownership of `format` and the owned `track` (0.6 moved timing onto `Track`,
+    ///  so we keep the whole track instead of just the codec params).
     /// Why:
     ///       Build a decoder from the track's audio params and cache the spec.
     ///
@@ -1020,7 +975,8 @@ impl SymphoniaSource {
         // const audio = track.codecParams?.audio();
         // if (!audio) throw new PlayerError.Unsupported("track has no audio codec parameters");
         // ```
-        let audio_params = audio_params_or_unsupported(&track, "track has no audio codec parameters")?;
+        let audio_params =
+            audio_params_or_unsupported(&track, "track has no audio codec parameters")?;
 
         // What:     `symphonia::default::get_codecs().make_audio_decoder(audio_params, &AudioDecoderOptions::default())?`.
         //           `get_codecs()` returns the global codec registry; `.make_audio_decoder`
@@ -1195,19 +1151,16 @@ impl SymphoniaSource {
         // ```ts
         // return source;
         // ```
-        return Ok(source)
+        return Ok(source);
     }
 
     /// What:
     ///      `fn decode_next_raw(&mut self) -> Result<Vec<f32>, PlayerError>`.
-    ///  A PRIVATE
-    ///           helper (no `pub`):
-    ///  pull packets until one decodes to a non-empty interleaved
-    ///           block,
+    ///  A PRIVATE helper (no `pub`):
+    ///  pull packets until one decodes to a non-empty interleaved block,
     ///  returning it;
     ///  an empty `Vec` means true end-of-stream.
-    ///  Also refreshes
-    ///           `self.spec.rate`/`channels` from each decoded frame's actual audio spec.
+    ///  Also refreshes `self.spec.rate`/`channels` from each decoded frame's actual audio spec.
     /// Why:
     ///       Shared by `new` (priming) and `next_chunk` so the decode loop is written once.
     ///
@@ -1422,8 +1375,7 @@ impl SymphoniaSource {
 
 /// What:
 ///      `impl Source for SymphoniaSource { ... }`.
-///  Implements our `Source` interface for
-///           this type.
+///  Implements our `Source` interface for this type.
 /// Why:
 ///       So `open()` can return it as `Box<dyn Source>`.
 ///
@@ -1435,8 +1387,7 @@ impl Source for SymphoniaSource {
     /// What:
     ///      `fn spec(&self) -> AudioSpec { self.spec }`.
     ///  Read-only borrow;
-    ///  returns a COPY
-    ///           of the cached spec (`AudioSpec` is `Copy`).
+    ///  returns a COPY of the cached spec (`AudioSpec` is `Copy`).
     /// Why:
     ///       Hand callers the stream shape.
     ///
@@ -1452,7 +1403,7 @@ impl Source for SymphoniaSource {
         // ```ts
         // return this.spec;
         // ```
-        return self.spec
+        return self.spec;
     }
 
     /// What:
@@ -1498,13 +1449,12 @@ impl Source for SymphoniaSource {
         // ```ts
         // return this.decodeNextRaw();
         // ```
-        return self.decode_next_raw()
+        return self.decode_next_raw();
     }
 
     /// What:
     ///      `fn seek(&mut self, secs: f64) -> Result<(), PlayerError>`.
-    ///  Jump the demuxer
-    ///           to a time,
+    ///  Jump the demuxer to a time,
     ///  then reset the decoder.
     /// Why:
     ///       Implement the seek control.
@@ -1513,7 +1463,10 @@ impl Source for SymphoniaSource {
     /// ```ts
     /// seek(secs: number): void { ... }
     /// ```
-    fn seek(&mut self, secs: f64) -> Result<(), PlayerError> {
+    fn seek(
+        &mut self,
+        secs: f64,
+    ) -> Result<(), PlayerError> {
         // What:     `seek_format(self.format.as_mut(), self.track_id, secs)?`. Call the shared
         //           helper (defined above this struct). `self.format` is a `Box<dyn
         //           FormatReader>` (an owned, heap demuxer); `.as_mut()` reborrows it as a
@@ -1558,26 +1511,23 @@ impl Source for SymphoniaSource {
         // ```ts
         // return;
         // ```
-        return Ok(())
+        return Ok(());
     }
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "decode_tests.rs"] mod tests;` declares a test-only
 ///           submodule whose code lives in the sibling file `decode_tests.rs`.
-///  `#[cfg(test)]`
-///           gates it to test builds only;
+///  `#[cfg(test)]` gates it to test builds only;
 ///  `#[path = "..."]` aims the module at a flat sibling
 ///           file instead of the default `decode/tests.rs` subdirectory lookup.
-///  The file stays
-///           the `tests` CHILD of decode,
+///  The file stays the `tests` CHILD of decode,
 ///  so its `use super::*` reaches the module items
 ///           (including private ones) unchanged.
 /// Why:
 ///       Keep `decode.rs` to production code;
 ///  the tests live beside it without inflating
-///           this file or its max-lines budget (sibling `*_tests.rs` files are exempt from the
-///           linter).
+///           this file or its max-lines budget (sibling `*_tests.rs` files are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

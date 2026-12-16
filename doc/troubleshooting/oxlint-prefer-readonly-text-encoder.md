@@ -12,7 +12,7 @@ The call is observational,
 but a full `Readonly<TextEncoder>` projection remains unsupported because it also retains mutating `encodeInto`.
 `new TextDecoder(...).decode(bytes)` also initially remained unresolved even though it does not change `bytes`.
 Unlike encoder `encode`,
- decoder `decode` operates on decoder state,
+decoder `decode` operates on decoder state,
 so its exact effect belongs on the receiver rather than the input buffer.
 
 ## Root cause
@@ -130,8 +130,7 @@ The TOML lint no longer reports `TextDecoder.decode(bytes)`.
 5.  **Will they likely fix it?**
      Not applicable.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-     The consumer-side exact-owner catalogue
-    entry and tests are the verified fix.
+     The consumer-side exact-owner catalogue entry and tests are the verified fix.
 
 Nothing should be filed upstream.
 

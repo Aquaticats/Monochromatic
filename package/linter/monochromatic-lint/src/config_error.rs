@@ -31,8 +31,7 @@ pub struct ConfigError {
     /// Rule identifier the message rejects,
     ///  present only for an unregistered rule name.
     /// Why:
-    ///  Path-aware composition adds staleness context for this failure kind
-    ///  without parsing the message text.
+    ///  Path-aware composition adds staleness context for this failure kind without parsing the message text.
     pub unknown_rule: Option<String>,
 }
 
@@ -40,8 +39,7 @@ pub struct ConfigError {
 ///  End one configuration diagnostic with the running binary's identity.
 /// Why:
 ///  A startup failure must name the binary that produced it,
-///  because a stale resolved binary
-///  changes which rules exist without changing the configuration.
+///  because a stale resolved binary changes which rules exist without changing the configuration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,8 +64,7 @@ impl ConfigError {
     ///  ending it with the running binary's identity.
     /// Why:
     ///  Temporary formatted messages must remain valid after validation returns,
-    ///  and every
-    /// configuration rejection must say which binary rejected it.
+    ///  and every configuration rejection must say which binary rejected it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -93,8 +90,7 @@ impl ConfigError {
     ///  Build the rejection of one rule identifier the shipped registry lacks.
     /// Why:
     ///  The message text and the retained identifier stay together,
-    ///  so path-aware composition
-    /// can add staleness context without parsing the message.
+    ///  so path-aware composition can add staleness context without parsing the message.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -119,14 +115,16 @@ impl ConfigError {
     ///  Compose a wrapper message around an already-identified diagnostic.
     /// Why:
     ///  The inner message already ends with the running binary's identity suffix,
-    ///  so this
-    /// constructor deliberately appends no second one.
+    ///  so this constructor deliberately appends no second one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static composed(message: string, unknownRule?: string): ConfigError;
     /// ```
-    pub fn composed(message: String, unknown_rule: Option<String>) -> ConfigError {
+    pub fn composed(
+        message: String,
+        unknown_rule: Option<String>,
+    ) -> ConfigError {
         // What: Store the composed text and the carried marker without decoration.
         // Why: Wrapping renames the affected input,
         //  never the identity of the running binary.
@@ -153,7 +151,10 @@ impl ConfigError {
 /// ```
 impl std::fmt::Display for ConfigError {
     /// Borrow the formatter only while it writes this error's message.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return formatter.write_str(self.message.as_str());
     }
 }

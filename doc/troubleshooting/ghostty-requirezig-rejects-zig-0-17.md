@@ -18,17 +18,14 @@ with further Zig errors (`@cImport` removed,
 The crate vendors Ghostty,
 whose build compares the Zig version with the one it was written for and refuses any other.
 The lock moved Zig from 0.15.2 to 0.17.1 (see `doc/planning/toolchain-always-latest.md`),
-and the Containerfiles were made
-to install the lock's Zig,
+and the Containerfiles were made to install the lock's Zig,
 so the vendored Ghostty met a Zig it does not support.
-The release `libghostty-vt` 0.2.2 on
-crates.io still vendors that Ghostty.
+The release `libghostty-vt` 0.2.2 on crates.io still vendors that Ghostty.
 
 ## Verification
 
 Reproduced in the Zig 0.17.1 proof image of the earlier agent.
-The upstream `Uzaaft/libghostty-rs` main sys crate built in
-2m10s on 0.17.1,
+The upstream `Uzaaft/libghostty-rs` main sys crate built in 2m10s on 0.17.1,
 and `cargo check --all-targets`,
 `cargo clippy --locked --release --all-targets -- --deny warnings`
 and `cargo nextest run --locked --release` (16 tests) pass in that image with the fix below.

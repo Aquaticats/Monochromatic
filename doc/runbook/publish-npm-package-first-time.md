@@ -36,7 +36,7 @@ Prerequisites:
 - An npm account that owns the `@monochromatic-dev` scope,
    with two-factor authentication enabled and the authenticator app at hand.
 - A clone of `https://github.com/Aquaticats/Monochromatic` with `mise` installed and activated
-   and the toolchain provisioned (`mise run toolchain:install`),
+   and the toolchain provisioned (`mise run chromapm:install`),
    so `mise exec -- npm --version` prints `11.19.0` or newer (`npm trust` needs 11.15.0 or newer)
    and `pnpm --version` prints `11.21.0` or newer.
 - `gh` signed in to GitHub with access to the repository:
@@ -149,8 +149,7 @@ TODO
     This command and `npm trust list` open a browser for npm's web authentication every time,
     even with a logged-in token,
     so they must run from your own terminal;
-    an agent's command tool only prints
-    `Open this URL in your browser to authenticate`.
+    an agent's command tool only prints `Open this URL in your browser to authenticate`.
 13. Wait for the registry index to replicate:
     `npm view @monochromatic-dev/logger-core version` until it prints `0.1.0`.
     Expected:

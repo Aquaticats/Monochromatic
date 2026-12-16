@@ -1,0 +1,54 @@
+Search container check output at 2026-12-12T19:36:29+00:00
+Unapproved. Codex retained the check results and the process names.
+The build and package installation output is omitted.
+search-shadow 0.2.3-alpha.11
+SHA-256 00a4d1ee17240e4fc1068c571c68707baf43c2b320fdaa1d5d089136fa63f550
+
+PASS link: rg is linked
+PASS link: grep is linked
+PASS link: egrep is linked
+PASS link: fgrep is linked
+PASS link: ugrep is linked
+PASS link: ug is linked
+PASS link: ag is linked
+PASS link: ack is linked
+PASS link: find is linked
+PASS link: fd is linked
+PASS link: bfs is linked
+PASS link: tree is linked
+PASS link: du is linked
+PASS link: ncdu is linked
+PASS link: tokei is linked
+PASS link: cloc is linked
+PASS link: fdfind (absent) is skipped
+PASS passthrough: rg --version is the real tool's plus the one announcement line
+PASS passthrough: grep --version is the real tool's plus the one announcement line
+PASS passthrough: egrep --version is the real tool's plus the one announcement line
+PASS passthrough: fgrep --version is the real tool's plus the one announcement line
+PASS passthrough: ugrep --version is the real tool's plus the one announcement line
+PASS passthrough: ug --version is the real tool's plus the one announcement line
+PASS passthrough: ag --version is the real tool's plus the one announcement line
+PASS passthrough: ack --version is the real tool's plus the one announcement line
+PASS passthrough: find --version is the real tool's plus the one announcement line
+PASS passthrough: fd --version is the real tool's plus the one announcement line
+PASS passthrough: bfs --version is the real tool's plus the one announcement line
+PASS passthrough: tree --version is the real tool's plus the one announcement line
+PASS passthrough: du --version is the real tool's plus the one announcement line
+PASS passthrough: ncdu --version is the real tool's plus the one announcement line
+PASS passthrough: tokei --version is the real tool's plus the one announcement line
+PASS passthrough: cloc --version is the real tool's plus the one announcement line
+PASS priority: a shadowed grep runs at best-effort level 7
+PASS name: a shadowed grep runs the real executable with the expected command line
+note: this kernel named the shadowed grep grep
+PASS priority: a shadowed find runs at best-effort level 7
+PASS name: a shadowed find runs the real executable with the expected command line
+note: this kernel named the shadowed find find
+PASS refusal: rg -rl
+PASS refusal: rg --hidden with no path
+PASS refusal: grep -rn with no path
+PASS refusal: egrep -r with no path
+PASS refusal: find . without a depth limit
+PASS refusal: bfs without a depth limit
+PASS allowed: grep -rn in a subdirectory
+PASS allowed: find with -maxdepth 2
+PASS allowed: tree, du and ag are only throttled

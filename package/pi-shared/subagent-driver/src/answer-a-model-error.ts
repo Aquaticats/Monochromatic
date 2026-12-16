@@ -2,10 +2,17 @@
  Answering one model error with another attempt, or ending the run on it: the delay, what Pi is sent, and how many attempts a run
  may make.
 
+ One attempt answers no failure's wait: the ask that follows a refusal for size Pi compacted the transcript after. Nothing has to
+ pass for it, so it goes at the next look, and the transcript Pi compacted is the whole difference it makes.
+
  @module
  */
 
-import { MODEL_ERROR_RETRY_MAX_DELAY_MILLISECONDS, } from './driver-constants.ts';
+import { foundTheAgentAlreadyAwake, } from './a-busy-answer-of-pi.ts';
+import {
+  ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE,
+  MODEL_ERROR_RETRY_MAX_DELAY_MILLISECONDS,
+} from './driver-constants.ts';
 import type {
   CommandAnswer,
   RecordOfPiRun,
@@ -16,6 +23,7 @@ import {
   millisecondsLeftUntil,
 } from './deadline.ts';
 import { fieldsOf, } from './read-pi-fields.ts';
+import { askToGoOnAfterARefusal, } from './asking-a-session-to-go-on-after-a-refusal.ts';
 import {
   continuationPromptOf,
   driverRetries,
@@ -55,6 +63,38 @@ export type RetryWaiting = {
 };
 
 /**
+ An attempt to answer a model error with: the prompt Pi is given, which attempt it is under the bound it sits in, and what it
+ answers.
+ */
+type AttemptToSend = {
+  /**
+   The prompt Pi is given.
+   */
+  readonly prompt: string;
+
+  /**
+   Which attempt this is, counting from one, within the bound it sits in.
+   */
+  readonly number: number;
+
+  /**
+   How many attempts of this kind the run allows, so the feed line says which bound this one sits under.
+   */
+  readonly of: number;
+
+  /**
+   Milliseconds the driver waits before this attempt.
+   */
+  readonly delayMilliseconds: number;
+
+  /**
+   What Pi reported of the compaction that finished after the refusal this attempt answers, when this attempt is the ask that
+   follows one. Absent for every other attempt.
+   */
+  readonly compactionAfterTheRefusal?: { readonly reason: string };
+};
+
+/**
  Sends the continuation prompt that answers a model error with another attempt, and counts the attempt once it has gone.
 
  @param watch - watch request
@@ -63,6 +103,8 @@ export type RetryWaiting = {
 
  @param problem - what the model said when its message ended in an error
 
+ @param attempt - the attempt to send: its prompt, its number, the bound it sits in, its wait, and the compaction it follows
+
  @returns why the run is over, or that it goes on
  */
 async function answerWithAnotherAttempt(
@@ -70,10 +112,12 @@ async function answerWithAnotherAttempt(
     watch,
     retry,
     problem,
+    attempt: toSend,
   }: {
     readonly watch: WatchRequest;
     readonly retry: RetryWaiting;
-    readonly problem: string
+    readonly problem: string;
+    readonly attempt: AttemptToSend
   },
 ): Promise<RunProgress> {
   /**
@@ -88,41 +132,47 @@ async function answerWithAnotherAttempt(
   const answersBefore = watch.record
     .answersTaken();
   /**
-   How many attempts the run has made already.
-   */
-  const taken = watch.record
-    .retriesTaken();
-  /**
-   Which attempt this is, counting from one.
-   */
-  const attempt = taken + 1;
-  /**
    Pi's answer, waited for within the run's own deadline.
    */
   const answer = await watch.connection
     .send({
       command: {
         type: 'prompt',
-        message: continuationPromptOf({ problem, },),
+        message: toSend.prompt,
       },
       deadline: watch.deadline,
     },);
+  // A turn Pi started of its own between the look that found it resting and this prompt answers the prompt as its agent being
+  // already processing. Nothing was refused and no attempt was made, so nothing is counted: the turn that met the prompt may
+  // recover the error this attempt answers, which is exactly what the attempt was waiting for. The attempt stays owed, and the
+  // look after that turn settles reads what stands then. Counting it here would spend an attempt on a prompt Pi did not take.
+  if (foundTheAgentAlreadyAwake({ answer, },)) {
+    noteRetryAnswer({
+      answer,
+      record: watch.record,
+    },);
+    watch.record
+      .note({
+        kind: 'problem',
+        problem: 'Pi was already in a turn of its own when the retry prompt went, so the prompt was not taken and no attempt was '
+          + 'counted for it: the run stays up until that turn settles, and the error is answered again then if it still stands',
+      },);
+    // The run stays up for that turn on the read above: Pi is at work until its settle, so no look sends another prompt into it.
+    return 'still-running';
+  }
   // The attempt is counted here rather than when it was scheduled: a wait the wall clock, the stop file or Pi's exit cuts short
   // leaves a model error standing with no attempt behind it, and the summary must not name an attempt nobody made.
   watch.record
     .countRetry({
-      attempt,
-      of: watch.options
-        .retryCap,
-      delayMilliseconds: retryDelayMilliseconds({
-        problem,
-        retryNumber: attempt,
-        baseSeconds: watch.options
-          .retryBaseSeconds,
-      },),
+      attempt: toSend.number,
+      of: toSend.of,
+      delayMilliseconds: toSend.delayMilliseconds,
       kind: kindOfModelError(problem,),
       problem,
       answersBefore,
+      ...(toSend.compactionAfterTheRefusal === undefined
+        ? {}
+        : { compactionAfterTheRefusal: toSend.compactionAfterTheRefusal, }),
     },);
   /**
    What Pi did with the prompt, or what the driver's own bound named instead.
@@ -241,12 +291,16 @@ function noteRetryAnswer({
 
  A failure another attempt may fix is waited out and then answered with a continuation prompt: Pi drops an assistant message
  that ended in an error when it builds the request for the model, so the attempt reads the last state the model produced
- successfully. The delay grows with each attempt and is cut to the time the run has left, so no attempt is waited for past the
- run's own wall clock, and an attempt that falls due once that clock has passed is not sent at all. The attempt also waits for
- Pi to rest: a prompt handed to a Pi that is at work is queued behind that run
+ successfully. A refusal for size is answered at once, and only when Pi compacted the transcript after it, with a prompt that says
+ what happened and asks for nothing new. The delay grows with each attempt and is cut to the time the run has left, so no attempt
+ is waited for past the run's own wall clock, and an attempt that falls due once that clock has passed is not sent at all. The
+ attempt also waits for Pi to rest: a prompt handed to a Pi that is at work is queued behind that run
  or refused, and the error it answers may yet be recovered by that run's own reply. For the same reason nothing is decided on the
- failure while Pi is at work. Once the retries a run allows have gone, and Pi is at rest, the run ends on the error, as it ended
- before any of this existed.
+ failure while Pi is at work. A turn Pi starts between that look and the prompt answers it with Pi's busy error, which refuses
+ nothing: no attempt is counted for it, the run waits for that turn to settle, and the look after it reads what stands then, so a
+ turn that recovered the error needs no attempt and one that ended on it gets the attempt the run owed. Once the retries a run
+ allows have gone, and Pi is at rest, the run ends on the error, as it ended before any of this existed. A run asks its session to
+ go on after a refusal for size once, so a session that meets that refusal again ends the run, and the summary names both attempts.
 
  @param watch - watch request
 
@@ -317,10 +371,28 @@ export async function answerModelError(
       return 'wall-clock';
     }
     else {
+      /**
+       Which attempt this is, counting from one.
+       */
+      const attempt = watch.record
+        .retriesTaken()
+        + 1;
       return await answerWithAnotherAttempt({
         watch,
         retry,
         problem: owed.problem,
+        attempt: {
+          prompt: continuationPromptOf({ problem: owed.problem, },),
+          number: attempt,
+          of: watch.options
+            .retryCap,
+          delayMilliseconds: retryDelayMilliseconds({
+            problem: owed.problem,
+            retryNumber: attempt,
+            baseSeconds: watch.options
+              .retryBaseSeconds,
+          },),
+        },
       },);
     }
   }
@@ -331,6 +403,48 @@ export async function answerModelError(
    What kind of failure the model named.
    */
   const kind = kindOfModelError(failure.problem,);
+  /**
+   What the driver does about a refusal for size: ask the session to go on when Pi compacted the transcript after it, and ask
+   nothing otherwise.
+   */
+  const ask = askToGoOnAfterARefusal({
+    kind,
+    problem: failure.problem,
+    compaction: watch.record
+      .compactionAfterTheRefusal(),
+  },);
+  if (ask.asked) {
+    /**
+     How many times the run has asked its session to go on already.
+     */
+    const askedSoFar = watch.record
+      .asksToGoOnTaken();
+    if (askedSoFar < ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE) {
+      // No wait sits before this attempt: nothing about the provider has to pass, and the transcript Pi compacted is already in
+      // the session, so the request that follows reads it at once.
+      return await answerWithAnotherAttempt({
+        watch,
+        retry,
+        problem: failure.problem,
+        attempt: {
+          prompt: ask.prompt,
+          number: askedSoFar + 1,
+          of: ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE,
+          delayMilliseconds: 0,
+          compactionAfterTheRefusal: { reason: ask.compactionReason, },
+        },
+      },);
+    }
+    // The session met the same refusal again after the run asked it to go on, so the transcript Pi compacted to is still more
+    // than the member takes: a second request built from it earns the same answer, and the run ends on the refusal.
+    watch.record
+      .note({
+        kind: 'problem',
+        problem: `the session refused the request for its size again after the driver asked it to go on once, on the transcript Pi`
+          + ` compacted (${ask.compactionReason}), so no further ask was made`,
+      },);
+    return 'model-error';
+  }
   if (!driverRetries({
     kind,
     problem: failure.problem,

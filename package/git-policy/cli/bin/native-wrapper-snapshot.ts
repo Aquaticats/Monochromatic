@@ -30,15 +30,31 @@ export const subjectCrate = 'git-policy/cli';
 
 /**
  Path crates the subject links, as directories below `package`: the JSONC crate, the catalog specifier crate, the
- scanner with its engine and the Markdown linter library.
+ scanner with its engine, the Markdown linter library, the ZFS binding the root-run clone-mount handler makes its
+ `/dev/zfs` requests through, and the test-folders library the crate split lifted out of the subject (round 10),
+ which its tests link as a dev-dependency.
  `native-wrapper-snapshot.unit.test.ts` checks this list against the path dependencies the manifests declare.
  */
 export const pathCrates = [
+  'disposable-test-folders/core-rust',
   'jsonc-edit/core-rust',
   'catalog-specifier/core-rust',
+  // Round 11 lifted the dependent-version bump planner out of the subject's own crate, so the subject links it as a
+  // path crate like the others and the control below reads its manifest too.
+  'dependent-version-bump-check/core-rust',
+  // Round 11 lifted the job budget library out of the subject's own crate, so the subject links it as a path crate
+  // like the others and the control below reads its manifest too.
+  'parallel-work-within-a-budget/core-rust',
+  // Round 11 lifted the program watch library out of the subject's own crate, so the subject links it as a path crate
+  // like the others and the control below reads its manifest too.
+  'starting-and-watching-programs/core-rust',
+  // Round 11's last lift took the copied-folder repair library out of the subject's own crate, so the subject links it
+  // as a path crate like the others and the control below reads its manifest too.
+  'fix-packages-after-copying-a-folder/core-rust',
   'forbidden-strings/cli',
   'forbidden-strings/core',
   'linter/monochromatic-lint',
+  'zfs/request-to-openzfs-kernel-device',
 ] as const;
 
 /**
@@ -55,22 +71,69 @@ export const wrapperCrates: readonly string[] = [
  The scanner's `build.rs` and `data` hold the baseline its library compiles in, and the dependency layer's stub builder
  copies every linked crate's `Cargo.lock` beside its manifest.
  A file a test reads at run time is part of this list too, or the control that reads it fails in the image while the
- path is there on a checkout: `README.md` is included by a test, and `SPEC.md` is read by the control that holds the
- longest runtime directory the prose states to the number the function returns.
+ path is there on a checkout: `README.md` is included by a test, `SPEC.md` is read by the control that holds the
+ longest runtime directory the prose states to the number the function returns, `e2e/` is read by the control that
+ holds what every document of this package says about a test-only switch, `clippy.toml` is read by the
+ `source_guard` controls that pin the typed ban's disallowed calls, `layout-allow-list/` is read by the control
+ that holds the folder the layout plan's step 7 replaces to the lines of the list that still name it, and
+ `layout-placement/` is read by the controls that hold a library's release files to the crate the plan places them in
+ and that count the release files the placement data puts in a lifted library.
+ The crate's `.config` folder holds the `nextest`
+ profile, which no test reads and the runner around all of them does.
  */
 const crateEntryNames = {
+  // The test-folders library the crate split lifted out of the subject: the dependency layer copies its manifest and
+  // lock beside it, and one control of the subject reads the placement data of the folder it left, not its sources.
+  'disposable-test-folders/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'README.md',
+    'src',
+  ],
   'git-policy/cli': [
+    '.config',
     'Cargo.toml',
     'Cargo.lock',
     'README.md',
     'SPEC.md',
-    'src/native',
+    'clippy.toml',
+    'e2e',
+    // `checking_the_source_tree_against_the_rules/the_zfs_compatibility_gate_folder_is_gone_tests.rs` reads this folder at run time, and a machine
+    // given the sources without it fails that control with "could not be read" where a checkout holds the path.
+    'layout-allow-list',
+    // `checking_the_source_tree_against_the_rules/no_test_changes_the_process_directory_tests.rs` and
+    // `source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` read the decided rows and the lifted
+    // list here at run time, for the crate the plan places a release file in, and fail in the image without them.
+    'layout-placement',
+    'src',
   ],
   'jsonc-edit/core-rust': [
     'Cargo.toml',
     'Cargo.lock',
     'src',
     'fixtures',
+  ],
+  'dependent-version-bump-check/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
+  ],
+  'parallel-work-within-a-budget/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
+  ],
+  'starting-and-watching-programs/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
+  ],
+  // The copied-folder repair library round 11 lifted: the dependency layer copies its manifest and lock beside it, and
+  // the controls of the subject that read a lifted package's files read its `src`.
+  'fix-packages-after-copying-a-folder/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
   ],
   'catalog-specifier/core-rust': [
     'Cargo.toml',
@@ -91,6 +154,11 @@ const crateEntryNames = {
     'src',
   ],
   'linter/monochromatic-lint': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
+  ],
+  'zfs/request-to-openzfs-kernel-device': [
     'Cargo.toml',
     'Cargo.lock',
     'src',
@@ -182,7 +250,13 @@ export async function copySnapshotEntries({
     return cp(
       entry.from,
       entry.to,
-      { recursive: true },
+      {
+        recursive: true,
+        // A link copied verbatim keeps its own relative target, so it resolves inside the snapshot it lands in. Node's
+        // default rewrites a link to the absolute path it resolved to on this host, and a `uses/` link then names a
+        // folder the image does not hold (`AGENTS.md`, rule LYD: every source folder carries one).
+        verbatimSymlinks: true,
+      },
     );
   }));
   /**

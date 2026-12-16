@@ -1,4 +1,5 @@
-import type { StopInput, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
+import { readStopEvidence, } from './stop-evidence.ts';
+import type { StopEvent, } from './stop-host.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
@@ -8,28 +9,28 @@ import {
   UNSET_SETTING,
 } from './auto-continue.ts';
 import {
-  continuationDepth,
   MAX_DEPTH_ENV,
   maxContinuationDepth,
-  readTranscriptTail,
 } from './continuation-depth.ts';
 import {
   hasRunningBackgroundTask,
+  hasRunningCodeTask,
   hasRunningSubagent,
-  workedSinceLastForcedContinuation,
 } from './continuation-progress.ts';
-import { taskListState, } from './continuation-tasks.ts';
 import {
   type StopRemindersOutput,
   stopRemindersDecision,
 } from './decision.ts';
-import { readLunaKey, } from './luna-key.ts';
+import { readGatewayKey, } from './gateway-key.ts';
 import {
-  askLunaSituation,
-  LUNA_SWITCH_ENV,
-  lunaEnabled,
-} from './luna-situation.ts';
-import { hasQueuedTaskNotification, } from './queued-notification.ts';
+  judgeSituation,
+  JUDGE_SWITCH_ENV,
+  SERVED_MODEL,
+  GatewayKeyMissingError,
+  judgeEnabled,
+} from './situation-judge.ts';
+import { notifyMissingKey, } from './missing-key-notice.ts';
+import { findParkedDecision, } from './parked-decision.ts';
 import { alreadyRaised, } from './reminder-history.ts';
 import { questionLead, } from './reminder-lead.ts';
 import { situationAction, } from './situation-action.ts';
@@ -45,9 +46,7 @@ import {
 } from './uncertainty.ts';
 
 import {
-  makeHookInputParser,
   makeJsonWriter,
-  type Parser,
   type JsonWriter,
 } from '../../runtime/handler-runtime.ts';
 
@@ -66,31 +65,27 @@ type StopRemindersDependencies = {
   readonly env: NodeJS.ProcessEnv;
 
   /**
-   `fetch` used for the Luna request.
+   `fetch` used for the Jev request.
    */
   readonly fetchImpl: typeof fetch;
 
   /**
    Credential reader; the default asks the environment, then mise once.
    */
-  readonly readKey: typeof readLunaKey;
+  readonly readKey: typeof readGatewayKey;
 };
 
 /**
  Builds the stop-reminders handler around its ambient inputs.
  
- All environment and filesystem access lives here so the policy stays pure and
- testable. Depth is only computed when forced continuation is enabled, since
- the transcript read is pointless otherwise.
- 
- When forced continuation applies, Luna reads the final message and the verdict
- picks the action (see `situation-action.ts`). State alone still ends the
- chain at the depth limit and when the last forced continuation issued no tool
- call, and a trailing question keeps its own reason, so none of those cases
- spends a request. Any Luna failure falls back to the state-based behavior this
- handler had before Luna and says so in a `systemMessage`.
- 
- @param dependencies - ambient inputs; each defaults to the real one
+ The host reader supplies the task, question and retry evidence. The same policy and
+ judgment call serve both hosts. Word checks also run inside a chain, even when
+ automatic continuation is off. If history is unavailable, an active retry is released.
+
+ A failed judgment requires evidence of pending work. A missing key gets a desktop
+ notification once per session. Other failures produce an inline warning.
+
+  @param dependencies - ambient inputs; each defaults to the real one
  
  @returns handler for the `Stop` event
  
@@ -105,14 +100,14 @@ function createStopRemindersHandler(
     readonly fetchImpl?: StopRemindersDependencies['fetchImpl'];
     readonly readKey?: StopRemindersDependencies['readKey'];
   } = {},
-): (event: ReadonlyDeep<StopInput>,) => Promise<StopRemindersOutput> {
+): (event: ReadonlyDeep<StopEvent>,) => Promise<StopRemindersOutput> {
   /**
    Resolved ambient inputs.
    */
   const {
     env = process.env,
     fetchImpl = fetch,
-    readKey = readLunaKey,
+    readKey = readGatewayKey,
   } = dependencies;
   /**
    Factory logger so every handler line names this hook.
@@ -122,7 +117,7 @@ function createStopRemindersHandler(
     l: logger,
   },);
 
-  return async function stopRemindersHandler(event: ReadonlyDeep<StopInput>,): Promise<StopRemindersOutput> {
+  return async function stopRemindersHandler(event: ReadonlyDeep<StopEvent>,): Promise<StopRemindersOutput> {
     /**
      Handler-scoped logger.
      */
@@ -135,108 +130,105 @@ function createStopRemindersHandler(
      */
     const enabled = autoContinueEnabled(env[AUTO_CONTINUE_ENV] ?? UNSET_SETTING,);
     /**
-     Transcript tail for depth, progress, and task replay.
-     
-     Claude Code does not reliably end a blocked chain, so the depth bound is the
-     only termination guarantee; see `continuation-depth.ts` for the measurement.
+     Prose of the final message, read before the transcript so a question asked in it can ask for the tail.
      */
-    const transcript = (enabled || event.stop_hook_active)
-      ? await readTranscriptTail(event.transcript_path,)
-      : {
-        lines: [],
-        truncated: false,
-      };
+    const finalProse = stripNonProseRegions(event.last_assistant_message ?? '',);
     /**
-     Forced continuations already issued for this human turn.
+     Whether the final message asks the user in prose, which the reminders that say to ask would answer.
      */
-    const depth = continuationDepth(transcript.lines,);
+    const asksInProse = (findTrailingQuestion(finalProse,) !== NO_MATCH)
+      || (findParkedDecision(finalProse,) !== NO_MATCH);
     /**
-     Whether the previous forced continuation produced any tool call.
-     
-     Releases a session that is blocked on something outside the agent control,
-     where pushing again yields another restatement rather than work.
+     Evidence is collected once. A rejected stop cannot be counted from this host flag alone.
      */
-    const worked = workedSinceLastForcedContinuation(transcript.lines,);
+    const evidence = await readStopEvidence({
+      event,
+      needsHistory: enabled || event.stop_hook_active
+        || hasRunningCodeTask(event.background_tasks,)
+        || asksInProse,
+    },);
     /**
-     Whether a finished task's notification is queued and will resume the session.
-
-     `background_tasks` omits a task that finished just before the stop, so an agent
-     that is right about its wait can see an empty list. The transcript still holds
-     the queued notification; see `queued-notification.ts`.
+     Only the host adapter interprets transcript rows.
      */
-    const notificationQueued = hasQueuedTaskNotification(transcript.lines,);
+    const {
+      host,
+      depth,
+      worked,
+      tasks,
+      notificationQueued,
+      livePeerEvidence,
+      questionOpen,
+      questionClosedUnanswered,
+      previousReminders,
+      transcriptLines,
+    } = evidence;
     /**
-     Whether a background task is running or a notification for one is queued.
-
-     The state-based fallback releases on this. With a Luna verdict the table
-     decides on running tasks alone, since a wait the agent claims while nothing
-     runs cannot resume; a queued notification is the one exception and is
-     released before the request, below.
+     Log missing retry evidence too, so a release is distinguishable from an unexamined stop.
      */
-    const waiting = hasRunningBackgroundTask(event.background_tasks,)
-      || notificationQueued;
+    const path = verdictLogPath(env,);
     /**
-     Whether every tracked task is finished.
-     
-     A session with no task list is excluded, since most sessions never create
-     one and releasing on an empty list would disable forced continuation
-     everywhere. A truncated tail is excluded too: a task created before the
-     window and never updated inside it is invisible, so an open list can look
-     finished, and this release must not conclude anything from an absence it
-     cannot see.
-     */
-    const nothingTracked = (!transcript.truncated)
-      && (taskListState(transcript.lines,) === 'all-finished');
-    /**
-     Whether state alone allows another forced continuation.
-     
-     Depth and a lack of progress end the chain without asking anyone; they are the
-     releases that read no text and never needed a judge.
-     */
-    const continuationOpen = enabled
-      && (depth < maxContinuationDepth(env[MAX_DEPTH_ENV] ?? '',))
-      && worked;
-    /**
-     The state-based answer used when Luna is off or unavailable.
-     */
-    const stateBased = continuationOpen && (!waiting)
-      && (!nothingTracked);
-    /**
-     Final assistant message the judge would read.
+     Prose sent by the host always wins over an asynchronously written transcript.
      */
     const message = event.last_assistant_message ?? '';
     /**
-     Trailing question in the final message, or `NO_MATCH`.
+     A queued task can still wake the agent after leaving the host's list of running jobs.
      */
-    const asked = findTrailingQuestion(stripNonProseRegions(message,),);
+    const waiting = hasRunningBackgroundTask(event.background_tasks,) || notificationQueued;
     /**
-     Whether the trailing-question detector already owns this stop.
-
-     Inside a blocked chain it owns the stop only for a question it has not raised in this turn,
-     the same once-per-trigger rule the decision applies.
+     The question may still be on screen, or a prior call closed before the user answered.
      */
-    const trailingQuestion = (asked !== NO_MATCH)
-      && (!(event.stop_hook_active
-        && alreadyRaised({
-          lead: questionLead(asked.sentence,),
-          transcriptLines: transcript.lines,
-        },)));
-
-    if ((!continuationOpen) || trailingQuestion
-      || (message.trim() === '')
-      || (!lunaEnabled(env[LUNA_SWITCH_ENV] ?? '',))) {
-      l.debug('Luna not consulted for this stop',);
-      return stopRemindersDecision({
-        event,
-        forcedContinuationAllowed: stateBased,
-        transcriptLines: transcript.lines,
-      },);
-    }
+    const questionAlreadyAsked = questionOpen || questionClosedUnanswered;
+    /**
+     Inputs to the local reminders, including the evidence used to deduplicate them.
+     */
+    const wording = {
+      event,
+      transcriptLines,
+      previousReminders,
+      questionAlreadyAsked,
+    };
+    /**
+     Do not infer completion from a partial session task list when deliberately using state alone.
+     */
+    const nothingTracked = (!evidence.truncated) && (tasks === 'all-finished');
+    /**
+     Only the intentional off switch requests the original state-only behavior.
+     */
+    const stateOnly = !judgeEnabled(env[JUDGE_SWITCH_ENV] ?? '',);
+    /**
+     The no-progress escape and the depth guard apply before any model request.
+     */
+    const continuationOpen = enabled && (depth < maxContinuationDepth(env[MAX_DEPTH_ENV] ?? '',))
+      && worked;
+    /**
+     A missing key, outage or empty response needs affirmative work evidence.
+     */
+    const stateBased = continuationOpen && (!waiting)
+      && (!evidence.plan)
+      && (!questionAlreadyAsked)
+      && (stateOnly ? !nothingTracked : tasks === 'work-remains');
+    /**
+     A trailing question already carries instructions, so skip the judge for a new trigger.
+     */
+    const asked = findTrailingQuestion(finalProse,);
+    /**
+     Once per turn, with the same question evidence used in the final decision.
+     */
+    const trailingQuestion = (asked !== NO_MATCH) && (!questionAlreadyAsked)
+      && (!(event.stop_hook_active && alreadyRaised({
+        lead: questionLead(asked.sentence,),
+        transcriptLines,
+        previousReminders,
+      },)));
 
     /**
      Record skeleton shared by the verdict and fallback entries.
      */
     const base = {
+      host,
+      backgroundState: host === 'Codex'
+        ? 'unknown' as const
+        : (waiting ? 'running' as const : 'idle' as const),
       sessionId: event.session_id,
       backgroundTasks: (event.background_tasks ?? []).map(function summarize(task,) {
         return {
@@ -246,14 +238,43 @@ function createStopRemindersHandler(
       },),
       depth,
       message,
-      permissionMode: event.permission_mode,
+      permissionMode: evidence.plan ? 'plan' : event.permission_mode,
       sessionCrons: (event.session_crons ?? []).length,
       stopHookActive: event.stop_hook_active,
+      questionToolOpen: questionOpen,
+      questionClosedUnanswered,
     };
     /**
-     Where this stop's record is appended.
+     Missing retries must end. A first Codex stop without a known mode can still receive a wording reminder.
      */
-    const path = verdictLogPath(env,);
+    const missingRetry = event.stop_hook_active && (evidence.unavailable || (!evidence.retryEvidence));
+    if (missingRetry || ((host === 'Codex') && evidence.unavailable)) {
+      l.debug('No reliable turn history for automatic continuation',);
+      if (enabled) {
+        await appendVerdict({
+          path,
+          record: {
+            ...base,
+            outcome: 'skipped',
+            detail: 'turn history unavailable',
+            action: 'release',
+          },
+        },);
+      }
+      return missingRetry ? {} : stopRemindersDecision({
+        ...wording,
+        forcedContinuationAllowed: false,
+      },);
+    }
+    if ((!continuationOpen) || trailingQuestion
+      || (message.trim() === '')
+      || stateOnly) {
+      l.debug('Jev not consulted for this stop',);
+      return stopRemindersDecision({
+        ...wording,
+        forcedContinuationAllowed: stateBased,
+      },);
+    }
 
     /**
      Why this stop is released without a request: the situation cannot be a premature stop.
@@ -263,7 +284,7 @@ function createStopRemindersHandler(
      A queued task notification is delivered as a new turn right after the stop.
      The empty string means none applies.
      */
-    const releaseWithoutAsking = (event.permission_mode === 'plan')
+    const releaseWithoutAsking = evidence.plan
       ? 'plan mode: the agent cannot act yet'
       : (hasRunningSubagent(event.background_tasks,)
         ? 'a subagent is running'
@@ -272,7 +293,7 @@ function createStopRemindersHandler(
           : ''));
     if (releaseWithoutAsking !== '') {
       // Recorded so the verdict log still shows what each skip covered.
-      l.debug(`Luna skipped: ${releaseWithoutAsking}`,);
+      l.debug(`Jev skipped: ${releaseWithoutAsking}`,);
       await appendVerdict({
         path,
         record: {
@@ -283,9 +304,8 @@ function createStopRemindersHandler(
         },
       },);
       return stopRemindersDecision({
-        event,
+        ...wording,
         forcedContinuationAllowed: false,
-        transcriptLines: transcript.lines,
       },);
     }
 
@@ -298,9 +318,9 @@ function createStopRemindersHandler(
         cwd: event.cwd,
       },);
       /**
-       Luna's validated reading of the final message.
+       Jev's validated reading of the final message.
        */
-      const verdict = await askLunaSituation({
+      const verdict = await judgeSituation({
         message,
         key,
         fetchImpl,
@@ -308,7 +328,7 @@ function createStopRemindersHandler(
         // miss, which had none, under the cutoff. It is sent only on a repeated stop with a task running.
         earlierStops: (event.stop_hook_active && hasRunningBackgroundTask(event.background_tasks,))
           ? earlierStopTexts({
-            transcriptLines: transcript.lines,
+            transcriptLines,
             finalMessage: message,
           },)
           : [],
@@ -317,31 +337,47 @@ function createStopRemindersHandler(
        Action the table assigns this verdict given the hook state.
        */
       const action = situationAction({
+        host,
         verdict,
         backgroundTasks: event.background_tasks ?? [],
+        questionAlreadyAsked,
+        livePeerEvidence,
       },);
       // Debug, not info: console.info writes to stdout, which a hook reserves for its JSON output.
-      l.debug(`Luna verdict ${verdict.situation} at ${String(verdict.probability,)}: ${action.kind} (${action.why})`,);
+      l.debug(`Jev verdict ${verdict.situation} at ${String(verdict.probability,)}: ${action.kind} (${action.why})`,);
       await appendVerdict({
         path,
         record: {
           ...base,
-          outcome: 'luna',
+          outcome: 'jev',
+          model: SERVED_MODEL,
           detail: action.why,
           action: action.kind,
           situation: verdict.situation,
           probabilities: verdict.probabilities,
+          ownership: verdict.ownership,
+          evidence: verdict.evidence,
         },
       },);
       return stopRemindersDecision({
-        event,
+        ...wording,
         forcedContinuationAllowed: false,
         situation: action,
-        transcriptLines: transcript.lines,
       },);
     }
     catch (error) {
-      l.warn(`Luna unavailable, using state-based continuation: ${String(error,)}`,);
+      l.warn(`Jev unavailable, using state-based continuation: ${String(error,)}`,);
+      /**
+       One desktop notification replaces an inline warning on every stop without a key.
+       */
+      const missingKey = error instanceof GatewayKeyMissingError;
+      if (missingKey)
+        await notifyMissingKey({
+          host: base.host,
+          sessionId: event.session_id,
+          logPath: path,
+          env,
+        },);
       await appendVerdict({
         path,
         record: {
@@ -352,11 +388,11 @@ function createStopRemindersHandler(
         },
       },);
       return stopRemindersDecision({
-        event,
+        ...wording,
         forcedContinuationAllowed: stateBased,
-        transcriptLines: transcript.lines,
-        notice: `stop-reminders: the Luna check was unavailable (${String(error,)}), `
-          + 'so this stop used the state-based rules.',
+        ...(missingKey ? {} : {
+          notice: `The Jev stop check failed (${String(error,)}). Local checks and pending tasks determined this stop.`,
+        }),
       },);
     }
   };
@@ -365,20 +401,10 @@ function createStopRemindersHandler(
 /**
  Stop-reminders handler wired to the real environment, `fetch`, and credential lookup.
  */
-const stopRemindersHandler: (event: ReadonlyDeep<StopInput>,) => Promise<StopRemindersOutput> =
+const stopRemindersHandler: (event: ReadonlyDeep<StopEvent>,) => Promise<StopRemindersOutput> =
   createStopRemindersHandler();
 
-/**
- Parses raw stdin as a {@link StopInput}.
- 
- Input is trusted; it comes from Claude Code's hook dispatch system.
- 
- @example
- ```ts
- const event = stopRemindersParser(await text(process.stdin));
- ```
- */
-const stopRemindersParser: Parser<StopInput> = makeHookInputParser<StopInput>();
+export { stopRemindersParser, } from './stop-host.ts';
 
 /**
  Serializes the stop-reminders output for stdout.
@@ -401,6 +427,5 @@ export type { StopRemindersDependencies, };
 export {
   createStopRemindersHandler,
   stopRemindersHandler,
-  stopRemindersParser,
   stopRemindersWriter,
 };

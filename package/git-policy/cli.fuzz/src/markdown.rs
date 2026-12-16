@@ -1,25 +1,18 @@
 //! What:
 //! Generators and invariants for the boundaries `markdown/autofix` added:
-//! the
-//!       in-process linter run (its failure status and explanation,
-//! its fixed source and its
-//!       findings) the policy reads,
+//! the in-process linter run (its failure status and explanation,
+//! its fixed source and its findings) the policy reads,
 //! the event form of a pathname that is not UTF-8,
-//! and the
-//!       one-rule linter configuration built from repository-chosen exclude patterns.
+//! and the one-rule linter configuration built from repository-chosen exclude patterns.
 //! Why:
 //!  The linter's run crosses into the policy as typed values,
-//! but the policy must not trust
-//!       them:
+//! but the policy must not trust them:
 //! a failure status,
 //! an empty fixed source for a non-empty file,
-//! or a finding that
-//!       is not a warning of the selected rule with a position must be refused,
-//! and pathnames and
-//!       exclude patterns are chosen by whoever writes the repository and cross into JSON.
+//! or a finding that is not a warning of the selected rule with a position must be refused,
+//! and pathnames and exclude patterns are chosen by whoever writes the repository and cross into JSON.
 //!       Each check states its property without calling the code under test a second time:
-//!       a run's verdict is restated from the contract in `markdown_linter_output.rs`'s module
-//!       comment,
+//!       a run's verdict is restated from the contract in `markdown_linter_output.rs`'s module comment,
 //! an event line is parsed back and its base64 decoded by a decoder written here,
 //!       and a configuration is parsed back and compared with the patterns that built it.
 //!
@@ -29,28 +22,55 @@
 //! ```
 
 /// Import the selectable rules.
-use git_policy_cli::config_schema::MarkdownRule;
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::MarkdownRule;
 /// Import the event form of a pathname and its encoder.
-use git_policy_cli::event_path::{EventPath, base64_standard};
+use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::{
+    EventPath,
+    base64_standard,
+};
 /// Import the one-rule configuration builder.
-use git_policy_cli::markdown_linter_config::{MARKDOWN_FILE_PATTERNS, one_rule_configuration};
+use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_config::{
+    MARKDOWN_FILE_PATTERNS,
+    one_rule_configuration,
+};
 /// Import the reading of one in-process linter run,
 /// its explanation bound and its size bounds.
-use git_policy_cli::markdown_linter_output::{
-    EXPLANATION_LIMIT, LintRun, MAX_FINDINGS_BYTES, MAX_FIXED_BYTES, RemainingFinding,
+use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
+    EXPLANATION_LIMIT,
+    LintRun,
+    MAX_FINDINGS_BYTES,
+    MAX_FIXED_BYTES,
+    RemainingFinding,
     interpret_embedded_run,
 };
 /// Import the finding event and its renderer.
-use git_policy_cli::policy_events::{FindingEvent, PolicyEvent, render_policy_event};
+use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, PolicyEvent};
+use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_event;
 /// Import the policy and lifecycle names a finding event carries.
-use git_policy_cli::policy_registry::{PolicyId, Severity};
-use git_policy_cli::policy_trigger::Trigger;
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
+    PolicyId,
+    Severity,
+};
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the JSONC parser and value model,
 /// used as an independent reader.
-use monochromatic_jsonc_edit::{JsoncEntry, JsoncValue, parse_jsonc, units_to_string};
+use monochromatic_jsonc_edit::{
+    JsoncEntry,
+    JsoncValue,
+    parse_jsonc,
+    units_to_string,
+};
 /// Import the linter's finding model and the two results of one in-process run.
-use monochromatic_lint::diagnostic::{Diagnostic, Label, Severity as LintSeverity, Span};
-use monochromatic_lint::run_embedded::{EmbeddedFailure, EmbeddedRun};
+use monochromatic_lint::diagnostic::{
+    Diagnostic,
+    Label,
+    Severity as LintSeverity,
+    Span,
+};
+use monochromatic_lint::run_embedded::{
+    EmbeddedFailure,
+    EmbeddedRun,
+};
 
 /// The rules every check selects:
 /// the shipped one.
@@ -65,7 +85,10 @@ const SELECTED_CODE: &str = "markdown/lfs-image-url";
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /// The members of a record named `key`.
-fn members<'a>(entries: &'a [JsoncEntry], key: &str) -> Vec<&'a JsoncValue> {
+fn members<'a>(
+    entries: &'a [JsoncEntry],
+    key: &str,
+) -> Vec<&'a JsoncValue> {
     let mut found: Vec<&'a JsoncValue> = Vec::new();
     for entry in entries {
         if let Ok(name) = units_to_string(&entry.key.units)
@@ -79,7 +102,10 @@ fn members<'a>(entries: &'a [JsoncEntry], key: &str) -> Vec<&'a JsoncValue> {
 
 /// The one member named `key`,
 /// when there is exactly one.
-fn only<'a>(entries: &'a [JsoncEntry], key: &str) -> Option<&'a JsoncValue> {
+fn only<'a>(
+    entries: &'a [JsoncEntry],
+    key: &str,
+) -> Option<&'a JsoncValue> {
     let found: Vec<&'a JsoncValue> = members(entries, key);
     if found.len() == 1 {
         return Some(found[0]);
@@ -131,8 +157,7 @@ pub struct GeneratedFinding {
 ///       backslashes,
 /// control and astral characters,
 /// a chooser at or above 224 plants one corruption,
-/// and an odd
-///       line adds a second label,
+/// and an odd line adds a second label,
 /// which the policy must not read.
 ///
 /// In TS you'd write (pseudocode):
@@ -141,7 +166,11 @@ pub struct GeneratedFinding {
 /// ```
 fn generated_finding(chunk: &[u8]) -> GeneratedFinding {
     let first: u8 = *chunk.first().unwrap_or(&1);
-    let line: usize = if first == 255 { usize::MAX } else { usize::from(first) };
+    let line: usize = if first == 255 {
+        usize::MAX
+    } else {
+        usize::from(first)
+    };
     let column: usize = usize::from(*chunk.get(1).unwrap_or(&1)) << 20;
     let chooser: u8 = *chunk.get(2).unwrap_or(&0);
     let message: String =
@@ -168,16 +197,29 @@ fn generated_finding(chunk: &[u8]) -> GeneratedFinding {
         severity,
         message,
         String::from("pkg/README.md"),
-        Span { offset: 0, length: 1, line, column },
+        Span {
+            offset: 0,
+            length: 1,
+            line,
+            column,
+        },
     );
     if corruption == Some("no labels") {
         finding.labels.clear();
     } else if line % 2 == 1 {
         finding.labels.push(Label {
-            span: Span { offset: 5, length: 2, line: 7, column: 9 },
+            span: Span {
+                offset: 5,
+                length: 2,
+                line: 7,
+                column: 9,
+            },
         });
     }
-    return GeneratedFinding { finding, corruption };
+    return GeneratedFinding {
+        finding,
+        corruption,
+    };
 }
 
 /// The finding of a generated finding,
@@ -208,8 +250,7 @@ pub fn generated_findings(data: &[u8]) -> Vec<GeneratedFinding> {
 /// The finding a usable run may carry,
 /// restated from the contract:
 /// a warning of the selected rule,
-/// with a
-///       position taken from its first label.
+/// with a position taken from its first label.
 /// Why:
 ///  Restated from `markdown_linter_output.rs`'s module comment,
 /// not from its code.
@@ -261,9 +302,15 @@ impl RunSpec {
     /// The result the linter library would return for these fields.
     fn outcome(&self) -> Result<EmbeddedRun, EmbeddedFailure> {
         if let Some(exit_status) = self.failure {
-            return Err(EmbeddedFailure { exit_status, explanation: self.explanation.clone() });
+            return Err(EmbeddedFailure {
+                exit_status,
+                explanation: self.explanation.clone(),
+            });
         }
-        return Ok(EmbeddedRun { fixed: self.fixed.clone(), findings: self.findings.clone() });
+        return Ok(EmbeddedRun {
+            fixed: self.fixed.clone(),
+            findings: self.findings.clone(),
+        });
     }
 }
 
@@ -282,32 +329,43 @@ fn quoted_explanation(explanation: &str) -> String {
 /// Assert the reader's verdict on one in-process run against the contract.
 /// Why:
 ///  Only a status-0 run with a source that is not empty for a non-empty input,
-/// and findings that are all warnings
-///       of the selected rule with a position,
+/// and findings that are all warnings of the selected rule with a position,
 /// is usable,
 /// and then exactly as stated;
-/// every other run is refused with
-///       a reason that names what is wrong.
+/// every other run is refused with a reason that names what is wrong.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function checkRun(input: Buffer, spec: RunSpec): void;
 /// ```
-pub fn check_run(input: &[u8], spec: &RunSpec) {
+pub fn check_run(
+    input: &[u8],
+    spec: &RunSpec,
+) {
     let verdict: Result<LintRun, String> = interpret_embedded_run(input, RULES, spec.outcome());
     if let Some(status) = spec.failure {
         let reason: String = verdict.expect_err("a failed run is refused");
         let quoted: String = quoted_explanation(spec.explanation.as_str());
-        assert!(reason.ends_with(quoted.as_str()), "the reason quotes the explanation: {reason}");
+        assert!(
+            reason.ends_with(quoted.as_str()),
+            "the reason quotes the explanation: {reason}"
+        );
         if status == 2 {
-            assert!(reason.contains("could not finish (exit status 2)"), "{reason}");
+            assert!(
+                reason.contains("could not finish (exit status 2)"),
+                "{reason}"
+            );
         } else {
-            assert!(reason.contains(format!("exited with status {status}").as_str()), "{reason}");
+            assert!(
+                reason.contains(format!("exited with status {status}").as_str()),
+                "{reason}"
+            );
         }
         return;
     }
     if spec.fixed.is_empty() && !input.is_empty() {
-        let reason: String = verdict.expect_err("an empty fixed source for a non-empty file is refused");
+        let reason: String =
+            verdict.expect_err("an empty fixed source for a non-empty file is refused");
         assert!(reason.contains("empty fixed source"), "{reason}");
         return;
     }
@@ -318,21 +376,30 @@ pub fn check_run(input: &[u8], spec: &RunSpec) {
             None => {
                 let reason: String =
                     verdict.expect_err("a finding the contract refuses refuses the run");
-                assert!(reason.contains(format!("finding {} ", index + 1).as_str()), "{reason}");
+                assert!(
+                    reason.contains(format!("finding {} ", index + 1).as_str()),
+                    "{reason}"
+                );
                 return;
             }
         }
     }
     let run: LintRun = verdict.expect("a run the contract accepts is used");
-    assert_eq!(run.fixed, spec.fixed.as_bytes(), "the fixed source is the output");
-    assert_eq!(run.remaining, expected, "the findings are the warnings, in order");
+    assert_eq!(
+        run.fixed,
+        spec.fixed.as_bytes(),
+        "the fixed source is the output"
+    );
+    assert_eq!(
+        run.remaining, expected,
+        "the findings are the warnings, in order"
+    );
 }
 
 /// What:
 /// Assert the reader's invariants over raw bytes:
 /// the first byte picks how the run ended,
-/// the second where the
-///       fixed source ends,
+/// the second where the fixed source ends,
 /// the rest is the explanation of a failure or the findings of a run.
 /// Why:
 ///  Any outcome must never panic the reader or be accepted against the contract.
@@ -422,8 +489,7 @@ pub fn check_generated_records(data: &[u8]) {
 /// Why:
 ///  The bounds are the former child's output caps;
 /// fuzz inputs are far too small to reach them,
-/// so a control
-///       builds the two oversized runs the bounds describe.
+/// so a control builds the two oversized runs the bounds describe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -438,7 +504,10 @@ pub fn check_oversized_runs() {
     };
     let reason: String = interpret_embedded_run(b"a", RULES, fixed_too_large.outcome())
         .expect_err("a fixed source over the bound is refused");
-    assert!(reason.contains(MAX_FIXED_BYTES.to_string().as_str()), "{reason}");
+    assert!(
+        reason.contains(MAX_FIXED_BYTES.to_string().as_str()),
+        "{reason}"
+    );
     let mut large_finding: GeneratedFinding = generated_finding(&[1, 1, 0]);
     large_finding.finding.message = "m".repeat(MAX_FINDINGS_BYTES + 1);
     let findings_too_large: RunSpec = RunSpec {
@@ -525,11 +594,9 @@ fn event_members(line: &str) -> Vec<JsoncEntry> {
 /// Assert the event invariants of a pathname of any bytes.
 /// Why:
 ///  `path` is always the replaced text,
-/// `pathBytes` is present exactly when that text
-///       is not the name,
+/// `pathBytes` is present exactly when that text is not the name,
 /// and its base64 decodes back to the name;
-/// a fix summary's byte list
-///       lines up with its text list.
+/// a fix summary's byte list lines up with its text list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -556,6 +623,9 @@ pub fn check_event_path(data: &[u8]) {
             path: Some(path.clone()),
             location: None,
             fix_available: false,
+            // `None` is the absent variant of "a commit's answer or nothing": a `markdown-autofix` hint never says
+            // what a commit does with the bytes, so this finding carries no answer to say.
+            commit_correction: None,
         }),
     );
     assert!(

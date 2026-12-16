@@ -78,6 +78,14 @@ the fixed answers say whether that operation waits,
 and whether the person's own work or an ignored or untracked file the restored tree tracks stands where its reset
 writes,
 so every answer its guard can give is reached.
+A form that writes a tree is asked for the work an index mark hides,
+and these answers cannot make that listing:
+the subject's answer types keep their fields crate-private,
+so a provider outside the crate cannot spell "nothing is hidden".
+Such a form therefore stops as one whose facts are unavailable instead of being forwarded,
+and the two questions behind that listing
+(an untracked file at a path the tree writes,
+and the entry a forced `git mv` writes over) are answered empty and reached by no mode.
 A write of the settings every worktree shares is refused in a linked worktree,
 naming the main checkout the fixed location puts beside it,
 and left to Git where no other checkout shares them.
@@ -167,8 +175,7 @@ and is itself left alone.
 Runs the copy owner token reader,
 the readers of the owner token in a journal name and a temporary file name,
 the transaction owner record reader
-and the `/proc/<pid>/stat` start-time reader
-over raw bytes and over tokens,
+and the `/proc/<pid>/stat` start-time reader over raw bytes and over tokens,
 names,
 records and stat lines built from the input.
 A copy's journal,
@@ -251,14 +258,13 @@ and a state carries no space.
 
 Runs `decode`,
 the reader of a single-owner claim file
-(`package/git-policy/cli/src/native/lock/single_owner_claim.rs`),
+(`package/git-policy/cli/src/native/lock/single_owner_claim_record.rs`),
 over raw text and over claim files built from the input.
 A built file chooses its first line
 (the current folder spelling,
 the earlier one,
 the current one in capitals,
-or the header with no folder name)
-and then one of six shapes:
+or the header with no folder name) and then one of six shapes:
 a released claim,
 the same followed by a line no reader acts on,
 a whole owned claim,
@@ -268,6 +274,11 @@ an owned claim one field edit leaves naming no process
 an empty birth identity,
 or no namespace line),
 or a released line a trailing space makes a near miss.
+A whole owned claim chooses whether its owner is a command's own removal or a forced removal's detached child,
+which writes the act line and the moment the act began after the three owner lines,
+and the edit shapes also write an act line with no moment,
+a moment with no act line,
+and an act line whose moment is empty.
 Its process id is a positive one,
 zero,
 a negative one,
@@ -288,6 +299,7 @@ or the line is left out.
 An accepted claim must name one of the two folder spellings,
 a released claim or a process id of at least one with a non-empty birth identity,
 and a namespace that is never the released marker,
+the act and its moment arrive together or not at all,
 and it must hold exactly its own record when restated here in the current spelling.
 A hand-written file whose field ends in a carriage return is read without that carriage return,
 because line splitting removes it,
@@ -420,7 +432,8 @@ every final-newline outcome,
 accepted and refused owner tokens,
 every claim outcome
 (a released claim,
-an owned claim and a refusal),
+an owned claim,
+the same held by a forced removal's child and a refusal),
 running,
 exited and malformed stat lines,
 so an invariant that is never reached cannot pass unnoticed.
@@ -461,22 +474,60 @@ so it resolves the subject's whole dependency graph,
 and a dependency the subject gains,
 drops or moves makes this lock stale.
 The subject's `lint:sidecar-locks`
-(`package/git-policy/cli/bin/native-sidecar-lock-check.ts`)
-fails on a lock that fell behind,
+(`package/git-policy/cli/bin/native-sidecar-lock-check.ts`) fails on a lock that fell behind,
 and the subject's container gate runs the same check before it builds anything;
 the root `lint` still reaches this package's own `lint`,
-which compiles the targets against the subject.
+which compiles the targets against the subject,
+and the subject's own `lint` compiles this package with `lint:sidecar-compiles`
+(`package/git-policy/cli/bin/native-sidecar-compile-check.ts`),
+so a type the subject publishes that moves fails the subject's own lint in the run that moved it
+(issue 6683:
+two fields moved and this package did not compile on `main` for two days,
+while only the workflow below was red).
+
+None of those three is a task a round runs.
+A round runs the wrapper's check,
+its Clippy and its tests on a rented machine,
+and until 2026-12-04 none of them compiled this package:
+the check call was `cargo check --locked --offline --all-targets` in the subject's own folder,
+and this package was not even in the snapshot the machine unpacked.
+So this package did not compile from 2026-12-02,
+when the subject gained two `RepositoryFacts` items at `c8e41dd3ca`,
+and the `forced_act_since` field of `ClaimRecord` at `47a3eef288`,
+until the round that mended it on 2026-12-04,
+while every check of the subject stayed green.
+Now the rented check action compiles this package after the subject's own cargo line,
+with the first command of this package's `lint:types` task,
+and `package/git-policy/cli/bin/native-rented-machine-command.ts` holds those words beside its own;
+the action's snapshot carries this package's manifest,
+lock,
+sources,
+targets,
+example and seeds
+(`sidecarEntriesOf` in `package/git-policy/cli/bin/native-rented-machine-worktree-snapshot.ts`),
+and `package/git-policy/cli/bin/native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops
+naming this package,
+when the words drift from this package's task,
+or when the snapshot stops carrying the files its compile reads.
 `mise run //package/git-policy/cli.fuzz:lock:members` records the versions again,
 and `lock:subject` seeds this lock from the subject's,
 so both lock the same registry versions.
 
 `.github/workflows/git-policy-cli-fuzz.yml` compiles this package against the subject
-on every pull request and push that touches either one,
+on every pull request and push that touches either one
+(Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+and the `git-policy-cli-fuzz` check of `.github/workflows/push-checks.yml` compiles it instead,
+on a push whose plan selects it:
+when anything under this package,
+`package/git-policy/cli`,
+a crate it links by path,
+or a shared input changed,
+and on a day the scheduled run covers,),
 by running `lint:types` through the task CLI CI uses
 (`package/git-policy/cli.fuzz/task.ts` is its mise-free definition,
 `doc/decision/mise-free-ci.md`).
-So a stale lock and a subject change that moved a public type
-both fail CI before a campaign would have hit them;
+So a stale lock and a subject change that moved a public type both fail CI before a campaign would have hit them;
 the failure was measured in `doc/planning/catching-a-stale-fuzz-sidecar-lockfile.md`,
 and the local path stays the root `lint` and this package's `lint`.
 
@@ -493,7 +544,9 @@ and a wider mode re-encodes every seed instead of leaving a byte count to a pers
 and prints what each seed asks for and spells.
 `controls::tests::every_seed_spells_its_scenario` reads the files back,
 fails while one disagrees with its entry,
-and prints, with `--nocapture`, what every seed spells in both frontier views:
+and prints,
+with `--nocapture`,
+what every seed spells in both frontier views:
 the raw bytes as arguments,
 and the bytes as the tokens the generator maps them to.
 
@@ -506,8 +559,7 @@ which is why a seed's name is the scenario it must spell.
 
 `mise run //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
 runs the controls and Clippy in the same bounded container,
-then fuzzes each target for 30 seconds without host mounts
-under the shared container bounds
+then fuzzes each target for 30 seconds without host mounts under the shared container bounds
 (`defaultContainerLimits`,
 re-exported by `package/git-policy/cli/bin/container-limits.ts`:
 2 CPUs,
@@ -543,3 +595,56 @@ configuration file reading,
 repository facts read from Git,
 transaction recovery on disk,
 or the management grammar.
+
+### The base image
+
+Both container images start from the newest CachyOS image this host's CPU can run,
+always on its `latest` tag,
+as `doc/decision/container-base-distro.md` decides.
+`bin/native-fuzz-base-image.ts` asks the resolver in `package/test-harness/core-matrix`,
+pulls that tag once per campaign
+(and says so when the registry cannot be reached,
+continuing on the copy the host holds),
+and hands the reference to each Containerfile's `CACHYOS_IMAGE` build argument.
+The pull and the inspect that reads the pulled copy's ID each end at their own deadline,
+sized and recorded beside the value in `native-fuzz-base-image.ts`:
+120,000 ms for the pull,
+from a measured cold pull of 12,222 ms that downloaded the registry's 423,793,231-byte layer,
+and 60,000 ms for the ID read,
+which took 25 ms on this host's store.
+A pull its deadline ends is no verdict on the registry:
+the campaign goes on from the copy the host holds when there is one,
+saying the image and the deadline,
+and stops with the pull's failure when there is none.
+No image ID,
+version tag or digest is written anywhere,
+so no later sweep of the image store removes the image a campaign starts from,
+which is what had broken this task when the base was pinned by an ID (issue 6694).
+A host that is not x86-64 is refused with the resolver's own refusal,
+because these Containerfiles are pacman-based and have no Alpine variant.
+
+The instrumented build image installs nothing:
+the CachyOS image already carries the compiler that build needs,
+because `libfuzzer-sys` compiles its bundled C++ through the `cc` crate and links `libstdc++`
+(its `build.rs`,
+`build.cpp(true)` and `build.std("c++17")`),
+and `rustc` links through `cc`.
+A container of that image reports `gcc`,
+`g++`,
+`cc`,
+`make`,
+`ld` and `ar` on `PATH`,
+so both the build image and the mount-free run image build offline.
+Both Containerfiles are checked against this rule before podman reads them
+(`refusePinnedContainerfile`),
+and the subject's unit tests cover the naming rules,
+the refusals
+and a scan of this sidecar's scripts
+(`package/git-policy/cli/bin/native-test-base.unit.test.ts`).
+
+## Owner answers of 2026-11-10
+
+- Asked whether the wrapper's checked-in fuzz seeds should be replayed in normal tests,
+  the owner answered at 2026-11-10T08:24:33-05:00:
+  "Leave them to campaigns".
+  So the seeds stay a fuzz-campaign input and no normal test replays them.

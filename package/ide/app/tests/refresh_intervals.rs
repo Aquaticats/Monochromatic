@@ -1,7 +1,6 @@
 //! How often a folder is reread by timers alone:
 //!  the safety sweep for watched folders,
-//!  and the
-//! unwatched timer plus the sweep for folders without a live watch.
+//!  and the unwatched timer plus the sweep for folders without a live watch.
 //!  Simulated in 20 ms native ticks.
 
 /// What:
@@ -19,8 +18,12 @@
 use ide_app::{
     change_watch::SourceChange,
     refresh_policy::{
-        DirectoryRefresh, SAFETY_SWEEP, SourceRefresh, UNWATCHED_DIRECTORY_POLL,
-        UNWATCHED_SOURCE_POLL, WRITE_QUIET,
+        DirectoryRefresh,
+        SAFETY_SWEEP,
+        SourceRefresh,
+        UNWATCHED_DIRECTORY_POLL,
+        UNWATCHED_SOURCE_POLL,
+        WRITE_QUIET,
     },
 };
 /// What:
@@ -34,9 +37,15 @@ use ide_app::{
 /// const lastRead = new Map<string, number>();
 /// ```
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{
+        BTreeMap,
+        BTreeSet,
+    },
     path::PathBuf,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// One native timer tick;
@@ -46,7 +55,10 @@ const TICK: Duration = Duration::from_millis(20);
 /// Longest time any of `folders` shown folders goes without a reread when nothing is notified.
 /// `watched` false gives the folders no live watch,
 ///  so the unwatched timer runs beside the sweep.
-fn longest_reread_interval(folders: u32, watched: bool) -> Duration {
+fn longest_reread_interval(
+    folders: u32,
+    watched: bool,
+) -> Duration {
     let start = Instant::now();
     let mut shown = Vec::new();
     for index in 0..folders {
@@ -106,8 +118,7 @@ fn longest_reread_interval(folders: u32, watched: bool) -> Duration {
     return longest;
 }
 
-/// One pass over more folders than the sweep interval can read (one read per 20 ms tick) outlasts the
-/// interval.
+/// One pass over more folders than the sweep interval can read (one read per 20 ms tick) outlasts the interval.
 ///  The next pass then waits for the unfinished one,
 ///  so every folder is reread once per pass;
 /// a pass restarting from the top each interval would never reach the folders late in visible order.
@@ -161,11 +172,9 @@ fn timers_do_not_read_a_file_whose_write_is_unfinished() {
 }
 
 /// Watched folders are reread once per sweep.
-///  The unwatched timer shortens that only for a single
-/// unwatched folder;
+///  The unwatched timer shortens that only for a single unwatched folder;
 ///  from the folder count where one sweep already outpaces the round robin,
-///  it adds
-/// reads without shortening the longest interval.
+///  it adds reads without shortening the longest interval.
 ///  Run with `--nocapture` to print the intervals.
 #[test]
 fn unwatched_timer_shortens_the_sweep_interval_only_for_few_folders() {

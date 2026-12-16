@@ -29,6 +29,11 @@ Versioned IDs are accepted even when the native model-list endpoint lists only a
 The documented input price remains US$0.042 per million tokens,
 with free output.
 
+Note added 2026-12-15T18:17:57-05:00:
+the [model reference][models] now presents Jev 1.14 as the newest release,
+and maps `jev-latest` and `jev-preview` to `jev-1.14.0`;
+the one-week alias move that the release announcement planned has happened.
+
 Default limits remain 64k tokens for state plus all questions and 32k for state plus any one question.
 There is no separate question-count limit.
 The same page now documents `TypeSafe-Danger-Zone-Long-Context: true`,
@@ -61,12 +66,10 @@ and `jev-preview`.
 The [provider page][provider] and [Decisions guide][decisions] also still list 1.13.
 Catalogue absence alone does not prove a hosted request would fail.
 
-The [gateway source repository][gateway] was inspected at
-`ebbeaf029ec4fbddf1a23ae03e46bf7c1c7d9259`:
+The [gateway source repository][gateway] was inspected at `ebbeaf029ec4fbddf1a23ae03e46bf7c1c7d9259`:
 
 - `packages/models/src/models/typesafe.ts` declares only 1.13 and maps its aliases to that version.
-- `apps/gateway/src/decisions/handle-decision-request.ts:93`
-  resolves IDs and aliases against the catalogue.
+- `apps/gateway/src/decisions/handle-decision-request.ts:93` resolves IDs and aliases against the catalogue.
   Its no-match branch returns `model_not_found` before forwarding.
 - `apps/gateway/src/decisions/decisions.ts:299`
   and `apps/gateway/src/systemone/systemone.ts:236` use that shared handler.
@@ -77,6 +80,13 @@ The [gateway source repository][gateway] was inspected at
   It has no long-context argument or TypeSafe experimental header.
 - `apps/gateway/src/lib/fetch-provider.ts` passes those constructed request options onward.
   It does not add incoming caller headers.
+
+Note added 2026-12-15T18:17:57-05:00:
+at revision `ebbeaf029ec4fbddf1a23ae03e46bf7c1c7d9259`,
+the `handleDecisionRequest` call begins at
+`apps/gateway/src/decisions/decisions.ts:298` and `apps/gateway/src/systemone/systemone.ts:237`;
+line 299 of `decisions.ts` is the `apiOrigin` property one line inside that call,
+and line 236 of `systemone.ts` is blank.
 
 Thus the inspected source does not select 1.14 or forward the new long-context flag through either route.
 In particular,
@@ -106,6 +116,14 @@ It must test acceptance separately from semantic correctness,
 including previous binding errors and unchanged-input variation.
 Luna's retained results remain the baseline for that comparison;
 release claims and increased context alone cannot establish a replacement.
+
+Note added 2026-12-15T18:17:57-05:00:
+on 2026-10-15 the user raised the preparation-inclusive assessment budget to 15 seconds
+([axiom record](pi-auto-mode-axioms.md#authority-and-current-status),
+`Authority and current status`),
+superseding the five-second deadline in this document;
+on 2026-10-16 the [semantic-admission decision](../decision/pi-auto-mode-semantic-admission.md)
+made fifteen seconds an implementation guideline rather than an enforced review deadline.
 
 [models]: https://docs.typesafe.ai/models
 [release]: https://typesafe.ai/blog/jev-1-14

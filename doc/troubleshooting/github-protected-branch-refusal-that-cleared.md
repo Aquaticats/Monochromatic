@@ -39,16 +39,13 @@ the wrapper cannot know what the next try will meet,
 and nothing in the push's output tells it.
 
 The wrapper's practice was our defect too,
-and the owner answered it on 2026-11-11 with
-"Make the wrapper auto retry on GH006":
+and the owner answered it on 2026-11-11 with "Make the wrapper auto retry on GH006":
 the classifier read every `[remote rejected]` line whose reason ends in `hook declined` as a decline no retry can mend,
 and GitHub writes that same reason,
 `protected branch hook declined`,
 for the refusal it answers with `GH006`.
-So the one refusal the repository recorded as clearing by itself three times
-was the one the wrapper never tried again.
-`PROTECTED_BRANCH_REFUSAL` and `protected_branch_refusal` in that file now read GitHub's words for a refused
-update,
+So the one refusal the repository recorded as clearing by itself three times was the one the wrapper never tried again.
+`PROTECTED_BRANCH_REFUSAL` and `protected_branch_refusal` in that file now read GitHub's words for a refused update,
 `PROTECTED_BRANCH_TRIES` bounds the retry at five tries,
 and `out_of_tries` stops it;
 a hook decline with no such code anywhere in the push's output stays final,

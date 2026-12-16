@@ -3,8 +3,7 @@
 //! One `redraw` call binds the winit backend's framebuffer,
 //!  composites the space
 //! (the one hosted window) into it with Smithay's `render_output` helper,
-//!  submits the
-//! frame,
+//!  submits the frame,
 //!  and sends frame-callbacks so the client draws its next frame.
 
 /// Error text that is built only on failure.
@@ -12,8 +11,7 @@ use crate::lazy_error_text::failed_error;
 /// What:
 ///      `use std::time::{Duration, Instant};`.
 ///  `Duration` is a span of time;
-///  `Instant` is
-///           a monotonic timestamp (sibling:
+///  `Instant` is a monotonic timestamp (sibling:
 ///  the adjustable wall clock `SystemTime`).
 /// Why:
 ///       Frame callbacks report elapsed time;
@@ -24,13 +22,15 @@ use crate::lazy_error_text::failed_error;
 /// ```ts
 /// // Duration ~ a millisecond count; Instant ~ performance.now().
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///      Grouped `use` of the render-element type,
 ///  the GLES renderer,
-///  the
-///           `render_output` helper,
+///  the `render_output` helper,
 ///  and the `Rectangle` geometry type.
 /// Why:
 ///       Everything `redraw` references.
@@ -40,7 +40,10 @@ use std::time::{Duration, Instant};
 /// import { WaylandSurfaceRenderElement, GlesRenderer, renderOutput, Rectangle } from "smithay";
 /// ```
 use smithay::{
-    backend::renderer::{element::surface::WaylandSurfaceRenderElement, gles::GlesRenderer},
+    backend::renderer::{
+        element::surface::WaylandSurfaceRenderElement,
+        gles::GlesRenderer,
+    },
     desktop::space::render_output,
     utils::Rectangle,
 };
@@ -58,24 +61,24 @@ use smithay::{
 use crate::state::Compositor;
 
 /// Context names the failed frame step in the error that stops the session.
-use anyhow::{Context, Result};
+use anyhow::{
+    Context,
+    Result,
+};
 
 /// Dark grey clear colour (RGBA,
 ///  0..=1) behind the hosted window.
 ///
 /// What:
 ///      `const CLEAR_COLOR: [f32; 4] = [0.1, 0.1, 0.1, 1.0];`.
-///  A fixed-size array
-///           of four 32-bit floats (`f32`;
+///  A fixed-size array of four 32-bit floats (`f32`;
 ///  sibling `f64` is 64-bit).
-///  Order is
-///           red,
+///  Order is red,
 ///  green,
 ///  blue,
 ///  alpha.
 /// Why:
-///       A neutral background makes the hosted window's own drawing obvious in
-///           screenshots;
+///       A neutral background makes the hosted window's own drawing obvious in screenshots;
 ///  the app is fullscreen so it is usually fully covered anyway.
 ///
 /// In TS you'd write (pseudocode):
@@ -93,8 +96,7 @@ pub const CLEAR_COLOR: [f32; 4] = [0.1, 0.1, 0.1, 1.0];
 ///  output,
 ///  space,
 ///           damage tracker) at once,
-///  which Rust allows because they are distinct
-///           fields.
+///  which Rust allows because they are distinct fields.
 /// Why:
 ///       The single place that turns committed client buffers into a presented
 ///           frame and asks the client for its next one.
@@ -183,7 +185,10 @@ pub fn redraw(state: &mut Compositor) -> Result<()> {
             &mut state.damage_tracker,
             CLEAR_COLOR,
         );
-        failed_error(rendered, "rendering the hosted window into the nested framebuffer failed")?;
+        failed_error(
+            rendered,
+            "rendering the hosted window into the nested framebuffer failed",
+        )?;
     }
 
     // What:     `winit.submit(Some(&[damage])).unwrap();`. Presents the frame,
@@ -223,21 +228,19 @@ pub fn redraw(state: &mut Compositor) -> Result<()> {
 
     // What:     `Ok(())`. The frame was presented.
     // Why:      Tell the caller the session can continue.
-    return Ok(())
+    return Ok(());
 }
 
 /// Send frame callbacks to every mapped window and refresh space/popup bookkeeping.
 ///
 /// What:
 ///      `pub fn send_frame_callbacks(state: &mut Compositor)`.
-///  Tells each window its
-///           last frame was presented (so it draws the next one),
+///  Tells each window its last frame was presented (so it draws the next one),
 ///  then refreshes the space
 ///           and cleans up dead popups.
 /// Why:
 ///       Shared by the live redraw and the 60fps recorder:
-///  both must keep an animating
-///           client producing frames at the intended rate.
+///  both must keep an animating client producing frames at the intended rate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,7 +273,7 @@ pub fn send_frame_callbacks(state: &mut Compositor) {
             )
         )]
         window.send_frame(&output, elapsed, Some(Duration::ZERO), |_, _| {
-            return Some(output.clone())
+            return Some(output.clone());
         });
     }
 

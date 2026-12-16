@@ -1,6 +1,5 @@
 //! An ignored measurement:
-//!  how often a save that begins when the safety sweep comes due is read
-//! unfinished,
+//!  how often a save that begins when the safety sweep comes due is read unfinished,
 //!  because the sweep read is not asked for by the save's notification.
 
 /// The bounded wait for startup state,
@@ -9,14 +8,27 @@ use super::render;
 /// Shipped window setup shared with the watch tests.
 use super::watch_tests::open;
 /// The slow-writer helpers and texts of the asserting write-wait tests.
-use super::write_wait_tests::{NEW, OLD, PAUSE, baseline, until_text, watch_texts};
+use super::write_wait_tests::{
+    NEW,
+    OLD,
+    PAUSE,
+    baseline,
+    until_text,
+    watch_texts,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
-use crate::native::waiting_tests::{NAVIGATION_UNREACHED, Waiting};
+use crate::native::waiting_tests::{
+    NAVIGATION_UNREACHED,
+    Waiting,
+};
 /// Reading positions,
 ///  and the shipped intervals named in the measurement output.
 use ide_app::{
     document::ReadingPosition,
-    refresh_policy::{SAFETY_SWEEP, WRITE_QUIET},
+    refresh_policy::{
+        SAFETY_SWEEP,
+        WRITE_QUIET,
+    },
 };
 /// `ComponentHandle` provides `hide` on the generated window.
 use slint::ComponentHandle;
@@ -32,25 +44,27 @@ use slint::ComponentHandle;
 /// const handle = openSync(path, 'w'); /* wait */ writeSync(handle, text); closeSync(handle);
 /// ```
 use std::{
-    fs::{self, OpenOptions},
+    fs::{
+        self,
+        OpenOptions,
+    },
     io::Write,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// Each trial starts an in-place save,
 ///  unfinished for `PAUSE`,
-///  at a pseudo-random time within the
-/// 400 ms that contain the next sweep read.
-///  The write wait cannot hold that read back until the
-/// save's notification has reached the schedule.
+///  at a pseudo-random time within the 400 ms that contain the next sweep read.
+///  The write wait cannot hold that read back until the save's notification has reached the schedule.
 ///  The share of trials that showed the truncated file,
 /// times 400 ms,
 ///  is the time before each sweep read in which a beginning save is read unfinished.
 /// A trial counts only when the file stayed truncated for less than the quiet period in real time:
-///  on a
-/// loaded host the test thread itself can stall mid-save,
-///  which makes the save a long one that any read may
-/// show by design.
+///  on a loaded host the test thread itself can stall mid-save,
+///  which makes the save a long one that any read may show by design.
 ///  Such stretched trials are repeated,
 ///  up to 60 times,
 ///  and reported separately.

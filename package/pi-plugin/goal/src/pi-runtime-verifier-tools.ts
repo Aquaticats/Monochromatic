@@ -264,7 +264,6 @@ async function verifyOrdinaryToolsAfterAbort(
       session.dispose();
     },
   };
-  void sessionOwner;
   if (extensionsResult.errors
     .length
     > 0)

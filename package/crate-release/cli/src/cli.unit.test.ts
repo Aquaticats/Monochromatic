@@ -1099,9 +1099,13 @@ await describe({
               key: 'gh.run-list',
               stdout: JSON.stringify([{ databaseId: 77, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]),
             });
+            // The release must have succeeded before the absent crate can be the reason for failure.
+            // An unanswered workflow read otherwise spends the full follow budget in this fixture.
+            await fixture.script({ key: 'gh.run-view', stdout: JSON.stringify(recordedReleaseRunPassed) });
             await fixture.script({ key: 'curl', stdout: '{"errors":[]}' });
             const child = runWait({ fixture, extra: ['abcdef0', '0.4.10'] });
             expect(child.status).toBe(failureExitCode);
+            expect(child.stdout).toContain('cargo-publish.yml run 77: completed with success');
             expect(child.stdout).toContain('crates.io 0.4.10: not found');
           },
         }),

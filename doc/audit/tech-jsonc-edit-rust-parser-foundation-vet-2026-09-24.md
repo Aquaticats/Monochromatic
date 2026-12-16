@@ -73,11 +73,11 @@ The delegated research froze its literal initial queries before discovery:
    One de-duplicated expansion round must be frozen and recorded from taxonomy terms before further discovery.
 
 Both local delegated `rg` queries were blocked by its security guardrail,
- so targeted reads were used instead.
- No class is saturated;
- counts and page cursors are still needed.
- The browser/page source findings here are leads,
- not hard-gate confirmations until pinned repository source is read and behavior probed.
+so targeted reads were used instead.
+No class is saturated;
+counts and page cursors are still needed.
+The browser/page source findings here are leads,
+not hard-gate confirmations until pinned repository source is read and behavior probed.
 
 ## Candidate ledger
 
@@ -232,30 +232,30 @@ Both local delegated `rg` queries were blocked by its security guardrail,
    Unpaired-surrogate acceptance in the round-trip parser remains to be probed.
 
 `edikt-jsonc` and `json-five` remain serious composed candidates,
- not validated finalists.
- The repository-owned parser translation remains a baseline.
- `biome_json_parser` and other discovered candidates remain unscreened against the exact surrogate and comment boundary;
- no elimination or ranking is justified yet.
+not validated finalists.
+The repository-owned parser translation remains a baseline.
+`biome_json_parser` and other discovered candidates remain unscreened against the exact surrogate and comment boundary;
+no elimination or ranking is justified yet.
 
 ## Parser expansion findings and registry pages
 
 The frozen expansion searched crates.io using `jsonc comments` and `lossless json parser`.
 For the first query,
- page 1 and page 2 each returned 100 records,
- and page 3 was empty (page 2 metadata reported total 200).
+page 1 and page 2 each returned 100 records,
+and page 3 was empty (page 2 metadata reported total 200).
 For the second,
- pages 1 and 2 each returned 100,
- and page 3 returned 86 with no next page (total 286).
+pages 1 and 2 each returned 100,
+and page 3 returned 86 with no next page (total 286).
 These registry queries are exhausted,
- not evidence that every library is viable or that the broader discovery is complete.
+not evidence that every library is viable or that the broader discovery is complete.
 The two frozen `gh search repos` queries returned no records;
- broaden to comparable linked upstream repositories before calling the repository-host class saturated.
+broaden to comparable linked upstream repositories before calling the repository-host class saturated.
 Web searches discovered `jwc`,
- `hifijson`,
- `fjson`,
- `tokora`,
- and lexer-only `any-lexer` as leads;
- most lack evidence of the attached JSONC comment model.
+`hifijson`,
+`fjson`,
+`tokora`,
+and lexer-only `any-lexer` as leads;
+most lack evidence of the attached JSONC comment model.
 
 ### `fjson` 0.3.1
 

@@ -97,8 +97,7 @@ The same file at line 162 installs the descriptor on the supplied object:
 Object.defineProperty(object, property, methodDesc);
 ```
 
-The sandbox-specific context in upstream `src/sinon/sandbox.js:228`
-concerns call-order counters:
+The sandbox-specific context in upstream `src/sinon/sandbox.js:228` concerns call-order counters:
 
 ```js
 // sinon/src/sinon/sandbox.js

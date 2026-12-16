@@ -51,12 +51,21 @@ so the share is not established.
     `RXI` in `AGENTS.md` already says stress and load runs go in `podman run --memory=2g --cpus=2 --rm`.
     The delegating session's brief misquoted it ("systemd-run with a memory cap") and suggested `stress-ng` or busy loops.
     A rule that depends on the delegating agent quoting it correctly failed at the first mistake.
+
+    Note added 2026-12-15T19:19:26-05:00:
+    this was true on 2026-10-21,
+    when rule `RXI` in `AGENTS.md` read exactly that;
+    commit `4584f797e1` (2026-11-01) moved the container form to rule `HXR`,
+    which names `--cpus`,
+    `--memory`,
+    `--pids-limit` and `--blkio-weight 10` and fixes no CPU or memory value,
+    and left `RXI` with `RXS` describing per-command `systemd-run --user --scope` cgroups;
+    rule `NLG` now bans synthetic host load outright.
 2.  **The CPU cap does not cover transient units.**
     `claude-cpu-watch.service` (`package/claude-cpu-cap/daemon`) writes `cpu.max` into the one `claude-code-bash`
     cgroup only (`doc/runbook/claude-cpu-cap.md`,
 "Known gaps":
-units started with `systemd-run --user` get their own cgroup
-    in `app.slice` and are outside the cap).
+units started with `systemd-run --user` get their own cgroup in `app.slice` and are outside the cap).
     The repo's own preamble told long background runs to use such units,
 so following the advice left the cap.
     Containers (`podman`) are outside it too.
@@ -107,8 +116,7 @@ none about load.
   Every few seconds,
   find processes of the user whose command matches the same denylist and that run inside
   the `claude-code-bash` cgroup or a transient service unit (never inside a desktop `app-*` scope,
-  so the owner's own
-  terminal is left alone),
+  so the owner's own terminal is left alone),
   send `SIGTERM`,
   then `SIGKILL` after a grace period,
   and log `REAPED` with the command line.
@@ -135,11 +143,9 @@ none about load.
 - **D:
   a lower standing cap.**
   Write a smaller number into `~/.config/claude-cpu-cap/threads` (the owner's knob;
-  the runbook says tone down two threads
-  at a time).
+  the runbook says tone down two threads at a time).
   Cheap and reversible,
-  but covers only the `claude-code-bash` cgroup unless layer A forces every unit and container
-  to carry its own quota.
+  but covers only the `claude-code-bash` cgroup unless layer A forces every unit and container to carry its own quota.
 - **E:
   rules and brief discipline** (done as a stopgap).
   `NLG` forbids synthetic host load,
@@ -154,8 +160,7 @@ A + B > C > D > E alone.
 
 - A and B together beat C:
   they stop the cause (a load nobody needs) before it costs heat,
-  and A is in the repo while B needs
-  only a small change to a service that already runs;
+  and A is in the repo while B needs only a small change to a service that already runs;
   C reacts after heat has built and can stall legitimate work.
 - C beats D:
   C reacts to what the machine does,

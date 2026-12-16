@@ -1,0 +1,9 @@
+# what the build held, outside-standing run 1
+window 2026-11-30T00<ipv6>-05:00 -> 2026-11-30T00<ipv6>-05:00
+guest-samples-inside 130
+guest-samples-in-log 152
+guest-anonpages-peak-kib 1545812
+guest-memavailable-lowest-kib 5891432
+guest-samples-with-swap-written 0
+container-memory-peak-bytes 5814452224
+container-memory-peak-kib 5678176

@@ -120,8 +120,7 @@ what is read is the log.
   a reply the completion cap cut before its content is an answer nobody could read,
   not silence,
   and the archive review's outage test counted it as silence.
-  `19ad9d238` adds the guards (a four-seat bench where three answer cap-cut retains the block with the
-  quorum finding;
+  `19ad9d238` adds the guards (a four-seat bench where three answer cap-cut retains the block with the quorum finding;
   the gather names the seats whose answers stayed unreadable after the recovery round),
   both red on the unfixed dist;
   `db090b955` fixes it:

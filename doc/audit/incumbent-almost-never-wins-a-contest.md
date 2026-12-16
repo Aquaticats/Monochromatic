@@ -71,16 +71,14 @@ and loses.
 ## What it does not say
 
 IT IS NOT EVIDENCE THAT THE JUDGES ARE WRONG.
-A fresh translation by a six-model ensemble beating a single archived rendering
-is a plausible outcome,
+A fresh translation by a six-model ensemble beating a single archived rendering is a plausible outcome,
 and `#84` exists to measure judge quality on exactly this decision.
 What this measures is the OUTCOME DISTRIBUTION,
 not its correctness.
 
 IT DOES SAY THE CONTEST IS NEARLY ONE-SIDED,
 which bears on how the pipeline should be described.
-A stage that preserves the incumbent one time in twenty
-is closer to a translator than to a repairer,
+A stage that preserves the incumbent one time in twenty is closer to a translator than to a repairer,
 whatever the lane is called,
 and `#83` entered the incumbent into selection on the premise that it would sometimes win.
 

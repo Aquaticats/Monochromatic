@@ -1,17 +1,13 @@
 //! The files each language server asked to hear about,
-//!  through `client/registerCapability` for
-//! `workspace/didChangeWatchedFiles`,
+//!  through `client/registerCapability` for `workspace/didChangeWatchedFiles`,
 //!  and the changes waiting to be sent to them.
 //!
-//! helix-lsp's own handler (`helix-lsp/src/file_event.rs` at the pinned revision) keeps only string glob
-//! patterns,
+//! helix-lsp's own handler (`helix-lsp/src/file_event.rs` at the pinned revision) keeps only string glob patterns,
 //!  ignores the kinds a watcher asks for,
 //!  and always sends "changed".
-//!  Helix declares support for
-//! relative patterns,
+//!  Helix declares support for relative patterns,
 //!  and both rust-analyzer and the TypeScript 7 server register relative patterns,
-//!  so
-//! this module keeps the registrations instead,
+//!  so this module keeps the registrations instead,
 //!  per the Language Server Protocol 3.17:
 //! - a watcher is a glob pattern,
 //!    either a string or a pattern relative to a base address;
@@ -24,25 +20,29 @@
 //!    it defaults to all three.
 //!
 //! Changes are gathered per path,
-//!  so a burst (a build writing many files) becomes one notification per
-//! server in which each path appears once,
+//!  so a burst (a build writing many files) becomes one notification per server in which each path appears once,
 //!  with the kind that matches its final state on disk.
 
 /// The changes the change watcher forwards.
-use crate::change_watch::{ServerChange, ServerChangeKind};
+use crate::change_watch::{
+    ServerChange,
+    ServerChangeKind,
+};
 /// What:
 ///  `GlobBuilder` compiles one glob pattern;
 ///  `GlobMatcher` tests paths against it.
 /// Why:
 ///  The protocol's glob syntax is what globset implements,
-///  with `literal_separator` keeping `*` and
-///      `?` inside one path segment.
+///  with `literal_separator` keeping `*` and `?` inside one path segment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { minimatch } from 'minimatch';
 /// ```
-use globset::{GlobBuilder, GlobMatcher};
+use globset::{
+    GlobBuilder,
+    GlobMatcher,
+};
 /// The protocol's data types.
 use helix_lsp::lsp;
 /// What:
@@ -60,11 +60,20 @@ use helix_lsp::lsp;
 /// const pending = new Map<string, Kind>();
 /// ```
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{
+        BTreeMap,
+        HashMap,
+    },
     fmt::Display,
     hash::Hash,
-    path::{Path, PathBuf},
-    time::{Duration, Instant},
+    path::{
+        Path,
+        PathBuf,
+    },
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// A burst is sent once no change arrived for this long.
@@ -75,21 +84,22 @@ pub(super) const FORWARD_LIMIT: Duration = Duration::from_millis(500);
 
 /// What:
 ///  Combine the kind already pending for a path with a later one,
-///  so the result describes the path's
-///       final state.
+///  so the result describes the path's final state.
 ///  `Option<ServerChangeKind>` is the pending kind,
 ///  or `None` for the first change.
 /// Why:
 ///  A deletion after a creation must still arrive as a deletion;
-///  a file replaced by a deletion and a
-///      creation still exists,
+///  a file replaced by a deletion and a creation still exists,
 ///  so it changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function merge(previous: Kind | undefined, next: Kind): Kind
 /// ```
-pub fn merge(previous: Option<ServerChangeKind>, next: ServerChangeKind) -> ServerChangeKind {
+pub fn merge(
+    previous: Option<ServerChangeKind>,
+    next: ServerChangeKind,
+) -> ServerChangeKind {
     // What: `match` on the pair; `Some(ServerChangeKind::Deleted | ServerChangeKind::Changed)` matches either.
     // Why: The latest event decides whether the path exists; the earlier one decides whether it is new.
     //
@@ -237,15 +247,26 @@ fn protocol_kind(kind: ServerChangeKind) -> lsp::FileChangeType {
 /// ```
 pub(super) trait WatchHost<Server> {
     /// The spelling of a resolved path that the servers use for the project root.
-    fn respell(&self, path: &Path) -> PathBuf;
+    fn respell(
+        &self,
+        path: &Path,
+    ) -> PathBuf;
     /// Whether the server still runs.
-    fn live(&self, server: Server) -> bool;
+    fn live(
+        &self,
+        server: Server,
+    ) -> bool;
 }
 
 /// True when `watcher` wants this change of `path`,
 ///  spelled as the server spells the project root.
 /// A string pattern that does not match the whole path is also tried against the path below `root`.
-fn matches(watcher: &Watcher, path: &Path, root: &Path, kind: ServerChangeKind) -> bool {
+fn matches(
+    watcher: &Watcher,
+    path: &Path,
+    root: &Path,
+    kind: ServerChangeKind,
+) -> bool {
     if !watcher.kinds.contains(wanted_kind(kind)) {
         return false;
     }
@@ -366,7 +387,11 @@ impl<Server: Copy + Eq + Hash + Display> WatchedFiles<Server> {
 
     /// Forget one registration;
     ///  a server with none left hears about nothing.
-    pub(super) fn unregister(&mut self, server: Server, identifier: &str) {
+    pub(super) fn unregister(
+        &mut self,
+        server: Server,
+        identifier: &str,
+    ) {
         if let Some(server_registrations) = self.registrations.get_mut(&server) {
             server_registrations.remove(identifier);
             if server_registrations.is_empty() {
@@ -392,7 +417,11 @@ impl<Server: Copy + Eq + Hash + Display> WatchedFiles<Server> {
     /// Gather one change;
     ///  true when it is the first of a burst,
     ///  so the caller schedules sending.
-    pub(super) fn record(&mut self, change: ServerChange, now: Instant) -> bool {
+    pub(super) fn record(
+        &mut self,
+        change: ServerChange,
+        now: Instant,
+    ) -> bool {
         // Nothing is gathered while no server could want it.
         if self.registrations.is_empty() {
             return false;
@@ -411,7 +440,10 @@ impl<Server: Copy + Eq + Hash + Display> WatchedFiles<Server> {
     /// How long to wait before sending:
     ///  `None` with nothing pending,
     ///  zero when the burst is due.
-    pub(super) fn wait(&self, now: Instant) -> Option<Duration> {
+    pub(super) fn wait(
+        &self,
+        now: Instant,
+    ) -> Option<Duration> {
         let (first, last) = (self.first?, self.last?);
         let quiet = FORWARD_QUIET.saturating_sub(now.saturating_duration_since(last));
         let limit = FORWARD_LIMIT.saturating_sub(now.saturating_duration_since(first));
@@ -421,11 +453,9 @@ impl<Server: Copy + Eq + Hash + Display> WatchedFiles<Server> {
     /// What:
     ///  Take the pending changes as one list of protocol events per server that wants some of them.
     ///       `host.respell` turns a resolved path into the spelling the servers use for the project root,
-    ///  which
-    ///       is `root`;
+    ///  which is `root`;
     ///  `host.live` says whether a server still runs,
-    ///  and the registrations of one that does not
-    ///       are forgotten.
+    ///  and the registrations of one that does not are forgotten.
     /// Why:
     ///  Servers that registered nothing,
     ///  or whose watchers match none of the changes,

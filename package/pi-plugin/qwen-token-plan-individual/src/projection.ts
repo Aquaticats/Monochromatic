@@ -1,12 +1,12 @@
 /**
  Projection of shared Qwen Token Plan Individual listing facts onto the pi
- model shape `@earendil-works/pi-ai` 1.5.2 registers.
+ model shape `@earendil-works/pi-ai` 1.7.0 registers.
 
  The projection reads whatever the resolved facts carry and never re-decides
- listing policy:
- every value here is a straight copy of the shared core's resolved facts
- plus the two pi row fields those facts leave open (`type` and `inputLimits`),
- both pinned to the builtin catalog's own rows.
+ listing policy: every value here is a straight copy of the shared core's
+ resolved facts, `inputLimits` included. Those limits reach the facts from the
+ generated file the listing core's build step writes out of the installed Pi, so
+ no resize bound, byte cap or JPEG quality is typed in this package either.
  A change to the shared mapping or to the owner's facts decisions lands
  without rework here.
 
@@ -23,7 +23,6 @@ import {
 import type {
   Model,
   ModelCost,
-  ModelInputLimits,
 } from '@earendil-works/pi-ai';
 import {
   QWEN_TOKEN_PLAN_COST_RATE_ZERO,
@@ -41,30 +40,6 @@ export type QwenTokenPlanIndividualPiModel =
   Model<typeof QWEN_TOKEN_PLAN_INDIVIDUAL_API>;
 
 //endregion Types
-
-//region Input limits
-
-/**
- Image input limits every image-input row pins.
- Every image-input row of the builtin catalog
- (`@earendil-works/pi-ai` 1.5.2 `dist/providers/data/qwen-token-plan-individual.json`)
- and of its sibling `qwen-token-plan.json` carries exactly this block,
- so the projection copies it wherever the resolved facts name `image` input
- and omits `inputLimits` where they do not,
- matching the text-only rows byte for byte.
- */
-export const QWEN_TOKEN_PLAN_INDIVIDUAL_IMAGE_INPUT_LIMITS: ModelInputLimits = {
-  images: {
-    resize: {
-      maxWidth: 2_000,
-      maxHeight: 2_000,
-      maxBytes: 4_718_592,
-      jpegQuality: 80,
-    },
-  },
-};
-
-//endregion Input limits
 
 //region Efforts narrowing
 
@@ -159,10 +134,9 @@ export function projectQwenTokenPlanIndividualModel({
     contextWindow: facts.contextWindow,
     maxTokens: facts.maxTokens,
     compat: facts.compat,
-    ...(facts.input
-      .includes('image')
-      ? { inputLimits: QWEN_TOKEN_PLAN_INDIVIDUAL_IMAGE_INPUT_LIMITS, }
-      : {}),
+    ...(facts.imageInputLimits === undefined
+      ? {}
+      : { inputLimits: facts.imageInputLimits, }),
     type: 'chat',
   };
   if (hasResolvedEfforts(facts))

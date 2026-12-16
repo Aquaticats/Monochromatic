@@ -13,7 +13,7 @@ in a separate non-shadowing kind" for per-user tasks,
 and "Switch,
 default on everywhere" for automated runs.
 Every decision here applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 Design:
 "Per-user configuration" in
 [`doc/planning/monorepo-manager-from-scratch-design.md`](../planning/monorepo-manager-from-scratch-design.md).
@@ -31,15 +31,13 @@ Design:
    `/home` is a symlink to `var/home`,
    and a file watch dies after one temp-plus-rename save while a directory watch survives.
 - cli-git owned a trust model in this repository when this decision was taken:
-   [`doc/decision/cli-git-policies-platform.md`](cli-git-policies-platform.md)
-   and the allowlist in
+   [`doc/decision/cli-git-policies-platform.md`](cli-git-policies-platform.md) and the allowlist in
    `package/git-policy/cli/src/native/invocation/effective_target.rs`
    (`default_allowed_worktree_dirs`;
     `package/git-policy/cli/src/allowed-worktree-dirs.ts` was deleted on 2026-10-13,
     commit `642b6d72cb`).
    cli-git's `trust`,
-   `untrust` and
-   `status` commands are retired since then
+   `untrust` and `status` commands are retired since then
    (`package/git-policy/cli/src/native/invocation/management.rs`),
    because its configuration is data that runs no repository-supplied code.
 

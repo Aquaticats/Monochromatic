@@ -10,7 +10,6 @@
 import {
   mkdir,
   mkdtemp,
-  mkdtempDisposable,
 } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -18,6 +17,7 @@ import {
   runLimitArguments,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
+import { createNativeContext, } from './native-container-scratch.ts';
 import { parseContainerLimitOptions } from './container-limits.ts';
 import { campaignPrefix } from './native-gate-proof.ts';
 import { ensurePlantedControls } from './native-planted-controls-ensure.ts';
@@ -88,26 +88,9 @@ const evidence = await mkdtemp(join(
   `${campaignPrefix}planted-`,
 ));
 /**
- Scratch directory for the planted sources, inside the package's gitignored `node_modules/.monochromatic`.
- */
-const scratchBase = join(
-  import.meta.dirname,
-  '..',
-  'node_modules',
-  '.monochromatic',
-  'git-policy',
-);
-await mkdir(
-  scratchBase,
-  { recursive: true },
-);
-/**
  Disposable build context, which holds the files copied into the containers.
  */
-await using context = await mkdtempDisposable(join(
-  scratchBase,
-  'monochromatic-git-policy-cli-planted-',
-));
+await using context = await createNativeContext({ prefix: 'monochromatic-git-policy-cli-planted-', });
 try {
   await ensurePlantedControls({
     setting: {

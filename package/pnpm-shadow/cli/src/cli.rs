@@ -26,17 +26,14 @@ use clap::Parser;
 
 /// What:
 /// `#[derive(Parser)]` is a code generator attached to the struct:
-/// it writes the argument parser from the
-/// attributes.
+/// it writes the argument parser from the attributes.
 /// `#[command(...)]` sets the program's name,
 /// takes its version from `Cargo.toml`,
-/// and shows help when no
-/// argument is given.
+/// and shows help when no argument is given.
 /// The struct has no fields because the program takes no other arguments.
 /// Why:
 /// A shadow with no commands of its own still answers `--help` and `--version` by its own name,
-/// so a person can tell
-/// what it is.
+/// so a person can tell what it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

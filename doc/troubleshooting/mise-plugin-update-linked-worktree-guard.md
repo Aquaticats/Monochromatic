@@ -20,6 +20,15 @@ moved 2026-11-03 in `53334fa2f9`.
 `package/git-policy/cli/src/native/invocation/effective_target.rs`,
 moved 2026-11-03 in `a0d60dc29a`.
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+and the `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+The work of the earlier `toolchain:sync` is `mise run chromapm:install`
+(named `toolchain:install` from 2026-10-31 in `7bbe5719d5`),
+and the work of `toolchain:status` is `mise run chromapm:list` (named `toolchain:list` then).
+Records of earlier moments keep the names of their time.
+
 ## Symptom
 
 `mise self-update` (mise 2026.10.20,
@@ -59,8 +68,7 @@ The same rejection shape appears for any tool that runs a discarding form
 (`checkout --force`,
 `reset --hard`,
 `stash`,
-`clean -fd`)
-in a main worktree outside an allowlisted tool cache.
+`clean -fd`) in a main worktree outside an allowlisted tool cache.
 
 ## Root cause
 
@@ -79,8 +87,7 @@ Installed plugins are updated too unless you pass `--no-plugins`.
 
 ### Step 2: the updater force-checks-out `main` in each plugin clone
 
-The argv quoted in `Symptom` runs once per plugin clone under
-`$HOME/.local/share/mise/plugins/`.
+The argv quoted in `Symptom` runs once per plugin clone under `$HOME/.local/share/mise/plugins/`.
 
 ### Step 3: the policy rejects the form on pre-0.2.9 wrappers
 
@@ -90,8 +97,7 @@ The argv quoted in `Symptom` runs once per plugin clone under
 activated by `mise activate bash` in `~/.bashrc`),
 and `~/.local/bin/git` elsewhere.
 The wrapper's `linked-worktree-only` policy rejects discarding forms in a main worktree.
-The finding code is
-`package/git-policy/cli/src/native/rule_linked_worktree.rs:77`:
+The finding code is `package/git-policy/cli/src/native/rule_linked_worktree.rs:77`:
 
 ```rust
 // package/git-policy/cli/src/native/rule_linked_worktree.rs
@@ -112,8 +118,7 @@ move the invocation and forwarding modules into an invocation folder).
 The wrapper exempts tool caches,
 including mise's data directory,
 so plugin clones may be force-checked-out.
-The resolution and matching are
-`package/git-policy/cli/src/native/effective_target.rs:124`,
+The resolution and matching are `package/git-policy/cli/src/native/effective_target.rs:124`,
 `:168`,
 `:199`,
 and `:230`:
@@ -130,14 +135,11 @@ pub fn is_allowed_worktree_dir(candidate: &Path, allowed_dirs: &[PathBuf]) -> bo
     // each allowed directory is canonicalized before the segment-wise starts_with
 ```
 
-The behavior is pinned by
-`package/git-policy/cli/src/native/binary_builtin_tests.rs:234`
+The behavior is pinned by `package/git-policy/cli/src/native/binary_builtin_tests.rs:234`
 (`a_mise_plugin_clone_is_exempt_from_the_linked_worktree_rule`).
-That exemption landed in commit `197ae38ff5` (2026-10-25) and first shipped in
-`monochromatic-git-policy-cli` 0.2.9.
+That exemption landed in commit `197ae38ff5` (2026-10-25) and first shipped in `monochromatic-git-policy-cli` 0.2.9.
 The wrapper that runs here is older:
-`.cache/cli-git-bin/git` and `.cache/toolchain-bin/cli-git-native` both link to
-`~/.cargo/bin/cli-git-native`
+`.cache/cli-git-bin/git` and `.cache/toolchain-bin/cli-git-native` both link to `~/.cargo/bin/cli-git-native`
 (9,517,816 bytes,
 installed 2026-10-20),
 and the `cargo:monochromatic-git-policy-cli` row
@@ -150,8 +152,7 @@ but the checkout exposure precedes `~/.local/bin` on `PATH`.
 
 The plugins themselves were pre-migration leftovers:
 the root `cmake = "latest"` declaration in `[tools]`
-(with the vfox cmake plugin set it pulled in)
-was removed at the toolchain cutover (`a5cdc3158d`),
+(with the vfox cmake plugin set it pulled in) was removed at the toolchain cutover (`a5cdc3158d`),
 and nothing post-migration references them.
 
 ### Earlier readings that were wrong
@@ -159,10 +160,8 @@ and nothing post-migration references them.
 The handover entry of 2026-10-25
 (`doc/handover/cli-git-rust-implementation.md` [section removed on 2026-11-03 under rule H0P and kept in commit
 `e10b8186bc`],
-`User-boundary check of the exemption`)
-concluded the exemption worked on this host because
-`git -C ~/.local/share/mise/plugins/cmake checkout --force main`
-printed `Already on 'main'`.
+`User-boundary check of the exemption`) concluded the exemption worked on this host because
+`git -C ~/.local/share/mise/plugins/cmake checkout --force main` printed `Already on 'main'`.
 That probe ran the 0.2.9 wrapper explicitly,
 never reran `mise plugins update`,
 and therefore never exercised the wrapper `mise` resolves inside this checkout.
@@ -187,8 +186,7 @@ linked from `.cache/cli-git-bin/git`,
 9,517,816 bytes,
 installed 2026-10-20),
 and `~/.local/bin/git`
-which points at
-`~/.local/share/mise/installs/cargo-monochromatic-git-policy-cli/0.2.9/bin/cli-git-native`
+which points at `~/.local/share/mise/installs/cargo-monochromatic-git-policy-cli/0.2.9/bin/cli-git-native`
 (crates.io 0.2.9,
 published by workflow run `40245672686`,
 9,537,632 bytes).
@@ -232,8 +230,7 @@ HOME="$HOME/temp/agent/guard-probe/home" \
 ### Catalog that works
 
 - the 0.2.9 wrapper
-  (`~/.local/bin/git` at the time of the incident)
-  on the same fixture and command:
+  (`~/.local/bin/git` at the time of the incident) on the same fixture and command:
   silent success,
   exit 0.
 - the 0.2.9 wrapper on the same fixture reached through a symlinked home
@@ -249,8 +246,7 @@ HOME="$HOME/temp/agent/guard-probe/home" \
   `.cache/cli-git-bin/git` on the 0.2.9 line):
   the plugin fixture passes silently,
   while the ordinary-worktree control
-  (`~/temp/agent/guard-probe/home/ordinary`)
-  is still rejected with the finding line,
+  (`~/temp/agent/guard-probe/home/ordinary`) is still rejected with the finding line,
   so the guard's coverage is unchanged.
 - `~/.local/bin/git` after it was repointed at `~/.cargo/bin/cli-git-native`
   (2026-10-27):
@@ -268,11 +264,10 @@ applied here 2026-10-27.
 `mise self-update --yes` then exits 0 with `mise is already up to date`.
 Tradeoff:
 a rollback to Mise-owned tools
-(the recorded rollback path in `doc/troubleshooting/mpm-toolchain-migration.md`)
+(the recorded rollback path in `doc/troubleshooting/previous-tool-manager-toolchain-migration.md`)
 reinstalls plugins on demand,
 and any worktree still declaring a plugin-backed tool
-(the pre-cutover `tr-*` worktrees carry `cmake = "latest"`)
-resurrects them,
+(the pre-cutover `tr-*` worktrees carry `cmake = "latest"`) resurrects them,
 which brings this failure back while the exposed wrapper is pre-0.2.9.
 
 ### Pass `--no-plugins` to the self-update
@@ -285,8 +280,8 @@ and a later `mise plugins update` still errors.
 ### Move the exposed wrapper to 0.2.9 or newer
 
 Through the repository tools path
-(`mise run toolchain:update`,
-then `mise run toolchain:sync`).
+(`mise run chromapm:update`,
+then `mise run chromapm:install`).
 Applied 2026-10-27:
 the re-resolution moved 19 tools
 (`cargo:monochromatic-git-policy-cli` 0.2.8 to 0.2.9 among them),
@@ -314,8 +309,7 @@ Verified on the fixture:
 the 0.2.8-line wrapper then forwards `checkout --force HEAD`,
 exit 0.
 Tradeoff:
-it turns the guard off in exactly the clone where a forced checkout can destroy
-a human's local plugin edits,
+it turns the guard off in exactly the clone where a forced checkout can destroy a human's local plugin edits,
 and plugin reinstalls discard the file.
 
 ## What does not work
@@ -372,8 +366,7 @@ The audit walks the six constraints
 
 ### Duplicate search
 
-`gh search issues --repo jdx/mise`
-ran three queries on 2026-10-27:
+`gh search issues --repo jdx/mise` ran three queries on 2026-10-27:
 
 - `plugin update checkout force`:
   0 hits.
@@ -396,7 +389,7 @@ with no issue or comment draft.
 
 ## Related records
 
-- `doc/troubleshooting/mpm-toolchain-migration.md`:
+- `doc/troubleshooting/previous-tool-manager-toolchain-migration.md`:
   the migration workarounds,
   the rollback path,
   and the post-cutover leftover-plugin entry.

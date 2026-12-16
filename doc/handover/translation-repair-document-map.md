@@ -20,12 +20,11 @@ It is not production ready.
 
 Since 2026-09-27 the work has been the owner's audit of the whole package
 ("audit the whole translation-repair pkg for all the mistakes we've made and fix all of them").
-The family's
-[audit ledger](../../package/translation-repair/doc/audit-ledger.md)
+The family's [audit ledger](../../package-paused/translation-repair/doc/audit-ledger.md)
 holds every finding with its measurement,
 its fix and its guard,
 and every mistake made while fixing;
-[`mistake-prevention.md`](../../package/translation-repair/doc/mistake-prevention.md)
+[`mistake-prevention.md`](../../package-paused/translation-repair/doc/mistake-prevention.md)
 holds the rule that prevents each family of mistakes.
 Open work is every ledger entry whose status reads open or recurring.
 The first pass of 2026-10-15,
@@ -60,8 +59,7 @@ so the finalist extension was not exercised,
 both Bedrock Gemma seats were dead all run on an expired token,
 and the Synthetic meter was unreadable in every reading.
 The owner's answers it serves are in the family's
-[design commitments](../../package/translation-repair/doc/design-commitments.md)
-under 2026-10-11.
+[design commitments](../../package-paused/translation-repair/doc/design-commitments.md) under 2026-10-11.
 The latest passes,
 of 2026-10-22,
 are filed in the
@@ -94,10 +92,10 @@ Start with:
     its "Where the work stands" opens with dated checkpoints,
     newest first,
     and its "What to do next" carries the state each session left and the next launch;
-2.  the family's [audit ledger](../../package/translation-repair/doc/audit-ledger.md)
-    and [`mistake-prevention.md`](../../package/translation-repair/doc/mistake-prevention.md)
+2.  the family's [audit ledger](../../package-paused/translation-repair/doc/audit-ledger.md)
+    and [`mistake-prevention.md`](../../package-paused/translation-repair/doc/mistake-prevention.md)
     for the audit in progress,
-    and the [family README](../../package/translation-repair/README.md)'s "Where the rest lives"
+    and the [family README](../../package-paused/translation-repair/README.md)'s "Where the rest lives"
     for the family docs on configuration,
     the roster,
     the providers and the seats;
@@ -110,8 +108,7 @@ Start with:
     when this map was written the newest was TianqiChen66626's read of 2026-10-18;
 5.  [`translation-repair-redesign-failure-2026-09-01.md`](../audit/translation-repair-redesign-failure-2026-09-01.md)
     for the redesign's terminal disposition and A through M reconstruction;
-6.  [`translation-repair.md`](translation-repair.md)
-    for the owner's operating rule,
+6.  [`translation-repair.md`](translation-repair.md) for the owner's operating rule,
     and for the private evidence paths,
     spent prompts and stop conditions of the 2026-09-01 handover it keeps;
     its repository state is that handover's,
@@ -146,8 +143,7 @@ Candidate detail files are evidence,
 not authorization to reuse their prompts or resume their graphs.
 Before formatting,
 the split script of 2026-09-01 assigned every byte of the pre-split comparison to the index or one detail file.
-Its pre-split SHA-256 was
-`933df3bccd51b986bd325d6fd540c4b972d4a5288ebbb205096cfba66398eac9`.
+Its pre-split SHA-256 was `933df3bccd51b986bd325d6fd540c4b972d4a5288ebbb205096cfba66398eac9`.
 On 2026-10-13 the K to M file,
 past the line limit,
 became an index with one file per candidate,
@@ -155,8 +151,7 @@ its wording unchanged.
 
 ## Chronological history
 
-[`translation-repair-history.md`](translation-repair-history.md)
-is the chronological index.
+[`translation-repair-history.md`](translation-repair-history.md) is the chronological index.
 It lists the groups;
 each group's own index lists that group's files,
 one subject or span of days to a file.
@@ -202,8 +197,7 @@ The split of 2026-09-01 moved three dated snapshots out of the handover:
 The handover index also links the 2026-09-04 snapshot among these historical ones,
 and the 2026-09-06 snapshot as current.
 
-The pre-split handover had SHA-256
-`285c54e35836750d110a544bd9e93ae08980b0cb989e4eef95820af478a670aa`.
+The pre-split handover had SHA-256 `285c54e35836750d110a544bd9e93ae08980b0cb989e4eef95820af478a670aa`.
 Every pre-split byte was assigned to the current handover or one dated snapshot before formatting.
 On 2026-10-13 the 2026-08-25 to 2026-08-27 snapshot,
 past the line limit,
@@ -217,8 +211,7 @@ Do not follow their next-action lists without reconciling them against the curre
 
 - [`translation-repair-overlap-dial.md`](translation-repair-overlap-dial.md)
   records the overlap mechanism and measurements.
-- [`translation-repair-run-continuity.md`](translation-repair-run-continuity.md)
-  indexes supervision,
+- [`translation-repair-run-continuity.md`](translation-repair-run-continuity.md) indexes supervision,
   restart measurement,
   and cache-fix history.
 - [`translation-repair-corpus-pass.md`](../runbook/translation-repair-corpus-pass.md)
@@ -226,8 +219,7 @@ Do not follow their next-action lists without reconciling them against the curre
   Passes on the legacy pipeline are authorized;
   when the next one launches is in the current snapshot's "What to do next".
 
-The pre-split continuity document had SHA-256
-`14c7e46f7b54867af4539cca0ba493302da06ff5a7e16a76d32d8be18a281806`.
+The pre-split continuity document had SHA-256 `14c7e46f7b54867af4539cca0ba493302da06ff5a7e16a76d32d8be18a281806`.
 Every byte was assigned to the index or one of its three historical parts before formatting.
 
 The final process-state audit is
@@ -274,8 +266,7 @@ positive controls detect a missing file and a missing fragment while accepting a
 
 ## Provider and tooling evidence
 
-[`../troubleshooting/README.md`](../troubleshooting/README.md)
-indexes provider,
+[`../troubleshooting/README.md`](../troubleshooting/README.md) indexes provider,
 transport,
 streaming,
 token-limit,
@@ -316,8 +307,7 @@ keep that tracker's numbers under a note saying whose they are.
 
 ## Redaction timing
 
-The
-[family redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [family redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 records the standing instruction:
 documentation redaction is deferred while the package remains unfinished and not production-ready.
 The split preserves historical corpus,

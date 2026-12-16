@@ -59,8 +59,7 @@ if self.command(name).is_some() {
 }
 ```
 
-[`codex-rs/tui/src/bottom_pane/chat_composer.rs:3121`][diagnostic]
-formats the exact diagnostic,
+[`codex-rs/tui/src/bottom_pane/chat_composer.rs:3121`][diagnostic] formats the exact diagnostic,
 restores the draft,
 and returns `None` instead of submitting the prompt:
 
@@ -71,16 +70,14 @@ let message = format!(
 );
 ```
 
-The skill mention parser uses a different prefix in
-[`codex-rs/skills/src/mentions.rs:43`][sigil]:
+The skill mention parser uses a different prefix in [`codex-rs/skills/src/mentions.rs:43`][sigil]:
 
 ```rust
 // openai/codex: codex-rs/skills/src/mentions.rs:43
 const TOOL_MENTION_SIGIL: char = '$';
 ```
 
-The built-in `/skills` command has its own dispatch in
-[`codex-rs/tui/src/chatwidget/slash_dispatch.rs:527`][menu]:
+The built-in `/skills` command has its own dispatch in [`codex-rs/tui/src/chatwidget/slash_dispatch.rs:527`][menu]:
 
 ```rust
 // openai/codex: codex-rs/tui/src/chatwidget/slash_dispatch.rs:527
@@ -194,8 +191,7 @@ It does not prohibit investigation or issue tracking.
 - Minimal fix:
   none prepared because the supported invocation surface works in the local composer probe.
 
-Tracker searches used `gh search issues --repo openai/codex` with
-`"Unrecognized command" "skill"`
+Tracker searches used `gh search issues --repo openai/codex` with `"Unrecognized command" "skill"`
 and `gh search prs --repo openai/codex` with `skills slash`.
 The exact-error issue query returned no results;
 the pull-request query returned a historical skills-documentation change.

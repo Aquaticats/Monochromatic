@@ -1,5 +1,6 @@
 /**
- Replaces the current process with the resolved terminal command.
+ Spawns the resolved terminal command as a child with inherited stdio and waits
+ for its exit code.
  Uses `node:child_process` `spawn` with inherited stdio since Node lacks a native `execvp`.
  
  @module
@@ -33,7 +34,8 @@ const l = tagged({
 const EXIT_NOT_FOUND = 127;
 
 /**
- Spawns the terminal command, inheriting all stdio, and exits with its exit code.
+ Spawns the terminal command, inheriting all stdio, and records its exit code
+ on `process.exitCode`. The Node launcher stays alive as the child's parent.
  This replaces the shell script's `exec "$\@"` pattern.
  
  @param command - Complete command array where `command[0]` is the executable.
@@ -61,7 +63,7 @@ export function execvp({ command, }: { readonly command: readonly string[]; },):
    */
   const args = command.slice(1,);
 
-  l.debug(`exec: ${executable} ${args.join(' ',)}`,);
+  l.debug(`exec: ${executable}`,);
 
   /**
    Owned spawn options isolated from command provenance.

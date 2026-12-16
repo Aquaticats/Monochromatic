@@ -1,0 +1,10 @@
+===== DIAGNOSE at=2026-12-01T01:03:07+00:00 helper=ad6b6eb6 helper-head=sleep 20
+diagnose action=reboot exit=0 micros=12401
+diagnose action=halt exit=1 micros=15203
+diagnose action=suspend exit=0 micros=12304
+diagnose action=hibernate exit=0 micros=11742
+===== DIAGNOSE at=2026-12-01T01:03:12+00:00 helper=eaf3b053 helper-head=# standard output, with the status zero for all three, so the rule can tell a
+diagnose action=reboot exit=0 micros=12008
+diagnose action=halt exit=2 micros=13439
+diagnose action=suspend exit=0 micros=15170
+diagnose action=hibernate exit=0 micros=12685

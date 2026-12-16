@@ -2,9 +2,9 @@
 
 Probes run 2026-09-16 and 2026-09-17 for `doc/planning/monorepo-manager-from-scratch-design.md`
 ("Platforms and builds",
- "Hashing",
- "Single binary",
- "Cache").
+"Hashing",
+"Single binary",
+"Cache").
 Later decisions changed two premises here:
 meow's hash is XXH3-128 rather than `gxhash`,
 so the AES-specific startup check became a check for whatever target features a build was compiled with,
@@ -18,11 +18,11 @@ Nothing inside the repository was modified.
 
 Every claim carries a label.
 "Verified" names the command and output,
- or the file and line,
- that backs it.
+or the file and line,
+that backs it.
 "Unverified" marks recall,
- inference,
- or a claim no probe exercised.
+inference,
+or a claim no probe exercised.
 
 ## Summary
 
@@ -127,13 +127,13 @@ Every claim carries a label.
 ## Probe 1: four-target build matrix
 
 The skeleton was copied to `platforms/skeleton/` (`Cargo.toml`,
- `Cargo.lock`,
- `src/main.rs`) unchanged.
+`Cargo.lock`,
+`src/main.rs`) unchanged.
 Its release profile is `lto = true`,
- `codegen-units = 1`,
- `strip = true`,
- `panic = "abort"`,
- `opt-level = 3`.
+`codegen-units = 1`,
+`strip = true`,
+`panic = "abort"`,
+`opt-level = 3`.
 
 ### Target installation
 
@@ -144,7 +144,7 @@ Its release profile is `lto = true`,
 ### Commands and linker setup
 
 `x86_64-unknown-linux-gnu`,
- on the host:
+on the host:
 
 ```bash
 # platforms/skeleton
@@ -159,7 +159,7 @@ CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS='-C target-feature=+aes,+sse2' \
    (`readelf --string-dump=.comment`).
 
 `x86_64-unknown-linux-musl`,
- on the host:
+on the host:
 
 ```bash
 # platforms/skeleton
@@ -174,8 +174,8 @@ CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS='-C target-feature=+aes,+sse2' 
    so the host GNU linker did the link.
 
 `aarch64-unknown-linux-musl`,
- on the host,
- with no C cross toolchain:
+on the host,
+with no C cross toolchain:
 
 ```bash
 # platforms/skeleton
@@ -199,7 +199,7 @@ CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld \
    future dependencies with C sources would need an aarch64 musl C compiler.
 
 `aarch64-unknown-linux-gnu`,
- in a Debian bookworm container that supplies only the cross linker and sysroot:
+in a Debian bookworm container that supplies only the cross linker and sysroot:
 
 ```dockerfile
 # platforms/containers/debian-cross/Containerfile
@@ -239,7 +239,7 @@ and no linker override).
 ### Sizes and file output
 
 Sizes from `stat --format='%s %n'`,
- file types from `file`:
+file types from `file`:
 
 - Verified,
    `target/x86_64-unknown-linux-gnu/release/skeleton-gxhash`,
@@ -321,7 +321,7 @@ Sizes from `stat --format='%s %n'`,
 ### glibc floor
 
 Versioned symbol needs (`readelf --version-info --wide`,
- `objdump --dynamic-syms`):
+`objdump --dynamic-syms`):
 
 - Verified,
    Fedora 44 host build (host glibc `glibc-2.43-8.fc44`,
@@ -342,9 +342,9 @@ Versioned symbol needs (`readelf --version-info --wide`,
    with no weak `GLIBC_2.39` entry.
 
 Runtime floor checks (`platforms/logs/probe-results.jsonl`,
- ids starting `a4`,
- `a5`,
- `a6`):
+ids starting `a4`,
+`a5`,
+`a6`):
 
 - Verified:
    x86_64 host build and x86_64 bookworm build both exit 0 on `ubuntu:22.04` (glibc 2.35)
@@ -375,8 +375,8 @@ Driver:
 runs the binary as `skeleton-gxhash run .` with that directory as the working directory
 (so the Unix socket path stays short),
 and appends status,
- signal,
- and output to `platforms/logs/probe-results.jsonl`.
+signal,
+and output to `platforms/logs/probe-results.jsonl`.
 
 - Verified,
    `b1-skeleton-arm-musl-qemu-host`:
@@ -446,10 +446,10 @@ and appends status,
 
 All runs in `platforms/logs/probe-results.jsonl`.
 Status 132 is 128 plus signal 4 (SIGILL),
- reported through `podman run --init`.
+reported through `podman run --init`.
 
 x86_64,
- stock `qemu-x86_64-static` in the Fedora 44 image:
+stock `qemu-x86_64-static` in the Fedora 44 image:
 
 - Verified,
    positive control:
@@ -458,12 +458,11 @@ x86_64,
 - Verified:
    `-cpu Nehalem` and `-cpu qemu64` exited 132 for both builds,
    with stderr "qemu:
-   uncaught target signal 4 (Illegal instruction) - core dumped"
-   and no stdout (`c2-*`,
+   uncaught target signal 4 (Illegal instruction) - core dumped" and no stdout (`c2-*`,
    `c3-*`).
 
 aarch64,
- patched QEMU in the Fedora 44 image:
+patched QEMU in the Fedora 44 image:
 
 - Verified,
    positive control:
@@ -503,10 +502,10 @@ aarch64,
 
 Source:
 `platforms/probes/src/bin/cpucheck.rs`,
- crate `platforms/probes/Cargo.toml`
+crate `platforms/probes/Cargo.toml`
 (gxhash `=3.5.0`;
- `rustix` `=1.1.4` with `default-features = false, features = ["param"]` for aarch64 only;
- same release profile as the skeleton).
+`rustix` `=1.1.4` with `default-features = false, features = ["param"]` for aarch64 only;
+same release profile as the skeleton).
 
 - Verified:
    the file starts with `#![forbid(unsafe_code)]` and compiles for `x86_64-unknown-linux-musl`
@@ -635,8 +634,7 @@ Results (`platforms/logs/probe-results.jsonl`):
    and FEAT_PMULL (`library/std_detect/src/detect/arch/aarch64.rs:123-124`),
    and `pmull` detection is implied by the `aes` target feature (`:117-118`).
   std's runtime `aes` detection requires only the AES bit on most CPUs
-  (`library/std_detect/src/detect/os/linux/aarch64.rs:343`)
-   but AES and PMULL on the Exynos 9810 path (`:286`).
+  (`library/std_detect/src/detect/os/linux/aarch64.rs:343`) but AES and PMULL on the Exynos 9810 path (`:286`).
   Open question for the design:
    whether the check should also require `HWCAP_PMULL` (bit 4).
   gxhash's aarch64 code calls only `vaeseq_u8` and `vaesmcq_u8` among crypto intrinsics (Verified,
@@ -653,7 +651,7 @@ Results (`platforms/logs/probe-results.jsonl`):
 ## Probe 5: gxhash issue 111
 
 Upstream record,
- fetched unauthenticated from `api.github.com/repos/ogxd/gxhash/issues/111`:
+fetched unauthenticated from `api.github.com/repos/ogxd/gxhash/issues/111`:
 
 - Verified:
    the issue is open,
@@ -670,14 +668,14 @@ Upstream record,
 
 Probe:
 `platforms/probes/src/bin/gx111.rs` (nightly,
- edition 2024) and `platforms/gx111-rust184/src/main.rs` (same code,
- edition 2021,
- Rust 1.84.0).
+edition 2024) and `platforms/gx111-rust184/src/main.rs` (same code,
+edition 2021,
+Rust 1.84.0).
 Each run is one case:
 `stack64`,
- `stack128`,
- `heap64`,
- `heap128` hash every length from 0 to 67 through `gxhash64` or `gxhash128` from a stack array or a `Vec`;
+`stack128`,
+`heap64`,
+`heap128` hash every length from 0 to 67 through `gxhash64` or `gxhash128` from a stack array or a `Vec`;
 `hasher` feeds `GxHasher::write` for lengths 0 to 67 plus `write_usize`;
 `hashmap` is the issue's reproducer.
 Profiles:

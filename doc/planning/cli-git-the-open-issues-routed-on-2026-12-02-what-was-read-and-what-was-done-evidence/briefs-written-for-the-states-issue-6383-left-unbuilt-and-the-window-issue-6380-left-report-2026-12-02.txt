@@ -1,0 +1,318 @@
+# The briefs for the states the round on issue 6383 left unbuilt, and the window the merge of issue 6380 left
+
+Unapproved and non-final;
+the owner declares completion.
+Written by a read-only round on 2026-12-02,
+in the worktree `pi-survey-briefs-for-the-states-the-round-on-issue-6383-left-unbuilt-and-the-window-the-merge-of-issue-6380-left`,
+on branch `docs/survey-briefs-for-the-states-the-round-on-issue-6383-left-unbuilt-and-the-window-the-merge-of-issue-6380-left`.
+
+This run was ended by a provider's server error, the launcher recording it at 21:15 on 2026-11-30 (-05:00),
+and was resumed on 2026-12-02:
+the driver's session file for the resumed run is named `2026-12-03T01-27-51-909Z`,
+which is 2026-12-02T20:27:51-05:00.
+Nothing of its task changed, and nothing in it had failed.
+
+What it produced: four briefs in `keep/briefs.json`, this report,
+seven probe logs, an issue-search log and two citation-check logs in `keep/`.
+It built nothing, ran no crate test, no `cargo`, no `mise run`,
+started no machine and no guest, changed no file of the repository and committed nothing.
+The worktree's tip is `origin/main`'s (`af6dde2151`),
+merged six times during the run (`27ebe57594`, `af6dde2151`, `eb0be10add`, `f92d7d1353`, `c1b774d596` and `fa7bae1e36`, which last one changed only a package outside the wrapper), with no commit of its own.
+
+## The four briefs
+
+Each heading names the brief;
+the paragraph under it gives its one thing, how it was sized, and what it waits for.
+
+### `git-policy-cli-a-private-index-that-goes-after-the-check-cannot-land-a-tree-that-deletes-the-checkout`
+
+Every read of the commit's private index refuses when the copy is gone,
+so no window stands between a presence check and the read it was for.
+Sized `cheapest safe change and one control`:
+the merge of `6c89154697` says nobody has met the window,
+and it loses the person's whole checkout at exit 0.
+Waits for nothing.
+
+### `git-policy-cli-a-mistyped-word-is-never-corrected-into-a-discarding-form`
+
+A word that names no command is forwarded with Git's autocorrection off.
+Sized `cheapest safe change and one control`:
+no record of a run meeting it, and whatever the guessed command discards
+is lost with no refusal and no audit line.
+Waits for the private-index brief, because both change `package/git-policy/cli/README.md`.
+
+### `git-policy-cli-the-guard-reads-the-tree-and-the-directory-a-discarding-form-works-on-as-git-does`
+
+The guard reads the tree a forced form writes,
+and the directory a clean's printed names came from, as Git does
+(states `R7` and `R5` of issue 6383).
+Sized `cheapest safe change and one control`:
+no record of a run meeting either, the first losing an ignored file only a remote-tracking tree holds,
+the second a nested repository below a subdirectory.
+Waits for the autocorrection brief.
+
+### `git-policy-cli-the-guard-refuses-work-its-status-cannot-name-an-index-mark-and-a-submodules-worktree`
+
+The guard asks about an edit behind the index mark,
+and about a submodule's uncommitted tracked work, before a form writes over either
+(states `R2` and `R6` of issue 6383).
+Sized `fix with a control`, because a review's run met both:
+2026-11-15 for the mark, 2026-11-16 for the submodule,
+each recorded in the unmerged branch's own test doc.
+Waits for the tree-and-directory brief.
+
+The chain is by file: every wrapper brief changes `package/git-policy/cli/README.md`,
+and three of them change `package/git-policy/cli/SPEC.md`,
+so each waits for the one before it.
+
+## Work that got no brief, and why
+
+- `R8`, every `!` shell alias forwarded unguarded: not this round's, and no brief,
+  because the owner decided it on 2026-12-02
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  line 6920, "A plain `!git` alias stays judged").
+  `main` is what was chosen: one plain `!git` spelling is read and judged,
+  and every other alias is forwarded.
+- `R9`, a forced clean that deletes a nested repository and logs it instead of keeping a copy:
+  no brief, because the owner is being asked about it and the answer in force is older than the code
+  (see the section below).
+- `R10`, `R11`, `R13`, `R14`, `R15` and `R16`: no brief,
+  because the merged round wrote them as sentences and `main` holds them.
+  The merge `66d4fb8765` says "README and SPEC state R10, R11, R13, R14, R15 and R16",
+  and the sentences stand where its own record page says
+  (`package/git-policy/cli/doc/the-states-issue-6383-leaves-free-2026-12-02.md`, "The six sentences"),
+  verified on `main` at `package/git-policy/cli/README.md:4483` (the ignored-files transform),
+  `:4591` (a force read by its first spelling), `:4596` (a first positional word read as a tree),
+  `:4605` (the two file-system reads with no ceiling),
+  `package/git-policy/cli/SPEC.md:650` (a region no table can read)
+  and `:173` (no scan over the guard's own files).
+- Nothing else: the five states the task names (`R2`, `R5`, `R6`, `R7`, `R12`)
+  and the window of issue 6380 are all briefed,
+  and none of them is met by `main` today
+  (each brief's first step has the round confirm it with file and line,
+  and the reading in each "What this is" is that confirmation).
+- No state was sized `one stated sentence`: none of the six loses nothing.
+
+## Every recorded decision the briefs quote
+
+Each entry gives what the decision says, the file and its lines on `main` at `c1b774d596`, which `fa7bae1e36` did not move,
+and the brief that quotes it.
+Every quotation and every line was checked against its file by
+`keep/check-of-every-citation-and-quote-2026-12-03-after-the-last-merge.log`.
+
+- A command that could destroy a person's data is refused, names what it would destroy,
+  and runs only under the guard's opt-out:
+  `package/git-policy/cli/SPEC.md:92` to `:115`
+  (the owner's words at `:100` to `:102`, the three sentences at `:107` to `:115`),
+  quoted in all four briefs.
+- A commit whose private index is gone refuses and changes nothing:
+  `package/git-policy/cli/SPEC.md:22388` to `:22392`, quoted in the private-index brief.
+- The preparation and the replay each read the private index the same way,
+  with a sentence of the same shape: `package/git-policy/cli/SPEC.md:25088` to `:25110`
+  and `package/git-policy/cli/README.md:172` to `:178`, quoted in the private-index brief.
+- A fix that narrows a data-loss window `main` already has goes into a pass
+  once a test fails on `main` and passes on the branch,
+  and the option was asked about the commit that lands with the empty tree:
+  `doc/decision/cli-git-wrapper-branch-merge-bar-for-integration-passes.md:58` to `:64`,
+  quoted in the private-index brief.
+- The discard guard was approved with autocorrection switched off for mistyped commands:
+  `doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md:212` to `:218`,
+  quoted in the autocorrection brief.
+- The shape of the `-c` options the wrapper puts before a subcommand:
+  `package/git-policy/cli/README.md:343` to `:350`, quoted in the autocorrection brief.
+- The owner's answer of 2026-12-02 that narrows the shell-alias answer:
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6920`,
+  named in the autocorrection brief's "do not touch".
+- What the guard rejects, and where:
+  `package/git-policy/cli/README.md:4534` to `:4560`, quoted in the hidden-edits brief.
+- The three words the guard must read as the tree,
+  and that a status Git cannot read stops the command:
+  `package/git-policy/cli/README.md:4596` to `:4601` and `:4636`,
+  quoted in the tree-and-directory brief.
+- An edit hidden by `assume-unchanged` or `skip-worktree` is Git work a removal never destroys:
+  `doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md:86` to `:92`,
+  quoted in the hidden-edits brief.
+- The removal's proof refuses a submodule whose own worktree nothing reads:
+  `package/git-policy/cli/SPEC.md:6500` to `:6501`,
+  quoted in the hidden-edits brief as a suggestion,
+  and named in the tree-and-directory brief's "do not touch".
+- A forced clean that would delete a nested repository deletes it and logs it, keeping no copy:
+  `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:481` to `:484`,
+  quoted in the tree-and-directory brief.
+- `policies.require-root` at `off` or `warn`, and `--no-enforce-require-root`,
+  leave a command typed below the top unrefused:
+  `package/git-policy/cli/SPEC.md:5976` to `:5983`, quoted in the tree-and-directory brief.
+- `git status` does not compare a marked entry's worktree copy:
+  `package/git-policy/cli/src/native/worktree/worktree_clean_a_removals_proof.rs:88` to `:90`,
+  quoted in the hidden-edits brief.
+
+## Decisions older than the code they speak of
+
+- The 2026-11-15 answer "Delete and log" for a forced clean that would delete a nested repository
+  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:481` to `:484`)
+  is older than the code that speaks of it:
+  `package/git-policy/cli/src/native/policy/policy_linked_worktree_nested_repositories.rs`
+  was last changed at `1d56f697e5` (2026-12-02T13:14:38) by the round on issue 6383's state `R4`,
+  and it still calls `set_nested_repositories_aside` at `:218`, which moves the repository aside.
+  So `main` does what the answer decided against.
+  The state is `R9`, it is not briefed,
+  and no brief writes a task that changes the choice in either direction.
+- The answers of 2026-11-12 are older than every file the discarding-guard briefs change,
+  and the code follows them:
+  `rule_worktree_dirty.rs` last changed `a9b53bd691` (2026-12-02T18:32),
+  `repository_facts_ignored_files.rs` `b06b3762b7` (2026-11-27T03:19),
+  `entry_forward_action_planning.rs` `0d05febee1` (2026-11-28T19:46),
+  `policy_linked_worktree.rs` `34c51697ea` (2026-12-02T20:32),
+  `policy_linked_worktree_entries_in_the_way_refusal.rs` `c8e41dd3ca` (2026-12-02T15:06).
+- `doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md:212`
+  to `:218` approved the guard "as built",
+  and the same record replaces that half at 10:35:07 with "Refuse with opt-out (Recommended)"
+  (lines 53 to 66).
+  The autocorrection clause is not touched by the replacement, and no later record withdraws it;
+  the autocorrection brief says exactly that, and does not treat the replaced half as standing.
+- The 2026-11-15 answer that every `!` shell alias is forwarded
+  ("Same answer: forward",
+  `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:470` to `:479`)
+  is older, and now narrower, than the owner's answer of 2026-12-02 recorded at
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6920`.
+  The older record says so in place, and no brief writes a task that removes the newer reading.
+
+## The probes this run ran, and what each showed
+
+All ran in throwaway repositories under this run's scratch folder,
+each with its own `HOME` and `XDG_RUNTIME_DIR` and with `DBUS_SESSION_BUS_ADDRESS` unset,
+each in a `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=2G`, `CPUQuota=200%`,
+`TasksMax=256`, `IOWeight=1` and `RuntimeMaxSec=300`.
+They ran through the installed wrapper (`monochromatic-git-policy-cli 0.6.1-alpha.57`,
+shadowing `/usr/bin/git`) as plain `git`,
+three releases behind the crate on `main` (`package/git-policy/cli/Cargo.toml:3` reads `0.6.1-alpha.60`),
+so what they show is Git 2.56.1's own behaviour through a forwarded command,
+not a build of `main`.
+
+- `keep/probe-of-five-states-under-git-2-56-1.log`: the first script.
+  Its fixture commits failed
+  ("This computer cannot start the commit service on demand ... no user service manager"),
+  because the wrapper's commit path needs a session bus and the script unset the address,
+  so its `R2` and `R7` sections show nothing and its `R5` section was overtaken.
+  Two readings stand: `git -c help.autocorrect=immediate rset --hard` printed
+  "WARNING: You called a Git command named 'rset', which does not exist.
+  Continuing under the assumption that you meant 'reset'." and ran the guessed command
+  (it then failed on its argument, the fixture holding no commit);
+  and `GIT_INDEX_FILE` naming a removed copy made `git write-tree` print
+  `4b825dc642cb6eb9a060e54bf8d69288fbee4904` and exit 0.
+- `keep/probe-of-two-states-under-git-2-56-1.log`: the `R5` clean typed in a subdirectory printed nothing,
+  and the `R7` checkout found no remote,
+  because the script made the remote-tracking ref without configuring a remote.
+  Nothing here is used as evidence;
+  it is kept because a run that failed keeps its output under a name of its own.
+- `keep/probe-of-two-states-2-under-git-2-56-1.log`: with a remote `origin` configured
+  and `refs/remotes/origin/topic` set, `git ls-tree -r --name-only topic` printed
+  `fatal: Not a valid object name topic` and exited 128,
+  while `git checkout -f topic` printed "Switched to a new branch 'topic'",
+  "branch 'topic' set up to track 'origin/topic'", exited 0,
+  and wrote the file that tree holds.
+  This is the measurement the tree-and-directory brief rests on for `R7`.
+- `keep/probe-of-a-clean-below-the-top.log`: a clean without `-f`, from the top and from a subdirectory,
+  which shows Git's "Would skip repository" lines.
+  The `-f` forms it lacked change which line Git prints, so it led to the next two.
+- `keep/probe-of-a-clean-at-two-forces-below-the-top.log`: a clean without `-f` at two `-d`s,
+  with the same limitation.
+- `keep/probe-of-a-real-clean-at-two-forces.log`: the "real" cleans here lacked `-f`,
+  and Git refused them with `fatal: clean.requireForce is true and -f not given`.
+  Kept as a failed run.
+- `keep/probe-of-a-clean-at-two-forces-with-f.log`: `git clean -nffdX` from the top printed `Would remove sub/`;
+  typed in `sub` it printed `Would remove ./deep-inner`;
+  as `git -C sub clean -nffdX` it printed `Would remove ./`.
+  This is the measurement the tree-and-directory brief rests on for `R5`:
+  names printed from a subdirectory name nothing at the worktree top, where the reader resolves them.
+- `keep/issue-searches-for-each-state.log`: six `gh issue list --state all --search` queries, one per state,
+  each returning either nothing about the state or an issue that is not it
+  (`6373` for the removal guard's hidden edits, `6380` and `1791` for the private index).
+
+## The lines that moved under the briefs
+
+The rounds that merged while this one read moved lines the briefs cite, and each brief was re-anchored before the end.
+`a9b53bd691` (2026-12-02T18:32) moved `dirty_query_arguments` from `rule_worktree_dirty.rs:67` to `:74`
+and `dirty_from_output` from `:462` to `:476`, and added a third dirty scope for a checkout that overwrites in a main worktree;
+the reading of an assumed-unchanged entry is unchanged, so state `R2` stands.
+A documents round that merged at `eb0be10add`, and the round whose merge at `c1b774d596` follows it,
+moved `package/git-policy/cli/README.md` and `package/git-policy/cli/SPEC.md` again below their first paragraphs;
+every README and SPEC line the briefs cite was read again after that merge,
+and each brief now says that its lines are `main`'s at `c1b774d596`, so a later merge's movement is not read as an error in it.
+`a9b53bd691` also moved the abort carve-out out of `policy_linked_worktree.rs` into `policy_linked_worktree_abort_carve_out.rs`;
+no brief cites a line of that file, and the place the guard refuses is still that check.
+
+## What I could not judge by reading
+
+- Whether the private index can really go between issue 6380's check and each of the three reads.
+  The sources say the scratch tree can go while the command waits;
+  no marker exists in that window,
+  so the round must add the narrowest one and show the loss red before its change.
+- What the cheapest shape for the private-index state is.
+  Reading cannot tell whether asking presence at each read is cheaper than refusing an answer
+  that can only come from an absent index;
+  both meet the state, and the brief leaves the choice to the round with the test any shape must pass.
+- Whether asking each submodule for its tracked changes is affordable on a repository with many submodules.
+  No cost was measured, and the brief does not require a figure.
+- Whether a branch name Git's guess resolves (`refs/remotes/<remote>/<name>`)
+  can be read without a Git start the guard does not already make.
+  The brief offers the shape as a suggestion and asks the round to say what it refuses.
+- How `std::path::Path::components` treats the leading `./` of `Would remove ./deep-inner`:
+  Rust keeps it as `CurDir`, and `plain_components` refuses any component that is not `Normal`,
+  so the name is dropped there rather than at the walk.
+  Either way the repository is not found, which is what the brief states;
+  which of the two lines drops it is unread.
+- Whether `main`'s own behaviour matches the installed wrapper's for the two readings I measured,
+  since the probes ran through `0.6.1-alpha.57` and not through a build of `main`.
+  The Git answers the briefs rest on are Git's own and do not change with the wrapper;
+  the round re-measures them.
+- Whether Git's dry run reports a nested repository below a subdirectory as one removed directory
+  in every shape (with `-x` beside `-X`, with a pathspec, with `-e`):
+  I measured the ignored-only shape (`-nffdX`) alone, and the round's control settles the shape it uses.
+
+## Checks I ran on my own files
+
+- `python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d), [b['name'] for b in d])" keep/briefs.json`
+  prints `4` and the four names this report heads.
+- Every brief holds exactly the nine keys the shape names,
+  each name is under 130 characters and begins `git-policy-cli-`, and every `branch_type` is `fix`.
+- `keep/check-of-every-citation-and-quote-2026-12-03-after-the-last-merge.log`:
+  23 quotations checked against their files and 53 line citations checked at their lines,
+  with no failure, after the merge of `origin/main` at `af6dde2151`.
+- `keep/check-of-every-line-anchor-against-main-c1b774d596.log` and
+  `keep/check-of-every-line-anchor-against-main-fa7bae1e36.log`:
+  40 line anchors, read from the files themselves and compared with the number each brief and this report give,
+  with no mismatch at `main`'s `c1b774d596` or at its `fa7bae1e36`.
+- `keep/check-of-every-quote-and-line-of-the-reflowed-briefs.log`:
+  the same check again on the reflowed briefs, 24 quotations and 53 line citations, no failure,
+  plus the three clauses a brief quotes from an issue's own text:
+  issue 6383's "What would count as done" and both of issue 6380's, one in its body and one in a comment.
+- Each brief body rendered once with `pandoc --from=gfm --to=html5` and read;
+  the rendered copies stand in the scratch folder's `rendered/`,
+  which the launcher clears at the end, so they are not kept.
+- One pandoc render of this report was written to `/tmp/report-render.html`,
+  because a redirect in that command named that path; scratch under `/tmp` is what the project forbids.
+  It was deleted in the next command with `rm --force /tmp/report-render.html`,
+  and every render after it went to the scratch folder's `rendered/`.
+- No linter reads either file: neither is a file of the repository,
+  and `monochromatic-lint` lints the tree.
+  No line of the repository was written, so there is nothing of mine for it to read.
+
+## The state of the machine
+
+No process, unit, container or guest of this run is left.
+Every probe ran in a `systemd-run --user --scope` that ended before its caller returned,
+and `ps` shows no probe of mine.
+The running scopes `systemctl --user list-units --state=running` shows belong to other rounds
+(the `yw`, `yr` and `yn` rented-machine tests and a driver lint), not to this one.
+`podman ps` prints nothing, and no guest directory of mine stands.
+Nothing was installed, enabled, masked, loaded or removed;
+no command of mine used `sudo`;
+and no service manager was started or asked to change anything.
+
+## The two rules added to the brief rules on 2026-12-02
+
+Both were read on `origin/main` in
+`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`, section "Committing".
+Neither binds this run: it adds no workspace package and changes no `package.json`,
+so no lock is regenerated, and it changes no lint configuration.

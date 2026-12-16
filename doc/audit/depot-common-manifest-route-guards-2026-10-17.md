@@ -3,8 +3,7 @@
 The prepared native,
 Windows,
 Alpine,
-and TOML final guards bind source and harness identity
-to the shared canonical cohort manifest.
+and TOML final guards bind source and harness identity to the shared canonical cohort manifest.
 Final dispatch remains held because the copied case manifests still have `completeGraph: false`.
 No fake cohort manifest was published.
 The [machine evidence](depot-common-manifest-route-guards-2026-10-17.evidence.json)
@@ -12,8 +11,7 @@ retains every disposable invocation and current authenticated provider-byte comp
 
 ## Actual controls and transport
 
-The actual guard tasks accepted 20 allowed invocations and rejected 110 invalid invocations
-across the native,
+The actual guard tasks accepted 20 allowed invocations and rejected 110 invalid invocations across the native,
 desktop macOS,
 desktop Windows,
 desktop Alpine,
@@ -132,8 +130,7 @@ Final canonical acceptance and coherent dispatch remain held.
 
 ## GitHub runner context scope audit
 
-Structured YAML inspection found no `runner` token in any workflow-level or job-level environment
-of the held native,
+Structured YAML inspection found no `runner` token in any workflow-level or job-level environment of the held native,
 Windows,
 or Alpine routes at the accepted revisions.
 Their provenance output paths already use step-level environments;

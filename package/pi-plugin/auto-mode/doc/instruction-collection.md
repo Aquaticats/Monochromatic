@@ -277,8 +277,7 @@ This belongs to the existing event-input owner rather than another execution or 
 For its payload,
 one callback retains 30,984 bytes and 30 callbacks retain 36,476 bytes.
 All 60 input/after phases preserve their original order and copied values after the borrowed event changes.
-The complete native event receipt catalog also expands the representation and checks the original
-mutation,
+The complete native event receipt catalog also expands the representation and checks the original mutation,
 output,
 error,
 nested emission,
@@ -297,8 +296,7 @@ nested controls,
 extension outputs and every other event kind.
 
 A projection factory belongs to one original emission.
-Its weak map represents handle continuity as
-`{nativeControl: 'cancellation-signal', reference}`:
+Its weak map represents handle continuity as `{nativeControl: 'cancellation-signal', reference}`:
 the same handle reuses its reference after replacement and restoration.
 This marker records identity within the emission;
 it provides no instruction or permission authority.
@@ -353,11 +351,9 @@ string-member and complete-property guards independently.
 Each removal makes the maintained SDK consumer fail at `Missing expected exception`.
 The private sources are restored and root source/publication hashes remain unchanged.
 
-The SDK's `CompactionPreparation.fileOps` contains native string sets for
-`read`,
+The SDK's `CompactionPreparation.fileOps` contains native string sets for `read`,
 `written` and `edited`.
-`compaction-file-paths.ts` projects only those fields in input and after snapshots
-of `session_before_compact`.
+`compaction-file-paths.ts` projects only those fields in input and after snapshots of `session_before_compact`.
 Each set becomes `{nativeCollection: 'file-path-set', values}`,
 preserving insertion order and every string path.
 The callback keeps its original event,

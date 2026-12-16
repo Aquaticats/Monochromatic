@@ -119,8 +119,7 @@ const INITIAL: [u32; 8] = [
 /// Why:
 ///  FIPS spells it `(x & y) ^ (!x & z)`.
 ///  Those two halves never share a set bit,
-///  so in that
-/// spelling `^` and `|` give the same value and replacing one with the other changes no digest.
+///  so in that spelling `^` and `|` give the same value and replacing one with the other changes no digest.
 /// This spelling is the same function,
 ///  and each of its operators changes some result bit when replaced,
 /// so the fixed vectors notice any such change.
@@ -129,7 +128,11 @@ const INITIAL: [u32; 8] = [
 /// ```ts
 /// function choose(x: number, y: number, z: number): number { return (z ^ (x & (y ^ z))) >>> 0; }
 /// ```
-fn choose(x: u32, y: u32, z: u32) -> u32 {
+fn choose(
+    x: u32,
+    y: u32,
+    z: u32,
+) -> u32 {
     return z ^ (x & (y ^ z));
 }
 
@@ -138,8 +141,7 @@ fn choose(x: u32, y: u32, z: u32) -> u32 {
 ///  each result bit is the value at least two of the three input bits share.
 /// Why:
 ///  FIPS spells it `(x & y) ^ (x & z) ^ (y & z)`,
-///  where either `^` can become `|` without changing
-/// the value,
+///  where either `^` can become `|` without changing the value,
 ///  because at most one or all three of the terms are set.
 ///  Here `x` and `y` are the majority
 /// where they agree,
@@ -150,7 +152,11 @@ fn choose(x: u32, y: u32, z: u32) -> u32 {
 /// ```ts
 /// function majority(x: number, y: number, z: number): number { return (y ^ ((x ^ y) & (y ^ z))) >>> 0; }
 /// ```
-fn majority(x: u32, y: u32, z: u32) -> u32 {
+fn majority(
+    x: u32,
+    y: u32,
+    z: u32,
+) -> u32 {
     return y ^ ((x ^ y) & (y ^ z));
 }
 
@@ -165,7 +171,10 @@ fn majority(x: u32, y: u32, z: u32) -> u32 {
 /// ```ts
 /// function compress(state: Uint32Array, block: Uint8Array): void;
 /// ```
-fn compress(state: &mut [u32; 8], block: &[u8]) {
+fn compress(
+    state: &mut [u32; 8],
+    block: &[u8],
+) {
     // The message schedule: 16 big-endian words from the block, then 48 derived words.
     let mut schedule: [u32; 64] = [0; 64];
     // as_chunks::<4>() views the block as its 16 four-byte groups; the unused remainder is empty.

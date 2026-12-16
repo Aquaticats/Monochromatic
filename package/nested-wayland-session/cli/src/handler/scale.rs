@@ -4,8 +4,7 @@
 /// What:
 ///      Grouped `use` of the two delegate macros,
 ///  the surface type,
-///  the per-surface state
-///           accessor,
+///  the per-surface state accessor,
 ///  and the fractional-scale handler trait and accessor.
 /// Why:
 ///       The impl and the dispatch glue below reference exactly these.
@@ -15,11 +14,15 @@
 /// import { FractionalScaleHandler, withFractionalScale, withStates, ... } from "smithay";
 /// ```
 use smithay::{
-    delegate_fractional_scale, delegate_viewporter,
+    delegate_fractional_scale,
+    delegate_viewporter,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     wayland::{
         compositor::with_states,
-        fractional_scale::{with_fractional_scale, FractionalScaleHandler},
+        fractional_scale::{
+            FractionalScaleHandler,
+            with_fractional_scale,
+        },
     },
 };
 
@@ -34,25 +37,24 @@ use crate::state::Compositor;
 ///
 /// What:
 ///      `impl FractionalScaleHandler for Compositor { ... }`.
-///  Smithay calls
-///           `new_fractional_scale` when a client asks for a surface's fractional-scale object.
+///  Smithay calls `new_fractional_scale` when a client asks for a surface's fractional-scale object.
 /// Why:
 ///       winit asks for it when it creates a window,
 ///  before the first configure,
-///  and
-///           expects the scale before that configure so its first buffer already has the right
-///           size.
+///  and expects the scale before that configure so its first buffer already has the right size.
 ///  Smithay only replays a scale stored earlier,
 ///  so a fresh surface needs it here.
 impl FractionalScaleHandler for Compositor {
     /// What:
     ///      `fn new_fractional_scale(&mut self, surface: WlSurface)`.
-    ///  Receives the surface
-    ///           by value (an owned,
+    ///  Receives the surface by value (an owned,
     ///  cheap handle).
     /// Why:
     ///       Store and send the current scale for this surface.
-    fn new_fractional_scale(&mut self, surface: WlSurface) {
+    fn new_fractional_scale(
+        &mut self,
+        surface: WlSurface,
+    ) {
         // Read the factor first so the closures below borrow nothing from `self`.
         let factor = self.screen.geometry.scale.factor();
         // What:     `with_states(&surface, |states| { ... })` lends the surface's stored data

@@ -1,12 +1,22 @@
 # Issue #486: do oxlint and tsc handle workspace `/ts` source imports?
 
+Note 2026-12-15T18:20:44-05:00:
+the decision landed in `doc/decision/workspace-ts-source-imports.md`
+(`9509d2ef17`,
+closing #486),
+and rule ST3 in `AGENTS.md` links it.
+The proposal paragraphs,
+the "Open questions" section,
+and the round 4 measurement design record the session before the round answers settled those points;
+they are not open work.
+
 Grilling session record,
- started 2026-09-06.
+started 2026-09-06.
 Proposal state only;
 no decision is ratified until the user accepts one.
 The decision,
- once made,
- lands in `doc/decision/workspace-ts-source-imports.md` and rewrites rule ST3 in `AGENTS.md`.
+once made,
+lands in `doc/decision/workspace-ts-source-imports.md` and rewrites rule ST3 in `AGENTS.md`.
 
 ## The convention under question
 
@@ -16,7 +26,7 @@ which resolves to TypeScript source,
 never built output.
 The convention entered `AGENTS.md` in commit `e5bc11cbc` (2026-07-13).
 Its rationale is recorded in `.out-of-scope/typescript-project-references.md` (issue #123,
- closed 2026-05-14):
+closed 2026-05-14):
 tsgo reads sibling source through `./ts` exports,
 so cross-package type checks stay fast without emitted declarations.
 
@@ -186,8 +196,8 @@ Patterns found:
   no surveyed project documents choosing it for cross-package imports.
 
 Every surveyed repo with type-aware lint (Sentry,
- typescript-eslint,
- Babel) has that lint read sibling declarations
+typescript-eslint,
+Babel) has that lint read sibling declarations
 and orders lint after a declaration build.
 
 ## Rejected
@@ -266,23 +276,22 @@ and orders lint after a declaration build.
 ## Measurement design (round 4, in progress)
 
 Subject:
- `package/file-enforcer/core` (138 own files,
+`package/file-enforcer/core` (138 own files,
 151 sibling source files in its program;
 main-worktree warm `lint:oxlint` 1.4 s on 136 files with 84 pre-existing `test-import` errors).
 Throwaway worktree at `~/temp/agent/ts-boundary-spike-2026-09-06`.
 Variant A keeps the `/ts` specifiers.
 Variant B rewrites the five buildable sibling specifiers
 (`module-test`,
- `module-logger`,
- `module-toml-edit`,
- `module-caught-value`,
- `module-matrix`)
-to bare package names,
+`module-logger`,
+`module-toml-edit`,
+`module-caught-value`,
+`module-matrix`) to bare package names,
 so tsc and the rule read the bundled `dist/final/*/index.d.mts` declarations and the dist runtime;
 the bundled declarations were checked to import no sibling package.
 Per variant:
- one populate run (cold,
- cache deleted first),
+one populate run (cold,
+cache deleted first),
 then three warm runs at `OXLINT_THREADS=1`,
 `tsc --listFiles` composition,
 three `lint:types` timings,
@@ -342,8 +351,7 @@ so its saving is an upper bound on the program-size effect alone.
 - Retraction:
   `--allow prefer-readonly-parameter-type/prefer-readonly-parameter-types` (and `--allow=`,
    `-A`,
-   rule-name-only)
-  does not disable this JS plugin rule.
+   rule-name-only) does not disable this JS plugin rule.
   A fixture probe kept its 11 findings under every spelling,
   and a cold sweep under `--allow` still wrote the rule cache and reported 22 findings.
   Every rule-allowed timing in `Measurements (2026-09-06, this machine)`
@@ -395,8 +403,8 @@ so its saving is an upper bound on the program-size effect alone.
 
 Worktree removed after;
 patch at `issue-486-summary-share.patch` beside this file (4 files changed plus one new module,
- 30 insertions,
- 18 deletions).
+30 insertions,
+18 deletions).
 
 - Change:
   the persistent address segment `digest(projectKey)` became `digest(analysisEnvironmentKey)`,
@@ -433,7 +441,7 @@ patch at `issue-486-summary-share.patch` beside this file (4 files changed plus 
 
 None open in this record.
 The decision landed (`9509d2ef1`,
- closes #486),
+closes #486),
 ST3 links it (`a5e3fb4dc`),
 the `--allow` troubleshooting doc landed (`5a1624dcf`),
 and the cold-term follow-up is recorded under issue #374.

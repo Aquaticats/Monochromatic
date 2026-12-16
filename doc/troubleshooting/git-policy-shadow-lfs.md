@@ -58,8 +58,7 @@ retire unapproved native Pi build);
 no file in the working tree carries them now.
 
 Anyone meets the same failure in a repository whose `.git/lfs` cannot create a temporary directory:
-a pathspec-scoped commit exits 128 while Git runs the clean filter for an asset that need not be in the
-commit's paths.
+a pathspec-scoped commit exits 128 while Git runs the clean filter for an asset that need not be in the commit's paths.
 
 ## Root cause
 
@@ -123,8 +122,7 @@ the installed wrapper identified `0.1.6`,
 and the git-lfs side was re-measured on 2026-11-10 with git-lfs 3.8.1.
 
 Harness:
-disposable repositories with an LFS-tracked PNG modified in the worktree and an explicit ordinary-file commit
-pathspec,
+disposable repositories with an LFS-tracked PNG modified in the worktree and an explicit ordinary-file commit pathspec,
 using the installed wrapper and,
 for comparison,
 raw Git.
@@ -157,8 +155,7 @@ The consumer's mount permissions were not inspected,
 so that the consumer's `.git/lfs` was read-only is consistent with the evidence but not confirmed.
 
 The retained receipt of the incident is the worker event,
-`call_f94fb711ff224917b3b6ec0b` in
-`${HOME}/temp/agent/pi-mimo-rpc-session-9Tl0ts/host-events.jsonl`.
+`call_f94fb711ff224917b3b6ec0b` in `${HOME}/temp/agent/pi-mimo-rpc-session-9Tl0ts/host-events.jsonl`.
 The receipt named `git-wrapper-lfs-environment-probe.json` in
 `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/` belongs to the missing-helper probe,
 which stays in `git-policy-wrapper-launcher-path.md`.

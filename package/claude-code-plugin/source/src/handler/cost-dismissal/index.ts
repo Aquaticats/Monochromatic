@@ -1,8 +1,8 @@
 /**
- Claude Code Stop hook that shadow-records size dismissals in thinking.
+ Claude Code hook that shadow-records size dismissals in thinking and visible assistant text.
 
  Scanning is local and the record carries hashes and indexes only,
- so no reasoning text reaches the log or any external provider.
+ so no scanned text reaches the log or any external provider.
  The hook never blocks a stop.
 
  @module
@@ -62,7 +62,7 @@ type CostDismissalDependencies = {
  Each one sees something the others miss:
  `PreToolUse` names the action a dismissal led to before it runs,
  `PostToolUse` proves the action ran,
- and `Stop` is the only event that sees turn-ending thinking
+ and `Stop` is the only event that sees turn-ending assistant text
  with no tool call after it.
  */
 type CostDismissalInput = PreToolUseInput | PostToolUseInput | StopInput;
@@ -76,14 +76,14 @@ type CostDismissalInput = PreToolUseInput | PostToolUseInput | StopInput;
 type CostDismissalOutput = PreToolUseOutput | PostToolUseOutput | StopOutput;
 
 /**
- Builds the hook handler that shadow-records size dismissals in thinking.
+ Builds the hook handler that shadow-records size dismissals in thinking and visible assistant text.
 
  Serves `PreToolUse`,
  `PostToolUse`,
  and `Stop` from one implementation,
  with each observation tagged by the event that produced it.
  Scanning is local and the record carries hashes and indexes only,
- so no reasoning text reaches the log or any external provider.
+ so no scanned text reaches the log or any external provider.
  The handler never throws and never denies:
  a shadow record that cannot be written must not fail the tool call.
 

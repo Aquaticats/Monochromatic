@@ -1,0 +1,6 @@
+git-policy-cli-the-forced-removals-three-oversized-files-split-by-role-under-the-line-limit : 2801 words
+order 185 | prefix ar | 2801 w | queued | git-policy-cli-the-forced-removals-three-oversized-files-split-by-role-under-the
+SKIPPED by the session: git-policy-cli-the-head-destroys-absence-proof-moves-to-a-sibling-file-under-the-line-limi
+SKIPPED by the session: git-policy-cli-the-holder-scans-detail-budget-moves-to-a-sibling-file-under-the-line-limit
+SKIPPED by the session: git-policy-cli-the-units-state-after-the-last-signal-moves-to-a-sibling-file-under-the-lin
+next free order: 186

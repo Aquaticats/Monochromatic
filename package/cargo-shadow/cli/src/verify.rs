@@ -1,35 +1,28 @@
 //! What:
 //! The two checks a frozen install makes of the registry versions in the lockfiles:
 //! every entry (`trustLockfile = false`,
-//! pnpm's
-//! default,
+//! pnpm's default,
 //! below) or only the versions new since a base revision (`trustLockfile = true`,
 //! `verify_added_since_base`).
 //! Why:
 //! pnpm 12.16.1 re-validates every entry of the lockfile on install,
 //! frozen or not,
-//! against the policies its resolvers were built
-//! with,
+//! against the policies its resolvers were built with,
 //! unless `trustLockfile` is true (`pnpm11/installing/deps-installer/src/install/mutateModules.ts:314-343`,
 //! `startLockfileVerification`:
-//! "Re-validate every entry in the lockfile against the policies the resolver chain was built
-//! with";
+//! "Re-validate every entry in the lockfile against the policies the resolver chain was built with";
 //! skipped when `opts.trustLockfile`).
 //! A passing result is cached by a hash of the lockfile
 //! (`pnpm11/installing/deps-installer/src/install/verifyLockfileResolutionsCache.ts`).
 //! This is that check for `Cargo.lock`:
-//! the
-//! default,
+//! the default,
 //! no separate command.
 //! The release-age rule needs the sparse index's publish time per crate;
-//! the trust rule needs the
-//! crate's history,
+//! the trust rule needs the crate's history,
 //! which the database dump fills in bulk.
-//! A passing lockfile is remembered under
-//! `.cache/cargo-shadow/verified/`,
+//! A passing lockfile is remembered under `.cache/cargo-shadow/verified/`,
 //! keyed by a SHA-256 of the lockfile text and the policy settings,
-//! so an unchanged lockfile costs
-//! nothing the next time;
+//! so an unchanged lockfile costs nothing the next time;
 //! a failing one is never remembered.
 //! Which of the two checks runs is the catalog setting `trustLockfile` (default false,
 //! as in pnpm;
@@ -73,7 +66,10 @@ use std::fs;
 /// ```ts
 /// import { Path, PathBuf } from 'std/path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// `use monochromatic_dependency_catalog::Settings;` imports `Settings` from the external crate `monochromatic_dependency_catalog` so this file can name it unqualified.
@@ -100,8 +96,22 @@ use monochromatic_dependency_catalog::Settings;
 /// ```ts
 /// import { Digest, Sha256 } from 'sha2';
 /// ```
-use sha2::{Digest, Sha256};
+use sha2::{
+    Digest,
+    Sha256,
+};
 
+/// What:
+/// `use crate::adapt::message_of;` imports `message_of` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `message_of` is used by `verify_locked_entries`,
+/// `verify_added_since_base`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { message_of } from 'crate/adapt';
+/// ```
+use crate::adapt::message_of;
 /// What:
 /// `use crate::checks::{CheckOutcome, check_policy};` imports `CheckOutcome`,
 /// `check_policy` from another module of this crate so this file can name them unqualified.
@@ -113,7 +123,10 @@ use sha2::{Digest, Sha256};
 /// ```ts
 /// import { CheckOutcome, checkPolicy } from 'crate/checks';
 /// ```
-use crate::checks::{CheckOutcome, check_policy};
+use crate::checks::{
+    CheckOutcome,
+    check_policy,
+};
 /// What:
 /// `use crate::crates::LockSnapshot;` imports `LockSnapshot` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -127,6 +140,12 @@ use crate::checks::{CheckOutcome, check_policy};
 /// import { LockSnapshot } from 'crate/crates';
 /// ```
 use crate::crates::LockSnapshot;
+/// The callback and the Git reader share the same comparison and refusal paths.
+use crate::git_base::{
+    LockBaseRead,
+    ReadBaseLockfiles,
+    base_lockfile_texts,
+};
 /// What:
 /// `use crate::lockfile::{LockedVersion, added_versions, registry_versions};` imports `LockedVersion`,
 /// `added_versions`,
@@ -141,7 +160,11 @@ use crate::crates::LockSnapshot;
 /// ```ts
 /// import { LockedVersion, added_versions, registry_versions } from 'crate/lockfile';
 /// ```
-use crate::lockfile::{LockedVersion, added_versions, registry_versions};
+use crate::lockfile::{
+    LockedVersion,
+    added_versions,
+    registry_versions,
+};
 /// What:
 /// `use crate::registry::Registry;` imports `Registry` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -153,17 +176,6 @@ use crate::lockfile::{LockedVersion, added_versions, registry_versions};
 /// import { Registry } from 'crate/registry';
 /// ```
 use crate::registry::Registry;
-/// What:
-/// `use crate::adapt::message_of;` imports `message_of` from another module of this crate so this file can name it unqualified.
-/// Why:
-/// `message_of` is used by `verify_locked_entries`,
-/// `verify_added_since_base`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { message_of } from 'crate/adapt';
-/// ```
-use crate::adapt::message_of;
 
 /// Where passing digests are remembered,
 /// relative to the repository root.
@@ -171,10 +183,12 @@ pub const VERIFIED_DIR: &str = ".cache/cargo-shadow/verified";
 
 /// The lowercase hex of a SHA-256 digest,
 /// written per byte (the digest type has no `LowerHex` in sha2 0.11).
-fn hex(digest: &[u8]) -> String {
-    let mut text: String = String::new();
+pub(crate) fn hex(digest: &[u8]) -> String {
+    /// Format directly into a single buffer without allocating once per byte.
+    use std::fmt::Write;
+    let mut text = String::with_capacity(digest.len() * 2);
     for byte in digest {
-        text.push_str(&format!("{byte:02x}"));
+        write!(&mut text, "{byte:02x}").expect("format a digest into a string");
     }
     return text;
 }
@@ -188,8 +202,7 @@ pub const ALL_ENTRIES_SCOPE: &str = "frozen-all-entries";
 /// of every setting and of the scope.
 /// Why:
 /// A lockfile that passed one check (for example every entry,
-/// or only what is new since one base) says nothing about another
-/// check,
+/// or only what is new since one base) says nothing about another check,
 /// another base or another policy,
 /// so each of those gets its own key.
 ///
@@ -197,7 +210,11 @@ pub const ALL_ENTRIES_SCOPE: &str = "frozen-all-entries";
 /// ```ts
 /// export const cacheKey = (snapshot: LockSnapshot, settings: Settings, scope: string): string => sha256(snapshot.source + JSON.stringify(settings) + scope);
 /// ```
-pub fn cache_key(snapshot: &LockSnapshot, settings: &Settings, scope: &str) -> String {
+pub fn cache_key(
+    snapshot: &LockSnapshot,
+    settings: &Settings,
+    scope: &str,
+) -> String {
     let mut hasher: Sha256 = Sha256::new();
     hasher.update(snapshot.source.as_bytes());
     hasher.update(format!("{settings:?}").as_bytes());
@@ -218,7 +235,12 @@ pub fn cache_key(snapshot: &LockSnapshot, settings: &Settings, scope: &str) -> S
 /// ```ts
 /// cacheFile(root: string, snapshot: LockSnapshot, settings: Settings, scope: string): string
 /// ```
-fn cache_file(root: &Path, snapshot: &LockSnapshot, settings: &Settings, scope: &str) -> PathBuf {
+fn cache_file(
+    root: &Path,
+    snapshot: &LockSnapshot,
+    settings: &Settings,
+    scope: &str,
+) -> PathBuf {
     // What:     A name ending in `!` is a macro: code that expands before compiling. `format!("..{}..", x)` builds a `String` from a template (a TS template literal); `eprintln!`/`println!` print a line to standard error/output; `vec![..]` builds a `Vec`; `matches!(v, Pattern)` tests a pattern.
     // Why:      Text building and printing are written as one call instead of string concatenation.
     //
@@ -228,7 +250,11 @@ fn cache_file(root: &Path, snapshot: &LockSnapshot, settings: &Settings, scope: 
     // console.error(text);   // eprintln!
     // [a, b]            // vec![a, b]
     // ```
-    return root.join(VERIFIED_DIR).join(format!("{}.{}.ok", snapshot.crate_dir.replace('/', "__"), cache_key(snapshot, settings, scope)));
+    return root.join(VERIFIED_DIR).join(format!(
+        "{}.{}.ok",
+        snapshot.crate_dir.replace('/', "__"),
+        cache_key(snapshot, settings, scope)
+    ));
 }
 
 /// What:
@@ -242,7 +268,12 @@ fn cache_file(root: &Path, snapshot: &LockSnapshot, settings: &Settings, scope: 
 /// ```ts
 /// export const isVerified = (root, snapshot, settings, scope): boolean => existsSync(cacheFile(root, snapshot, settings, scope));
 /// ```
-pub fn is_verified(root: &Path, snapshot: &LockSnapshot, settings: &Settings, scope: &str) -> bool {
+pub fn is_verified(
+    root: &Path,
+    snapshot: &LockSnapshot,
+    settings: &Settings,
+    scope: &str,
+) -> bool {
     return cache_file(root, snapshot, settings, scope).exists();
 }
 
@@ -257,7 +288,12 @@ pub fn is_verified(root: &Path, snapshot: &LockSnapshot, settings: &Settings, sc
 /// ```ts
 /// export function markVerified(root, snapshot, settings, scope): void  // best effort
 /// ```
-pub fn mark_verified(root: &Path, snapshot: &LockSnapshot, settings: &Settings, scope: &str) {
+pub fn mark_verified(
+    root: &Path,
+    snapshot: &LockSnapshot,
+    settings: &Settings,
+    scope: &str,
+) {
     // Typed binding: `path: PathBuf`.
     // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
     // Why:      Joined or stored paths are owned; paths passed in are borrowed.
@@ -308,7 +344,13 @@ pub fn mark_verified(root: &Path, snapshot: &LockSnapshot, settings: &Settings, 
 /// ```ts
 /// export async function verifyLockedEntries(args): Promise<string[]>
 /// ```
-pub fn verify_locked_entries(root: &Path, snapshots: &[LockSnapshot], settings: &Settings, registry: &dyn Registry, now: i64) -> Result<Vec<String>, String> {
+pub fn verify_locked_entries(
+    root: &Path,
+    snapshots: &[LockSnapshot],
+    settings: &Settings,
+    registry: &dyn Registry,
+    now: i64,
+) -> Result<Vec<String>, String> {
     // What:     `Ok(value)` and `Err(error)` build the two variants of `Result<T, E>`, Rust's success-or-failure value (siblings: `Option<T>`, a value or nothing; a TS function that throws has no value form of this).
     // Why:      Failure is returned as an ordinary value, so the caller must handle or forward it; nothing is thrown.
     //
@@ -346,13 +388,13 @@ pub fn verify_locked_entries_outcome(
     settings: &Settings,
     registry: &dyn Registry,
     now: i64,
-// What:     `String` is an owned, growable UTF-8 text; the sibling `&str` is a borrowed read-only view that owns nothing.
-// Why:      A returned value or a stored field must own its text, so `String` and not `&str`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // TS has one type for this: string
-// ```
+    // What:     `String` is an owned, growable UTF-8 text; the sibling `&str` is a borrowed read-only view that owns nothing.
+    // Why:      A returned value or a stored field must own its text, so `String` and not `&str`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // TS has one type for this: string
+    // ```
 ) -> Result<CheckOutcome, String> {
     let mut pending: Vec<&LockSnapshot> = Vec::new();
     for snapshot in snapshots {
@@ -364,9 +406,17 @@ pub fn verify_locked_entries_outcome(
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         return Ok(CheckOutcome::default());
     }
-    let sources: Vec<String> = pending.iter().copied().map(LockSnapshot::source_text).collect();
+    let sources: Vec<String> = pending
+        .iter()
+        .copied()
+        .map(LockSnapshot::source_text)
+        .collect();
     let versions: Vec<LockedVersion> = registry_versions(&sources)?;
-    eprintln!("cargo-shadow: verifying {} locked versions from {} lockfiles", versions.len(), pending.len());
+    eprintln!(
+        "cargo-shadow: verifying {} locked versions from {} lockfiles",
+        versions.len(),
+        pending.len()
+    );
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
     // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.
     // Why:      Large values (lists, texts, paths) are passed without copying and the callee cannot keep them.
@@ -384,7 +434,8 @@ pub fn verify_locked_entries_outcome(
     // try { ... } catch (error) { throw new MyError(String(error)); }
     // ```
     // Typed binding: `outcome: CheckOutcome`.
-    let outcome: CheckOutcome = check_policy(&versions, settings, registry, now).map_err(message_of)?;
+    let outcome: CheckOutcome =
+        check_policy(&versions, settings, registry, now).map_err(message_of)?;
     if outcome.problems.is_empty() && outcome.warnings.is_empty() {
         for snapshot in pending {
             mark_verified(root, snapshot, settings, ALL_ENTRIES_SCOPE);
@@ -405,12 +456,21 @@ pub fn verify_locked_entries_outcome(
 /// accepts pull requests that change a lockfile,
 /// so only what changed since the base is checked,
 /// and only for trust;
-/// release
-/// age is a resolution-time rule,
+/// release age is a resolution-time rule,
 /// so a version that was locked has already passed it.
-/// A lockfile that did not exist at the base
-/// reads as the empty text,
-/// so every version in it counts as new.
+/// A lockfile that the base does not hold is the empty text there,
+/// so every version in it counts as new,
+/// and only a `git ls-tree` that succeeds and prints nothing establishes that absence.
+/// A read that stopped at its bound,
+/// in the `git show` that reads the lockfile or in the `git ls-tree` behind it,
+/// or that did not answer any other way,
+/// is answered as the failure that names it and is never checked as an absence:
+/// the versions new since the base are then not judged,
+/// a cargo command runs under the shim with `--locked` added,
+/// and `cargo-shadow install` and `cargo-shadow update` end `1`.
+/// The owner chose that answer for a stop in either call on 2026-12-11
+/// (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
+/// "Read the base lockfile only when Git can answer").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -418,21 +478,84 @@ pub fn verify_locked_entries_outcome(
 /// ```
 pub fn verify_added_since_base(
     snapshots: &[LockSnapshot],
-    read_base_lock: &dyn Fn(&str) -> String,
+    read_base_lock: &dyn Fn(&str) -> LockBaseRead,
     settings: &Settings,
     registry: &dyn Registry,
     now: i64,
 ) -> Result<Vec<String>, String> {
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    return Ok(verify_added_since_base_outcome(snapshots, read_base_lock, settings, registry, now)?.problems);
+    return Ok(
+        verify_added_since_base_outcome(snapshots, read_base_lock, settings, registry, now)
+            // `.map_err(...)`: converts the callee's error into this function's error type.
+            .map_err(|failure| return failure.to_string())?
+            .problems,
+    );
 }
 
 /// What:
-/// `pub fn verify_added_since_base_outcome(...) -> Result<CheckOutcome, String>` is `verify_added_since_base` with the release-age warnings.
+/// `enum BaseComparisonFailure` says why the comparison with the base revision did not answer:
+/// a read of the base's lockfile that did not answer,
+/// or a lockfile and a registry answer that could not be read.
+/// Why:
+/// The two are reported differently:
+/// the first is an operational failure that names the read and adds `--locked`,
+/// and the second is the registry failure the install already words.
+/// One `String` could not tell them apart without a caller reading the words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BaseComparisonFailure = { kind: 'unreadable'; message: string } | { kind: 'versions'; message: string }
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum BaseComparisonFailure {
+    /// The base's lockfile for a crate root could not be read,
+    /// so the versions new since the base cannot be told there.
+    Unreadable(
+        /// The message,
+        /// naming the crate root and what happened to the read.
+        String,
+    ),
+    /// The versions could not be read out of a lockfile,
+    /// or the registry could not be asked about one of them.
+    Versions(
+        /// The message of the lockfile or the registry.
+        String,
+    ),
+}
+
+/// What:
+/// `impl Display for BaseComparisonFailure` writes the message of whichever kind the failure is.
+/// Why:
+/// A caller that only shows the failure needs its text and not the distinction.
+impl std::fmt::Display for BaseComparisonFailure {
+    /// What:
+    /// `fn fmt(&self, formatter)` writes the message of the kind this failure is.
+    /// Why:
+    /// The text is the one a reader gets,
+    /// whichever side failed.
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        // `match`: picks the arm whose pattern fits the value.
+        return match self {
+            // Borrow `&message`: lends the value without copying or giving it away.
+            BaseComparisonFailure::Unreadable(message)
+            | BaseComparisonFailure::Versions(message) => {
+                write!(formatter, "{message}")
+            }
+        };
+    }
+}
+
+/// What:
+/// `pub fn verify_added_since_base_outcome(...) -> Result<CheckOutcome, BaseComparisonFailure>` is `verify_added_since_base` with the
+/// release-age warnings.
 /// Why:
 /// The same as `verify_locked_entries_outcome`,
-/// for the versions new since the base.
+/// for the versions new since the base,
+/// and it says which of its two failures it met.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -455,7 +578,7 @@ pub fn verify_added_since_base_outcome(
     // ```ts
     // function f(registry: Registry) { ... }  // an interface type
     // ```
-    read_base_lock: &dyn Fn(&str) -> String,
+    read_base_lock: &dyn Fn(&str) -> LockBaseRead,
     settings: &Settings,
     // `dyn` trait object `dyn Registry`: any type that implements the trait.
     registry: &dyn Registry,
@@ -467,19 +590,62 @@ pub fn verify_added_since_base_outcome(
     // // TS has one type for this: number
     // ```
     now: i64,
-) -> Result<CheckOutcome, String> {
-    let mut base_sources: Vec<String> = Vec::new();
-    for snapshot in snapshots {
-        base_sources.push(read_base_lock(&snapshot.crate_dir));
-    }
+) -> Result<CheckOutcome, BaseComparisonFailure> {
+    return verify_group_since_base(snapshots, &read_base_lock, settings, registry, now);
+}
+
+/// Compare exactly the requested snapshots with the corresponding base lockfiles.
+/// A failure to read any one root stops the comparison before registry access.
+pub(crate) fn verify_group_since_base(
+    snapshots: &[LockSnapshot],
+    reader: &dyn ReadBaseLockfiles,
+    settings: &Settings,
+    registry: &dyn Registry,
+    now: i64,
+) -> Result<CheckOutcome, BaseComparisonFailure> {
+    let roots: Vec<&str> = snapshots.iter().map(snapshot_root).collect();
+    let base_sources: Vec<String> =
+        base_lockfile_texts(reader, &roots).map_err(BaseComparisonFailure::Unreadable)?;
     let current: Vec<String> = snapshots.iter().map(LockSnapshot::source_text).collect();
-    let versions: Vec<LockedVersion> = added_versions(&base_sources, &current)?;
-    eprintln!("cargo-shadow: verifying {} versions newly locked since the base from {} lockfiles", versions.len(), snapshots.len());
+    // `.map_err(...)`: converts the callee's error into this function's error type.
+    let versions: Vec<LockedVersion> =
+        added_versions(&base_sources, &current).map_err(BaseComparisonFailure::Versions)?;
+    eprintln!(
+        "cargo-shadow: verifying {} versions newly locked since the base from {} lockfiles",
+        versions.len(),
+        snapshots.len()
+    );
     if versions.is_empty() {
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         return Ok(CheckOutcome::default());
     }
     // Borrow `&versions`: lends the value without copying or giving it away.
     // `.map_err(...)`: converts the callee's error into this function's error type.
-    return check_policy(&versions, settings, registry, now).map_err(message_of);
+    return check_policy(&versions, settings, registry, now)
+        .map_err(message_of)
+        .map_err(BaseComparisonFailure::Versions);
 }
+
+/// Borrow the spelling that discovery used,
+/// including the catalog root.
+fn snapshot_root(snapshot: &LockSnapshot) -> &str {
+    return &snapshot.crate_dir;
+}
+
+/// What:
+/// `#[cfg(test)] mod verify_tests;` declares the tests in `src/verify_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the check of every locked entry:"
+/// so the behavior of `verify` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // verify_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "verify_tests.rs"]
+mod verify_tests;

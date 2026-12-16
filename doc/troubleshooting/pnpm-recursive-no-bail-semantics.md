@@ -1,8 +1,7 @@
 # pnpm 12.14.0 and 12.16.1: `pnpm -r --no-bail run` skips dependents although `cli/recursive` docs say all tasks finish
 
-This document records one cluster of task-orchestration documentation defects in
-pnpm 12:
- two first-party pages state different `--no-bail` failure semantics,
+This document records one cluster of task-orchestration documentation defects in pnpm 12:
+two first-party pages state different `--no-bail` failure semantics,
 and the flags that decide those semantics are hidden from `pnpm run --help`.
 The product behavior is unambiguous and tested upstream;
 only the documentation and help surface are wrong.
@@ -29,13 +28,12 @@ code after they settle.
 ```
 
 Surface trigger:
- `pnpm -r --no-bail run <script>`
+`pnpm -r --no-bail run <script>`
 (or the `pnpm -r --no-bail <script>` shorthand)
-in a workspace where one project's task fails and another project's task
-depends on it.
+in a workspace where one project's task fails and another project's task depends on it.
 
 Resulting failure mode:
- the dependent task never runs and is reported as skipped,
+the dependent task never runs and is reported as skipped,
 contradicting the "all tasks will finish" sentence a reader of `cli/recursive`
 relied on when aggregating tasks such as tests across a workspace.
 
@@ -56,7 +54,7 @@ Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
 ```
 
 Secondary symptom in the same cluster:
- `--no-bail`,
+`--no-bail`,
 `--bail`,
 and `--resume-from` are documented on `https://pnpm.io/cli/recursive` and
 `https://pnpm.io/workspace-task-orchestration`,
@@ -70,8 +68,7 @@ The shipped semantics live in the shared workspace task scheduler,
 and they match `workspace-task-orchestration.md`,
 not `cli/recursive.md`.
 
-`pnpm/crates/workspace-task-scheduler/src/lib.rs:147-156`
-defines `bail` and the skipped-task contract:
+`pnpm/crates/workspace-task-scheduler/src/lib.rs:147-156` defines `bail` and the skipped-task contract:
 
 <!-- monochromatic-lint-disable markdown/semantic-line-breaks -- verbatim upstream source excerpt -->
 
@@ -91,8 +88,7 @@ defines `bail` and the skipped-task contract:
 
 <!-- monochromatic-lint-enable markdown/semantic-line-breaks -- end verbatim upstream source excerpt -->
 
-`pnpm/crates/workspace-task-scheduler/src/lib.rs:163-168`
-records the one option that would let dependents run,
+`pnpm/crates/workspace-task-scheduler/src/lib.rs:163-168` records the one option that would let dependents run,
 which defaults to off:
 
 <!-- monochromatic-lint-disable markdown/semantic-line-breaks -- verbatim upstream source excerpt -->
@@ -109,8 +105,7 @@ which defaults to off:
 
 <!-- monochromatic-lint-enable markdown/semantic-line-breaks -- end verbatim upstream source excerpt -->
 
-`pnpm/crates/workspace-task-scheduler/src/synchronous.rs:217-233`
-is the branch that produces the observed behavior:
+`pnpm/crates/workspace-task-scheduler/src/synchronous.rs:217-233` is the branch that produces the observed behavior:
 
 ```rust
 // pnpm/crates/workspace-task-scheduler/src/synchronous.rs:217-233
@@ -156,12 +151,9 @@ fn scheduler_without_bail_skips_transitive_dependents_of_a_failure() {
 ```
 
 Call chain from flag to behavior:
- `pnpm/crates/cli/src/cli_args/cli_command.rs:333-334`
-parses `--no-bail` as a hidden global,
-`pnpm/crates/cli/src/cli_args/dispatch_script.rs:182`
-maps it with `no_bail: !config.bail`,
-and the `settle` match in
-`pnpm/crates/workspace-task-scheduler/src/synchronous.rs:217-233`
+`pnpm/crates/cli/src/cli_args/cli_command.rs:333-334` parses `--no-bail` as a hidden global,
+`pnpm/crates/cli/src/cli_args/dispatch_script.rs:182` maps it with `no_bail: !config.bail`,
+and the `settle` match in `pnpm/crates/workspace-task-scheduler/src/synchronous.rs:217-233`
 turns a failure into skipped dependents.
 
 The help-surface gap has its own cause in the same file:
@@ -187,13 +179,12 @@ The help-surface gap has its own cause in the same file:
 
 `hide = true` keeps the documented flags out of `pnpm run --help`.
 
-The reading recorded in
-`doc/audit/tech-monorepo-manager-vet-2026-09-16.md`
+The reading recorded in `doc/audit/tech-monorepo-manager-vet-2026-09-16.md`
 treated the two pages as an unresolved two-way contradiction,
 blocking any conclusion about failure tolerance.
 That reading was too generous to `cli/recursive.md`.
 The probe and the scheduler sources cited here disprove one statement outright:
- dependents do not finish under `--no-bail`,
+dependents do not finish under `--no-bail`,
 so the sentence "all tasks will finish" is false as written,
 while `workspace-task-orchestration.md:228-230` matches shipped behavior.
 
@@ -202,13 +193,15 @@ The same false sentence appears in `versioned_docs/version-10.x/cli/recursive.md
 `versioned_docs/version-11.x/cli/recursive.md:83`,
 and every archived copy from `version-2.x` to `version-9.x`,
 while `docs/workspace-task-orchestration.md` carries the correct text since
-[pnpm/pnpm.io#903](https://github.com/pnpm/pnpm.io/pull/903)
-merged in 2026-08.
-That pull request rewrote the bail behavior in the new guide and linked it from
-`docs/cli/recursive.md`,
+[pnpm/pnpm.io#903](https://github.com/pnpm/pnpm.io/pull/903) merged in 2026-08.
+That pull request rewrote the bail behavior in the new guide and linked it from `docs/cli/recursive.md`,
 but left the old sentence in place.
 
 ## Verification
+
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
 
 Versions under test:
 
@@ -235,7 +228,7 @@ Source revisions:
   `~/temp/agent/upstream-prototype.KryEvjK1/pnpm.io` for the prototype below.
 
 Runnable harness:
- a disposable three-project workspace,
+a disposable three-project workspace,
 no external dependencies,
 where one project's task fails,
 one project depends on it,
@@ -297,19 +290,15 @@ pnpm -r --resume-from @probe/free run test
 
 ### Patterns that work cleanly
 
-- `pnpm -r run --dry-run --json test` prints the resolved graph on both
-  versions,
+- `pnpm -r run --dry-run --json test` prints the resolved graph on both versions,
   including the default `^test` edge from `pkgs/app` to `pkgs/lib`,
   with `missingScript` flags for pass-through tasks.
-- Independent project `@probe/free` completes under `--no-bail` after
-  `@probe/lib` fails,
+- Independent project `@probe/free` completes under `--no-bail` after `@probe/lib` fails,
   and the command exits `1`.
 - `@probe/app` is correctly skipped as a dependent,
   which matches `workspace-task-orchestration.md`.
-- `--resume-from @probe/free` is accepted and runs on both versions even though
-  `pnpm run --help` does not list it.
-- `pnpm -r run test` under default `--bail` reports
-  `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL` naming the failing package,
+- `--resume-from @probe/free` is accepted and runs on both versions even though `pnpm run --help` does not list it.
+- `pnpm -r run test` under default `--bail` reports `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL` naming the failing package,
   and dispatches nothing further.
 
 ### Patterns that fail
@@ -333,8 +322,7 @@ Error: ERR_PNPM_RECURSIVE_FAIL
 ```
 
 `app#test ran` never appears on either version.
-The `cli/recursive` sentence "all tasks will finish" is therefore false for
-dependents on 12.14.0 and 12.16.1 alike.
+The `cli/recursive` sentence "all tasks will finish" is therefore false for dependents on 12.14.0 and 12.16.1 alike.
 
 Help catalog,
 identical on both versions:
@@ -354,22 +342,18 @@ although the builds accept all three.
 
 ## Verified workarounds
 
-1.  Treat `workspace-task-orchestration.md` as the specification and
-    `cli/recursive.md`'s sentence as wrong.
-    Shape aggregates so that work which must run after a failure is not a
-    dependent of the failing task;
+1.  Treat `workspace-task-orchestration.md` as the specification and `cli/recursive.md`'s sentence as wrong.
+    Shape aggregates so that work which must run after a failure is not a dependent of the failing task;
     unrelated tasks do continue under `--no-bail`.
     Tradeoff:
-    a task whose dependency failed cannot be forced to run by any
-    `--no-bail` spelling,
+    a task whose dependency failed cannot be forced to run by any `--no-bail` spelling,
     and the only failure cause recorded for it is the skipped status.
 2.  When a test must run even though its build failed,
     put both steps inside one task script and make the tolerance explicit in
     that script.
     Tradeoff:
     the script owns its own exit-code policy,
-    so a careless wrapper can mask a real build failure the aggregate should
-    have reported.
+    so a careless wrapper can mask a real build failure the aggregate should have reported.
 3.  Keep the repository-owned fanout that collects failures across packages
     (the Node fanout in `mise.no-env.toml`),
     which is what this repository does today.
@@ -399,8 +383,7 @@ although the builds accept all three.
   only `cli/recursive.md` disagrees.
 - Asking `pnpm pipeline` to settle the question.
   Its own wording ("keeps going after a task fails,
-  so one run reports every failure rather than the first")
-  is a third phrasing,
+  so one run reports every failure rather than the first") is a third phrasing,
   and pipeline behavior was not probed here.
 
 ## Upstream filing artifact
@@ -436,22 +419,16 @@ open and closed:
   `gh search prs --repo pnpm/pnpm.io 'bail'`,
   and `gh search issues '"all tasks will finish"'`.
 - Nearest hits:
-  [pnpm/pnpm.io#519](https://github.com/pnpm/pnpm.io/issues/519)
-  (open,
+  [pnpm/pnpm.io#519](https://github.com/pnpm/pnpm.io/issues/519) (open,
   the inverse gap of a flag in help but missing from docs),
-  [pnpm/pnpm#8013](https://github.com/pnpm/pnpm/issues/8013)
-  ("--no-bail behavior inconsistent",
+  [pnpm/pnpm#8013](https://github.com/pnpm/pnpm/issues/8013) ("--no-bail behavior inconsistent",
   closed),
-  [pnpm/pnpm#14211](https://github.com/pnpm/pnpm/issues/14211)
-  (RFC 23 follow-ups,
+  [pnpm/pnpm#14211](https://github.com/pnpm/pnpm/issues/14211) (RFC 23 follow-ups,
   closed,
-  whose item 5 is the docs work in
-  [pnpm/pnpm.io#903](https://github.com/pnpm/pnpm.io/pull/903)),
-  and [pnpm/pnpm#7381](https://github.com/pnpm/pnpm/issues/7381)
-  (`--continue-on-error` feature request,
+  whose item 5 is the docs work in [pnpm/pnpm.io#903](https://github.com/pnpm/pnpm.io/pull/903)),
+  and [pnpm/pnpm#7381](https://github.com/pnpm/pnpm/issues/7381) (`--continue-on-error` feature request,
   closed).
-- No issue or pull request reports the `cli/recursive.md` versus
-  `workspace-task-orchestration.md` contradiction,
+- No issue or pull request reports the `cli/recursive.md` versus `workspace-task-orchestration.md` contradiction,
   and no open pull request touches that sentence.
 
 ### Upstream filing decision
@@ -488,13 +465,11 @@ Constraint walk:
     and no policy banning AI-assisted filings was found in either repository.
 5.  **Will they likely fix it?**
     Likely.
-    [pnpm/pnpm.io#903](https://github.com/pnpm/pnpm.io/pull/903)
-    merged on 2026-08-29 and
+    [pnpm/pnpm.io#903](https://github.com/pnpm/pnpm.io/pull/903) merged on 2026-08-29 and
     [pnpm/pnpm.io#953](https://github.com/pnpm/pnpm.io/pull/953)
     on 2026-09-25 show documentation pull requests being merged this quarter.
     Counter-signal:
-    [pnpm/pnpm.io#519](https://github.com/pnpm/pnpm.io/issues/519)
-    has been open since 2024.
+    [pnpm/pnpm.io#519](https://github.com/pnpm/pnpm.io/issues/519) has been open since 2024.
     No documented won't-fix exists,
     so this constraint holds as a soft yes.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
@@ -502,13 +477,11 @@ Constraint walk:
     See below.
 
 All six constraints hold.
-The draft below was posted as
-[pnpm/pnpm.io#987](https://github.com/pnpm/pnpm.io/issues/987)
-on 2026-10-28
+The draft below was posted as [pnpm/pnpm.io#987](https://github.com/pnpm/pnpm.io/issues/987) on 2026-10-28
 after the user authorized filing.
 
 Update 2026-10-29:
- the issue body was rewritten to link to selection,
+the issue body was rewritten to link to selection,
 the `TXF` rule,
 after the user asked for it.
 Doc quotes now carry `#:~:text=` links to the rendered pages
@@ -519,14 +492,13 @@ Every link was opened with `agent-browser`;
 the text-fragment links scrolled the quoted sentences into view
 and the permalinks resolved their `#L` anchors.
 One caveat measured while verifying:
- `pnpm.io`'s SPA hydration occasionally resets scroll after a match,
+`pnpm.io`'s SPA hydration occasionally resets scroll after a match,
 so a failed first probe does not mean the link is wrong;
 re-opening the same URL scrolls correctly.
 The help-hidden flags in `pnpm/crates/cli/src/cli_args/cli_command.rs` are a
 separate code change in a separate repository.
 They are recorded above but not included in this draft,
-because the docs sentence is the load-bearing defect and the prototype stays
-minimal.
+because the docs sentence is the load-bearing defect and the prototype stays minimal.
 
 ### Minimal-fix prototype
 
@@ -576,11 +548,10 @@ docs/cli/recursive.md:70:After a task fails, tasks that depend on it are skipped
 ```
 
 Verification argument:
- the patched sentences restate the behavior the fixture produced
+the patched sentences restate the behavior the fixture produced
 (dependent `@probe/app` skipped,
 independent `@probe/free` completed,
-exit `1`)
-and the behavior `scheduler_without_bail_skips_transitive_dependents_of_a_failure`
+exit `1`) and the behavior `scheduler_without_bail_skips_transitive_dependents_of_a_failure`
 asserts in `workspace-task-scheduler/src/tests.rs:880`.
 No upstream build or test script was run;
 the clone was never committed to.

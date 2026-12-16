@@ -1,0 +1,808 @@
+Routing table: 11 open issues that carry a blocked-by label
+
+Unapproved and non-final.
+Written 2026-12-02T06:14:20-05:00 onward by a routing round that read `origin/main`
+at `1fa27a3f5b5137473840f2e2698bcb7ba059eed6`, then merged `origin/main` again and re-read its quotations and
+line numbers at `84ef9ad7174375feaf98bb64ddf3b8cf98b82053` (25 commits later), and built, ran and changed nothing.
+The owner declares completion.
+
+Counts by verdict:
+
+- `DONE`: 5 (6384, 6383, 6381, 6376, 6373)
+- `GONE`: 1 (6379)
+- `SENTENCE`: 1 (6364)
+- `PART`: 1 (6378), whose left half is sized `ROUND`
+- `ROUND`: 1 (6370)
+- `BLOCKED`: 2 (6377, 6375)
+
+Total 11.
+
+Two verdicts rest partly on a clause reading could not settle, and each section says which:
+6377 (two records point different ways about whether the ceiling search is still held)
+and 6381 (no interleaved measurement of `install` exists and this round ran none).
+
+Evidence kept beside this file:
+
+- `keep/issues/<number>.json`: each issue whole, with its comments, as `gh issue view --json`.
+- `keep/logs/branch-survey-2026-12-02.txt`: every branch an issue names, whether it is on `origin`,
+  its last commit, how many commits it is ahead and behind `origin/main`, and its tip.
+- `keep/logs/mergetree-all-2026-12-02.txt`, `keep/logs/mergetree-6383-be13e799eb-2026-12-02.txt`:
+  the counted conflicting paths of a dry merge of each branch into `origin/main`.
+- `keep/logs/merged-tips-2026-12-02.txt`: `git merge-base --is-ancestor <tip> origin/main` for every tip an issue names.
+- `keep/logs/citation-lines-2026-12-02.txt`: the line numbers every file and line cited below was read at.
+
+What was read for the section the sizing rules stand in: "Pre-response checklist" of `AGENTS.md`,
+rules `SZ1`, `SZ2`, `SZ3` and `WGH`.
+
+---
+
+#6384 | DONE | the driver names a call open past the limit; ending the run was not taken
+
+### 1. What it asks
+
+The issue asks that the Pi driver notice a run stuck in one silent tool command.
+What goes wrong: "A Pi run can sit for hours in one tool command that prints nothing, and the driver does not notice."
+What would count as done: "A command that says nothing for a stated time is noticed and ends or reports its run,
+with a control that fails without the change, and the branch is merged."
+
+### 2. What `main` does today
+
+The driver of a run reads the calls Pi holds open against the limit the finished runs give,
+and names one that has passed it.
+`package/pi-shared/subagent-driver/src/naming-a-call-open-past-what-finished-calls-take.ts:55`
+names the file `overdue-call.txt`, and the line built at line 220 is
+`STUCK? bash open 25 min, and 99.9% of ... finished calls ended within ... min; started ... into the run`.
+`package/pi-shared/subagent-driver/src/naming-a-call-open-past-what-finished-calls-take.ts:74`
+(`sayTheCallPastTheLimit`) writes that line into the run folder and the run's unit journal.
+`package/pi-shared/subagent-driver/README.md:4052` says what the change chose:
+"Nothing here ends, signals or steers a run."
+So `main` notices and reports a silent command; it does not end the run.
+
+### 3. Whether a real run met it
+
+Yes, and it was met again after the issue was filed.
+The issue quotes 2026-11-15: "three runs were held silent for hours;
+one was a wrapped commit built from the no-manager branch (unmerged) that ran 725 minutes with 22,833 s of CPU."
+Main's own record quotes a second meeting, 2026-11-30: two runs each sat about eleven hours inside one tool call,
+and nothing named them until a person read every running round's feed at 19:07 (-05:00) (issue 6795,
+`package/pi-shared/subagent-driver/README.md`, "What names a run with no watch running").
+Issue 6795 is closed (2026-12-01T02:26:22Z).
+
+### 4. What is lost
+
+The time and CPU of a run nobody sees, and a session's turn spent waiting on it:
+11 hours per run on 2026-11-30, 725 minutes on the run of 2026-11-15.
+Before `main`'s naming, that was lost with no signal; now it is named in the run folder,
+the unit journal and on the desktop, so a person can end it.
+
+### 5. Verdict
+
+`DONE`, with the ending half of the branch not taken.
+Sentence by sentence:
+
+- "noticed and ends or reports its run": holds by reporting (the files named in point 2),
+  because "ends or reports" is satisfied by either.
+- "with a control that fails without the change": holds.
+  `package/pi-shared/subagent-driver/src/naming-a-call-open-past-what-finished-calls-take.unit.test.ts:294`
+  is "names a call open past the limit the finished runs give, in the run folder's own file";
+  line 318 is "names no call that is still inside the limit"; line 537 is
+  "tells the desktop once about a call it names, with the line the run folder holds".
+- "and the branch is merged": does not hold.
+  `fix/pi-shared-subagent-driver-a-tool-command-that-says-nothing-for-a-stated-time-is-noticed`
+  is on `origin` at `9231ec72c4` (2026-11-16T02:17:15-05:00), 14 commits ahead and 14,470 behind `origin/main`,
+  and a dry merge into `origin/main` conflicts in 7 paths.
+  Its half that would end the run is absent from `main`, and `main` reports instead of ending by design.
+
+What would change this verdict: an owner's decision that a run must be ended, not named.
+Nothing in `doc/decision/` asks for that, and `main`'s README states the limit.
+
+### 6. Closing comment
+
+`keep/closing-comments/6384.md`.
+
+---
+
+#6383 | DONE | the guard is on `main` as a rewrite; both branches stay unmerged
+
+### 1. What it asks
+
+A review of the final tip of two unmerged branches, their merge, and a release carrying them.
+The guard "reads a command line and a path as Git does".
+The branches named: `fix/git-policy-cli-discarding-guard-reads-a-command-line-and-a-path-as-git-does`
+(tip `54733be64c`, 107 ahead) and
+`fix/git-policy-cli-discarding-guard-refuses-nothing-git-runs-safely-and-a-failed-question-is-never-a-no`
+(tip `be13e799eb`, 115 ahead).
+What would count as done: "A review of the final tip finds it fit, the branches are merged,
+and a release carries the guard."
+
+### 2. What `main` does today
+
+`main` carries a guard that reads each command's regions as Git does, and it is not the branches' code.
+`package/git-policy/cli/src/native/command/command_discard.rs:23` says:
+"Each region is read as Git 2.56.0 reads it,
+so a spelling Git accepts as `--force` is not missed and a value that looks like a flag is not mistaken for one."
+Its head doc lists the forms it reads (`git checkout`, `switch`, `restore`, `rm`, `mv`, `checkout-index`,
+`read-tree`, and the `--abort` forms of `merge`, `rebase`, `cherry-pick`, `revert`, `am`).
+`package/git-policy/cli/src/native/command/rule_linked_worktree.rs` holds the rule,
+`package/git-policy/cli/src/native/conflict/discard_audit.rs` the audit of a discard,
+`package/git-policy/cli/src/native/command/command_clean_nested_repositories.rs` the nested repository,
+and `package/git-policy/cli/src/native/policy/policy_checks.rs:280` says an alias is resolved once for all three readers.
+Controls:
+`package/git-policy/cli/src/native/binary/binary_discard_tests.rs:76`
+`every_discarding_form_is_rejected_in_the_main_worktree`, line 255
+`a_linked_worktree_runs_the_forms_only_while_clean`, line 317 `reading_forms_are_never_rejected`,
+and `package/git-policy/cli/src/native/command/command_discard_tests.rs:142` `force_in_any_spelling_overwrites`.
+The release line carries it: `package/git-policy/cli/Cargo.toml:3` says `0.6.1-alpha.59`,
+and tag `monochromatic-git-policy-cli-v0.6.1-alpha.59` is `5ac217d8ba`, an ancestor of `origin/main`.
+
+### 3. Whether a real run met it
+
+The state the guard prevents is a command that discards a person's uncommitted work.
+The issue quotes no run of its own; it carries a review of the branch's tip of 2026-11-16
+(comment of 2026-11-24T00:51:40Z), which built states in a harness and named false refusals and 106 of 196
+revision-matrix rows where `main` then lost the person's file.
+So the state was met by a review's harness, not by a run of the wrapper on a person's repository.
+
+### 4. What is lost
+
+Work that cannot be made again: a person's uncommitted edit a discarding form deletes.
+That is the class the guard exists for, and `main` refuses those forms today.
+
+### 5. Verdict
+
+`DONE`, with the two branches unmerged and left as they stand, and their work on `main` another way.
+Sentence by sentence:
+
+- "A review of the final tip finds it fit": does not hold of the branches, and is moot.
+  Both are on `origin` (last commits 2026-11-16T16:08:09-05:00 and 2026-11-16T18:22:52-05:00),
+  107 and 115 commits ahead, 14,421 and 14,358 behind `origin/main`,
+  and a dry merge of `be13e799eb` into `origin/main` conflicts in 41 paths, the crate's whole command and policy folders among them.
+- "the branches are merged": does not hold; what the branches did was done again on `main` during the crate's
+  rewrite into `src/native/command`, `src/native/policy` and `src/native/conflict`.
+- "a release carries the guard": holds, and the guard's own file is at the tag:
+  `git cat-file -e monochromatic-git-policy-cli-v0.6.1-alpha.59:package/git-policy/cli/src/native/command/command_discard.rs`
+  answers, and that tag is `5ac217d8ba`, an ancestor of `origin/main`.
+
+What is not mapped, and so not claimed: a change-by-change equivalence between the two branches' 90 files and the
+code on `main`. One of the branch titles promises that "a failed question is never a no", and the reading of that
+question on `main` was not found; what stands beside it is `package/git-policy/cli/src/native/worktree_clone_add_route/add_route_git_tests.rs:90`,
+"a Git that cannot answer keeps its own status", which is a different reader.
+
+What would change this verdict: a named defect of `main`'s guard that the branches fix,
+which this reading did not find and did not look for (the round is not asked to find defects).
+
+### 6. Closing comment
+
+`keep/closing-comments/6383.md`.
+
+---
+
+#6381 | DONE | `prune --toolchain` is its own verb, so no `install` pays a removal's cost
+
+### 1. What it asks
+
+That `mpm-shadow` remove the old versions of the tools it installed, by the owner's cleanup decisions,
+"without making `install` slower than on `main`".
+What would count as done: "The removal is merged with an `install` that costs no more than `main` within the
+same-binary control's spread, measured by interleaved rounds, and each removal state has a control that fails
+without its guard."
+
+### 2. What `main` does today
+
+The removal exists on `main` as a command of its own, never on `install`'s path.
+`package/mpm-shadow/cli/src/toolchain/prune_cargo.rs:3` says:
+"`mpm-shadow prune --toolchain` deletes the version directories under `<toolchain root>/cargo` that no known lock
+names, and for a crate this repository publishes keeps only the newest installed version".
+The same head doc says a listed worktree's unreadable lock refuses the command,
+and that a crate directory the scan cannot read refuses it too.
+The guards sit beside it in `package/mpm-shadow/cli/src/toolchain/prune_cargo/`:
+`the_rule_that_decides_what_goes.rs`, `what_the_known_locks_name.rs`, `the_versions_on_disk.rs`,
+`the_hidden_installs_it_names.rs`, and `the_prune_itself.rs` moves each tool's `current` link before a deletion.
+Its controls are `package/mpm-shadow/cli/src/toolchain/prune_cargo_tests.rs` and that folder's `*_tests.rs`.
+`package/mpm-shadow/cli/src/toolchain/install.rs` names no prune at all:
+`rg --line-number 'prune' package/mpm-shadow/cli/src/toolchain/install.rs` finds nothing.
+The one cleanup an install's own run pays is `prune_after_run` at
+`package/mpm-shadow/cli/src/shim.rs:172`, which deletes superseded copies of this repository's own crates,
+arrived at `152771fb43` on 2026-10-29, and so stood in both arms of the 2026-11-18 measurement.
+
+### 3. Whether a real run met it
+
+The cost was met by a real measurement, of a branch: one interleaved round of `install --frozen-lockfile`
+with a pending-cleanup hint, 33.918 to 34.782 times `main` when nothing is removed and 50.183 to 53.927
+with one removal, same-binary control spread 0.187 to 1.344 (2026-11-18, the issue's own record `e3457b4240`).
+That measurement was of `feat/mpm-shadow-cli-removal-of-old-versions-with-a-control-for-each-state-and-main-merged`
+(tip `23047b7e40`), whose removal ran inside `install`.
+No run has measured that cost on `main`, because `main`'s install does not remove versions.
+
+### 4. What is lost
+
+While the branch stood unmerged, nothing on `main` was slower.
+Had the branch been merged as it stood, an install that removed nothing would have taken about 34 times as long
+as `main`'s, which is time on every install of every tool.
+
+### 5. Verdict
+
+`DONE`, with the branch unmerged and left as it stands, and its work on `main` another way.
+Sentence by sentence:
+
+- "The removal is merged": does not hold literally.
+  `23047b7e40` is on `origin` (2026-11-18T22:33:49-05:00), 65 commits ahead and 14,165 behind `origin/main`,
+  and its dry merge into `origin/main` conflicts in 14 paths under `package/mpm-shadow/cli/src/toolchain/`.
+  What it carried is on `main` as `prune --toolchain` and its guards (point 2).
+- "with an `install` that costs no more than `main` within the same-binary control's spread": the shape the issue
+  measured is not on `main`, because `install` calls no version removal, so the cost cannot be paid by `install`;
+  the number itself was not measured again here and is not claimed.
+- "each removal state has a control that fails without its guard": holds for the states `main` implements,
+  in the `prune_cargo` folder's controls (point 2).
+
+Not settled by reading, and named so nobody reads more into this: no interleaved measurement of `main`'s
+`install --frozen-lockfile` on the 2026-11-18 fixture (a pending-cleanup hint) exists in the repository, and this round
+ran none, so the sentence that asks for one does not hold by measurement here.
+What would settle it: one round of that shape, with a same-binary control arm, on a rented machine or this host.
+
+### 6. Closing comment
+
+`keep/closing-comments/6381.md`.
+
+---
+
+#6379 | GONE | the version the issue says `Cargo.toml` holds is gone, 14 releases past it
+
+### 1. What it asks
+
+The next wrapper release, `0.6.1-alpha.45`, built from an integration pass that includes the landed-removal guards,
+dispatched, installed, gated, and its verdict recorded.
+What would count as done: "The release is dispatched, installed, gated, and its verdict recorded."
+
+### 2. What `main` does today
+
+The state the issue describes is not on `main`. The issue says `package/git-policy/cli/Cargo.toml`
+"still says `0.6.1-alpha.44`", and `rg --line-number '^version' package/git-policy/cli/Cargo.toml`
+answers `3:version = "0.6.1-alpha.59"`.
+The tags run `monochromatic-git-policy-cli-v0.6.1-alpha.45` (2026-11-24T01:57:51Z, `12b90ab328`)
+to `...-v0.6.1-alpha.59` (2026-12-01T09:43:32Z, `5ac217d8ba`), and alpha.59 is an ancestor of `origin/main`
+(`git merge-base --is-ancestor`).
+The issue also says "no branch for a pass 59 exists"; the search that would show none is the release tags,
+and they run past 59, so a release later than the issue's plan exists.
+The landed-removal guards the issue waited for are on `main`:
+`package/git-policy/cli/src/native/worktree/worktree_landed_removal_last_look.rs`,
+`.../worktree_landed_ignored_files.rs`, and the controls named under #6373 below.
+The integration branch the issue names,
+`integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work` (tip `d8b7120b6b`),
+is on `origin` (2026-11-16T17:12:26-05:00), 73 ahead and 14,368 behind `origin/main`,
+and conflicts in 22 paths of a dry merge; no pass 59 was ever made, and none was needed.
+
+### 3. Whether a real run met it
+
+A late release is no run's defect. The state the release was wanted for, a landed worktree's removal that can still
+destroy work, was met by reviews of the sweep (see #6373), not by a run of the built wrapper.
+
+### 4. What is lost
+
+Nothing now: the release happened 15 times over, and the guards are in the released line.
+While the issue stood, the loss was a person running an installed wrapper older than its guards.
+
+### 5. Verdict
+
+`GONE`: the version the issue names, and the state it says `Cargo.toml` is in, are no longer on `main`.
+The search is the one above: `rg --line-number '^version' package/git-policy/cli/Cargo.toml` answers alpha.59,
+and the tag list holds every release from alpha.45 to alpha.59.
+The guards it wanted in a release are on `main`, and they were already at the alpha.59 tag:
+`git cat-file -e monochromatic-git-policy-cli-v0.6.1-alpha.59:<path>` answers for
+`package/git-policy/cli/src/native/worktree/worktree_landed_removal_last_look.rs` and
+`package/git-policy/cli/src/native/worktree/worktree_landed_ignored_files.rs`.
+The two sentences of its own plan that do not hold are the branch's: the integration pass it names
+(`integrate/git-policy-cli-pass-58-...`, tip `d8b7120b6b`) was never merged, and the release it wanted was overtaken
+14 times.
+
+Not reached by reading: whether each of the 14 releases was installed and gated with its verdict recorded as the
+issue's "What is known" asks. What would settle it: each release pass's own issue and record,
+of which this round read only the index of one (`doc/decision/cli-git-clone-rung-four-answers-after-the-alpha-45-release-pass.md`).
+One record since says the release line's own gate is not green today: commit `84ef9ad717`
+(2026-12-02T06:55:22-05:00) reads "the release gate was red twice at the gate round's own step, the round is resumed
+with both findings, and nothing is released", and `7fc95be9ec` names the refused first start as issue 6894.
+That is about the next release, not about alpha.59, which is cut and tagged.
+
+### 6. Closing comment
+
+`keep/closing-comments/6379.md`.
+
+---
+
+#6378 | PART | `edit` and `write` are refused on `main`; a shell command still writes there, and a run met it
+
+### 1. What it asks
+
+That a Pi run started through `package/pi-shared/subagent-driver` cannot write into the main checkout.
+The work is branch `fix/pi-shared-subagent-driver-pi-run-cannot-write-into-the-main-checkout`
+(tip `b75c20af41`, 30 ahead).
+What would count as done: "A fresh review of the tip finds the branch fit, it is merged,
+and a run started through the package fails its attempt to write into the main checkout in a test."
+
+### 2. What `main` does today
+
+`main` refuses an `edit` or `write` call that names the main checkout, and it does so by a change of its own,
+not by the branch.
+`package/pi-shared/subagent-driver/README.md:547` is "The main checkout is read-only for a run";
+the guard is `src/main-checkout-guard-extension.ts` over `src/main-checkout-guard-of-a-run.ts`,
+`src/main-checkout-guard-words.ts`, `src/refusal-of-a-write-to-the-main-checkout.ts` and
+`src/path-with-symbolic-links-resolved.ts`.
+`package/pi-shared/subagent-driver/README.md:623` states the other half plainly:
+"A shell command that changes the main checkout is not refused."
+The README names the route a shell guard would take (the analyzer package) and three reasons it was not built.
+Controls:
+`src/refusal-of-a-write-to-the-main-checkout.unit.test.ts` line 120
+"refuses an edit of the main checkout and names the worktree copy of the same path",
+line 212 "refuses a symbolic link in the worktree that points into the main checkout",
+line 441 "allows a read of the main checkout".
+The branch is on `origin` (2026-11-16T18:34:24-05:00), 30 ahead, 14,356 behind, and conflicts in 7 paths of a dry merge;
+`git merge-base --is-ancestor b75c20af41 origin/main` says no.
+Its approach is a confined systemd unit, which `main`'s unit template does not carry:
+`rg --line-number 'ReadOnlyPaths|ReadWritePaths' package/pi-shared/subagent-driver/src` finds nothing.
+
+### 3. Whether a real run met it
+
+Yes, three times after the issue was filed, and the first two are quoted in its own comments:
+
+- 2026-11-27, on the round for #6586: its `edit` tool was called with the main checkout's path
+  `/home/user/Monochromatic/doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md`;
+  two release-pass agents saw the file untracked there at about 08:50 and 09:01.
+  Nothing was merged or lost.
+- 2026-11-27, the round `wrapper-alpha-48-release-pass-four-small-points-outside-the-slot-route` wrote to the main
+  checkout's `package/git-policy/cli/README.md` through a shell command without its `cd`.
+  It wrote the committed bytes back, and `git status --short` there shows the path clean.
+- 2026-11-30, after #6636 closed: run 1 of
+  `git-policy-cli-a-two-force-removal-makes-the-refusals-its-own-reads-allow-before-the-clone-leaves-its-slot`
+  wrote three untracked files into the main checkout's root between 20:44 and 20:47 -05:00;
+  all but six comment lines of them are on its branch.
+
+The two that the edit-tool guard now stops are those of 2026-11-27 and 2026-11-30 if they came through `edit`
+or `write`; the README says the shell route is open, and the 2026-11-27 README write came that way.
+
+### 4. What is lost
+
+Time, and a merge blocked for every session until a person removes the file:
+an untracked or edited file in the main checkout is what `AGENTS.md` rule `EC1` and the briefs send people to fix
+before a merge, and a session's `git add` could take a stray file.
+The 2026-11-27 sightings cost two release-pass agents a check and the round a repair;
+the 2026-11-30 files had to be found by a person reading `git status`.
+
+### 5. Verdict
+
+`PART`: half of it was done another way on `main`, and the half left is a `ROUND`.
+
+- Hold on `main`: a run cannot change the main checkout through `edit` or `write`, with controls (point 2).
+- Left: a run's shell command can still write there, which `package/pi-shared/subagent-driver/README.md:623`
+  states as a limit, and which a real run met twice (point 3).
+- Sized `ROUND`, because a real run met it and it blocks merges for everyone.
+  The smallest change is the shell guard the README sketches:
+  a `tool_call` handler for `bash` that reads the command with
+  `@monochromatic-dev/agent-harness-shared-shell-command-analyzer` and refuses a redirect target or an operand of
+  `cp`, `mv`, `tee`, `sed --in-place`, `touch`, `git -C` that lies inside the main checkout, while allowing every read.
+  Files it would touch: `package/pi-shared/subagent-driver/src/main-checkout-guard-extension.ts`, a new
+  `src/refusal-of-a-shell-command-that-writes-to-the-main-checkout.ts` with its `.unit.test.ts`,
+  `package/pi-shared/subagent-driver/package.json` and `pnpm-lock.yaml` for the dependency,
+  and `package/pi-shared/subagent-driver/README.md` at "The main checkout is read-only for a run".
+  Controls that would be red first: one that a `bash` call whose redirect names a main-checkout path is refused,
+  and one that a `bash` call reading the main checkout is allowed.
+  They need only this package's fixtures: a throwaway repository with a main checkout and a worktree under it,
+  which the existing tests already build.
+
+Bringing the branch up is not the smaller way: it is 14,356 commits behind, conflicts in 7 paths, and its mechanism
+(confining the unit) is not what `main` now does, so a rebuild on `main` is the smaller of the two.
+
+### 6. Closing comment
+
+None: `PART` and `ROUND` issues are not closed by a routing verdict, and the round above is the work that follows.
+
+---
+
+#6377 | BLOCKED | the owner's word ties the ceiling search to the ZFS route, and no ceiling was found
+
+### 1. What it asks
+
+The ceiling the new drive carries, found by bisecting from 20 with the write-and-sync probe.
+What would count as done: "A ceiling is found and written in `doc/handover/agents-at-once-on-this-machine.md`
+with the readings per level."
+
+### 2. What `main` does today
+
+The record states no cap for the new drive and no ceiling:
+`doc/handover/agents-at-once-on-this-machine.md:8` is "The cap now", and says that on the new drive 20 "is not a cap.
+It is the first level of the search", that no run waits for a disk cap, and that each provider pool's measured limit
+bounds its own runs (`package/pi-shared/subagent-driver/src/pool-limits.ts`).
+The readings under "Readings on the new drive" are two level-20 attempts, of 2026-11-17 and 2026-11-18,
+and nothing above 20.
+
+### 3. Whether a real run met it
+
+A level of the search has been met on the new drive: the level-20 probe of 2026-11-17 ran eight hours with two
+canary runs that each ended `idle` after three turns, and `doc/handover/agents-at-once-on-this-machine.md` records
+a second attempt the next evening.
+No level above 20 has been run, so the state the issue wants to measure (a level that fails) has not been met on this drive.
+The old drive's stalls, which set every number below the "The cap now" paragraph, no longer apply.
+
+### 4. What is lost
+
+Nothing is lost by not knowing the number: no run waits for a disk cap, and each pool's limit bounds its runs.
+What is missing is the number a person would use to decide how many runs to start, and the evidence that 20 is safe:
+with 16 to 19 agents going on 2026-11-30, the handover records home-drive writes of 29,005 ms, 8,211 ms, 5,232 ms
+and 2,917 ms between 01:02:46 and 01:38:51, and reads them beside a snapshot cleanup's end.
+
+### 5. Verdict
+
+`BLOCKED`, and the two records that bear on it point different ways, so this verdict rests on the owner's own word
+rather than on the label.
+The word is at `doc/handover/agents-at-once-on-this-machine.md:21`:
+"The search itself waits for the wrapper's ZFS route, by the owner's word of 2026-11-18",
+and it is the hold recorded in `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`.
+That record's section "Read from the owner's later words on 2026-11-29" reads the hold as no longer binding work
+outside the ZFS route, and says it is open to the owner's veto.
+A routing round may not decide whether the ceiling search is outside that route, and a session's reading is not the
+owner's word, so what is asked is one line from the owner.
+What would unblock it: the wrapper's ZFS add route serving worktrees on this machine, or the owner saying the search
+may start now. Then it is one `ROUND` of measurement: one hour per level, real queued work only,
+the write-and-sync probe under "What counts as the ceiling", and one heading per level under "Readings on the new drive".
+It touches `doc/handover/agents-at-once-on-this-machine.md` only, and its control is the probe's own fail rule,
+which was shown to fire with a bound of 0 ms.
+
+### 6. Closing comment
+
+None: a `BLOCKED` issue is not closed. The question for the owner, in one line: may the ceiling search start on the
+new drive now, or does it still wait for the wrapper's ZFS route?
+
+---
+
+#6376 | DONE | a deadline type stops every lean walk, with controls
+
+### 1. What it asks
+
+That a lean pass of `package/cargo-shadow/cli` end at its deadline.
+What goes wrong, from the issue's own record: free space fell from 231 GiB to 177 GiB between 22:31 and 23:42 with a
+lean run going throughout, and a dry run with `--deadline-minutes 15` was still running after 57 minutes without
+reaching trees.
+What would count as done: "The branch is reviewed and merged, cargo-shadow is released,
+and a lean pass on the installed release ends at its deadline with the bound measured."
+
+### 2. What `main` does today
+
+`main` has a deadline type every walk obeys.
+`package/cargo-shadow/cli/src/lean_identity.rs:9` says "Nothing here may wait without end: a walk that passes its
+deadline stops and says so", and the type is `Deadline` in the same file.
+`package/cargo-shadow/cli/src/lean_run.rs:312` is `if deadline.passed() {`, inside the run's own loop,
+and `lean_run.rs:17` says "One deadline covers the whole run, so the order is what decides which mechanism a
+deadline cuts".
+The option exists and is read: `package/cargo-shadow/cli/src/cli.rs:177` and `:226` carry `deadline_minutes`,
+and `package/cargo-shadow/cli/src/lean_command.rs:205` turns it into seconds with `RUN_DEADLINE_SECONDS` as the default
+(`package/cargo-shadow/cli/src/lean_policy.rs:192`, five hours).
+Controls:
+`package/cargo-shadow/cli/src/lean_run_tests.rs:949`
+`a_dry_run_that_passes_its_deadline_claims_no_recorded_place`, line 983
+`a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged`,
+and `package/cargo-shadow/cli/src/lean_service_units_tests.rs:86`
+`each_pass_is_bounded_above_the_run_s_own_deadline`.
+
+### 3. Whether a real run met it
+
+Yes, and the issue quotes it: a lean run going from 22:31 to 23:42 while free space fell by 54 GiB,
+and a `--deadline-minutes 15` dry run still going after 57 minutes.
+That is one run of 2026-11-12, the issue's own evidence, not rerun since.
+
+### 4. What is lost
+
+Free space, and the time of the person waiting: 54 GiB in 71 minutes, and a 57-minute wait on a 15-minute bound.
+The bytes a pass deletes cannot be made again in the sense that they are what the pass was freeing.
+
+### 5. Verdict
+
+`DONE`, with the branch unmerged and left as it stands, and its work on `main` another way.
+Sentence by sentence:
+
+- "The branch is reviewed and merged": does not hold.
+  `fix/cargo-shadow-lean-deadline-ends-a-pass-and-a-pass-keeps-up` is on `origin` at `743059e153`
+  (2026-11-12T09:17:05-05:00), 10 ahead and 16,432 behind `origin/main`, conflicting in 16 paths of a dry merge;
+  its sibling `fix/cargo-shadow-lean-keeps-what-its-check-refused-and-never-waits-on-a-fifo` (`335462b6fd`,
+  17 ahead, 16,432 behind) conflicts in 28. The deadline they built is on `main` another way (point 2).
+- "cargo-shadow is released": holds; the package's reads on `main` name its alpha releases through 0.1.5-alpha.32
+  (`package/cargo-shadow/cli/doc/second-pass-read-of-0-1-5-alpha-30-of-2026-11-30.md` and its siblings).
+- "a lean pass on the installed release ends at its deadline with the bound measured": the ending holds (point 2);
+  the measurement of one pass on the installed release is not in the repository and was not run by this round.
+
+The sibling branch `fix/cargo-shadow-lean-keeps-what-its-check-refused-and-never-waits-on-a-fifo` (`335462b6fd`)
+touches the same package and its work was not mapped to `main` here, so nothing is claimed about it beyond its state.
+
+What would settle the last sentence: one timed `cargo-shadow lean --dry-run --only units --deadline-minutes 15` on the
+installed release, with its own bound printed, on a machine where the run can be left to its deadline.
+
+### 6. Closing comment
+
+`keep/closing-comments/6376.md`.
+
+---
+
+#6375 | BLOCKED | the wrapper refuses a foreign nested subvolume and names it; the owner's question is unanswered
+
+### 1. What it asks
+
+A decision on what the wrapper does with a foreign nested subvolume inside a worktree it removes:
+refuse and name it, or set it aside.
+What would count as done: "The owner's answer is recorded in `doc/decision/` and the removal does that,
+with a control for a foreign nested subvolume."
+
+### 2. What `main` does today
+
+`main` refuses before it deletes anything and names the path.
+`package/git-policy/cli/README.md:3894` says both deletions refuse "when a directory below the tree is a nested
+subvolume or a mount point, and name it", and `:3906` says a nested subvolume or a mount point that appears after
+the first look "is refused where the deletion meets it".
+The controls are `package/git-policy/cli/src/native/subvolume/subvolume_remove_tests.rs:70`
+`btrfs_a_nested_subvolume_stops_the_removal_before_anything_is_deleted`,
+`package/git-policy/cli/src/native/subvolume/subvolume_remove_walk_tests.rs:59`
+`btrfs_a_nested_subvolume_stops_the_walk_and_names_its_path`,
+and `package/git-policy/cli/src/native/subvolume/fs_btrfs_ioctl_tests.rs:531`
+`btrfs_a_subvolume_with_a_nested_subvolume_is_not_destroyed_in_one_step`.
+So the state the issue asks about is built as "refuse and name it", with a control.
+
+### 3. Whether a real run met it
+
+Yes: removing a worktree nested in another succeeded on release `0.6.1-alpha.11` with a warning that recorded
+destroys "cannot be marked", left a leftover subvolume inside the outer worktree, and removing the outer worktree
+20 seconds later failed with exit 1 naming that subvolume and telling the person to delete it with `btrfs`;
+it was still there 54 seconds later.
+The issue also records the earlier jam of 2026-11-11, when the wrapper refused a directory holding its own snapshot
+as "a nested subvolume or another filesystem".
+
+### 4. What is lost
+
+The time a person spends finishing a removal by hand, and the risk that a person follows the printed advice with
+`btrfs subvolume delete` and destroys what was inside.
+No file is lost by the refusal itself, which is why the question is about words and shape rather than safety.
+
+### 5. Verdict
+
+`BLOCKED`, on the owner's answer, which no record holds.
+The question is stated at `doc/decision/cli-git-wrapper-owner-answers-2026-11-09-to-2026-11-12.md:40`:
+"whether refusing a foreign subvolume by name meets it is a question for the owner's return",
+against the owner's instruction "make the wrapper work in that case."
+The alternatives were laid out there: refuse and name it (the one built); set it aside under a kept name, which
+cannot cover a mount point and breaks an inner worktree's pointers; delete it, which discards data; copy it out and
+delete, which doubles the disk in unbounded time.
+`doc/handover/questions-for-the-owner.md` holds no question about it today, and no later `doc/decision/` file answers it:
+`rg --line-number -il 'nested subvolume' doc/decision` finds only that one file.
+The two branches the issue names are not on `origin` at all:
+`git branch --remotes --list 'origin/fix/git-policy-cli-worktree-removal-finishes-with-a-nested-subvolume'` and its
+`...-review-findings-removal-with-a-nested-subvolume-round-231` sibling both answer nothing.
+Their absence proves neither ancestry nor equality; `main` carries a refusal with controls of its own (point 2),
+and whether every change of those branches is there was not checked.
+
+What would unblock it: the owner answering whether refusing and naming is what "make the wrapper work in that case"
+meant, or whether the wrapper must set the subvolume aside. Then either a `doc/decision/` record closes it, or one
+`ROUND` builds the other answer.
+
+### 6. Closing comment
+
+None: a `BLOCKED` issue is not closed. The question for the owner, in one line: does the wrapper's refusal to remove a
+worktree holding a foreign nested subvolume, naming the path and the ways forward, satisfy "make the wrapper work in
+that case", or should it set that subvolume aside instead?
+
+---
+
+#6373 | DONE | every loss it names has a control on `main`; the three branches stay unmerged
+
+### 1. What it asks
+
+Guards for a landed worktree's removal, after a review reproduced three losses and two gate failures.
+The losses: "the service's removal keeps no held commit"; "an ignored file written into a handed-over worktree is
+deleted"; "a stale removal record removes a worktree that was added again at the same path".
+What would count as done: "Each loss has a control that fails without the fix and passes with it, the guards are merged,
+and a release carries them."
+
+### 2. What `main` does today
+
+Each loss has a guard and a control:
+
+- a held commit is kept on a side reference before anything is destroyed:
+  `package/git-policy/cli/src/native/worktree/worktree_landed_removal_last_look.rs:92` says a removal deletes the
+  worktree's own Git directory "which holds the push failures nobody has seen and the pushes the service has not run",
+  and the control is `package/git-policy/cli/src/native/worktree/worktree_landed_removal_tests.rs:1815`
+  `a_landed_worktree_holding_a_commit_keeps_it_on_a_side_reference`, with line 1866
+  `a_landed_worktree_whose_held_record_cannot_be_read_keeps_its_commit` and line 2556
+  `a_landed_worktree_whose_unshown_push_failure_cannot_be_saved_stays`;
+- an ignored file the person wrote keeps the worktree:
+  `package/git-policy/cli/src/native/worktree/worktree_landed_ignored_files.rs:9` says
+  "an ignored file the person wrote there after the add must keep the worktree", and the controls are
+  `.../worktree_landed_removal_tests.rs:1694` `a_landed_worktree_holding_an_ignored_file_the_person_wrote_stays`,
+  line 1725 `a_landed_worktree_whose_ignored_file_the_repository_also_holds_is_removed`,
+  line 1755 `a_landed_worktree_whose_ignored_file_the_person_changed_stays`,
+  and `.../worktree_landed_ignored_files_tests.rs:102` `an_ignored_file_the_repository_does_not_hold_is_named`;
+- a worktree added again is not removed by the older sweep:
+  `.../worktree_landed_removal_tests.rs:2073` `a_worktree_added_after_the_merge_is_not_removed_by_its_sweep`,
+  line 2200 `a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_that_holds_it`,
+  line 2380 `a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the_worktree_that_holds_it`,
+  over `worktree_landed_removal_last_look.rs`, whose last look is asked again inside the window the removal destroys in.
+
+The same file holds the gate's other states the review listed: a process inside (line 1340), a bisect in progress
+(line 1558), a file held open from elsewhere (line 1492), and the command's own worktree (line 1645).
+
+### 3. Whether a real run met it
+
+The three losses were reproduced by a review in the library's own harness and not in the built wrapper, and the issue
+says so: "These facts are from the old task description; the review file is outside the repository and I did not open it,
+and I did not rerun anything."
+So a harness met them; no run of the built wrapper on a person's repository is recorded.
+
+### 4. What is lost
+
+Work that cannot be made again, in the worst case: a held commit of a worktree the sweep removes, an ignored file the
+person wrote there, or a newer worktree at the same path removed on an older record's word.
+Each is a person's data, which is why the guards exist.
+
+### 5. Verdict
+
+`DONE`, with the three branches unmerged and left as they stand, and their work on `main` another way.
+Sentence by sentence:
+
+- "Each loss has a control that fails without the fix and passes with it": holds by the controls in point 2.
+- "the guards are merged": does not hold of the three branches the issue names.
+  `fix/git-policy-cli-landed-removal-never-destroys-a-nested-repository-a-detached-worktree-a-late-commit-or-a-hidden-edit`
+  (`915ef30e09`, 62 ahead, 14,473 behind),
+  `fix/git-policy-cli-landed-removal-passes-every-control-main-passes-shell-aliases-forwarded-unread-and-three-removal-names-settled`
+  (`00ba90b007`, 66 ahead, 14,359 behind) and
+  `integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work` (`d8b7120b6b`, 73 ahead, 14,368 behind)
+  are all on `origin`, all unmerged (`git merge-base --is-ancestor` says no), and each conflicts in 22 paths of a dry merge.
+  Their work is on `main` in `src/native/worktree/worktree_landed_*` instead.
+- "a release carries them": holds; `main` is at `0.6.1-alpha.59`, which is an ancestor of `origin/main`.
+
+### 6. Closing comment
+
+`keep/closing-comments/6373.md`.
+
+---
+
+#6370 | ROUND | the batch starter lives in scratch, and eleven batches started none today
+
+### 1. What it asks
+
+That each remaining scratch function a coordinating session uses to launch, watch and clean up Pi runs becomes a
+tested command of `package/pi-shared/subagent-driver`, and the scratch copy is then deleted.
+The not-ported list: the whole final report from a session file; finished branches an integration lacks;
+cleaning build trees of ended runs; inbox-note delivery and its check; sending one note to runs; rescue snapshots;
+worktrees holding local-only work.
+What would count as done: "Every function in the list above is either a package command with tests or is dropped with
+its reason, the scratch scripts are deleted, and the first real batch started only through the package confirms the
+switch."
+
+### 2. What `main` does today
+
+Most of the list is a package task in `package/pi-shared/subagent-driver/mise.toml`:
+`start-pi-run-when-a-pool-has-room` (line 75), `start-pi-run-in-a-worktree` (79),
+`retry-pi-run-start-until-a-pool-has-room` (83), `start-pi-runs-from-a-batch-list` (87),
+`save-the-final-message-of-a-review-that-wrote-no-review-file` (91),
+`print-the-final-report-of-the-newest-run-of-each-agent` (103),
+`remove-finished-worktrees` (111), `start-a-batch-in-its-own-unit` (115),
+`write-a-brief-for-a-review` (119), `start-reviews-of-finished-branches` (123),
+`write-a-fix-brief-for-each-review` (127), and the three listing commands (131, 135, 139).
+What is absent from the package's `src/`: a cleaner of an ended run's build trees
+(`rg --line-number -il 'build tree|build-tree|target dir' package/pi-shared/subagent-driver/src` finds nothing),
+a rescue snapshot, and a command that sends one note to a run.
+The batch starter is not a package command either: the session starts its held batches from a unit that calls a
+script of its own, which is what point 3 records.
+
+### 3. Whether a real run met it
+
+Yes, today, and the record is `doc/handover/cli-git-rust-implementation.md:9085`:
+"Between 2026-12-02T05:20:55-05:00 and 2026-12-02T05:25:55-05:00 it removed the script that starts a batch,
+and the unit that starts held batches went on logging "starting the held batch" for eleven batches and started none".
+Line 9097 adds: "Issue 6893 holds what a real run met and asks for the tools to live in the driver package."
+The launcher was restored from the session's transcript of the command that wrote it, the eleven batch files were put
+back into `waiting/` at 05:57:57, and a user unit now touches the tool files every four hours as a stopgap that ends
+after seven days.
+
+### 4. What is lost
+
+Eleven rounds of a night's queue, from 05:20:55 to 05:57:57, which is time and not work: the batch files were put back.
+What could not be made again is the scratch script itself, and it was recovered only because the session's own
+transcript of the command that wrote it survived. A scratch folder is deleted a day after its last change
+(`AGENTS.md` rule `SXD`), so the next loss may not be recoverable.
+
+### 5. Verdict
+
+`ROUND`, because a real run met it today and it costs a queue.
+The smallest change that would mend it: make the batch starter a command of the package, so no unit calls a scratch
+script, and add the three absent functions the list names or drop each with its reason.
+Files it would touch: `package/pi-shared/subagent-driver/mise.toml` (a task beside `start-a-batch-in-its-own-unit`),
+one new `src/start-the-waiting-batches.ts` with its `.unit.test.ts` (or the same work folded into
+`start-pi-runs-from-a-batch-list`), and `package/pi-shared/subagent-driver/README.md` at
+"`start-a-batch-in-its-own-unit`".
+Controls that would be red first: one that a waiting folder holding three batch files starts three units, and one that a
+batch file that cannot be read is named and the other entries still start.
+They need only the package's fixtures: a throwaway waiting folder and a stand-in unit, no real file system or mount.
+
+Issue 6893 asks for the same thing and is open; the round should read 6893 first and close one of the two with a reason.
+
+### 6. Closing comment
+
+None: a `ROUND` issue is not closed by a routing verdict; the round above is the work that follows.
+
+---
+
+#6364 | SENTENCE | the landing is awaited on `main`; no run met a blocking one, and nothing was lost
+
+### 1. What it asks
+
+The remaining steps of `doc/planning/git-policy-cli-full-tokio.md`: "the landing step and the commit path run on the
+tokio runtime, in the order the plan gives (T12 slices, then T13 guards)".
+It names four unmerged branches: `refactor/git-policy-cli-tokio-landing-owed-index-and-replay-awaited` (`7ed062b33a`, 8 ahead),
+`refactor/git-policy-cli-tokio-landing-batch-body-storage-steps-awaited` (`d45106ed1d`, 6),
+`refactor/git-policy-cli-tokio-landing-two-slices-brought-onto-main-and-the-batch-body-converted` (`3a1de3fd9e`, 28),
+and `fix/git-policy-cli-review-findings-tokio-next-step-round-231` (`dd78289ee1`, 6).
+What would count as done: "The slices above are reviewed and merged, `serve_in_a_landing` and the commit path are
+awaited on the runtime, and the plan's guards pass in the wrapper's gate."
+
+### 2. What `main` does today
+
+`serve_in_a_landing` exists and is the landing on the runtime:
+`package/git-policy/cli/src/native/service/service_server.rs:156` defines it, `:150` passes it to
+`crate::landing_state_carried_by_its_task::in_a_landing_with`, and the body uses tokio channels
+(`unbounded_channel`) with the after-commit work as a task of its own.
+The awaited faces have their own files and controls:
+`package/git-policy/cli/src/native/service/service_server_work_loop_awaiting.rs`,
+`.../service_server_work_loop_awaiting_storage_steps.rs`,
+`package/git-policy/cli/src/native/landing/service_land_git_steps_awaiting_tests.rs`,
+`.../service_prepare_awaiting_tests.rs`, `.../service_land_finish_awaiting_tests.rs`,
+`.../service_land_follow_awaiting_tests.rs`.
+The plan's guards are on `main` under `package/git-policy/cli/src/native/source_guard/`:
+`blocking_code_off_the_runtime_tests.rs`, `blocking_code_off_the_runtime_rules_tests.rs`,
+`blocking_code_off_the_runtime_fixture_tests.rs`, listed in `source_guard/mod.rs`.
+
+### 3. Whether a real run met it
+
+The issue's state is a landing or a commit that blocks a runtime thread, which no run's record is quoted for:
+the plan's own record measured the moves (`doc/planning/git-policy-cli-full-tokio.md`, "Progress on the branch
+`feat/git-policy-cli-on-tokio`", entries of 2026-11-09 to 2026-11-10), and this issue was filed from a sorter's read
+on 2026-11-23, not from a run.
+So no run is recorded as having met a blocking landing on `main`.
+
+### 4. What is lost
+
+If a blocking wait were still on the landing's path, the loss would be time: a commit or a landing held while a
+runtime thread waits. Nothing in the record measures such a loss, and nothing was lost while the issue stood.
+
+### 5. Verdict
+
+`SENTENCE`: no run has met a blocking landing, and not doing the move loses nothing.
+Sized by rule `SZ3`: the state was built by the plan's readings of 2026-11-09 to 2026-11-10 and by a sorter's read
+on 2026-11-23, not by a run, and no record measures a landing held by a blocking wait.
+So it gets one sentence, not a round.
+The sentence:
+"The wrapper's landing and commit path run awaited on the tokio runtime, and the plan's guards against blocked work
+sit in `src/native/source_guard/blocking_code_off_the_runtime_*`."
+It belongs under a heading in a page of `package/git-policy/cli/doc/`, in a new page
+`package/git-policy/cli/doc/the-tokio-move-and-what-remains.md`;
+not in `package/git-policy/cli/SPEC.md`, which is 28,973 lines of policy the sentence does not change,
+and not in `doc/planning/git-policy-cli-full-tokio.md`, which is the repository's record rather than the package's.
+
+The four branches the issue names are on `origin` and unmerged, 8, 6, 28 and 6 commits ahead and 17,139, 17,139,
+16,432 and 16,583 behind `origin/main`, each conflicting in a dry merge (9, 16, 25 and 9 paths).
+They are left as they stand.
+
+Not reached by reading: whether the plan's guards pass in the wrapper's gate, which this round did not run,
+and whether any step of the plan beyond the landing still holds a blocking call.
+The gate itself is not green on `main` today: commit `84ef9ad717` (2026-12-02T06:55:22-05:00) reads
+"the release gate was red twice at the gate round's own step, the round is resumed with both findings, and nothing is
+released", and `7fc95be9ec` names the gate's refused first start as issue 6894.
+What would settle it: one green `mise run //package/git-policy/cli:native:gate` (or the container gate) on a rented
+machine, as the package's guide describes, once issue 6894 is mended.
+
+### 6. Closing comment
+
+`keep/closing-comments/6364.md`.
+
+---
+
+Seen on the way
+
+- The Git wrapper's own hook prints, on standard error of any `git` command in this round's worktree,
+  a line about two worktrees whose ignored-state copy an interrupted `git worktree add` still owes
+  (`pi-guest-build-measurement-the-forced-act-driver-on-b3-32-flex-beside-the-standing-size` and its `c3-16` sibling);
+  it is not this round's to fix and every command below was run with its standard error kept out of the transcript.

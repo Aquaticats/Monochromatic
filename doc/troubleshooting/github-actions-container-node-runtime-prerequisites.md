@@ -3,8 +3,7 @@
 ## Symptom
 
 The isolated service-container research profile exposed separate checkout and runtime prerequisites.
-The [primary context receipt](../audit/depot-container-prerequisites-2026-10-18.evidence.json)
-retains source captures,
+The [primary context receipt](../audit/depot-container-prerequisites-2026-10-18.evidence.json) retains source captures,
 selected diagnostic lines and full returned-log hashes.
 
 GitHub run `39109462308`,
@@ -36,8 +35,7 @@ The image's existing Node `24.22.0` health check did not exercise that executabl
 
 ### Checkout's Git initialization and fallback selection
 
-The exercised checkout source is `actions/checkout` commit
-`de0fac2e4500dabe0009e67214ff5f5447ce83dd`.
+The exercised checkout source is `actions/checkout` commit `de0fac2e4500dabe0009e67214ff5f5447ce83dd`.
 A shallow source clone matches every API-captured deciding file byte for byte.
 `src/git-command-manager.ts:670` resolves a required Git executable:
 
@@ -94,8 +92,7 @@ GitHub run `39113547458` has six successful jobs.
 
 The published receipt binds the runnable historical research tasks and original ten ZIPs.
 It preserves all container/runtime identities and cleanup outcomes.
-The image digest is
-`sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`.
+The image digest is `sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`.
 The solely owned registry project and temporary pull-secret variants were removed after their consumers;
 retained OCI graphs support offline image inspection.
 

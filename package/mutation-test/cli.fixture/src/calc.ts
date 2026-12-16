@@ -2,8 +2,9 @@
  Half-tested arithmetic helpers for mutation-test integration runs.
  
  `clampedSum` is fully tested, so its mutants must be killed;
- `describeSign`'s zero branch is deliberately untested, so conditional
- mutants there must survive.
+ `describeSign` is tested on negative and positive inputs, which kills its
+ `===` to `!==` swap and most conditionals, while its `<` to `<=` swap,
+ forced-false zero-branch conditional, and emptied `'zero'` string survive.
  
  @example
  ```ts
@@ -40,7 +41,9 @@ export function clampedSum(options: {
 /**
  Describes a number's sign as text.
  
- Zero branch is deliberately untested so its mutants survive.
+ The zero branch is never tested, so its forced-false conditional and
+ emptied `'zero'` string survive; negative and positive inputs kill the
+ forced-true zero branch and the `===` swap.
  
  @param value - Number under inspection.
  

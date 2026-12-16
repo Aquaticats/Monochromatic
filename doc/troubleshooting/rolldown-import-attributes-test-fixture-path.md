@@ -18,8 +18,7 @@ logger internal error: file sink verification failed: ENOENT: no such file or di
 
 ## Root cause
 
-The first-party test at
-`package/rolldown-plugin/import-attributes/src/import-attributes.unit.test.ts:20`
+The first-party test at `package/rolldown-plugin/import-attributes/src/import-attributes.unit.test.ts:20`
 constructs the plural directory name:
 
 ```typescript
@@ -51,8 +50,7 @@ In that source,
 ResolveError::NotFound(_) => Err(BuildDiagnostic::unresolved_entry(id, None)),
 ```
 
-`crates/rolldown_error/src/build_diagnostic/events/unresolved_entry.rs:20`
-formats `Cannot resolve entry module {}.`.
+`crates/rolldown_error/src/build_diagnostic/events/unresolved_entry.rs:20` formats `Cannot resolve entry module {}.`.
 `crates/rolldown_error/src/types/event_kind.rs:160` names the diagnostic:
 
 ```rust
@@ -63,11 +61,11 @@ EventKind::UnresolvedEntry => write!(f, "UNRESOLVED_ENTRY"),
 
 The logger diagnostic has a separate input boundary.
 At the frozen application source,
-`package/logger/core/src/sink/file.ts:181` searches from `process.cwd()` for `node_modules`.
+`package/module/logger/src/sink/file.ts:181` searches from `process.cwd()` for `node_modules`.
 Its lines 198 to 205 choose and create the log directory:
 
 ```typescript
-// package/logger/core/src/sink/file.ts
+// package/module/logger/src/sink/file.ts
 const LOG_DIR = directory ? directory : join(
   nodeModulesDir,
   '.monochromatic',
@@ -77,6 +75,14 @@ await mkdir(
   { recursive: true, mode: 0o700, },
 );
 ```
+
+Note 2026-12-15T17:57:55-05:00:
+at the frozen commit `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`,
+this file was `package/module/logger/src/sink/file.ts`,
+whose lines 181-186 and 198-205 held these excerpts.
+It moved to `package/logger/core/src/sink/file.ts` on 2026-10-29 in `592d78b143`;
+commit `47f973e52a` on 2026-10-18 split the search into `resolveDefaultLogDirectory` in `package/logger/core/src/sink/file-destination.ts` (`process.cwd()` at lines 60-65),
+and directory creation into `probeLogDirectory` in `package/logger/core/src/sink/file-open.ts`.
 
 The original container mounted `/workspace` read-only.
 Making only the discovered log directory writable removes the observed logger diagnostic
@@ -98,8 +104,7 @@ The successful catalog is:
 - All fifteen existing `transform-helpers.unit.test.ts` cases pass in every control leg.
 - With a private writable logger directory and an untracked `fixtures -> fixture` alias,
   all four unchanged integration cases pass.
-- Adding only `MONOCHROMATIC_VERBOSE=true` produces ten lifecycle debug lines
-  in retained failed-child stderr.
+- Adding only `MONOCHROMATIC_VERBOSE=true` produces ten lifecycle debug lines in retained failed-child stderr.
 
 The failing catalog is:
 

@@ -1,0 +1,2 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh push yl-o1 <round folder>/round/container-output/artifacts.tar.gz /mnt/shared/artifacts.tar.gz
+pushed <round folder>/round/container-output/artifacts.tar.gz -> /mnt/shared/artifacts.tar.gz in VM yl-o1

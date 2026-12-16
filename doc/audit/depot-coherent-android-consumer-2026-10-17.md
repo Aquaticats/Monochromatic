@@ -7,16 +7,14 @@ starting an adb server,
 installing APKs,
 or changing a device.
 The final producer has not been supplied.
-The [preparation evidence](depot-coherent-android-consumer-2026-10-17.evidence.json)
-retains the exact catalog,
+The [preparation evidence](depot-coherent-android-consumer-2026-10-17.evidence.json) retains the exact catalog,
 source hashes,
 legacy/adapted task hashes,
 fixture hashes,
 launch bindings,
 and offline input controls.
 
-The immutable source is `cb95cf6d785c3073c192b95f0632cdae7b910894`
-at `~/temp/agent/depot-ci-source-truepeak-20261016`.
+The immutable source is `cb95cf6d785c3073c192b95f0632cdae7b910894` at `~/temp/agent/depot-ci-source-truepeak-20261016`.
 Its tracked status remains clean.
 Fresh catalog extraction matches every identity and test-file hash in the historical evidence:
 15 instrumented tests across four Kotlin classes.
@@ -55,13 +53,11 @@ The [historical evidence](depot-complete-android-2026-10-16.evidence.json) remai
 
 ## Scratch tasks and frozen inputs
 
-The preparation task file is
-`~/temp/agent/depot-coherent-android-consumer-20261017/mise.toml`.
+The preparation task file is `~/temp/agent/depot-coherent-android-consumer-20261017/mise.toml`.
 Its `stage` task reads and stages inputs without device operations;
 `validate` checks a supplied producer contract and local bytes;
 `controls` exercises only offline input checks.
-The staged runtime task file is
-`~/temp/agent/depot-coherent-android-consumer-20261017/runtime/mise.toml`.
+The staged runtime task file is `~/temp/agent/depot-coherent-android-consumer-20261017/runtime/mise.toml`.
 Its SHA-256 is `f7450a475640ff27bfad6bef131591d7420e3f9793d392019af11a89b227174c`.
 It contains private variants of `prepare`,
 `launch`,

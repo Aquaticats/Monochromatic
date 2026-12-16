@@ -32,8 +32,7 @@ and this one spent 154 seconds on 336,090 units instead of its full time.
 `-timeout=${String(unitTimeoutSeconds)}`,
 ```
 
-and `package/git-policy/cli.fuzz/bin/fuzz-run.ts:228` starts the container with
-`podman start --attach`,
+and `package/git-policy/cli.fuzz/bin/fuzz-run.ts:228` starts the container with `podman start --attach`,
 whose standard output and standard error are the evidence log files.
 The fuzzer's own diagnostics therefore leave the container through the podman client,
 which writes them into the evidence log on the host.

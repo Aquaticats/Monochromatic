@@ -2,18 +2,29 @@
 #![cfg(feature = "gui")]
 
 /// Subprocess outputs verify exit status and streams at the actual CLI boundary;
-///  times age the
-/// seeded cache folders.
+///  times age the seeded cache folders.
 use std::{
     ffi::OsStr,
     fs,
-    path::{Path, PathBuf},
-    process::{Command, Output},
-    time::{Duration, SystemTime},
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Command,
+        Output,
+    },
+    time::{
+        Duration,
+        SystemTime,
+    },
 };
 
 /// Isolate native display endpoints and private state even if startup ordering regresses.
-fn invoke(root: &Path, args: &[&OsStr]) -> Output {
+fn invoke(
+    root: &Path,
+    args: &[&OsStr],
+) -> Output {
     // What: Command builds a child process; env_remove removes inherited host display fallbacks.
     // Why: A CLI regression must not open a window or use the human's display while this test runs.
     //
@@ -41,7 +52,8 @@ fn invoke(root: &Path, args: &[&OsStr]) -> Output {
 ///  and do not create private state or read a missing root.
 #[test]
 fn executable_help_and_version_exit_without_startup() {
-    let fixture = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
+    let fixture =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
     let missing = fixture.path().join("missing-project");
     for flag in ["--help", "--version"] {
         let output = invoke(fixture.path(), &[missing.as_os_str(), OsStr::new(flag)]);
@@ -64,7 +76,8 @@ fn executable_help_and_version_exit_without_startup() {
 ///  not an attempted native backend connection.
 #[test]
 fn executable_usage_errors_exit_before_startup() {
-    let fixture = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
+    let fixture =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
     for args in [
         vec![OsStr::new("--unknown")],
         vec![OsStr::new("one"), OsStr::new("two")],
@@ -87,7 +100,8 @@ fn executable_usage_errors_exit_before_startup() {
 /// Positive filesystem controls prove valid argument grammar reaches root/source validation before GUI startup.
 #[test]
 fn invalid_project_and_non_regular_source_have_input_specific_errors() {
-    let fixture = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
+    let fixture =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
     let project = fixture.path().join("project");
     let missing = fixture.path().join("missing");
     fs::create_dir(&project).expect("project fixture");
@@ -113,14 +127,13 @@ fn invalid_project_and_non_regular_source_have_input_specific_errors() {
 }
 
 /// Without a project argument the disposable home folder is opened:
-///  startup gets past the project
-/// checks to the display connection,
+///  startup gets past the project checks to the display connection,
 ///  which fails in this test on purpose.
-///  Without any home folder
-/// the grammar reports a usage error before anything starts.
+///  Without any home folder the grammar reports a usage error before anything starts.
 #[test]
 fn missing_project_opens_the_home_folder_or_reports_its_absence() {
-    let fixture = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
+    let fixture =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
     fs::create_dir(fixture.path().join("home")).expect("disposable home folder");
     let started = invoke(fixture.path(), &[]);
     let started_text = String::from_utf8_lossy(&started.stderr).into_owned();
@@ -176,8 +189,7 @@ fn files_below(directory: &Path) -> Vec<(String, PathBuf)> {
 ///  read from the files its build embedded:
 /// every grammar notice,
 ///  Helix's license and the license files among its queries,
-///  the application's
-/// license texts,
+///  the application's license texts,
 ///  and the two font notices.
 fn expected_notices() -> Vec<(String, PathBuf)> {
     let runtime = Path::new(env!("CARGO_BIN_EXE_monochromatic-ide"))
@@ -221,8 +233,7 @@ fn expected_notices() -> Vec<(String, PathBuf)> {
 
 /// The Rust crate license list the executable embeds:
 ///  target/crate-licenses.json,
-///  which the
-/// `notices` task writes with cargo-about beside the profile folders.
+///  which the `notices` task writes with cargo-about beside the profile folders.
 fn crate_licenses() -> Vec<serde_json::Value> {
     let list = Path::new(env!("CARGO_BIN_EXE_monochromatic-ide"))
         .parent()
@@ -239,18 +250,16 @@ fn crate_licenses() -> Vec<serde_json::Value> {
 }
 
 /// `--licenses` prints every embedded license and notice text in full,
-///  each under a heading that
-/// names its component and its embedded path,
-///  then every Rust crate license text under a heading
-/// naming the license and the crates it covers,
+///  each under a heading that names its component and its embedded path,
+///  then every Rust crate license text under a heading naming the license and the crates it covers,
 ///  and exits 0 without a display,
 ///  a project,
-///  or a home
-/// folder,
+///  or a home folder,
 ///  writing nothing.
 #[test]
 fn licenses_prints_every_embedded_text_without_a_display_or_home() {
-    let fixture = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
+    let fixture =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
     let output = invoke(fixture.path(), &[OsStr::new("--licenses")]);
     assert!(
         output.status.success(),
@@ -356,12 +365,12 @@ fn licenses_prints_every_embedded_text_without_a_display_or_home() {
 /// A start renews this build's parser cache folder and removes the folders of other builds unused
 /// for more than 30 days,
 ///  before any window:
-///  here the display connection fails afterwards on
-/// purpose,
+///  here the display connection fails afterwards on purpose,
 ///  and the cache is inspected.
 #[test]
 fn a_start_removes_cache_folders_of_other_builds_unused_for_30_days() {
-    let fixture = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
+    let fixture =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable CLI environment");
     let project = fixture.path().join("project");
     fs::create_dir(&project).expect("project fixture");
     let runtime = fixture.path().join("cache/monochromatic-ide/runtime");

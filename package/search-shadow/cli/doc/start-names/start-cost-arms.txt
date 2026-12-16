@@ -1,0 +1,13 @@
+# What one start costs with the start's name and without it, on 7.3.6-3-cachyos.
+# Two binaries of this branch, one with the name route and one with the release-before route,
+# twenty starts per arm per round, five rounds, the arms alternating every round.
+# Each start ran /usr/bin/true copied to the name rg, with one argument naming a file that
+# does not exist, so what is timed is the shadow and its start, not a search.
+kernel: 7.3.6-3-cachyos
+starts per arm per round: 20
+round 1: named arm 50394862 ns for 20 starts (2519743 ns each); descriptor arm 43347912 ns for 20 starts (2167395 ns each)
+round 2: named arm 32788577 ns for 20 starts (1639428 ns each); descriptor arm 32261891 ns for 20 starts (1613094 ns each)
+round 3: named arm 34290226 ns for 20 starts (1714511 ns each); descriptor arm 34011748 ns for 20 starts (1700587 ns each)
+round 4: named arm 34364636 ns for 20 starts (1718231 ns each); descriptor arm 32500169 ns for 20 starts (1625008 ns each)
+round 5: named arm 39991796 ns for 20 starts (1999589 ns each); descriptor arm 30162036 ns for 20 starts (1508101 ns each)
+control: 200 runs of /usr/bin/true alone: 143684299 ns (718421 ns each)

@@ -28,6 +28,10 @@
 > `package/cli/mvm` is now `package/mvm/cli`;
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This page keeps the name of its time.
+
 ## Status
 
 Planning and user grilling are in progress.
@@ -663,8 +667,7 @@ and output shape.
   Diagnostics have deterministic argv order,
   full help renders once,
   and recovery-safe scanning must not create secondary interpretations.
-- `--help` and `-h` are valid at every route
-  only when no other control-position syntax accompanies them.
+- `--help` and `-h` are valid at every route only when no other control-position syntax accompanies them.
   After `--`,
   the same tokens are ordinary trailing data.
 
@@ -829,8 +832,7 @@ each in answer to a question that gave the options:
   "No.
   It was not complete.
   At the very least it should have said I haven't approved it as complete."
-  and
-  "You marking it Status:
+  and "You marking it Status:
   complete probably caused dahlia to pre-emptively work more than what the information at that time called for.
   And it might have also created extra work for dahlia."
   The line now says the owner has not approved it,
@@ -857,8 +859,7 @@ each in answer to a question that gave the options:
   so this one has to have been triggered by us.
   And we don't care about support for older versions,
   just like Bun itself doesn't care."
-  and
-  "I suspect you tested Bun 1.3.14 anyway,
+  and "I suspect you tested Bun 1.3.14 anyway,
   which we shouldn't have.
   Even if we did,
   it shouldn't have been counted or marked as a defect."
@@ -1067,8 +1068,7 @@ to settle before a reply:
 - The owner's two corrections of 2026-11-13 on the timing,
   both acted on the same day:
   "Why did you time a thing only on deno and why did you time a thing on deno (to be discontinued software) at all?",
-  and
-  "You should always assume the machine doesn't just have you using it and all timings are unpredictable
+  and "You should always assume the machine doesn't just have you using it and all timings are unpredictable
   and cannot stand on their own and comparative timing is better."
   The arms were then timed on Node 26.13.1 and Bun 1.4.4 as built packages,
   and the section's timing parts and the two drafts now give ratios between arms run in the same round,
@@ -1295,8 +1295,7 @@ in the folders `two-remaining-copies-recheck-2026-11-13`,
 `recast-to-ratios-2026-11-13` and `measurements-2026-11-13`.
 That archive is to leave the tree.
 At about 17:27 local time on 2026-11-13 the owner ordered that no archive stays tracked,
-which `doc/handover/cli-git-rust-implementation.md` records under the heading that starts
-"The owner:
+which `doc/handover/cli-git-rust-implementation.md` records under the heading that starts "The owner:
 no archive stays tracked";
 the removal is another session's run,
 and by the owner's answers there Git history keeps each whole archive

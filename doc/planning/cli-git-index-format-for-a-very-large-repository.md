@@ -37,8 +37,7 @@ so what the index costs is part of what every commit costs.
 
 Read from `git-config` of the installed Git 2.56.0 at 2026-11-10T18:40:00-05:00:
 
-- `index.version`
-  "Specify the version with which new index files should be initialized.
+- `index.version` "Specify the version with which new index files should be initialized.
   This does not affect existing repositories."
   So it decides the format of an index file Git creates from nothing,
   and an existing file keeps the version it was written with.
@@ -46,15 +45,13 @@ Read from `git-config` of the installed Git 2.56.0 at 2026-11-10T18:40:00-05:00:
   with `index.version=4` set and a refresh and a status that both wrote the file,
   an existing version 2 index stayed version 2 in bytes;
   `git update-index --index-version=4` is what converts one.
-- `core.untrackedCache`
-  "It will be kept,
+- `core.untrackedCache` "It will be kept,
   if this variable is unset or set to keep.
   It will automatically be added if set to true.
   And it will automatically be removed,
   if set to false."
   `keep` by default unless `feature.manyFiles` is on.
-- `feature.manyFiles`
-  three defaults:
+- `feature.manyFiles` three defaults:
   `index.skipHash=true`,
   `index.version=4`,
   `core.untrackedCache=true`;
@@ -64,8 +61,7 @@ Read from `git-config` of the installed Git 2.56.0 at 2026-11-10T18:40:00-05:00:
   a repository with only `feature.manyFiles=true` wrote a version 4 index file
   carrying an untracked cache and a trailer of zeros,
   which is all three settings at once.
-- `index.skipHash`
-  "do not compute the trailing hash for the index file.
+- `index.skipHash` "do not compute the trailing hash for the index file.
   This accelerates Git commands that manipulate the index,
   such as git add,
   git commit,
@@ -419,8 +415,7 @@ What these numbers say:
   the service answer and the disk's stalls in that sample.
 
 The wrapper's own index work,
-read from the `prepareSpans` of the
-`monochromatic-git-policy-cli-commit-timing.jsonl` records the wrapper writes
+read from the `prepareSpans` of the `monochromatic-git-policy-cli-commit-timing.jsonl` records the wrapper writes
 (last twelve commits of each arm,
 medians in milliseconds):
 
@@ -607,8 +602,7 @@ the first two of which failed before the change:
   a setting it cannot reproduce makes the in-process update decline and Git answers,
   so a commit never fails because of a setting.
 - `index.skipHash` weakens the landing's replay guard:
-  the witness of the live index file (`src/native/landing/service_land_start.rs`)
-  keeps the file's last 32 bytes,
+  the witness of the live index file (`src/native/landing/service_land_start.rs`) keeps the file's last 32 bytes,
   which are the checksum,
   and under `index.skipHash` every index Git writes ends with zeros,
   so those bytes no longer tell two files apart.

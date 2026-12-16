@@ -1,0 +1,5 @@
+===== SWAP at=2026-12-01T00:30:57+00:00
+step=shipped reboot exit=1 micros=25739 helper=eaf3b053
+step=slow reboot exit=0 micros=10248 helper=ad6b6eb6
+step=slow-again reboot exit=0 micros=12158 helper=ad6b6eb6
+step=shipped-again reboot exit=1 micros=22241 helper=eaf3b053

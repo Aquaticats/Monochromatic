@@ -1,0 +1,9 @@
+PRETTY_NAME=Ubuntu 24.04.4 LTS
+VERSION_ID=24.04
+kernel=6.8.0-136-generic
+zfs-module=absent
+vcpus=4
+MemTotal-kB=15989956
+processor=model name	: AMD EPYC-Milan Processor
+hostname=mvm-ye-inside-b3-16-flex-2
+    48527

@@ -8,7 +8,8 @@
  in FIFO order, at most `concurrency` run at once, and each call's promise
  settles with its function's result or failure. The only API-shape
  deviations are lint-mandated: calls pass an `args` tuple instead of a rest
- parameter, and `map` takes a destructured options object.
+ parameter, `map` takes a destructured options object, and
+ `limitFunction({ fn, options })` takes one destructured options object.
  
  @example
  ```ts

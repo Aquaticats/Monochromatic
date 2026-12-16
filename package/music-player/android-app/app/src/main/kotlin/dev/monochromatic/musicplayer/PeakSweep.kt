@@ -9,16 +9,15 @@
 //
 // `measureAndCache` does the work for ONE track: it fingerprints the track,
 // short-circuits if the peak is already in the on-disk cache, otherwise hands
-// the actual audio decode to the native `measureTrackPeak` seam, and memoizes
+// the actual audio decode to the native `warmTrack` seam, and memoizes
 // the result.
 //
-// It deliberately does NOT persist (flush) the cache: the foreground play path
-// flushes once per measurement, but the background sweep worker measures many
-// tracks and flushes them in batches, so deciding *when* to write to disk is the
-// caller's job, not this function's. This file is the logic-twin of only the
-// INNER per-track body of the desktop sweep loop (fingerprint -> cache-check ->
-// measure -> store); the loop, batching, sleeping, and thread-priority logic
-// live elsewhere (in `PeakSweepWorker`), so none of that is commented here.
+// It deliberately does NOT persist (flush) the cache: the native decision cache
+// commits each write itself, so there is nothing here to flush. This file is the
+// logic-twin of only the INNER per-track body of the desktop sweep loop
+// (fingerprint -> cache-check -> measure -> store); the loop, batching, sleeping,
+// and thread-priority logic live elsewhere (in `PeakSweepWorker`), so none of that
+// is commented here.
 //
 // Failure handling mirrors the foreground resolve: a coroutine cancellation
 // propagates (the worker is being stopped mid-track), while any decode failure
@@ -185,8 +184,7 @@ enum class SweepOutcome {
 //             (at an `await`-like point) and resume later without blocking the
 //             thread. Only other `suspend` functions (or a coroutine builder)
 //             may call it. Both helpers it calls (`TrackFingerprint.of`,
-//             `PeakCacheStore.get/put`, `measureTrackPeak`) are themselves
-//             `suspend`, which is why this one must be too.
+//             `warmTrack`) are themselves `suspend`, which is why this one must be too.
 //           - `fun measureAndCache` is the name.
 //           - `context: Context` is the first parameter: the app's system
 //             handle, used to resolve the URI's provider.

@@ -9,16 +9,26 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
+  NETWORK_MODES,
+  isNetworkMode,
+  networkNoneOnACloneMessage,
+  type NetworkMode,
+} from '@monochromatic-dev/mvm-cli/ts';
+
+import {
   BACKEND_ARGUMENT,
   backendFromArgs,
 } from './backend.ts';
 import {
+  optionalChoice,
+  optionalPositiveInteger,
   optionalString,
   requiredString,
 } from './tool-arguments.ts';
 import {
   errorResponse,
   formatExecResult,
+  invalidArgumentsResponse,
   textResponse,
 } from './response.ts';
 import { requiredStringArgument, } from './required-string-argument.ts';
@@ -33,11 +43,11 @@ export const execTool: ToolEntry = defineTool({
   name: 'exec_in_vm',
   entry: {
     description:
-      'Runs a shell command inside a named VM and returns stdout, stderr, and exit code. libvirt uses the QEMU guest agent (bash for Linux, PowerShell for Windows); hetzner runs it in the remote login shell over SSH.',
+      'Runs a shell command inside a named VM and returns stdout, stderr, and exit code. libvirt uses the QEMU guest agent (bash for Linux, PowerShell for Windows); the cloud backends (hetzner, ovh) run it in the remote login shell over SSH.',
     schema: strictArguments({
       name: requiredString('VM name to execute in',),
       command: requiredString(
-        'Shell command to run inside the VM (libvirt: bash/PowerShell via guest agent; hetzner: remote login shell)',
+        'Shell command to run inside the VM (libvirt: bash/PowerShell via guest agent; hetzner and ovh: remote login shell)',
       ),
       backend: BACKEND_ARGUMENT,
     },),
@@ -52,15 +62,18 @@ export const execTool: ToolEntry = defineTool({
       const command = requiredStringArgument(args.command,);
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**
          Execution result holding stdout, stderr, and exit code; formatted into the response below.
          */
         const result = await backend.exec({
-          command,
           name,
+          // The tool takes one string, and one word is the whole shell line the
+          // guest's shell reads, so what this tool sends is unchanged.
+          words: [command,],
         },);
         return textResponse(formatExecResult(result,),);
       }
@@ -82,14 +95,24 @@ export const runTool: ToolEntry = defineTool({
   name: 'run_in_vm',
   entry: {
     description:
-      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. Optionally clones from an existing VM instead of creating fresh. Runs on the selected backend.',
+      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`. Runs on the selected backend.',
     schema: strictArguments({
       command: requiredString(
-        'Shell command to run inside the VM (libvirt: bash/PowerShell via guest agent; hetzner: remote login shell)',
+        'Shell command to run inside the VM (libvirt: bash/PowerShell via guest agent; hetzner and ovh: remote login shell)',
       ),
       from: optionalString(
         'Clone from this existing VM name instead of creating fresh. Use list_vms to see available names (e.g. "win-01", not "windows").',
       ),
+      vcpus: optionalPositiveInteger(
+        'Fewest virtual CPUs a fresh machine may have; omit both this and memory to be given the default floors of 4 vCPUs and 8 GiB; refused beside `from`, because a clone keeps the source size',
+      ),
+      memory: optionalPositiveInteger(
+        'Least memory a fresh machine may have, in gibibytes; omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; refused beside `from`, because a clone keeps the source size',
+      ),
+      network: optionalChoice({
+        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner and ovh, whose machines are instances the provider starts with a network interface',
+        words: NETWORK_MODES,
+      }),
       backend: BACKEND_ARGUMENT,
     },),
     handler: async function handleRunInVm(args,) {
@@ -101,19 +124,61 @@ export const runTool: ToolEntry = defineTool({
        Optional source VM to clone from; absence selects the create-fresh path inside the backend run.
        */
       const from = ((typeof args.from) === 'string') ? args.from : undefined;
+      /**
+       Optional floor on virtual CPUs, or `undefined` when none was asked.
+       */
+      const vcpus = ((typeof args.vcpus) === 'number') ? args.vcpus : undefined;
+      /**
+       Optional floor on memory, in gibibytes.
+       */
+      const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
+      /**
+       The network mode this call names, as the one property the backend reads, or
+       an empty record when it named none: absence travels as absence, so the
+       ephemeral guest gets the device every guest got before this argument existed.
+       */
+      const network: { readonly network?: NetworkMode; } = isNetworkMode(args.network,)
+        ? { network: args.network, }
+        : {};
+      // A clone's definition is built from its source's disk and image with the
+      // user-mode interface every guest got before this argument existed, so `none`
+      // cannot be honoured beside `from`. Dropped, it would run the command in a guest
+      // that reaches the network while the caller asked for one that cannot.
+      if ((from !== undefined) && (network.network === 'none')) {
+        return invalidArgumentsResponse({
+          tag: 'run_in_vm',
+          text: `\`from\` clones the existing VM "${from}", and ${networkNoneOnACloneMessage({ source: from, },)}`,
+        },);
+      }
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**
-         Execution result holding stdout, stderr, and exit code; formatted into the response below.
+         The ephemeral machine's answer: the command's output, and the line naming
+         the size of the machine it ran in.
          */
-        const result = await backend.run({
-          command,
+        const {
+          created,
+          result,
+        } = await backend.run({
           ...(from !== undefined ? { from, } : {}),
+          ...network,
+          ...(vcpus !== undefined ? { vcpus, } : {}),
+          ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+          // One string from this tool is one word, the whole shell line the
+          // guest's shell reads.
+          words: [command,],
         },);
-        return textResponse(formatExecResult(result,),);
+        /**
+         The command's own output, which every caller reads first.
+         */
+        const output = formatExecResult(result,);
+        return textResponse(
+          (created.sizeLine === '') ? output : `${created.sizeLine}\n\n${output}`,
+        );
       }
       catch (err: unknown) {
         return errorResponse({

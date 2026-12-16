@@ -7,8 +7,8 @@ during native verification of the Slint IDE's in-file find,
 every `screenshot PATH` control command answered `ok` and wrote a valid PNG,
 but each PNG showed the hosted application's first frame.
 Seat input sent through the same control socket (`key`,
- `type`,
- `click`) reached the application:
+`type`,
+`click`) reached the application:
 its accessible tree and Slint's own `take_screenshot` showed an open find bar,
 a different file,
 and highlighted matches.
@@ -38,7 +38,7 @@ A parent that stops presenting the nested window therefore stopped the hosted cl
 It does not send frame callbacks:
 
 ```rust
-// package/nested-wayland-session/cli/src/screenshot.rs:174
+// package/nested-wayland-session/cli/src/screenshot.rs:285
 pub fn capture(state: &mut Compositor, path: &Path) -> Result<()> {
     let mut pixels = Vec::new();
 
@@ -104,7 +104,7 @@ whatever `request_redraw()` asked for:
 So `redraw` ran again only when the parent answered:
 
 ```rust
-// package/nested-wayland-session/cli/src/app.rs:245
+// package/nested-wayland-session/cli/src/app.rs:415
         WinitEvent::Redraw => {
             redraw(state);
         }
@@ -123,7 +123,7 @@ every later change waits.
 The recorder was the one path that sent frame callbacks on its own timer,
 independent of the parent's presentation
 (`package/nested-wayland-session/cli/src/recorder.rs`,
- `render::send_frame_callbacks(state)` in `capture_and_reschedule`),
+`render::send_frame_callbacks(state)` in `capture_and_reschedule`),
 which is why short recordings showed current frames.
 
 ### Status of the two links first recorded as inferred
@@ -161,7 +161,7 @@ Versions under test:
 `package/nested-wayland-session/cli` 0.1.1.
 "Before" is a debug binary built from commit `82876cfe7`
 (the runtime `color-scheme` command present,
- the pacing module present but not wired in).
+the pacing module present but not wired in).
 "After" is the release binary built from the working tree that became commit `33d0dce2b`.
 Hosted client:
 `slint-viewer` 1.18.1 showing a scene that displays `Palette.color-scheme`
@@ -238,8 +238,7 @@ All measured on 2026-10-05 with `LockedHint=yes`.
   a short recording showed current frames:
   `record DIR 10 png`,
    900 ms,
-   `record stop` answered
-  `ok captured=9 dropped=0 failures=0 seconds=0.953 fps=9.4` in the original report.
+   `record stop` answered `ok captured=9 dropped=0 failures=0 seconds=0.953 fps=9.4` in the original report.
 
 Not measured:
 either task with the host session unlocked and the nested window visible.

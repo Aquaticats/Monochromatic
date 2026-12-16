@@ -9,9 +9,15 @@ use super::unpack;
 use std::{
     fs,
     io::Read,
-    os::unix::fs::{MetadataExt, PermissionsExt},
+    os::unix::fs::{
+        MetadataExt,
+        PermissionsExt,
+    },
     path::Path,
-    sync::{Arc, Barrier},
+    sync::{
+        Arc,
+        Barrier,
+    },
     thread,
 };
 
@@ -122,8 +128,7 @@ fn a_damaged_or_shortened_cached_library_is_written_again() {
 }
 
 /// A rewrite puts a new file in place of the old one instead of writing into it:
-///  a process that already
-/// opened (or loaded) the old file keeps reading it whole,
+///  a process that already opened (or loaded) the old file keeps reading it whole,
 ///  and a reader of the name sees either file whole.
 /// This is what makes concurrent first starts safe;
 ///  a write into the file in place would fail it.
@@ -154,8 +159,7 @@ fn a_rewrite_replaces_the_file_instead_of_writing_into_it() {
 }
 
 /// Several first starts at once (threads stand in for processes;
-///  the rename that makes a write
-/// visible is atomic for both) all get a complete library,
+///  the rename that makes a write visible is atomic for both) all get a complete library,
 ///  and no partial file stays behind.
 #[test]
 fn concurrent_first_uses_all_get_the_complete_library() {

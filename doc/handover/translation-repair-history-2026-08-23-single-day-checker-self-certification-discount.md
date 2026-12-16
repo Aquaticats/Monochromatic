@@ -260,8 +260,7 @@ and the distinction matters because it decides whether the machinery earns its c
 Authorship can only ever name an editor
 (`producer.modelId`,
 `producer.matched`,
-`producer.contributors` at `candidate-select-model.ts:136-139`)
-or a refiner,
+`producer.contributors` at `candidate-select-model.ts:136-139`) or a refiner,
 added by `collectRefinedAuthors`.
 `assertCheckerIndependence` at `repair-contract.ts:359` refuses any roster where a checker is also an editor
 or a refiner,
@@ -376,11 +375,9 @@ Searching the source and not the decisions is how a recorded choice gets redisco
 
 Read on 2026-08-23,
 while task 186's probe was in flight,
-so the relaxation could be written the moment
-the width question resolves rather than after it.
+so the relaxation could be written the moment the width question resolves rather than after it.
 
-The worry worth settling first was whether relaxing `assertCheckerIndependence` would leave the discount
-doing nothing.
+The worry worth settling first was whether relaxing `assertCheckerIndependence` would leave the discount doing nothing.
 If every checker is also an editor,
 and every checker were therefore halved,
 the discount would cancel out of `tallyResolutionChecks`:
@@ -396,8 +393,7 @@ to `package/translation-repair/adjudication/src/tally-resolution.ts`),
 by `wroteTextForIssue({ authorship, issueId, modelId, },)`,
 so a checker is halved only on the issues whose shipped text it actually helped write
 and keeps full weight on every other issue in the same slice.
-A six-seat roster checking its own slice therefore still produces a mixed tally
-rather than a uniformly scaled one.
+A six-seat roster checking its own slice therefore still produces a mixed tally rather than a uniformly scaled one.
 
 This is what makes task 187 a prerequisite rather than a neighbour.
 The discount reads `authorship`,

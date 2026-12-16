@@ -1,24 +1,24 @@
 # chai 6.3.0 `config.truncateThreshold` cuts failing compare values at 40 chars; finite thresholds are non-monotonic
 
 Scope note (issue 610):
- this records the diagnosis behind
+this records the diagnosis behind
 [`Aquaticat/Monochromatic#610`](https://github.com/Aquaticat/Monochromatic/issues/610),
- where `@monochromatic-dev/test-harness-core`'s failing `toEqual` printed
+where `@monochromatic-dev/test-harness-core`'s failing `toEqual` printed
 `expected [ …(31) ] to deeply equal []` and hid the compared values.
- The consumer-side fix choice for that issue is a separate decision;
- this file holds the chai-side mechanism,
- measurements,
- workarounds,
- and the upstream prototype.
+The consumer-side fix choice for that issue is a separate decision;
+this file holds the chai-side mechanism,
+measurements,
+workarounds,
+and the upstream prototype.
 
 ## Symptom
 
 A failing deep comparison built on chai 6.3.0 prints both sides cut to
 `config.truncateThreshold` characters (default `40`),
- so the failure line says the values differ but not how.
- Measured message shapes at the default,
+so the failure line says the values differ but not how.
+Measured message shapes at the default,
 all on `expect(actual).to.deep.equal([])`
- or an unequal partner:
+or an unequal partner:
 
 - a 31-item list of records:
   `expected [ …(31) ] to deeply equal []`
@@ -41,54 +41,53 @@ all on `expect(actual).to.deep.equal([])`
 
 The trigger is any compared value whose loupe render reaches the threshold
 (40 characters by default),
- independent of assertion kind:
- `toEqual`,
- `toStrictEqual`,
- `toContain`,
- `deep.include`,
- and `deep.equal` all share the display path.
+independent of assertion kind:
+`toEqual`,
+`toStrictEqual`,
+`toContain`,
+`deep.include`,
+and `deep.equal` all share the display path.
 
 ## Root cause
 
 The display chain runs in three stages,
- and the cut is intentional in stage 2 but mis-decided in stage 3.
+and the cut is intentional in stage 2 but mis-decided in stage 3.
 
 ### Stage 1: the threshold is the render budget
 
 chai's `config.truncateThreshold` defaults to `40`
- (`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:860`,
- same in upstream `lib/chai/config.js:49` at commit `78d9637`):
+(`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:860`,
+same in upstream `lib/chai/config.js:49` at commit `78d9637`):
 
 ```js
   truncateThreshold: 40,
 ```
 
 `utils.inspect` passes that threshold to loupe as its character budget
- (`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:928`,
- upstream `lib/chai/utils/inspect.js:28`):
+(`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:928`,
+upstream `lib/chai/utils/inspect.js:28`):
 
 ```js
     truncate: config.truncateThreshold ? config.truncateThreshold : Infinity
 ```
 
 A falsy threshold is the documented disable
- (`lib/chai/config.js:38`:
- "Set it to zero if you want to disable truncating altogether").
- loupe then elides list entries,
+(`lib/chai/config.js:38`:
+"Set it to zero if you want to disable truncating altogether").
+loupe then elides list entries,
 string tails,
-and object values to fit
- the budget,
+and object values to fit the budget,
 marking drops as `…(N)`.
 
 ### Stage 2: objDisplay replaces the render with a shape summary
 
 After the budgeted render,
- `objDisplay` compares the render's own length to the same budget and,
- on a hit,
+`objDisplay` compares the render's own length to the same budget and,
+on a hit,
 replaces it with a type summary
- (`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:937`,
- `:949`,
- `:956`):
+(`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:937`,
+`:949`,
+`:956`):
 
 ```js
   if (config.truncateThreshold && str.length >= config.truncateThreshold) {
@@ -99,16 +98,15 @@ replaces it with a type summary
 ```
 
 This is the `expected [ …(31) ]` and `expected [ Array(31) ]` behaviour:
- `str` is the already-elided render,
- so the decision reads the elided length,
- not the value's.
+`str` is the already-elided render,
+so the decision reads the elided length,
+not the value's.
 
 ### Stage 3: the decision is non-monotonic in the threshold
 
 Because both stages share one number,
- raising the threshold moves the render budget and the replacement
- boundary together and they cross unpredictably.
- The same 31-item number list (full render `145` characters) measured:
+raising the threshold moves the render budget and the replacement boundary together and they cross unpredictably.
+The same 31-item number list (full render `145` characters) measured:
 
 - threshold `30`:
   `expected [ +0, 1, 2, 3, 4, 5, …(25) ] to deeply equal []`
@@ -127,52 +125,50 @@ Because both stages share one number,
   partial listings of growing size
 
 So a finite "large" threshold does not buy reliable output:
- the collapse still lands on specific budgets,
- and just below the full render the listing still elides the tail
- where the difference often lives.
+the collapse still lands on specific budgets,
+and just below the full render the listing still elides the tail
+where the difference often lives.
 
 ### Why a consumer cannot fix this through module-test
 
 `@monochromatic-dev/test-harness-core-expect` builds `expect` on chai
- (`package/test-harness/core-expect/src/expect-matchers.ts:13`,
- plugin registration `:28`),
- and neither `module-test` nor `module-test-expect` re-exports chai's `config`
- (`package/test-harness/core/src/index.ts:33`,
- `package/test-harness/core-expect/src/index.ts:1`).
- chai's `expect` object carries no `config` property either
- (measured:
+(`package/test-harness/core-expect/src/expect-matchers.ts:13`,
+plugin registration `:28`),
+and neither `module-test` nor `module-test-expect` re-exports chai's `config`
+(`package/test-harness/core/src/index.ts:33`,
+`package/test-harness/core-expect/src/index.ts:1`).
+chai's `expect` object carries no `config` property either
+(measured:
 `typeof expect.config === 'undefined'`),
- and overriding `chai.util.objDisplay` is rejected
- (measured:
+and overriding `chai.util.objDisplay` is rejected
+(measured:
 `TypeError: Cannot set property objDisplay of #<Object> which has only a getter`).
- The harness diagnostic printer
- (`package/test-harness/core-diagnostic/src/format-error.ts:149`)
- reads `message`,
- `name`,
- `stack`,
- `cause`,
- and `errors` only;
- the `AssertionError` also carries raw `actual` and `expected`
- (`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1539`),
- which no workspace printer reads.
+The harness diagnostic printer
+(`package/test-harness/core-diagnostic/src/format-error.ts:158`) reads `message`,
+`name`,
+`stack`,
+`cause`,
+and `errors` only;
+the `AssertionError` also carries raw `actual` and `expected`
+(`node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1539`),
+which no workspace printer reads.
 
 ## Verification
 
 Version under test:
- chai `6.3.0` from the pnpm store,
- tarball integrity
- `sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==`
- (from `npm view chai@6.3.0 dist.integrity`),
- matching the upstream `lib/` sources cloned at commit
- `78d9637c79e211ed4f2455d9ba9b8a47be22dc6c`.
+chai `6.3.0` from the pnpm store,
+tarball integrity `sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==`
+(from `npm view chai@6.3.0 dist.integrity`),
+matching the upstream `lib/` sources cloned at commit `78d9637c79e211ed4f2455d9ba9b8a47be22dc6c`.
 
 Harness,
- saved during the investigation as `${HOME}/temp/agent/chai-truncate-probe.mjs`
- and run from the repository root:
+saved during the investigation as `${HOME}/temp/agent/chai-truncate-probe.mjs`
+and run from the repository root,
+after saving the listing below under the same path because the original scratch copy had expired by 2026-12-15:
 
 ```bash
-# node chai-truncate-probe.mjs
-cd -- /var/home/user/Monochromatic && node "${HOME}/temp/agent/chai-truncate-probe.mjs"
+# Save the listing below as "${HOME}/temp/agent/chai-truncate-probe.mjs", then run from the repository root.
+node "${HOME}/temp/agent/chai-truncate-probe.mjs"
 ```
 
 ```js
@@ -254,17 +250,17 @@ for (const threshold of [40, 0]) {
 ### Patterns that fail at the default
 
 The `Symptom` section's shapes are the failing catalog,
- reproduced by the harness's `A` cases.
- Every one is a failure message that omits the difference.
+reproduced by the harness's `A` cases.
+Every one is a failure message that omits the difference.
 
 ### Patterns that work cleanly
 
 Disabling truncation (any falsy threshold,
- `Infinity`,
- or `Number.MAX_SAFE_INTEGER`,
- all measured identical) renders both sides whole
- (the 31-finding list reaches message length `2419`,
- every finding readable):
+`Infinity`,
+or `Number.MAX_SAFE_INTEGER`,
+all measured identical) renders both sides whole
+(the 31-finding list reaches message length `2419`,
+every finding readable):
 
 ```text
 B threshold=0 | len=2419
@@ -276,11 +272,11 @@ B threshold=9007199254740991 | len=2419
 ```
 
 The monotone part of the budget path also works as documented:
- thresholds below the full render length grow the visible prefix smoothly
- (harness `C` case at threshold `30`,
- `35`,
- `39`,
- `41`).
+thresholds below the full render length grow the visible prefix smoothly
+(harness `C` case at threshold `30`,
+`35`,
+`39`,
+`41`).
 
 ### Side effects and scale, measured
 
@@ -300,30 +296,28 @@ The monotone part of the budget path also works as documented:
 ### Set the threshold to 0 at expect construction
 
 `package/test-harness/core-expect` owns the single chai instance,
- so setting `chai.config.truncateThreshold = 0` beside the `use(...)` calls
- in `package/test-harness/core-expect/src/expect-matchers.ts:28`
- fixes every chai-backed matcher at once
- (harness `B` cases).
- Tradeoffs:
- failure messages grow without bound,
- so a pathological compare floods the log
- (measured `1.4 MB` for `200 000` numbers),
- and the render reads every getter and proxy trap in the compared values
- (measured `40` of `40` reads instead of `2` of `40`).
- There is still no diff,
- only two whole renders.
+so setting `chai.config.truncateThreshold = 0` beside the `use(...)` calls
+in `package/test-harness/core-expect/src/expect-matchers.ts:28` fixes every chai-backed matcher at once
+(harness `B` cases).
+Tradeoffs:
+failure messages grow without bound,
+so a pathological compare floods the log
+(measured `1.4 MB` for `200 000` numbers),
+and the render reads every getter and proxy trap in the compared values
+(measured `40` of `40` reads instead of `2` of `40`).
+There is still no diff,
+only two whole renders.
 
 ### Print the difference before comparing
 
 `package/translation-repair/test-fixture/src/scan-findings.test-fixture.ts`
- (`expectNoFindings`) formats every finding one per line and then runs
- the original comparison;
- the translation-repair scans already moved onto it
- (issue 610's workaround section).
- Tradeoffs:
- it covers only the call sites that adopt it,
- duplicates value rendering outside the assertion library,
- and turns one comparison into two steps.
+(`expectNoFindings`) formats every finding one per line and then runs the original comparison;
+the translation-repair scans already moved onto it
+(issue 610's workaround section).
+Tradeoffs:
+it covers only the call sites that adopt it,
+duplicates value rendering outside the assertion library,
+and turns one comparison into two steps.
 
 ## What does not work
 
@@ -354,34 +348,31 @@ The monotone part of the budget path also works as documented:
 ## Upstream filing decision
 
 Out-of-scope check:
- `.out-of-scope/` holds no chai or test-display exemption
- (searched for `chai` and `truncate`).
+`.out-of-scope/` holds no chai or test-display exemption
+(searched for `chai` and `truncate`).
 
 Duplicate search on `chaijs/chai` (`gh search issues`,
- terms `truncateThreshold`,
- `objDisplay`,
- `"[ Array("`,
- "sanity limit" ):
+terms `truncateThreshold`,
+`objDisplay`,
+`"[ Array("`,
+"sanity limit" ):
 
 - [#203](https://github.com/chaijs/chai/issues/203)
  "Sanity limit on string length of actual & expected in the error message?"
  is where the threshold behaviour was introduced,
  closed as completed in `1.9.1`.
-- [#1766](https://github.com/chaijs/chai/issues/1766)
- "Request:
+- [#1766](https://github.com/chaijs/chai/issues/1766) "Request:
   allow custom `objDisplay` implementation" is closed,
  directing reporters to per-object custom inspectors.
 - [#1728](https://github.com/chaijs/chai/issues/1728)
- "`truncateThreshold: 0` prints `process` and triggers DeprecationWarning"
- is open and adjacent (the disable path),
+ "`truncateThreshold: 0` prints `process` and triggers DeprecationWarning" is open and adjacent (the disable path),
  but reports a deprecation warning from deep property reads,
  not the replacement decision.
-- [#1352](https://github.com/chaijs/chai/issues/1352)
- "Allow configuring inspection depth" is open and orthogonal.
+- [#1352](https://github.com/chaijs/chai/issues/1352) "Allow configuring inspection depth" is open and orthogonal.
 
 No issue reports the non-monotonic replacement boundary;
- this would be a new issue,
- not a comment.
+this would be a new issue,
+not a comment.
 
 ### The 6-constraint check
 
@@ -402,8 +393,7 @@ No issue reports the non-monotonic replacement boundary;
  and issue 203 shows the feature exists for readable failure messages.
 4.  Would the repo welcome our contribution?
     Likely.
-    `CONTRIBUTING.md` invites issues and pull requests and states no AI
- restriction (searched `CONTRIBUTING.md` for AI,
+    `CONTRIBUTING.md` invites issues and pull requests and states no AI restriction (searched `CONTRIBUTING.md` for AI,
  LLM,
  generated;
  no ban found,
@@ -430,9 +420,9 @@ No issue reports the non-monotonic replacement boundary;
     reproduction and suite re-run.
 
 Verification output,
- pre-patch and post-patch,
+pre-patch and post-patch,
 same script
- (`node repro.mjs` in the prototype directory):
+(`node repro.mjs` in the prototype directory):
 
 ```text
 # pre-patch (chai at 78d9637)
@@ -459,27 +449,25 @@ threshold=0  | expected { v: 'something longer than 20' } to deeply equal { v: '
 ```
 
 The fix makes the replacement decision read the untruncated length
- and leaves the budgeted render as the output,
- so collapse happens exactly when the value does not fit,
- monotonically.
- It keeps `test/configuration.js:660`'s threshold-20 contract.
- Nine pinned expectations in `test/assert.js`,
- `test/expect.js`,
-and `test/globalErr.js` that asserted the leaky partial
- renders were updated to the documented shape summaries
- (for example `expected [ Array(4) ] to equal [ Array(4) ]` where they
- pinned `expected [ 'string1', 'string2', …(2) ] to equal [ 'string5', 'string6', …(2) ]`).
- The complete diff:
- [chai-failure-value-truncation.patch](chai-failure-value-truncation.patch).
+and leaves the budgeted render as the output,
+so collapse happens exactly when the value does not fit,
+monotonically.
+It keeps `test/configuration.js:660`'s threshold-20 contract.
+Nine pinned expectations in `test/assert.js`,
+`test/expect.js`,
+and `test/globalErr.js` that asserted the leaky partial renders were updated to the documented shape summaries
+(for example `expected [ Array(4) ] to equal [ Array(4) ]` where they
+pinned `expected [ 'string1', 'string2', …(2) ] to equal [ 'string5', 'string6', …(2) ]`).
+The complete diff:
+[chai-failure-value-truncation.patch](chai-failure-value-truncation.patch).
 
 ### Upstream filing artifact
 
 Draft issue for `chaijs/chai`.
- All six constraints hold,
- so the draft below is technically fileable;
- the repository owner decided on 2026-10-20 to keep it local and not post
- to `chaijs/chai`.
- Treat posting as closed unless the owner reopens it.
+All six constraints hold,
+so the draft below is technically fileable;
+the repository owner decided on 2026-10-20 to keep it local and not post to `chaijs/chai`.
+Treat posting as closed unless the owner reopens it.
 
 ~~~md
 Title: objDisplay's shape-summary replacement is non-monotonic in truncateThreshold
@@ -523,9 +511,9 @@ verified by a human-run reproduction script.
 ## Next action
 
 The module-test-side fix choice for issue 610 is recorded as a proposal:
- [doc/planning/module-test-failure-value-diff.md](../planning/module-test-failure-value-diff.md).
- The whole-value render options were rejected after a sizing correction
- (real findings are `174`-character sentences,
- so any cap hides the differing entry),
- leaving a difference-first structural diff in `package/test-harness/core-diagnostic`.
- The upstream draft stays local per the 2026-10-20 owner decision.
+[doc/planning/module-test-failure-value-diff.md](../planning/module-test-failure-value-diff.md).
+The whole-value render options were rejected after a sizing correction
+(real findings are `174`-character sentences,
+so any cap hides the differing entry),
+leaving a difference-first structural diff in `package/test-harness/core-diagnostic`.
+The upstream draft stays local per the 2026-10-20 owner decision.

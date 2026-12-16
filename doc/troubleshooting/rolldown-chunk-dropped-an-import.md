@@ -21,8 +21,7 @@ import { m as poolNamed, u as PROVIDER_POOLS } from './pool-limits-DABd0Oyj.mjs'
 
 The chunk `pool-limits-DABd0Oyj.mjs` did export it (`export{roomIn as _,...}`),
 and the same chunk body called `roomIn(pool)` where `summaryTextOf` and `poolHasRoom` needed it.
-Every test that reached those two threw
-`ReferenceError: roomIn is not defined`,
+Every test that reached those two threw `ReferenceError: roomIn is not defined`,
 with the stack inside the bundle rather than in any source file.
 
 Moving `roomIn` into a module of its own did not help:
@@ -44,7 +43,8 @@ the placement above keeps the build as it is.
 
 ## What is not known
 
-- Whether every cross-module function reference is affected, or only some.
+- Whether every cross-module function reference is affected,
+  or only some.
   One function in one package was observed.
   `PROVIDER_POOLS` and `poolNamed` crossed the same chunk boundary and were imported correctly,
   so the failure is not "any binding from another module".

@@ -37,7 +37,12 @@ and that changes the split into crates.
   incremental off for dependencies - no messing with these."
   and "other profile settings (split-debuginfo,
   strip,
-  codegen-units) should be off-limits too"
+  codegen-units) should be off-limits too" The owner answered three questions about these words on 2026-11-28:
+  the two `[profile.dev]` lines of 2026-11-13 in the wrapper's manifest stand,
+  this repository's six path crates are not the dependencies the words name,
+  and the compiler's own code generation unit count is not the change they forbid
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The wrapper's development profile and the cleanup service").
 - "Ignore Win and mac until I say so."
 - "never discard user data";
   "nothing should ever wait forever or indefinitely".
@@ -87,8 +92,7 @@ A second ruling the same day changed the D-Bus check:
 do not adopt ureq,
 use the `hyper` set of https libs."
 The wrapper gets `tokio` as its async runtime,
-the standards-review call moves from `ureq` to `hyper` 1.x with
-`hyper-util`,
+the standards-review call moves from `ureq` to `hyper` 1.x with `hyper-util`,
 `hyper-rustls` and `http-body-util`,
 and the search for a minimal executor and a `block_on` setup was
 dropped (what was learned before the second ruling is kept in the section below).
@@ -164,10 +168,8 @@ with the evidence;
   Little is left to be a crate of ours.
 - Talking to the systemd user manager (`talking-to-the-systemd-user-manager`):
   the owner chose `zbus` 6 on `tokio` (2026-11-07);
-  the prototype in section "Tokio as the runtime" works on a
-  toolchain older than the one the repository pins;
-  the pinned nightly (a one-day window) has a compiler
-  regression that is fixed from `nightly-2026-11-02`.
+  the prototype in section "Tokio as the runtime" works on a toolchain older than the one the repository pins;
+  the pinned nightly (a one-day window) has a compiler regression that is fixed from `nightly-2026-11-02`.
   The first-version finding follows,
   kept as the record:
   keep the connection.
@@ -299,8 +301,7 @@ Gates that did not run:
   The host was loaded by other sessions during every run.
 - Every command ran in its own `systemd-run --user` unit or scope with `CPUQuota`,
   `MemoryMax`,
-  `TasksMax` and
-  `IOWeight=10`.
+  `TasksMax` and `IOWeight=10`.
   No synthetic load was made.
 - Worktree:
   `.claude/worktrees/published-crates-check` at `05a23ad09f`,
@@ -446,11 +447,9 @@ Candidates:
   Our `random_id.rs` is 130 lines over the already linked `getrandom`.
 
 The scratch-location rule (`doc/planning/cli-git-scratch-locations.md`,
-section "Rule") bans
-`tempfile::tempdir`,
+section "Rule") bans `tempfile::tempdir`,
 `tempfile::tempfile`,
-`TempDir::new` and `NamedTempFile::new` because they use the system
-temporary directory.
+`TempDir::new` and `NamedTempFile::new` because they use the system temporary directory.
 It does not ban `Builder::tempfile_in` with a chosen folder,
 so it is no reason against `tempfile`.
 
@@ -461,8 +460,7 @@ once the existing publish controls (`private_storage_publish_tests.rs`) are run 
 whatever fallback they show necessary stays beside the call.
 The synchronizing order,
 the private modes,
-the no-follow reads with a size limit and the directory-sync tolerance
-have no crate counterpart and stay.
+the no-follow reads with a size limit and the directory-sync tolerance have no crate counterpart and stay.
 What remains is smaller than the library proposed and is still a Git-free job,
 but its case as a crate of ours rests on the same weak evidence as before.
 
@@ -500,8 +498,7 @@ Candidates:
 
 - `rustix` 1.1.4 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,
   last commit 2026-10-27,
-  already linked with the
-  `fs` feature,
+  already linked with the `fs` feature,
   0 added packages).
   The probe `probes/rustixprobe` (rustix 1.1.4,
   feature `fs`) ran on a btrfs scratch folder and printed:
@@ -532,8 +529,7 @@ Candidates:
   28 added packages):
   has `subvolume_create`,
   `snapshot_create`,
-  `subvolume_delete` and `subvolume_delete_by_id`
-  over a held directory descriptor.
+  `subvolume_delete` and `subvolume_delete_by_id` over a held directory descriptor.
   Its `Cargo.toml` lists `bindgen` 0.72.1 as a build dependency that is not optional,
   so a build needs `libclang`.
   It built on this host in 21.1 s;
@@ -625,16 +621,14 @@ Candidates:
   `kill_tree` 0.2.4 (last release 2024-02-12,
   19 added packages including `bindgen`,
   `nix` 0.27,
-  `rustix` 0.38)
-  has no start-time field in its source (a search for `start_time`,
+  `rustix` 0.38) has no start-time field in its source (a search for `start_time`,
   `starttime` and `reuse` found none),
   so it cannot do "signalled only while still the process that was found".
   Verdict for the watcher:
   no candidate;
   keep.
 - Signals.
-  `signal-hook` 0.4.6 with `signal-hook-registry` 1.4.8 (2 added packages) can read `siginfo` and has
-  `WithOrigin`.
+  `signal-hook` 0.4.6 with `signal-hook-registry` 1.4.8 (2 added packages) can read `siginfo` and has `WithOrigin`.
   Its `unregister` documents that it does not restore the previous handler and that the program "will effectively
   ignore" the signal afterwards (`signal-hook-registry-1.4.8/src/lib.rs` lines 695 to 702).
   `SignalGuard` restores on drop,
@@ -646,8 +640,7 @@ Candidates:
   `procfs` 0.18.0 (MIT or Apache-2.0,
   last commit 2026-06-26,
   last release 2025-08-30;
-  without default features
-  3 added packages:
+  without default features 3 added packages:
   `hex`,
   `procfs`,
   `procfs-core`;
@@ -660,8 +653,7 @@ Candidates:
   `tasks()`,
   `Task::stat()`,
   `Task::io()`,
-  `boot_time_secs()` and
-  `ticks_per_second()`.
+  `boot_time_secs()` and `ticks_per_second()`.
   The probe `probes/procfs` swept every process of this host three times:
   745 processes,
   all 745 `stat` files parsed,
@@ -675,8 +667,7 @@ Candidates:
   while the handover for `cargo-shadow` records pinned `/proc` reads with `openat2` as a kept guard
   (`doc/handover/cli-git-rust-implementation.md` around line 4603).
   The wrapper's identity strings,
-  the time-namespace offset of field 22 and the lock-holder matching were not
-  compared.
+  the time-namespace offset of field 22 and the lock-holder matching were not compared.
 - Socket diagnostics.
   `netlink-packet-sock-diag` 0.5.0 (MIT,
   4 added packages) has `TcpInfo` with both `bytes_acked` and `bytes_received`
@@ -714,8 +705,7 @@ What our code does:
 `scoped_start.rs` (169),
 `side_by_side_threads.rs` (178).
 The budget is the allowed CPUs minus a margin,
-bounded by the memory still free (`/proc/meminfo` `MemAvailable` and
-the least headroom up the cgroup hierarchy),
+bounded by the memory still free (`/proc/meminfo` `MemAvailable` and the least headroom up the cgroup hierarchy),
 a measured ceiling and the person's cap.
 The runner runs items on scoped threads and prints their lines in input order,
 live for the first unfinished item.
@@ -802,21 +792,18 @@ and `days_from_civil` in `conflict/discarded_prune_stamps.rs`):
   so a plain `Display` loses the fixed width that string ordering would need.
 Whether any code orders these strings is the untraced claim below;
   fixed width is kept as a precaution,
-  not as a
-demonstrated requirement.
+  not as a demonstrated requirement.
   `humantime::format_rfc3339_millis` (2.4.0,
   1 added package) keeps the three digits.
   Above year 9999 `jiff` returns an error where ours prints a JavaScript-style `275760-09-13`;
   nothing in the wrapper needs it.
 - The second hand-written calendar (`days_from_civil`,
-  `days_in_month`) in `discarded_prune_stamps.rs` is the inverse
-  of the first;
+  `days_in_month`) in `discarded_prune_stamps.rs` is the inverse of the first;
   `jiff` covers both.
 
 JavaScript text rules (`js_text.rs`):
 `trim_javascript`,
-`is_javascript_whitespace` and `decimal_attempt` emulate
-JavaScript.
+`is_javascript_whitespace` and `decimal_attempt` emulate JavaScript.
 The ruling frees the output text,
 not necessarily what the readers accept.
 Replacing them with `str::trim` and `str::parse` changes the whitespace set (JavaScript includes U+FEFF and excludes
@@ -833,8 +820,7 @@ so whether the small ordered object writer can go depends on whether any reader 
 none was found (the TypeScript reader uses `JSON.parse`),
 and the question is unresolved.
 The reader rules "safe integers follow JavaScript" (accepted number range,
-duplicate keys) are input semantics that the
-ruling does not decide;
+duplicate keys) are input semantics that the ruling does not decide;
 they stay until the readers of those records are checked.
 
 Shell quoting (`shell_quote.rs`):
@@ -854,8 +840,7 @@ Calls:
 `shlex::bytes::try_quote(&[u8])`,
 `shell_words::quote(&str)` and `shell_escape::unix::escape` on the lossy
 `String` of the bytes (so the last two never saw an invalid byte as a byte),
-and
-`shell_quote::Bash::quote_into_vec(&[u8])` and `shell_quote::Sh::quote_into_vec`.
+and `shell_quote::Bash::quote_into_vec(&[u8])` and `shell_quote::Sh::quote_into_vec`.
 Our output contains no literal control character for any input:
 `it's` gives `'it'\''s'`,
 a newline gives `$'a\nb'`,
@@ -864,23 +849,20 @@ a NUL gives `$'a\x00b'`,
 an invalid byte gives `$'\xffa'`.
 - `shlex` 2.0.1,
   `shell-words` 1.1.1 and `shell-escape` 0.1.5 printed the raw control character for a newline,
-  a tab and
-  an escape sequence,
+  a tab and an escape sequence,
   so a person who copies the line from a terminal copies it;
   `shlex` returned an error for NUL,
   `shell-words` printed it raw,
   and `shlex` wrote `it's` as `"it's"`.
   The invalid byte came out as U+FFFD from `shlex` (bytes in,
-  so the crate or its lossy output converted it)
-  and from the other two (they were given the lossy string).
+  so the crate or its lossy output converted it) and from the other two (they were given the lossy string).
   `shlex` records the missing style in its source (`src/bytes.rs` line 241:
   "TODO:
   add $'xxx'").
 - `shell-quote` 0.8.0 (Apache-2.0,
   last release 2026-08-07,
   3.5 million downloads,
-  1 added package with only the
-  `bash` feature) is the exception.
+  1 added package with only the `bash` feature) is the exception.
   Its Bash quoter printed no control character on any input and wrote the invalid byte as `$'\xFFa'` and NUL as
   `$'a\x00b'`.
   It spells more bytes as escapes than ours does:
@@ -894,11 +876,9 @@ an invalid byte gives `$'\xffa'`.
   the Bash-quoted text and ours were each given to bash 5 (`printf %s <quoted> | od`) and gave the input
   bytes back on every input without a NUL;
   the NUL case cannot be given to a bash argument at all,
-  so the value is a
-  diagnostic spelling there.
+  so the value is a diagnostic spelling there.
   The empty value in the script failed for both because of a harness slip (the script shifts its arguments),
-  not a
-  quoting fault,
+  not a quoting fault,
   and was not rerun.
 - `snailquote` 0.3.1 is GPL-3.0-only and was not evaluated pending a licensing review
   (the wrapper declares LGPL-3.0-or-later;
@@ -910,8 +890,7 @@ break,
   `shell_quote.rs` top doc),
 with a readability cost the owner decides (open choice 10).
 Three other tested APIs fail that contract.
-The module's top doc names a TypeScript twin (`package/wg/cli-quicker/src/shell-quote.ts`) as the source of its
-rules;
+The module's top doc names a TypeScript twin (`package/wg/cli-quicker/src/shell-quote.ts`) as the source of its rules;
   the ruling frees us from that twin.
 The control-free rule is the module's own stated contract for text printed to a terminal and is kept separate from
 shell grammar (rule `SYB` in `AGENTS.md` covers the grammar of the destination,
@@ -919,8 +898,7 @@ shell grammar (rule `SYB` in `AGENTS.md` covers the grammar of the destination,
 The module's tests pin exact strings (`shell_quote_tests.rs`) and would change with the spelling.
 
 Log lines (`diagnostic_log.rs`):
-the line is
-`[level] [time] [monochromatic-git-policy-cli] [tag] message\n` with control characters turned into spaces.
+the line is `[level] [time] [monochromatic-git-policy-cli] [tag] message\n` with control characters turned into spaces.
 `log` or `tracing` would add a facade and a subscriber for 161 lines;
 `tracing` 0.1.44 is already in the lockfile (0 added) and `tracing-journald` 0.3.2 would add 1,
 but nothing was built.
@@ -934,8 +912,7 @@ and what a change would break
 `invokedAt`,
 `[warn]`,
 `[debug]`,
-the time shape and
-the timing file names):
+the time shape and the timing file names):
 
 - `transaction_owner.rs` (lines 37 to 180) writes and reads `createdAt` as an opaque string with `string_field`;
   a search of non-test code for `created_at` found no comparison site.
@@ -956,8 +933,7 @@ the timing file names):
   these two depend on the `YYYY-MM-DDTHH:MM:SS` prefix and on nothing else.
 - `package/git-policy/cli.fuzz` (`seed/owner_records/owner`,
   `dictionary/owner_records.dict`,
-  `src/owners_tests.rs`)
-  holds owner records with the `createdAt` text as seeds.
+  `src/owners_tests.rs`) holds owner records with the `createdAt` text as seeds.
 - `package/git-policy/cli/bin/native-perf-evidence.ts` reads the timing file
   `monochromatic-git-policy-cli-commit-timing.jsonl` with `JSON.parse` per line;
   any valid JSON works.
@@ -1000,8 +976,7 @@ it no longer justifies a crate of ours.
 
 What our code does:
 `systemd_dbus.rs` (377 lines) and `systemd_dbus_wire_format.rs` (316),
-tests `systemd_dbus_tests.rs` (571 lines)
-and a fuzz target.
+tests `systemd_dbus_tests.rs` (571 lines) and a fuzz target.
 It speaks D-Bus to the session bus socket for `Hello`,
 `Reload`,
 `ResetFailedUnit`,
@@ -1033,8 +1008,7 @@ with the recorded reason ("roughly fifty crates and an executor",
   the release binary grew from 16,735,752 to 19,207,912 bytes (+2,472,160,
   +14.8%),
   the call took under 10 ms with 3 `clone3` calls (the executor threads),
-  and a cold start took 9 major faults
-  against 5.
+  and a cold start took 9 major faults against 5.
   Warm start was unchanged (median 4.10 ms against 4.04 and a control at 4.08).
   The only timeout in its connection builder is `method_timeout`,
   which wraps a method call
@@ -1042,8 +1016,7 @@ with the recorded reason ("roughly fifty crates and an executor",
   the handshake has none in the files read,
   so the single 20 s deadline would need a thread and a channel around it.
 - `zbus` 6.2.1 (last release 2026-11-01):
-  the default build has 30 added packages and also raised `rustix` from
-  1.1.4 to 1.1.6 in the lock.
+  the default build has 30 added packages and also raised `rustix` from 1.1.4 to 1.1.6 in the lock.
   The source has no `blocking` module (a search for `mod blocking` found nothing),
   so there is no blocking client;
   the crate moved to an async runtime layer (`zruntime`).
@@ -1052,14 +1025,12 @@ with the recorded reason ("roughly fifty crates and an executor",
   not the 5.x that the nested-wayland-session sibling locks.
   With `default-features = false` it compiles only the wire format and names:
   6 added packages,
-  an encoded
-  `("cli.socket", "replace")` of 28 bytes round-tripped,
+  an encoded `("cli.socket", "replace")` of 28 bytes round-tripped,
   and the standalone probe was 285 KB larger than an empty one (not measured inside the wrapper).
 - `rustbus` 0.19.3 (MIT,
   last release 2023-08-29,
   near-zero recent downloads):
-  the recorded reason "not in the offline
-  registry cache" was an environment limit;
+  the recorded reason "not in the offline registry cache" was an environment limit;
   the crate is on crates.io,
   but it has not been released for more than three years.
   It was not built.
@@ -1137,8 +1108,7 @@ about 2,600 lines of non-test files in `dependent_version/`
 
 Candidates:
 queries "package.json dependent version bump" (186 results),
-"monorepo version bump dependents"
-(180),
+"monorepo version bump dependents" (180),
 "workspace dependents bump npm" (296),
 "semver bump package.json" (64) returned release tools:
 `changesette`,
@@ -1158,8 +1128,7 @@ Verdict:
 candidates found,
 library suitability not evaluated.
 Nothing read takes the planner's input (a changed package's version,
-a workspace of `package.json` files) and returns
-the dependents to bump,
+a workspace of `package.json` files) and returns the dependents to bump,
 but `changesette` and `changepacks-core` were not read against `dependent_version_plan_tests.rs`,
 and that reading comes before any statement that the job is unique.
 
@@ -1195,12 +1164,10 @@ Each is named in the proposal's section "Jobs found buried in the program".
   (`src/client.rs` line 51);
   its socket is `UnixDatagram::unbound()` (line 37) and the send is `send_to(payload, JOURNALD_PATH)` with no
   `set_nonblocking`,
-  so the send blocks when journald's queue is full (a search for `nonblock` and `WouldBlock` found
-  nothing).
+  so the send blocks when journald's queue is full (a search for `nonblock` and `WouldBlock` found nothing).
   `tracing-journald` 0.3.2:
   `UnixDatagram::unbound()` at `src/lib.rs` line 106 and `send_to` at line 245,
-  same search
-  result.
+  same search result.
   A full-queue probe of either crate was not run.
   Both use the `log` or `tracing` facade,
   not a call with fields.
@@ -1251,8 +1218,7 @@ Each is named in the proposal's section "Jobs found buried in the program".
   The wrapper's `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=<phase>:kill:<dir>` needs all three.
   A callback could do the kill and the marker,
   but the variable parsing,
-  the refusal of a malformed value and the
-  release-file wait would stay ours;
+  the refusal of a malformed value and the release-file wait would stay ours;
   how much code that saves was not measured.
   Verdict:
   keep.
@@ -1262,8 +1228,7 @@ Each is named in the proposal's section "Jobs found buried in the program".
   Queries "durable queue files",
   "file based work queue",
   "claim work item rename" returned 1,175,
-  2,521 and 475
-  results,
+  2,521 and 475 results,
   none a library for claim-by-rename directories.
   `yaque` 0.6.6 (last release 2023-11-04,
   49 added packages with `notify` and `futures`),
@@ -1375,8 +1340,7 @@ Candidates:
   how many such digests a commit makes was not counted,
   and the commit path was not measured.
 - The wrapper with the crates:
-  `subvolume_sha.rs` replaced by 12 lines calling `sha1::Sha1::digest` and
-  `sha2::Sha256::digest`,
+  `subvolume_sha.rs` replaced by 12 lines calling `sha1::Sha1::digest` and `sha2::Sha256::digest`,
   `sha1 =0.10.6` and `sha2 =0.10.9` added,
   lockfile delta 0 packages.
   `cargo test --lib -- subvolume_sha index_full_write index_reset_file index_full` ended with
@@ -1387,14 +1351,12 @@ Candidates:
   Release binary:
   16,955,248 bytes,
   219,496 more (+1.3%) than the baseline,
-  because the crates' block code was not
-  reached before.
+  because the crates' block code was not reached before.
   Cold major faults 7 against 5;
   warm start unchanged.
 - `ring` is linked through `ureq`'s TLS and has SHA-256 and a legacy SHA-1;
   not tested,
-  no reason to prefer it over
-  the crates every sibling already uses.
+  no reason to prefer it over the crates every sibling already uses.
 
 Verdict:
 replace.
@@ -1468,8 +1430,7 @@ The only open question is the version (open choice 2).
   `shell_quote` may go to `shell-quote`;
   what remains (`diagnostic_line`,
   the ordered object writer,
-  `js_text` until its readers are compared) folds into the
-  program,
+  `js_text` until its readers are compared) folds into the program,
   and the crate was the one the proposal graded as tier two.
 - `linux-file-and-disk-calls` shrinks to the btrfs ioctl layer and the mount reader,
   or becomes folders of the program if the owner prefers.
@@ -1481,16 +1442,14 @@ The only open question is the version (open choice 2).
   its host reader may become `sysinfo`.
 - `talking-to-the-systemd-user-manager`,
   `fix-packages-after-copying-a-folder`,
-  `dependent-version-bump-check`
-  stay:
+  `dependent-version-bump-check` stay:
   no published crate covers them.
 - `disposable-test-folders` stays with fewer helpers.
 - Folded jobs:
   the digests are replaced;
   everything else folded stays folded.
 - Of the eight production libraries of the proposal (plus the test-only ninth),
-  option (a) of open choice 1 keeps six
-  production libraries (`safe-file-saving` smaller,
+  option (a) of open choice 1 keeps six production libraries (`safe-file-saving` smaller,
   `starting-and-watching-programs`,
   `parallel-work-within-a-budget`,
   `talking-to-the-systemd-user-manager`,
@@ -1502,8 +1461,7 @@ The only open question is the version (open choice 2).
 ## Open choices for the owner
 
 Status after the owner's answers of 2026-11-07 (section "The owner's answers of 2026-11-07,
-and how they change this
-document"):
+and how they change this document"):
 choice 1 is not yet answered ("not ready");
 the crates of choices 2 and 3 and the time stamps and memory
 headroom are chosen (the `sha1` and `sha2` version of choice 2 and the catalog pin are not stated);
@@ -1527,16 +1485,14 @@ Options:
 `dependent-version-bump-check`,
 and a smaller `safe-file-saving`),
 keep `disposable-test-folders` smaller,
-and fold
-`text-time-and-log-line-formats` and `linux-file-and-disk-calls`;
+and fold `text-time-and-log-line-formats` and `linux-file-and-disk-calls`;
 (b) keep all eight as proposed and let each swap crates inside;
 (c) as (a),
 and also fold `safe-file-saving` and `disposable-test-folders`.
 
 Pros and cons:
 (a) matches the "reuse before build" rule and keeps crates that have a demonstrated job,
-but it changes the count the
-owner already saw.
+but it changes the count the owner already saw.
 (b) keeps the plan stable,
 but keeps crates whose job is mostly someone else's crate.
 (c) is the least to maintain,
@@ -1549,8 +1505,7 @@ Ranking:
 (a) beats (b) because a crate of ours that wraps `tempfile`,
 `rustix` and `jiff` mostly adds a name to remember.
 (b) beats (c) because (c) also folds `safe-file-saving`,
-the place where the proposal found two siblings carrying their
-own copy;
+the place where the proposal found two siblings carrying their own copy;
 (b) keeps it,
 at the price of keeping `text-time-and-log-line-formats` as a thin crate.
 
@@ -1589,8 +1544,7 @@ because `rustix` hides its handler interface.
 
 Pros and cons:
 (a) removes 20 or 21 `unsafe` sites at 0 new packages,
-but every errno mapping control must run again against `rustix`
-errors,
+but every errno mapping control must run again against `rustix` errors,
 and reachable code from more `rustix` features is not measured.
 (b) keeps tested code,
 but keeps the `unsafe`.
@@ -1607,8 +1561,7 @@ which was not run.
 
 Options:
 (a) keep the hand client;
-(b) keep the connection and use the wire-format-only `zbus` 6 for the encoder and
-reader;
+(b) keep the connection and use the wire-format-only `zbus` 6 for the encoder and reader;
 (c) `zbus` 5.19 blocking;
 (d) `zbus` 6 with its async runtime.
 
@@ -1617,8 +1570,7 @@ Pros and cons:
 fuzzed,
 with one deadline over everything.
 (b) removes 316 lines for 6 packages and about 285 KB (standalone probe),
-but the fuzz target and the damaged-reply
-controls must be re-pointed at a reader the crate owns.
+but the fuzz target and the damaged-reply controls must be re-pointed at a reader the crate owns.
 (c) removes both files but adds 52 packages,
 2.47 MB,
 an executor thread and an unbounded handshake.
@@ -1627,20 +1579,17 @@ an executor thread and an unbounded handshake.
 Ranking:
 (a) > (b) > (c) > (d).
 (a) beats (b) because the reader is already fuzzed and bounded,
-and (b) saves 316 lines at a cost not measured inside
-the wrapper;
+and (b) saves 316 lines at a cost not measured inside the wrapper;
 if a later measurement shows the crate's reader is total over arbitrary bytes,
 (b) could rank first.
 (b) beats (c) because (c) was measured at +52 lockfile packages and +2.47 MB inside the wrapper while (b) was only
 measured standalone,
 and (c) has no handshake deadline in the files read,
-so the single 20 s deadline would need a
-helper thread.
+so the single 20 s deadline would need a helper thread.
 (c) and (d) are not ranked against each other on evidence:
 (d) was not built,
 so its startup,
-cancellation and
-deadline behavior are unknown;
+cancellation and deadline behavior are unknown;
 (c) is listed first only because it was measured.
 
 ### 5. Whether to validate `procfs` and `netlink-packet-sock-diag`
@@ -1649,23 +1598,20 @@ Options:
 (a) validate `procfs` against `process_identity`,
 `process_start`,
 `process_tree`,
-`process_use` and the
-progress readers,
+`process_use` and the progress readers,
 and `netlink-packet-sock-diag` against `tcp_sockets`,
 then decide;
 (b) keep the hand parsers.
 
 Pros and cons:
 (a) could remove parser code (about 1,700 lines of process facts) for 3 plus 5 lockfile packages,
-but `procfs` lacks the
-`openat2` guard the repository kept elsewhere and a validation costs real work.
+but `procfs` lacks the `openat2` guard the repository kept elsewhere and a validation costs real work.
 (b) is zero work and keeps tested guards.
 
 Ranking:
 (a) > (b).
 (a) beats (b) only on expected information:
-the parse of every process of this host succeeded (745 of 745) and the
-crate holds a directory descriptor per process,
+the parse of every process of this host succeeded (745 of 745) and the crate holds a directory descriptor per process,
 but the decisive gaps (the `openat2` guard,
 identity races,
 time-namespace offsets,
@@ -1674,8 +1620,7 @@ A bounded plan:
 run the existing identity,
 start-time,
 tree and holder controls against `procfs`,
-and the socket
-controls against the sock-diag crate,
+and the socket controls against the sock-diag crate,
 in a worktree,
 and stop at the first control that cannot be met.
 If the owner counts the `openat2` guard as binding,
@@ -1698,8 +1643,7 @@ and whether anything orders these strings is untraced.
 
 Options:
 (a) classify each assertion of the tests named in "Text,
-time and log line formats" as obsolete byte
-identity,
+time and log line formats" as obsolete byte identity,
 retained format contract or retained input safety (decoding,
 number range),
 then rewrite only the first;
@@ -1708,8 +1652,7 @@ then rewrite only the first;
 Ranking:
 (a) > (b).
 (a) beats (b) because the owner ruled output parity unnecessary on 2026-11-07,
-which makes the first kind of assertion
-obsolete;
+which makes the first kind of assertion obsolete;
 the other two kinds stay,
 and (b) keeps tests whose only reason is gone.
 Keeping a test does not require keeping its implementation.
@@ -1748,8 +1691,7 @@ Ranking:
 on a stated preference rather than evidence.
 (a) beats (b) because the probes,
 scripts and read sources are in this session's scratch folder,
-which saves a
-handoff (another reviewer could reuse them at the cost of reading them);
+which saves a handoff (another reviewer could reuse them at the cost of reading them);
 (b) beats (c) because the owner spends no time on enumeration,
 which assumes the owner would rather not;
 if the owner prefers to run it,
@@ -1759,8 +1701,7 @@ if the owner prefers to run it,
 
 Options:
 (a) keep `shell_quote.rs`;
-(b) adopt `shell-quote` 0.8.0's Bash quoter (1 added package) and accept its
-spelling,
+(b) adopt `shell-quote` 0.8.0's Bash quoter (1 added package) and accept its spelling,
 which escapes spaces,
 quotes and non-ASCII letters inside `$'...'`;
 (c) adopt it and wrap it so bare words
@@ -1771,8 +1712,7 @@ Pros and cons:
 103 lines of ours and tests pinning exact text.
 (b) removes the module for 1 package with byte-exact,
 control-free output,
-but a person reading
-`$'\xC3\xA9 \xC3\xBC'` instead of `'é ü'` loses readability.
+but a person reading `$'\xC3\xA9 \xC3\xBC'` instead of `'é ü'` loses readability.
 (c) keeps readability,
 but keeps a wrapper that is most of the module.
 
@@ -1790,16 +1730,13 @@ Prototype of 2026-11-07,
 after the owner's rulings above.
 Nothing on `main` changed except documents.
 The code is a patch against `main` at `c3d037b3c8` in a throwaway worktree,
-kept at
-`${HOME}/temp/agent/published-crates/prototype.patch` (new file
-`lazy_tokio_runtime.rs` beside it);
+kept at `${HOME}/temp/agent/published-crates/prototype.patch` (new file `lazy_tokio_runtime.rs` beside it);
 it is not for merging.
 
 ### What does not hold: the repository's pinned toolchain cannot compile zbus 6
 
 - `toolchain.lock.json` pins `rust@nightly` as `nightly-2026-11-01`,
-  whose compiler is
-  `rustc 1.101.0-nightly (f9ceb4a4d 2026-10-31)`.
+  whose compiler is `rustc 1.101.0-nightly (f9ceb4a4d 2026-10-31)`.
 - With it,
   every build of `zbus` 6 that enables a connection fails in `zbus` itself:
   `error[E0391]: cycle detected when computing when zbus_utils::signature::child::Child needs async drop`
@@ -1807,12 +1744,10 @@ it is not for merging.
   reached through `zbus_utils::signature::Signature`).
   Checked with `zbus` 6.2.1 and 6.0.0,
   with the feature `default-rt` and with the feature `tokio`,
-  in a scratch crate
-  outside the repository (so the repository's own settings are not the cause).
+  in a scratch crate outside the repository (so the repository's own settings are not the cause).
 - The same crates compile on `nightly-2026-10-28` (`rustc 41089d07a 2026-10-27`),
   on `nightly-2026-10-17`,
-  on the
-  installed `nightly` (`rustc 19833af72 2026-10-20`) and on stable 1.99.0.
+  on the installed `nightly` (`rustc 19833af72 2026-10-20`) and on stable 1.99.0.
   The first toolchain that fails is the one with `f9ceb4a4d`.
 - The cause is a compiler regression that is already fixed upstream;
   see "Cause,
@@ -1835,8 +1770,7 @@ it is not for merging.
   The owner's options:
   wait for a toolchain or `zbus` fix,
   pin an older nightly for the wrapper,
-  or build the wrapper
-  on stable 1.99.0 (not tried for the whole wrapper).
+  or build the wrapper on stable 1.99.0 (not tried for the whole wrapper).
 
 ### Cause, and the nightlies that compile
 
@@ -1858,22 +1792,19 @@ inside a user unit capped at `CPUQuota=1000%`,
 the crates were mounted read-only,
 the results written to a scratch folder.
 No toolchain was installed on the host for this;
-the toolchains used in earlier sections were already present in
-`~/.rustup` (not installed by this study).
+the toolchains used in earlier sections were already present in `~/.rustup` (not installed by this study).
 The rustup toolchain lines are removed after each build.
 Dependency versions resolved fresh in the container (`zbus_utils` 6.1.0,
 `zvariant_utils` 4.2.0).
 
 - `nightly-2026-10-28` (`rustc 41089d07a`),
   `2026-10-29` (`92ffebece`),
-  `2026-10-30` and `2026-10-31` (both
-  `92b5b8c87`,
+  `2026-10-30` and `2026-10-31` (both `92b5b8c87`,
   the same compiler):
   both crates compile.
 - `nightly-2026-11-01` (`rustc f9ceb4a4d`,
   the repository's pin):
-  both crates fail with
-  `error[E0391]: cycle detected when computing when ... Child needs async drop`.
+  both crates fail with `error[E0391]: cycle detected when computing when ... Child needs async drop`.
 - `nightly-2026-11-02` (`3e92e1a2d`),
   `11-03` (`1c3a65069`),
   `11-04` (`708c94ef0`),
@@ -1882,8 +1813,7 @@ Dependency versions resolved fresh in the container (`zbus_utils` 6.1.0,
   both crates compile.
 - So the first failing nightly is `2026-11-01`,
   it is the only failing one of the range,
-  and the first that compiles
-  again is `2026-11-02`.
+  and the first that compiles again is `2026-11-02`.
   The repository's pin sits in that one-day window.
   The matrix was run once per nightly;
   a rerun was not made.
@@ -1893,8 +1823,7 @@ from `rust-lang/rust` (read with `gh`).**
 - Introduced by PR 164987 "use adt_async_drop_tys for nested ADTs in needs_async_drop" (author Web4everyone32,
   reviewer oli-obk;
   changes `compiler/rustc_ty_utils/src/needs_drop.rs`),
-  merged inside rollup PR 165234 (the "Auto
-  merge" commit `5a2a7952a`,
+  merged inside rollup PR 165234 (the "Auto merge" commit `5a2a7952a`,
   2026-10-31T13:38 UTC;
   the PR's own rollup-merge commit is `41bae5b1e`).
   By ancestry (GitHub compare API):
@@ -1912,31 +1841,25 @@ from `rust-lang/rust` (read with `gh`).**
   `async fn`,
   with no feature gate and no `AsyncDrop` impl.
   The reporter's `cargo bisect-rustc` points at `8465957442` ("Unrolled build for #164987 in rollup 165234",
-  a try-build
-  commit that is not on master),
+  a try-build commit that is not on master),
   and issue 165306 (closed 2026-11-02) bisected to `5a2a7952a`;
   both name PR 164987.
   `sqlx-core` 0.8.6 and the `wesl` crate are named as affected there.
 - Fixed by PR 165266 "Revert recent changes to async_drop" (author maxdexh,
   approved by oli-obk,
-  merge commit
-  `4ee7d8ee8`,
+  merge commit `4ee7d8ee8`,
   merged 2026-11-01T16:35 UTC),
-  which reverts PR 164987 and adds the regression test
-  `tests/ui/drop/async-drop-cycle-issue-165263.rs`.
+  which reverts PR 164987 and adds the regression test `tests/ui/drop/async-drop-cycle-issue-165263.rs`.
   By ancestry,
   `4ee7d8ee8` is contained in `3e92e1a2d` (nightly-2026-11-02) and not in `f9ceb4a4d`,
   which agrees with the matrix.
   The revert un-fixes issues 164901 and 142155 that PR 164987 had fixed;
-  a related open PR 163953 "Fix improper
-  disabling of async drop on usage" exists and was not read,
-  so a later re-land of the change is possible and was not
-  checked.
+  a related open PR 163953 "Fix improper disabling of async drop on usage" exists and was not read,
+  so a later re-land of the change is possible and was not checked.
 - The `zbus` repository:
   searches of its issues and pull requests for "async drop",
   "needs async drop",
-  "E0391" and
-  "165263" found nothing relevant (the only hit for "async drop" is an unrelated issue 2041).
+  "E0391" and "165263" found nothing relevant (the only hit for "async drop" is an unrelated issue 2041).
   The failing type,
   `Signature` with `Child` holding a `Box<Signature>`,
   is the shape of the minimal case;
@@ -1969,12 +1892,10 @@ A search of every `Cargo.lock` outside `node_modules`,
 Reasoning:
 the failing type is `zvariant_utils::signature::Signature` and `Child`.
 The scratch crate with `zbus` 5.19.0 and `zvariant_utils` 4.2.0 fails on the pinned nightly,
-which is exactly what the
-music player and the IDE lock.
+which is exactly what the music player and the IDE lock.
 I read the source of `zvariant_utils` 3.4.0,
 4.1.0 and 4.2.0:
-all three define `Child` with
-`Dynamic { child: Box<Signature> }` and `Signature` containing `Child`,
+all three define `Child` with `Dynamic { child: Box<Signature> }` and `Signature` containing `Child`,
 the shape of the upstream minimal case,
 so the type is recursive in every version the four packages lock.
 Whether a given `zbus` version holds such a value in an `async fn` (what makes the compiler compute the cycle) was
@@ -1994,8 +1915,7 @@ and whether they are built with the pinned toolchain today was not checked.
   with `default-rt` it runs a future on the calling thread
   and on `zruntime` 0.2,
   a single-thread runtime that `zbus` brings;
-  "if the call returns while a connection is still
-  alive,
+  "if the call returns while a connection is still alive,
   a helper thread takes over that connection's work until the next call".
   The smallest setup is `zbus` with `default-features = false, features = ["default-rt"]` and calls inside one
   `zbus::block_on`.
@@ -2005,14 +1925,12 @@ and whether they are built with the pinned toolchain today was not checked.
   `zbus` picks the runtime that is current on the thread
   (`src/runtime/mod.rs`,
   `default_for_build`:
-  "Tokio when the `tokio` feature is on and a runtime is current on this
-  thread"),
+  "Tokio when the `tokio` feature is on and a runtime is current on this thread"),
   needs `tokio` features `rt`,
   `net`,
   `time`,
   `sync` (`Cargo.toml` of 6.2.1),
-  and its own `block_on` then
-  creates a process-global runtime,
+  and its own `block_on` then creates a process-global runtime,
   current-thread,
   or multi-thread with the feature `tokio-multithread`.
   The prototype owns the runtime instead and enters it with `Runtime::block_on`,
@@ -2037,19 +1955,15 @@ and whether they are built with the pinned toolchain today was not checked.
   `ResetFailedUnit`,
   `StartUnit`,
   `StopUnit` and `GetUnit`,
-  and
-  `org.freedesktop.DBus.Properties.Get` for `ActiveState`.
+  and `org.freedesktop.DBus.Properties.Get` for `ActiveState`.
   Errors map to the old `CallError`:
   a method error to `Manager { name, text }`,
-  a handshake error to
-  `Authentication`,
+  a handshake error to `Authentication`,
   an unreachable socket to `Connection`,
   an elapsed deadline to `TimedOut`.
 - One deadline over the whole exchange:
-  `bounded(deadline, future)` runs the future under
-  `tokio::time::timeout(remaining, ...)`,
-  for the connect (handshake and `Hello` are inside `build()`)
-  and for each call;
+  `bounded(deadline, future)` runs the future under `tokio::time::timeout(remaining, ...)`,
+  for the connect (handshake and `Hello` are inside `build()`) and for each call;
   `within(wait)` replaces the deadline as before.
 - `standards_review/standards_review_client.rs`:
   `ureq` replaced (below).
@@ -2057,8 +1971,7 @@ and whether they are built with the pinned toolchain today was not checked.
 ### The deadline test
 
 `a_bus_that_accepts_and_never_answers_ends_at_the_deadline`:
-a listener accepts the connection and holds it for 4 s
-without a byte;
+a listener accepts the connection and holds it for 4 s without a byte;
 `Bus::connect(path, 1 s)` must return `CallError::TimedOut` after at least 1 s and less than 1.5 s.
 It passes (it ends inside the window).
 The existing `a_call_is_bounded_by_the_time_it_was_given_and_a_timeout_is_told_apart` and
@@ -2070,40 +1983,33 @@ Result:
 18 passed,
 0 failed,
 1 ignored (`the_real_user_manager_loads_and_starts_a_runtime_only_probe_unit`,
-which
-writes unit files to the real user manager and was not run),
+which writes unit files to the real user manager and was not run),
 after these changes to the tests' fake bus,
-none to the
-code:
+none to the code:
 
 - The fake bus must answer `NEGOTIATE_UNIX_FD` with `AGREE_UNIX_FD`.
   `zbus` sends `AUTH EXTERNAL`,
   `NEGOTIATE_UNIX_FD` and `BEGIN` pipelined,
-  and its handshake has no public option to
-  skip the negotiation (a search of `connection/builder.rs` found none).
+  and its handshake has no public option to skip the negotiation (a search of `connection/builder.rs` found none).
 - The fake `NameAcquired` signal had only a member field;
   `zbus` refuses a signal without path and interface
   ("A required field is missing from message headers"),
   as a real bus never sends one.
   The hand client skipped any signal.
 - The fake bus sent `NameAcquired` before the reply to `Hello`;
-  `zbus` reports `Unexpected message Signal` and the
-  exchange fails as an authentication error.
+  `zbus` reports `Unexpected message Signal` and the exchange fails as an authentication error.
   A real bus replies first.
 - The fake bus must echo the serial of each call:
   `zbus` counts serials for the whole process,
-  so a test cannot
-  assume 1,
+  so a test cannot assume 1,
   2,
   3 (it hung until the deadline otherwise).
 - Assertions that compare the exact bytes of each call with the hand encoder became checks of the member names,
-  and
-  a missing socket needed an error mapping (`zbus` reports it as `failed to connect to ...` in a general failure).
+  and a missing socket needed an error mapping (`zbus` reports it as `failed to connect to ...` in a general failure).
 
 The wire-format controls (`damaged_replies_are_refused`,
 `the_reader_is_total_over_damaged_input`,
-the layout tests)
-still pass,
+the layout tests) still pass,
 but they test `systemd_dbus_wire_format.rs`,
 which the new `Bus` no longer calls;
 they prove nothing about the code in use,
@@ -2123,20 +2029,17 @@ object path,
 variant holding a string),
 with the same totality assertion;
 or a socket-level target in which a fake bus finishes a valid handshake and then writes the input,
-asserting that
-`Bus::call` returns inside the deadline without a panic.
+asserting that `Bus::call` returns inside the deadline without a panic.
 The first checks `zbus`'s parser,
 which the owner now relies on;
 the second checks the wrapper's use of it,
-including
-the deadline.
+including the deadline.
 
 ### Measured inside the wrapper
 
 Three release builds of the same prototype,
 differing in the runtime flavour,
-against today's binary rebuilt on the
-same toolchain.
+against today's binary rebuilt on the same toolchain.
 
 - Lockfile:
   40 registry packages added and 5 removed against today's lock
@@ -2191,24 +2094,20 @@ same toolchain.
 - Threads,
   read from `/proc/self/status` inside the binary around one real call:
   D-Bus `GetUnit` plus `ActiveState` of `dbus.socket` on this host's session bus (read only),
-  2.2 ms with the
-  current-thread runtime:
+  2.2 ms with the current-thread runtime:
   1 thread before,
   during and 300 ms after dropping the `Bus`;
   multi-thread default:
   29 threads after the first call,
-  still 29 after the `Bus` is dropped (the runtime is a process
-  static and is never dropped);
+  still 29 after the `Bus` is dropped (the runtime is a process static and is never dropped);
   multi-thread with 2 workers: 3.
   The HTTP call to a loopback server by address:
   1,
   29 and 3 the same way.
   By host name (`localhost`),
   the current-thread runtime shows 2 threads after the call,
-  because
-  `hyper-util`'s resolver runs `getaddrinfo` on tokio's blocking pool;
-  that thread stays idle for tokio's default
-  keep-alive (10 s) and was seen at 300 ms.
+  because `hyper-util`'s resolver runs `getaddrinfo` on tokio's blocking pool;
+  that thread stays idle for tokio's default keep-alive (10 s) and was seen at 300 ms.
 - A command that never touches D-Bus or HTTPS does not pay for the runtime:
   `strace -f -e trace=clone,clone3,execve` of `rev-parse HEAD` shows only the `execve` of Git for today's binary and for
   the multi-thread build,
@@ -2218,8 +2117,7 @@ same toolchain.
   median:
   today 3.87 ms,
   current-thread 3.87,
-  multi-thread
-  3.85,
+  multi-thread 3.85,
   multi-thread with 2 workers 3.78,
   same-binary control (a byte copy of today's) 3.80;
   p95 4.39,
@@ -2253,14 +2151,12 @@ no thread at all in the wrapper's process for D-Bus or for an HTTP call by addre
 the smallest binary of the three (about 111 KB under the multi-thread builds),
 the same cold major faults as today,
 and the same warm median;
-the multi-thread flavour leaves 29 threads (3 with two workers) alive for the rest of the process after the first
-use,
+the multi-thread flavour leaves 29 threads (3 with two workers) alive for the rest of the process after the first use,
 and the exchanges are sequential request and answer,
 where workers help nothing.
 One property to design around:
 with a current-thread runtime,
-`zbus` connection tasks (reading incoming messages) run
-only while a thread is inside `block_on`,
+`zbus` connection tasks (reading incoming messages) run only while a thread is inside `block_on`,
 so a `Bus` kept between calls reads nothing in the background and a signal
 that arrives between calls is read at the next call (the calls of the wrapper do not need signals).
 If the owner later wants concurrent exchanges,
@@ -2276,8 +2172,7 @@ The name resolution thread by host name stays in either flavour unless the resol
   `webpki-tokio`,
   `tls12`;
   no `rustls-native-certs`,
-  so nothing is
-  read from the system),
+  so nothing is read from the system),
   `http-body-util`,
   `rustls` with the `ring` provider,
   and `webpki-roots` for the embedded roots;
@@ -2287,13 +2182,11 @@ The name resolution thread by host name stays in either flavour unless the resol
   112);
   `rustls`,
   `webpki-roots`,
-  `bytes` and
-  `tower-service` are not in it and were added as literals in the throwaway manifest.
+  `bytes` and `tower-service` are not in it and were added as literals in the throwaway manifest.
 - Deadline and errors:
   the ceiling is `tokio::time::timeout(ceiling, ...)` and ends with the same sentence as before.
   The quiet window is a watchdog:
-  a wrapper around the connection (`Marking`) records every read or write that
-  completes,
+  a wrapper around the connection (`Marking`) records every read or write that completes,
   and the call ends with "The operation was aborted due to timeout" when nothing has moved for the window,
   connect and handshake included.
   `ureq` set one timeout per phase and per read or write;
@@ -2302,8 +2195,7 @@ The name resolution thread by host name stays in either flavour unless the resol
   and it also covers the time before a connection exists.
   No redirect is followed (the legacy client follows none),
   no proxy variable is read,
-  plain `http` is still accepted as
-  `ureq` accepted it,
+  plain `http` is still accepted as `ureq` accepted it,
   and the error text of a failed call now carries the whole cause chain.
 - Tests:
   the 9 existing client tests pass (loopback mock:
@@ -2320,11 +2212,9 @@ The name resolution thread by host name stays in either flavour unless the resol
   so none of them reaches TLS;
   one added control starts a local TLS server with a throwaway CA and a leaf signed by it:
   the trusted authority is reached and the request carries the bearer header,
-  and the same server is refused with the
-  embedded roots.
+  and the same server is refused with the embedded roots.
   (A first attempt with a self-signed certificate marked as a CA failed with `CaUsedAsEndEntity`,
-  which is a rule of
-  the verifier and a fixture error,
+  which is a rule of the verifier and a fixture error,
   not a client defect.)
 - The structural guard `source_guard/standards_review_boundary_tests.rs` looks for the literal `ureq` in the client
   file:
@@ -2344,8 +2234,7 @@ The name resolution thread by host name stays in either flavour unless the resol
   The same selection on today's unchanged code in a second throwaway worktree:
   123 passed,
   1 failed,
-  the same runner
-  test,
+  the same runner test,
   with the same assertion.
   It passes alone (run twice on the prototype).
   So it is an ordering or shared-state defect of the existing suite,
@@ -2365,8 +2254,7 @@ The name resolution thread by host name stays in either flavour unless the resol
 - No thread left behind:
   holds with the current-thread runtime for D-Bus and for HTTP by address (1 thread throughout);
   does not hold for the multi-thread runtime (29 or 3 stay),
-  and an HTTP call by host name leaves one blocking-pool
-  thread for about 10 s.
+  and an HTTP call by host name leaves one blocking-pool thread for about 10 s.
 - Startup:
   holds.
   No clone before the `execve` of Git,
@@ -2378,24 +2266,20 @@ The name resolution thread by host name stays in either flavour unless the resol
   `nightly-2026-11-01` has a compiler regression (fixed in `nightly-2026-11-02`)
   that stops `zbus` 5 and 6 from compiling.
 - Costs of the move that are not requirements:
-  the fake-bus tests needed five changes because `zbus` is stricter than
-  the hand reader;
+  the fake-bus tests needed five changes because `zbus` is stricter than the hand reader;
   the hand wire-format file and its fuzz target lose their purpose;
-  35 more packages in the lockfile
-  net of `ureq`'s.
+  35 more packages in the lockfile net of `ureq`'s.
 
 ## Cross-vendor review of this document
 
 Reviewed by `openai/gpt-6.1-sol` (no tools,
 reading only this document,
 run 2026-11-07,
-output in
-`${HOME}/temp/agent/published-crates/sol-review.txt`).
+output in `${HOME}/temp/agent/published-crates/sol-review.txt`).
 It is a different vendor from the author.
 Findings taken (the text was changed):
 input semantics are not freed by the output ruling;
-timestamp ordering is
-precautionary;
+timestamp ordering is precautionary;
 startup and digest figures are not commit-path figures;
 the five-second sentence is not an allowance;
 the shell-quoting conclusion was too broad (a further crate,
@@ -2440,8 +2324,7 @@ Options:
 through the repository's toolchain update,
 which is not run here;
 (b) pin the wrapper alone to an older nightly such as `nightly-2026-10-28`,
-with a `PIN` comment and a removal
-condition;
+with a `PIN` comment and a removal condition;
 (c) build the wrapper on stable 1.99.0 (compiles `zbus` 6 in a scratch crate;
 the whole wrapper was not tried);
 (d) keep the hand client until the pin moves.
@@ -2450,12 +2333,10 @@ the issue and its fix exist.
 
 Pros and cons:
 (a) fixes the cause for every package,
-including the three other packages that lock `zbus` 5.19.0 and would probably
-fail the same way;
+including the three other packages that lock `zbus` 5.19.0 and would probably fail the same way;
 the cost is moving the shared pin,
 which needs the repository's checks on a newer nightly,
-and
-a small risk that the reverted change is re-landed (PR 163953 is open and unread).
+and a small risk that the reverted change is re-landed (PR 163953 is open and unread).
 (b) unblocks the wrapper at once but leaves the others broken and makes this package differ from the shared pin.
 (c) removes the nightly dependence for this package but changes how it is built and tested.
 (d) costs nothing now and delays the move by as long as the pin stays.
@@ -2463,8 +2344,7 @@ a small risk that the reverted change is re-landed (PR 163953 is open and unread
 Ranking:
 (a) > (d) > (b) > (c).
 (a) beats (d) because the fault is gone upstream and the shared pin is the only thing in the way,
-and it also repairs
-the other `zbus` users;
+and it also repairs the other `zbus` users;
 (d) beats (b) because (b) adds a second toolchain to maintain while (d) changes nothing;
 (b) beats (c) because a pinned older nightly changes one setting where stable changes the build of the whole package.
 Which of them the owner takes is the owner's;
@@ -2509,11 +2389,9 @@ used by `atomic-write-file`,
 `duct` 1.1.2 (7),
 `subprocess` 1.2.3 (1),
 `command-group` 5.0.1 (last release 2023-11-18,
-superseded by `process-wrap`) and `chrono`
-0.4.45 (20).
+superseded by `process-wrap`) and `chrono` 0.4.45 (20).
 None of these has a no-progress deadline in its description,
-and `chrono` is dominated by `jiff` for the time job on
-the wrapper (already linked);
+and `chrono` is dominated by `jiff` for the time job on the wrapper (already linked);
 a closer look at `duct` and `subprocess` for output capture is not done.
 The registry ranks by text match and returns many generated or agent products,
 so a first page is a weak sample;
@@ -2530,8 +2408,7 @@ and the sample only adds the crates listed above.
   The suite run covered `systemd_dbus`,
   `standards_review` and `source_guard`,
   not the whole package;
-  the real-manager
-  D-Bus test was not run;
+  the real-manager D-Bus test was not run;
   the fuzz target and the TLS path against a real host were not run.
   Both throwaway worktrees were removed at the end.
 
@@ -2551,8 +2428,7 @@ and the sample only adds the crates listed above.
   SHA variant 31.01 and 31.01,
   zbus-linked 38.84 and 38.78.
   A run with three physical copies of each binary under heavier host load (medians 56 to 81 ms,
-  p95 up to 690 ms)
-  is discarded:
+  p95 up to 690 ms) is discarded:
   identical copies of the baseline differed by 4 ms,
   more than the effect sought.
   Within a run the control differed by at most 0.2 ms,
@@ -2583,8 +2459,7 @@ and the sample only adds the crates listed above.
   `zbus` includes `js-sys`,
   `wasm-bindgen` and `uds_windows`,
   and `process-wrap`,
-  `reflink-copy` and `listeners` add
-  mostly `windows-*` packages.
+  `reflink-copy` and `listeners` add mostly `windows-*` packages.
 - `cargo add` of a crate resolves its optional dependencies according to default features;
   rows say when `--no-default-features` was used.
 - Scores and a weighted ranking were not computed;

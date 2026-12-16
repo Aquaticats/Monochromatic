@@ -4,8 +4,7 @@ Decided 2026-08-25 from the finished 40-slice full-roster calibration,
 launched 2026-08-25T01:30Z and finished in 42518 seconds,
 zero `[error]` lines.
 Read with `~/temp/agent/standing-from-log.mjs`,
-whose self-test reproduces
-a prior run exactly and which derives the Bonferroni critical value from the row count
+whose self-test reproduces a prior run exactly and which derives the Bonferroni critical value from the row count
 rather than hardcoding one.
 
 The owner delegated this:

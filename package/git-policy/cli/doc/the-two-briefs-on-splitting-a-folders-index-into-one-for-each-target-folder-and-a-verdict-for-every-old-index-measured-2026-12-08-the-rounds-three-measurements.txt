@@ -1,0 +1,176 @@
+===== verdicts-for-every-old-index-2026-12-08.txt (a file the read-only round kept; copied by the coordinating session) =====
+index	verdict	row targets	targets the rule resolves	mods	top doc lines	pub use items	code lines	mods with no placement
+native/worktree_clone_mount/mod.rs	one-target	1	1	27	118	24	0	0
+native/the_zfs_kernel_gate/mod.rs	no-target	1	1	9	63	5	0	0
+native/repository_link_check/mod.rs	one-target	1	1	10	47	0	0	1
+native/worktree_clone_record_settling/mod.rs	one-target	1	1	13	62	5	0	1
+native/worktree_clone_origin_cleanup/mod.rs	one-target	1	1	11	73	8	0	1
+native/shadow/mod.rs	SEVERAL	2	2	28	101	0	0	0
+native/worktree_clone_shutdown_unmount_pass/mod.rs	no-target	0	0	11	91	5	0	0
+native/checkout_propagation/mod.rs	no-target	0	0	15	89	12	0	2
+native/conflict/mod.rs	SEVERAL	3	3	29	101	0	0	0
+native/lfs/mod.rs	SEVERAL	2	2	24	99	0	0	0
+native/health/mod.rs	SEVERAL	4	4	12	49	0	0	2
+native/health/sanoid_coverage/mod.rs	one-target	1	1	14	89	8	0	0
+native/health/doctor_zfs_route/mod.rs	one-target	1	1	68	238	29	0	0
+native/worktree_clone_removal_finish_pass/mod.rs	one-target	1	1	13	73	2	0	1
+native/landing/mod.rs	SEVERAL	12	12	244	811	0	0	0
+native/testing/mod.rs	no-target	0	0	54	10	6	0	0
+native/index/mod.rs	SEVERAL	3	3	29	118	0	0	0
+native/worktree_clone_removal_proof_and_plan/mod.rs	one-target	1	1	87	266	39	0	5
+native/worktree_clone_add_route/mod.rs	one-target	1	1	43	167	12	0	0
+native/worktree_clone_unmount/mod.rs	one-target	1	1	30	117	0	0	0
+native/process/mod.rs	SEVERAL	4	4	44	175	0	0	0
+native/worktree_clone_mount_sweep_merge/mod.rs	no-target	0	0	5	58	4	0	0
+native/worktree_clone_mount_event_filter/mod.rs	no-target	0	0	4	50	4	0	0
+native/worktree_copying/mod.rs	SEVERAL	3	3	106	422	0	0	0
+native/clone_holder_scan/mod.rs	one-target	1	1	12	74	8	0	0
+native/candidate/mod.rs	SEVERAL	2	2	26	88	0	0	0
+native/checkout_boot_units/mod.rs	one-target	1	1	9	65	7	0	2
+native/machine_route_facts/mod.rs	no-target	0	0	23	114	3	0	0
+native/worktree_clone_managed_lock/mod.rs	one-target	1	1	17	76	16	0	0
+native/worktree_clone_watch_rebinding/mod.rs	one-target	1	1	1	42	1	0	0
+native/worktree/mod.rs	SEVERAL	14	14	230	824	0	0	0
+native/lock/mod.rs	SEVERAL	7	7	48	153	0	0	0
+native/standards_review/mod.rs	one-target	1	1	15	73	0	0	0
+native/worktree_clone_mount_handler/mod.rs	one-target	1	1	66	239	5	0	0
+native/worktree_clone_cancel_and_settle_commands/mod.rs	no-target	0	0	9	63	0	0	0
+native/group_drop_report/mod.rs	no-target	0	0	2	47	0	0	0
+native/the_dataset_the_checkout_sits_on/mod.rs	no-target	1	1	2	48	2	0	0
+native/worktree_removal_deferred_origin_check/mod.rs	one-target	1	1	12	64	6	0	1
+native/worktree_clone_move_refusal/mod.rs	one-target	1	1	1	35	1	0	0
+native/command/mod.rs	SEVERAL	4	4	66	160	0	0	0
+native/account_companion/mod.rs	one-target	1	1	21	85	6	0	0
+native/start_probe/mod.rs	one-target	1	1	40	138	7	0	0
+native/config/mod.rs	SEVERAL	2	2	13	43	0	0	0
+native/worktree_clone_mount_protocol/mod.rs	one-target	1	1	29	145	17	0	0
+native/safe_file_saving/mod.rs	no-target	0	0	1	20	0	0	1
+native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/mod.rs	no-target	0	0	1	18	0	0	0
+native/commit/mod.rs	SEVERAL	5	5	88	301	0	0	1
+native/foundation/mod.rs	SEVERAL	11	11	90	334	0	0	0
+native/invocation/mod.rs	SEVERAL	9	9	53	13	0	0	1
+native/invocation/typed_network_command_relay/mod.rs	one-target	1	1	8	51	0	5	0
+native/repair/mod.rs	SEVERAL	2	2	39	166	0	0	0
+native/worktree_clone_prune_pointer/mod.rs	one-target	1	1	5	49	5	0	0
+native/worktree_clone_binding_record/mod.rs	one-target	1	1	21	95	17	0	0
+native/worktree_clone_link_repair/mod.rs	one-target	1	1	2	36	2	0	0
+native/service/mod.rs	SEVERAL	12	12	142	467	1	0	0
+native/repo_read/mod.rs	SEVERAL	9	9	66	246	0	0	0
+native/worktree_clone_forced_removal/mod.rs	one-target	1	1	64	366	31	0	0
+native/merge/mod.rs	SEVERAL	4	4	122	441	0	0	0
+native/worktree_clone_removal_cancel/mod.rs	one-target	1	1	15	78	0	0	1
+native/running_every_check_in_order/mod.rs	no-target	1	1	4	22	0	0	4
+native/running_every_check_in_order/running_policies_and_settling_their_corrections/mod.rs	no-target	0	0	15	54	0	0	0
+native/running_every_check_in_order/checking_version_bumps_in_a_commit/mod.rs	no-target	0	0	1	20	0	0	0
+native/running_every_check_in_order/the_built_in_policies/mod.rs	no-target	1	1	34	119	0	0	0
+native/running_every_check_in_order/the_list_of_checks_every_commit_runs/mod.rs	no-target	0	0	3	28	0	0	0
+native/markdown/mod.rs	one-target	1	1	6	33	0	0	0
+native/mount_namespace_scan/mod.rs	one-target	1	1	3	44	3	0	0
+native/kept_references/mod.rs	one-target	1	1	13	79	0	0	0
+native/zfs_mounted_dataset/mod.rs	one-target	1	1	4	52	0	0	0
+native/dependent_version/mod.rs	SEVERAL	2	2	23	65	0	0	0
+native/source_guard/mod.rs	no-target	0	0	61	9	1	4	0
+native/understanding_the_git_command_you_typed/mod.rs	no-target	0	0	1	17	0	0	1
+native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/mod.rs	no-target	0	0	1	17	0	0	0
+native/worktree_clone_snapshot_batch/mod.rs	one-target	1	1	9	76	8	0	0
+native/push/mod.rs	SEVERAL	8	8	100	352	0	0	0
+native/transaction/mod.rs	SEVERAL	6	6	15	61	0	0	0
+native/reading_what_a_commit_would_save/mod.rs	no-target	0	0	1	17	0	0	1
+native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/mod.rs	no-target	0	0	3	28	0	0	0
+native/worktree_clone_slot_state/mod.rs	one-target	1	1	8	66	7	0	0
+native/subvolume/mod.rs	SEVERAL	5	5	88	249	0	0	0
+
+===== index-target-counts-by-the-tools-reading-2026-12-08.txt (a file the read-only round kept; copied by the coordinating session) =====
+walked folders with an index: 79
+single folder_placement target: 33
+several-target refusal by the tool's rule: 24
+gives-no-target refusal by the tool's rule: 22
+
+SEV native/candidate 2 reading_the_bytes_a_commit_would_save,scanning_those_bytes_for_forbidden_strings
+SEV native/command 4 reading_options_the_way_git_does,rules_about_where_a_command_may_run,rules_that_add_flags_to_a_command,what_each_git_command_accepts
+SEV native/commit 5 log_lines_of_the_commit_service,rules_about_what_a_commit_may_contain,starting_git_and_describing_a_run,the_commit_command,the_hidden_second_git_folder
+SEV native/config 2 git_settings_read_once,the_settings_file_cli_git_config_jsonc
+SEV native/conflict 3 reading_branches_tags_and_markers,saving_copies_of_what_a_command_would_throw_away,the_settings_file_cli_git_config_jsonc
+SEV native/dependent_version 2 checking_version_bumps_in_a_commit,planning_version_bumps_of_dependents
+SEV native/foundation 11 finding_the_git_folders,lines_printed_for_the_person,moving_kept_files_to_the_new_names,names_this_release_and_the_one_before,repairing_installed_packages,running_independent_jobs_side_by_side,saving_files_so_a_crash_leaves_no_half_file,stopping_the_program_at_a_named_step_for_tests,text_time_and_records_written_like_javascript,the_settings_file_cli_git_config_jsonc,the_words_meant_for_this_wrapper
+SEV native/health 4 checking_that_your_setup_works,hooks_a_repository_configures,the_doctor_report_of_sanoid_coverage,the_doctor_report_of_the_zfs_route
+SEV native/index 3 landing_commits,reading_and_writing_the_index_file_of_git,settings_that_decide_how_the_index_is_read
+SEV native/invocation 9 environment_variables_for_git_children,finding_the_real_git_program,relaying_what_git_writes_while_a_typed_command_runs,running_git_for_a_transaction,spellings_that_switch_the_wrapper_off,starting_git_and_describing_a_run,the_words_meant_for_this_wrapper,what_each_git_command_accepts,what_happens_when_you_type_a_command
+SEV native/landing 12 after_commit_work_of_the_service,asking_the_commit_service_to_save_a_commit,finishing_what_an_earlier_commit_service_left_open,holding_the_index_lock_for_the_commit_service,landing_commits,messages_between_the_wrapper_and_the_commit_service,pushing_what_the_commit_service_saved,syncing_files_off_the_waiting_path,telling_whether_an_earlier_commit_service_still_runs,the_commit_command,what_the_wrapper_asks_git_about_a_repository,work_left_for_the_service_to_finish_later
+SEV native/lfs 2 lines_about_worktrees_and_large_files,uploading_large_files
+SEV native/lock 7 clearing_leftover_reference_locks,finding_who_holds_a_lock_file,running_git_push_until_it_ends_or_stalls,starting_git_and_describing_a_run,waiting_for_the_index_lock_of_git,what_happens_when_you_type_a_command,which_programs_are_running_and_since_when
+SEV native/merge 4 merging_text_by_line_and_by_word,merging_without_touching_your_files,recovering_a_merge_that_was_cut_short,rerunning_a_merge_word_by_word
+SEV native/process 4 starting_programs_catching_signals_and_keeping_their_output,watching_a_started_program_until_it_stops_making_progress,which_programs_are_running_and_since_when,who_owns_a_transaction_folder
+SEV native/push 8 how_long_the_program_waits_for_git_steps,pushing_what_the_commit_service_saved,rules_about_what_a_commit_may_contain,running_git_push_until_it_ends_or_stalls,starting_programs_catching_signals_and_keeping_their_output,watching_a_started_program_until_it_stops_making_progress,which_programs_are_running_and_since_when,working_out_what_a_typed_push_would_send
+SEV native/repair 2 repairing_installed_packages,repairs_the_service_runs_for_a_new_worktree
+SEV native/repo_read 9 answering_questions_without_starting_git,finding_the_git_folders,reading_branches_tags_and_markers,reading_git_settings_from_files,reading_saved_commits_and_files,running_git_for_a_transaction,running_policies_and_settling_their_corrections,starting_git_and_describing_a_run,what_the_wrapper_asks_git_about_a_repository
+SEV native/service 12 after_commit_work_of_the_service,asking_the_commit_service_to_save_a_commit,how_long_the_program_waits_for_git_steps,landing_commits,log_lines_of_the_commit_service,messages_between_the_wrapper_and_the_commit_service,naming_the_service_of_one_worktree,reviewing_landed_commits_against_standards,sending_log_entries_to_the_system_journal,stopping_the_program_at_a_named_step_for_tests,talking_to_the_systemd_user_manager,the_service_program
+SEV native/shadow 2 replaying_changes_onto_new_commits,the_hidden_second_git_folder
+SEV native/subvolume 5 converting_the_main_checkout,fast_copies_and_swaps_on_linux,file_operations_that_never_follow_a_link,sha_1_and_sha_256_of_bytes,which_disk_a_folder_is_on
+SEV native/transaction 6 running_git_for_a_transaction,saving_files_so_a_crash_leaves_no_half_file,starting_git_and_describing_a_run,state_shared_by_preparing_and_landing_a_commit,stopping_the_program_at_a_named_step_for_tests,who_owns_a_transaction_folder
+SEV native/worktree 14 converting_a_linked_worktree,file_operations_that_never_follow_a_link,is_the_worktree_clean,lines_about_worktrees_and_large_files,log_lines_of_the_commit_service,making_a_worktree_quickly,planning_a_worktree_add_and_what_git_made,recording_where_worktree_add_spent_its_time,removing_a_linked_worktree,repairing_installed_packages,saving_files_so_a_crash_leaves_no_half_file,the_snapshots_a_removal_takes_before_it_goes,the_trash_a_worktree_removal_sets_aside,what_the_wrapper_asks_git_about_a_repository
+SEV native/worktree_copying 3 copying_ignored_files_around_one_git_command,copying_ignored_files_into_a_stage,what_happens_when_you_type_a_command
+
+NONE native/checkout_propagation 0 -
+NONE native/group_drop_report 0 -
+NONE native/machine_route_facts 0 -
+NONE native/reading_what_a_commit_would_save 0 -
+NONE native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index 0 -
+NONE native/running_every_check_in_order 1 the_built_in_policies
+NONE native/running_every_check_in_order/checking_version_bumps_in_a_commit 0 -
+NONE native/running_every_check_in_order/running_policies_and_settling_their_corrections 0 -
+NONE native/running_every_check_in_order/the_built_in_policies 1 the_built_in_policies
+NONE native/running_every_check_in_order/the_list_of_checks_every_commit_runs 0 -
+NONE native/safe_file_saving 0 -
+NONE native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file 0 -
+NONE native/source_guard 0 -
+NONE native/testing 0 -
+NONE native/the_dataset_the_checkout_sits_on 1 the_dataset_the_checkout_sits_on
+NONE native/the_zfs_kernel_gate 1 the_zfs_kernel_gate
+NONE native/understanding_the_git_command_you_typed 0 -
+NONE native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper 0 -
+NONE native/worktree_clone_cancel_and_settle_commands 0 -
+NONE native/worktree_clone_mount_event_filter 0 -
+NONE native/worktree_clone_mount_sweep_merge 0 -
+NONE native/worktree_clone_shutdown_unmount_pass 0 -
+
+===== mod-lines-of-the-24-several-indexes-2026-12-08.txt (a file the read-only round kept; copied by the coordinating session) =====
+folders: 24
+native/shadow: 28 mod lines, 0 with no placement
+native/conflict: 29 mod lines, 0 with no placement
+native/lfs: 24 mod lines, 0 with no placement
+native/health: 12 mod lines, 2 with no placement
+    NO PLACEMENT  doctor_zfs_route  #[path = None]  file None  (no file)
+    NO PLACEMENT  sanoid_coverage  #[path = None]  file None  (no file)
+native/landing: 244 mod lines, 0 with no placement
+native/index: 29 mod lines, 0 with no placement
+native/process: 44 mod lines, 0 with no placement
+native/worktree_copying: 106 mod lines, 1 with no placement
+    NO PLACEMENT  one_mended_command_of_each_program_tests  #[path = one_mended_command_of_each_program_tests.rs]  file one_mended_command_of_each_program_tests.rs  (unplaced)
+native/candidate: 26 mod lines, 0 with no placement
+native/worktree: 230 mod lines, 0 with no placement
+native/lock: 48 mod lines, 2 with no placement
+    NO PLACEMENT  git_stop_lock_tests  #[path = None]  file git_stop_lock_tests.rs  (unplaced)
+    NO PLACEMENT  lock_holder_records_tests  #[path = lock_holder_records_tests.rs]  file lock_holder_records_tests.rs  (unplaced)
+native/command: 66 mod lines, 0 with no placement
+native/config: 13 mod lines, 0 with no placement
+native/commit: 88 mod lines, 0 with no placement
+native/foundation: 90 mod lines, 0 with no placement
+native/invocation: 53 mod lines, 1 with no placement
+    NO PLACEMENT  typed_network_command_relay  #[path = None]  file None  (no file)
+native/repair: 39 mod lines, 0 with no placement
+native/service: 142 mod lines, 0 with no placement
+native/repo_read: 66 mod lines, 1 with no placement
+    NO PLACEMENT  reader_fsmonitor_tests  #[path = None]  file reader_fsmonitor_tests.rs  (unplaced)
+native/merge: 122 mod lines, 0 with no placement
+native/dependent_version: 23 mod lines, 1 with no placement
+    NO PLACEMENT  dependent_version_differential_tests  #[path = None]  file dependent_version_differential_tests.rs  (unplaced)
+native/push: 100 mod lines, 3 with no placement
+    NO PLACEMENT  push_patience_tests  #[path = None]  file push_patience_tests.rs  (unplaced)
+    NO PLACEMENT  push_wait_tests  #[path = None]  file push_wait_tests.rs  (unplaced)
+    NO PLACEMENT  push_slow_server_tests  #[path = None]  file push_slow_server_tests.rs  (unplaced)
+native/transaction: 15 mod lines, 0 with no placement
+native/subvolume: 88 mod lines, 2 with no placement
+    NO PLACEMENT  subvolume_no_data_is_lost_tests  #[path = None]  file subvolume_no_data_is_lost_tests.rs  (unplaced)
+    NO PLACEMENT  subvolume_btrfs_tests  #[path = None]  file subvolume_btrfs_tests.rs  (unplaced)
+mod lines with no placement over the 24 folders: 13

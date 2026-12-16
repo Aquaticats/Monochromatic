@@ -83,11 +83,9 @@ cli-git: commit saved locally, but auto-push to origin failed; run `git push` wh
 
 Git refuses the plain `git push` before contacting the remote,
 so the output has no `[rejected]` marker,
-and
-`reconcile_divergent_push` (`src/native/auto_push_reconcile.rs`) is never reached.
+and `reconcile_divergent_push` (`src/native/auto_push_reconcile.rs`) is never reached.
 `read_destination` in the same file already names this destination:
-for a non-triangular `simple` setup it is the
-tracked ref (`refs/heads/main`).
+for a non-triangular `simple` setup it is the tracked ref (`refs/heads/main`).
 
 ### Control: auto-push on a checked-out `main` already stacks
 
@@ -101,8 +99,7 @@ main and the worktree were fast-forwarded to it.
 ```
 
 The mechanism (`reconcile_divergent_push`) fetches into a private ref,
-builds the merge with `git merge-tree
---write-tree` and `git commit-tree`,
+builds the merge with `git merge-tree --write-tree` and `git commit-tree`,
 pushes it,
 and retries up to `MAX_RECONCILE_ATTEMPTS` (10).
 It never touches the worktree before the push,
@@ -124,16 +121,14 @@ This fixes failure 3 and needs no policy decision beyond the one the user alread
 When the wrapper forwarded an explicit `git push` and the result matches `was_rejected_as_stale`:
 - Take the destination from the push's own refspec (`<src>:<dst>`,
   or a branch name) and the remote argument,
-  not from
-  branch configuration.
+  not from branch configuration.
 - Resolve `<src>` to a commit (works for `HEAD`,
   including detached).
 - Run the existing loop:
   fetch the remote tip into a private ref,
   merge in the object store,
   push the merge,
-  retry up to
-  10 times,
+  retry up to 10 times,
   report each integration.
 - Re-run the push-time policies on what the merge adds (the range from the remote tip to the merge) before each push,
   so a merge that brings in refused content stops.
@@ -148,8 +143,7 @@ When the wrapper forwarded an explicit `git push` and the result matches `was_re
   and multi-ref pushes unchanged.
 - After success,
   fast-forward the checked-out branch only when `<src>` is that branch and the worktree allows it,
-  as
-  `advance_local_branch` does;
+  as `advance_local_branch` does;
   a detached HEAD or a differently named source stays where it is,
   and the report says so.
 
@@ -168,8 +162,7 @@ as one release for both changes.
 1.  Integration style.
     Recommended:
     merge (as auto-push does today),
-    because it never rewrites a commit the caller may
-    already have shared,
+    because it never rewrites a commit the caller may already have shared,
     and the loop exists and is mutation-tested.
     Rebase would give linear history but rewrites local commits and needs a worktree.
 2.  Scope of explicit pushes.
@@ -202,8 +195,7 @@ before any code.
   so the terminal output is unchanged.
 - No output parsing is needed for an explicit push:
   after a non-zero exit,
-  the loop fetches the destination tip and
-  compares ancestry,
+  the loop fetches the destination tip and compares ancestry,
   and it already returns the original result when the remote is not a divergence
   (authentication,
   offline and hook refusals fetch-fail or find the remote behind).
@@ -213,16 +205,14 @@ before any code.
 - `probe_manual_push_updates` (`src/native/manual_push_probe.rs`) already resolves,
   per update,
   the remote name,
-  the
-  destination ref,
+  the destination ref,
   the local object and the remote's current object via `ls-remote`.
   Change B reuses it after a failure;
   no refspec parser is written.
 - Policies on the merge:
   the merge is pushed by the wrapper invoking itself (`push <remote> <merge>:<ref>`) with an
   environment marker that disables a second reconcile,
-  so the normal pre-forward and manual-push gates run on the
-  integrated result with no second policy path.
+  so the normal pre-forward and manual-push gates run on the integrated result with no second policy path.
   Auto-push's own merge push stays as it is in this release (it pushes with real git and runs no push-time policy);
   that gap is recorded in the handover and not changed here,
   because a gate on it would stop merges that publish today.
@@ -249,8 +239,7 @@ before any code.
   detached-HEAD push,
   branch-name mismatch auto-push,
   a conflict,
-  a policy
-  refusal on the merge,
+  a policy refusal on the merge,
   the 10-attempt exhaustion,
   and `--dry-run`/force unchanged.
 - The podman harness above,

@@ -17,26 +17,44 @@
 /// Import configuration reads,
 ///  the tracked-path matcher,
 ///  object ids and destination classification.
-/// Import the parsed document whose images and definitions name candidate paths.
+/// Import the one list of destinations the rule checks.
 use crate::{
     markdown_lfs_config::{
-        LFS_CONFIG_FILENAME, LfsConfigError, read_lfs_object_base, read_optional_text,
+        LFS_CONFIG_FILENAME,
+        LfsConfigError,
+        read_lfs_object_base,
+        read_optional_text,
     },
+    markdown_lfs_destinations::image_urls,
     markdown_lfs_oid::lfs_oid_of_bytes,
-    markdown_lfs_patterns::{PathPatterns, lfs_tracked_patterns},
+    markdown_lfs_patterns::{
+        PathPatterns,
+        lfs_tracked_patterns,
+    },
     markdown_lfs_target::{
-        apply_segments, lexical_normal, object_url_parts, relative_target_path, repo_relative,
+        apply_segments,
+        lexical_normal,
+        object_url_parts,
+        relative_target_path,
+        repo_relative,
     },
     markdown_source::MarkdownSource,
 };
-/// Import node kinds and the typed image and definition payload decoders.
-use satteri_ast::mdast::{MdastNodeType, decode_definition_data, decode_image_data};
 /// Import an ordered map (deterministic iteration) and a lock for the shared per-run cache.
 use std::{
     collections::BTreeMap,
-    io::ErrorKind,
-    path::{Path, PathBuf},
-    sync::{Mutex, MutexGuard},
+    io::{
+        ErrorKind,
+        Read,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
+    sync::{
+        Mutex,
+        MutexGuard,
+    },
 };
 
 /// What:
@@ -93,6 +111,27 @@ pub enum LfsImageTarget {
 }
 
 /// What:
+///  The largest `max-image-bytes` value the rule reads one tracked image under:
+///  every value of `u64` but the largest.
+/// Why:
+///  The rule reads one byte past the bound,
+///  so it can refuse an image that is over the bound,
+///  and `u64::MAX + 1` has no answer:
+///  a release build wraps it to zero,
+///  reads no byte at all and hashes empty input.
+///  A configuration asking for more is refused when it loads,
+///  naming this value as the largest one it takes.
+///  `u64` rather than `usize` is the bound's own type,
+///  because the reader counts file bytes and not memory addresses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The largest bound a read of "bound + 1" bytes can represent.
+/// const MAX_IMAGE_BYTES_BOUND = 18446744073709551614n;
+/// ```
+pub const MAX_IMAGE_BYTES_BOUND: u64 = u64::MAX - 1;
+
+/// What:
 ///  Repository-wide facts shared by every file under one `.lfsconfig`.
 /// Why:
 ///  The object base and tracked patterns are read once;
@@ -113,9 +152,9 @@ pub struct LfsImageRepo {
     pub object_base: String,
     /// Compiled `filter=lfs` patterns of the root `.gitattributes`.
     tracked: PathPatterns,
-    /// Resolved targets by normalized repository path;
+    /// Resolved targets by normalized repository path and the bound they were read under;
     ///  `Mutex` lets worker threads share one repository.
-    resolved: Mutex<BTreeMap<String, LfsImageTarget>>,
+    resolved: Mutex<BTreeMap<(String, u64), LfsImageTarget>>,
 }
 
 /// What:
@@ -155,7 +194,10 @@ pub struct LfsImageContext {
 /// ```
 impl LfsImageContext {
     /// Return an owned copy so the caller is not tied to this context's borrow.
-    pub fn resolve_target(&self, repo_relative_path: &str) -> LfsImageTarget {
+    pub fn resolve_target(
+        &self,
+        repo_relative_path: &str,
+    ) -> LfsImageTarget {
         if let Some(target) = self.targets.get(repo_relative_path) {
             return target.clone();
         }
@@ -166,8 +208,7 @@ impl LfsImageContext {
 /// What:
 ///  The nearest directory,
 ///  starting at `start` and walking toward the filesystem root,
-///  that
-/// holds a regular `.lfsconfig` file,
+///  that holds a regular `.lfsconfig` file,
 ///  never past the top of the checkout `start` belongs to.
 /// Why:
 ///  That directory is the repository root object paths are relative to.
@@ -214,8 +255,7 @@ pub(crate) fn find_lfs_repo_root(start: &Path) -> Result<Option<PathBuf>, LfsCon
 ///  a file or anything else that exists.
 /// Why:
 ///  One marker serves both shapes Git writes,
-///  and a marker that exists but cannot be examined is still the boundary of what this process
-///  may read above,
+///  and a marker that exists but cannot be examined is still the boundary of what this process may read above,
 ///  so discovery stops there rather than risking another checkout's endpoint.
 ///
 /// In TS you'd write (pseudocode):
@@ -269,7 +309,7 @@ pub fn discover_lfs_image_repo(start: &Path) -> Result<Option<LfsImageRepo>, Lfs
         repo_root,
         object_base,
         tracked,
-        resolved: Mutex::new(BTreeMap::<String, LfsImageTarget>::new()),
+        resolved: Mutex::new(BTreeMap::<(String, u64), LfsImageTarget>::new()),
     }));
 }
 
@@ -277,8 +317,7 @@ pub fn discover_lfs_image_repo(start: &Path) -> Result<Option<LfsImageRepo>, Lfs
 ///  Whether the rule's `exclude` patterns name a file under lint.
 /// Why:
 ///  Patterns are relative to the repository root;
-///  a file outside the repository is never
-/// excluded by them.
+///  a file outside the repository is never excluded by them.
 ///  Only the root is needed,
 ///  so exclusion is decided before the repository's
 /// endpoint is read and an excluded file is unaffected by an unusable endpoint.
@@ -287,7 +326,11 @@ pub fn discover_lfs_image_repo(start: &Path) -> Result<Option<LfsImageRepo>, Lfs
 /// ```ts
 /// function isExcluded(repoRoot, filePath, exclude): boolean;
 /// ```
-pub fn is_excluded(repo_root: &Path, file_path: &Path, exclude: &PathPatterns) -> bool {
+pub fn is_excluded(
+    repo_root: &Path,
+    file_path: &Path,
+    exclude: &PathPatterns,
+) -> bool {
     let normal: PathBuf = lexical_normal(file_path);
     let Some(relative): Option<String> = repo_relative(repo_root, &normal) else {
         return false;
@@ -320,6 +363,7 @@ impl LfsImageRepo {
         &self,
         relative: &str,
         absolute: &Path,
+        max_bytes: u64,
     ) -> Result<LfsImageTarget, LfsConfigError> {
         match std::fs::metadata(absolute) {
             Ok(metadata) => {
@@ -342,97 +386,121 @@ impl LfsImageRepo {
         if !self.tracked.matches(relative) {
             return Ok(LfsImageTarget::Plain);
         }
-        match std::fs::read(absolute) {
-            Ok(bytes) => {
-                return Ok(LfsImageTarget::Lfs {
-                    oid: lfs_oid_of_bytes(bytes.as_slice()),
-                });
-            }
+        // What: the file opened for a bounded read, or the error that kept it from opening.
+        // Why: hashing the object id needs the bytes, and no more than the bound may be held.
+        let file: std::fs::File = match std::fs::File::open(absolute) {
+            Ok(found) => found,
             Err(error) => {
                 return Err(LfsConfigError {
                     message: format!("Cannot read image target {}: {error}.", absolute.display()),
                 });
             }
+        };
+        // One byte past the bound, so an image over it is refused rather than read whole.
+        // No size is checked before this read: the extra byte is what notices an image over the bound.
+        // A configuration value past `MAX_IMAGE_BYTES_BOUND` never reaches this read: the option refuses it at load.
+        let mut bytes: Vec<u8> = Vec::<u8>::new();
+        // What: the bound plus the one byte that proves the file did not stop at the bound,
+        // or the bound itself when a caller passes the largest value it can.
+        // Why: a read of exactly the bound cannot tell a file of that size from a longer one,
+        // and adding one to `u64::MAX` would overflow in a caller that names no limit at all.
+        let probe: u64 = max_bytes.saturating_add(1);
+        if let Err(error) = file.take(probe).read_to_end(&mut bytes) {
+            return Err(LfsConfigError {
+                message: format!("Cannot read image target {}: {error}.", absolute.display()),
+            });
         }
+        if bytes.len() as u64 > max_bytes {
+            return Err(LfsConfigError {
+                message: format!(
+                    "Cannot read image target {}: it is over the {max_bytes} bytes the rule's `max-image-bytes` option allows, so raise that option or point the image at a smaller file.",
+                    absolute.display()
+                ),
+            });
+        }
+        return Ok(LfsImageTarget::Lfs {
+            oid: lfs_oid_of_bytes(bytes.as_slice()),
+        });
     }
 
     /// What:
     ///  Resolve a forward-slash path as a destination names it.
     /// Why:
     ///  `.` and `..` segments are resolved lexically first;
-    ///  a path that leaves the repository
-    /// is missing from it and is never read,
-    ///  so a Markdown file cannot make the linter open files
-    /// outside the repository.
+    ///  a path that leaves the repository is missing from it and is never read,
+    ///  so a Markdown file cannot make the linter open files outside the repository.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function resolveTarget(repoRelativePath: string): LfsImageTarget;
+    /// function resolveTarget(repoRelativePath: string, maxImageBytes: number): LfsImageTarget;
     /// ```
     pub fn resolve_target(
         &self,
         repo_relative_path: &str,
+        max_image_bytes: u64,
     ) -> Result<LfsImageTarget, LfsConfigError> {
         let absolute: PathBuf = apply_segments(&self.repo_root, repo_relative_path);
         let Some(relative): Option<String> = repo_relative(&self.repo_root, &absolute) else {
             return Ok(LfsImageTarget::Missing);
         };
+        // What: the cache key, which pairs the path with the bound it was read under.
+        // Why: one run can match two configuration blocks with different bounds, and an answer read under a smaller bound is not the same answer.
+        let key: (String, u64) = (relative.clone(), max_image_bytes);
         {
             // The guard is dropped at the end of this block so the lock is not held during file reads.
-            let cache: MutexGuard<'_, BTreeMap<String, LfsImageTarget>> = self
+            let cache: MutexGuard<'_, BTreeMap<(String, u64), LfsImageTarget>> = self
                 .resolved
                 .lock()
                 .expect("target cache lock is not poisoned");
-            if let Some(target) = cache.get(relative.as_str()) {
+            if let Some(target) = cache.get(&key) {
                 return Ok(target.clone());
             }
         }
-        let target: LfsImageTarget = self.read_target(relative.as_str(), &absolute)?;
-        let mut cache: MutexGuard<'_, BTreeMap<String, LfsImageTarget>> = self
+        let target: LfsImageTarget =
+            self.read_target(relative.as_str(), &absolute, max_image_bytes)?;
+        let mut cache: MutexGuard<'_, BTreeMap<(String, u64), LfsImageTarget>> = self
             .resolved
             .lock()
             .expect("target cache lock is not poisoned");
-        cache.insert(relative, target.clone());
+        cache.insert(key, target.clone());
         return Ok(target);
     }
 }
 
 /// What:
-///  Prepare one file's context by resolving every path an image or image definition may name.
+///  Prepare one file's context by resolving every path a written destination may name.
 /// Why:
 ///  The rule then decides fixes synchronously;
-///  a fix only swaps a destination between the
-/// relative and object forms of the same path,
+///  a fix only swaps a destination between the relative and object forms of the same path,
 ///  so the candidate set is stable across fix passes.
+///  The destinations are the same list the rule walks,
+///  so a form added there is resolved here too.
 /// `file_path` is absolute;
 ///  `.` and `..` components are resolved lexically first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function prepareLfsImageContext({ repo, filePath, document }): LfsImageContext;
+/// function prepareLfsImageContext({ repo, filePath, document, maxImageBytes }): LfsImageContext;
 /// ```
 pub fn prepare_lfs_image_context(
     repo: &LfsImageRepo,
     file_path: &Path,
     document: &MarkdownSource,
+    max_image_bytes: u64,
 ) -> Result<LfsImageContext, LfsConfigError> {
     let normal: PathBuf = lexical_normal(file_path);
     let mut targets: BTreeMap<String, LfsImageTarget> = BTreeMap::<String, LfsImageTarget>::new();
-    for id in document.visible_nodes() {
-        let kind: MdastNodeType = document.kind(*id);
-        let url: &str = if kind == MdastNodeType::Image {
-            document.text(decode_image_data(document.data(*id)).url)
-        } else if kind == MdastNodeType::Definition {
-            document.text(decode_definition_data(document.data(*id)).url)
-        } else {
-            continue;
-        };
+    for written in image_urls(document) {
+        // What: the destination text both classifications below read.
+        // Why: the rule classifies the same written text, so a path resolved here is the path it reports.
+        let url: &str = written.url.as_str();
         if let Some(parts) = object_url_parts(url, repo.object_base.as_str()) {
-            let target: LfsImageTarget = repo.resolve_target(parts.repo_relative_path.as_str())?;
+            let target: LfsImageTarget =
+                repo.resolve_target(parts.repo_relative_path.as_str(), max_image_bytes)?;
             targets.insert(parts.repo_relative_path, target);
         }
         if let Some(path) = relative_target_path(url, &normal, &repo.repo_root) {
-            let target: LfsImageTarget = repo.resolve_target(path.as_str())?;
+            let target: LfsImageTarget = repo.resolve_target(path.as_str(), max_image_bytes)?;
             targets.insert(path, target);
         }
     }

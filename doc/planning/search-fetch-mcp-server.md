@@ -75,6 +75,14 @@ each open for veto:
   the shared schema must stay an open object so `collectIgnoredKeys`
   keeps warning on ignored `web_fetch` knobs instead of the host rejecting them.
 
+Note added 2026-12-15T18:25:01-05:00:
+the `Q9` entry that follows repeats the `Q9` entry under `Settled decisions` word for word,
+and `Q11`,
+`Q12`,
+and `Q13` are interview-settled decisions,
+not unilateral picks open to veto.
+The bullets between the `Recorded without asking` heading and that `Q9` entry are the items recorded without asking.
+
 - Q9:
   README snippets cover generic stdio and open-codereview.ai only;
   live verification runs against OpenCodeReview (`ocr` on PATH),
@@ -87,8 +95,7 @@ each open for veto:
 - Q12:
   the truncation port lives in its own package `package/agent-harness-shared/truncate`,
   named `@monochromatic-dev/agent-harness-shared-truncate`,
-  differential-tested against pi's helpers
-  with pi in devDependencies only.
+  differential-tested against pi's helpers with pi in devDependencies only.
 - Q13:
   no `AGENTS.md` edit;
   the user enforces the rg rule another way.
@@ -98,6 +105,18 @@ each open for veto:
 Empty.
 The design tree is fully visited;
 implementation waits for the user's confirmation of the shared understanding.
+
+Note added 2026-12-15T18:25:01-05:00:
+the implementation followed in commits `0569363baa`,
+`5dd57d5489`,
+`9275005b86`,
+`d09c24fec1`,
+and `3ff702ed39` on 2026-10-04,
+recorded under `Implementation` and `Verification record` in this document;
+the packages `package/agent-harness-shared/truncate`,
+`package/search-fetch/core`,
+and `package/search-fetch/mcp` are in the tree.
+The frontier paragraph is the pre-implementation state.
 
 ## Evidence
 
@@ -170,8 +189,7 @@ Source of truth:
 
 - OCR is an MCP client over stdio using `github.com/modelcontextprotocol/go-sdk v1.6.1` (`go.mod:12`).
 - Servers are configured under `mcp_servers.<name>` in `~/.opencodereview/config.json`,
-  writable via
-  `ocr config set mcp_servers.<name>.command|args|tools|setup|env`;
+  writable via `ocr config set mcp_servers.<name>.command|args|tools|setup|env`;
   `tools` is an optional allowlist.
 - Tool names share a namespace with built-ins (`task_done`,
   `code_comment`,
@@ -187,8 +205,7 @@ Source of truth:
   so OCR never follows MCP resources.
 - Consequence:
   the Q8 resource is inert in the verification host,
-  and inline resource content would add a
-  placeholder line to its review context.
+  and inline resource content would add a placeholder line to its review context.
 
 ### Evidence hygiene
 
@@ -233,8 +250,7 @@ Nothing remains open from the confirmed plan.
 ## Implementation
 
 Shaped exactly as the interview recorded,
-with these commits (subjects are verbatim history and keep their retired
-scopes;
+with these commits (subjects are verbatim history and keep their retired scopes;
 the 2026-10-31 names are mapped in `doc/planning/search-fetch-cli.md`):
 
 - `feat(agent-harness-shared-truncate)`:
@@ -275,8 +291,7 @@ zero lint findings on every package touched):
   6 protocol cases including the truncated-resource round trip.
 
 Guard proof (GFP):
-the parity suite was shown to fail against `piTruncateHead` after sabotaging the port's
-separator accounting,
+the parity suite was shown to fail against `piTruncateHead` after sabotaging the port's separator accounting,
 then the port was restored and re-proved green.
 
 Scripted MCP client against the built bin
@@ -294,8 +309,7 @@ Scripted MCP client against the built bin
 
 Live OpenCodeReview verification (the one real host from Q9):
 
-- `ocr config set mcp_servers.search-fetch.{command,args,tools}` written to
-  `~/.opencodereview/config.json`.
+- `ocr config set mcp_servers.search-fetch.{command,args,tools}` written to `~/.opencodereview/config.json`.
 - One real `ocr review` on a throwaway repository diff,
   provider `hyper/glm-5.3-flash`.
 - The review agent called `web_search` five times and `web_fetch` five times through this server,
@@ -312,12 +326,10 @@ Live OpenCodeReview verification (the one real host from Q9):
   a complete typed `ExtensionToolContext` double (real `ModelRegistry` over offline stores,
   throwing getters where no value exists);
   `mise.verify-extension.ts`'s fake `ExtensionAPI` implements its seven missing members;
-  `mcp/stdio`'s `strictArguments` builds its prototype-free entries with a
-  `{ __proto__: null, ...entries }` literal,
+  `mcp/stdio`'s `strictArguments` builds its prototype-free entries with a `{ __proto__: null, ...entries }` literal,
   which keeps the generic type without assertions.
   The plugin and `mcp/stdio` both reach zero lint findings.
 - The blocklist error text keeps its `pi-search-fetch` wording on both surfaces for parity.
 - Multi-package commits crash the `mono/dependent-version-bump` policy plugin;
   worked around with per-package commits,
-  recorded in
-  `doc/troubleshooting/cli-git-dependent-version-bump-decoder.md`.
+  recorded in `doc/troubleshooting/cli-git-dependent-version-bump-decoder.md`.

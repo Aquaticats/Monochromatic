@@ -9,13 +9,27 @@
 //! every wait advances timers and lets the workers answer.
 
 /// The complete reader fixture and its disposable project.
-use super::find_tests::{Reader, memory_project, reader};
+use super::find_tests::{
+    Reader,
+    memory_project,
+    reader,
+};
 /// Window resizing and layout settling for exact sizes.
-use super::sidebar_tests::{GUTTER, HEADER, TEXT_LEFT, resize};
+use super::sidebar_tests::{
+    GUTTER,
+    HEADER,
+    TEXT_LEFT,
+    resize,
+};
 /// The production window and its state.
 use super::{
-    AppWindow, State,
-    tile_reads::{same_rows, shown, sign_pixels},
+    AppWindow,
+    State,
+    tile_reads::{
+        same_rows,
+        shown,
+        sign_pixels,
+    },
 };
 /// The wrap width rule and the worker's gates and limits.
 use super::{
@@ -24,16 +38,30 @@ use super::{
     tile::current_key,
     tile_build::PASS_GATE,
     tile_pass::TAKE_LIMIT,
-    viewport::{CARET_ROOM, place, wrap_width},
+    viewport::{
+        CARET_ROOM,
+        place,
+        wrap_width,
+    },
 };
 /// Bounded waiting that advances native timers until a state the test checks holds.
 use crate::native::waiting_tests::Waiting;
 /// Library types that give the expected values.
-use ide_app::{row_map::RowMap, shaped_text::TextShaper};
+use ide_app::{
+    row_map::RowMap,
+    shaped_text::TextShaper,
+};
 /// Toolkit events and models.
 use slint::{
-    ComponentHandle, LogicalPosition, Model,
-    platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+    ComponentHandle,
+    LogicalPosition,
+    Model,
+    platform::{
+        Key,
+        PointerEventButton,
+        WindowEvent,
+        update_timers_and_animations,
+    },
 };
 /// Shared state,
 /// files,
@@ -42,7 +70,10 @@ use std::{
     cell::RefCell,
     fs,
     rc::Rc,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// Longest wait for a worker answer;
@@ -68,8 +99,7 @@ pub(super) fn long_text(count: usize) -> String {
 }
 
 /// Lines that start with a tab and wrap to several rows:
-/// a tile of them is more work than the window thread's allowance
-///  covers,
+/// a tile of them is more work than the window thread's allowance covers,
 /// so every new width goes to the worker.
 pub(super) fn tabbed_text(count: usize) -> String {
     let mut text = String::new();
@@ -82,7 +112,11 @@ pub(super) fn tabbed_text(count: usize) -> String {
 }
 
 /// The window y of the code row of `top_line`.
-fn screen(state: &Rc<RefCell<State>>, top_line: usize, window: &AppWindow) -> f32 {
+fn screen(
+    state: &Rc<RefCell<State>>,
+    top_line: usize,
+    window: &AppWindow,
+) -> f32 {
     return state.borrow().row_map.code_top(top_line) + window.get_scroll_y();
 }
 
@@ -95,7 +129,10 @@ fn worker_measured_ahead(state: &Rc<RefCell<State>>) -> bool {
 }
 
 /// A press and release at `position` after the double-click interval has passed.
-fn click(window: &AppWindow, position: LogicalPosition) {
+fn click(
+    window: &AppWindow,
+    position: LogicalPosition,
+) {
     std::thread::sleep(Duration::from_millis(520));
     window.window().dispatch_event(WindowEvent::PointerPressed {
         position,
@@ -111,7 +148,10 @@ fn click(window: &AppWindow, position: LogicalPosition) {
 }
 
 /// Whether the worker has measured the whole text at the current wrap width and nothing is queued.
-pub(super) fn measured(state: &Rc<RefCell<State>>, scale: f32) -> bool {
+pub(super) fn measured(
+    state: &Rc<RefCell<State>>,
+    scale: f32,
+) -> bool {
     let current = state.borrow();
     let mut posted = None;
     if let Some((key, _)) = current.pass_posted {
@@ -155,7 +195,10 @@ pub(super) fn open(text: &str) -> (tempfile::TempDir, Reader) {
 }
 
 /// The vertical extent a fresh shaper gives `text` when every line is measured at the state's wrap width.
-fn expected_extent(state: &Rc<RefCell<State>>, scale: f32) -> f32 {
+fn expected_extent(
+    state: &Rc<RefCell<State>>,
+    scale: f32,
+) -> f32 {
     let current = state.borrow();
     let lines = current.document.text().len_lines();
     let mut shaper = TextShaper::new();
@@ -386,8 +429,7 @@ fn the_extent_settles_as_chunks_arrive() {
 
 /// Opening a very long file never blocks the window thread:
 /// the pass runs on the worker,
-/// the window takes a bounded
-/// amount from it per callback,
+/// the window takes a bounded amount from it per callback,
 /// and shapes no line beyond its first tile.
 #[test]
 fn opening_fifty_thousand_lines_never_blocks_the_window_thread() {
@@ -450,8 +492,7 @@ fn opening_fifty_thousand_lines_never_blocks_the_window_thread() {
 }
 
 /// A new width breaks the kept rows again on the worker without shaping them,
-/// and the window thread brings in only the
-///  lines of its tile,
+/// and the window thread brings in only the lines of its tile,
 /// within its allowance;
 /// the extent follows.
 #[test]
@@ -621,7 +662,11 @@ fn the_caret_after_a_full_row_stays_inside_the_view() {
 
 /// The window point over visual row `visual` of the first line,
 /// `x` logical pixels into the text.
-fn point(window: &AppWindow, visual: usize, x: f32) -> LogicalPosition {
+fn point(
+    window: &AppWindow,
+    visual: usize,
+    x: f32,
+) -> LogicalPosition {
     return LogicalPosition::new(
         TEXT_LEFT + x,
         HEADER + visual as f32 * 24.0 + 12.0 + window.get_scroll_y(),
@@ -672,8 +717,7 @@ fn a_click_on_a_continuation_row_places_the_caret_in_that_row() {
 }
 
 /// A click on either side of a wrap offset keeps the side that was clicked:
-/// left of the first glyph of the lower row
-///  the caret stands on the lower row,
+/// left of the first glyph of the lower row the caret stands on the lower row,
 /// right of the last glyph of the upper row it stands on the upper row.
 #[test]
 fn a_click_at_a_wrap_offset_keeps_the_side_that_was_clicked() {

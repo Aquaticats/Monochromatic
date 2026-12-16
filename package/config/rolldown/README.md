@@ -8,8 +8,8 @@ and `doc/philosophy/tool-choices.md` for the bundler decision.
 ## Pi dependency trust
 
 PJJ:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Flavors
@@ -32,10 +32,10 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
   output `dist/client/[name].js`.
 
 AP5:
- Client-side bundling packages:
- add `rolldown.client.config.ts` extending `@monochromatic-dev/config-rolldown/.client.ts`,
- a `build:js:client` task,
- and this package as a devDependency.
+Client-side bundling packages:
+add `rolldown.client.config.ts` extending `@monochromatic-dev/config-rolldown/.client.ts`,
+a `build:js:client` task,
+and this package as a devDependency.
 
 ## Behavior notes
 
@@ -61,6 +61,36 @@ AP5:
 - Targets come from Browserslist through `browserslistTargets`,
   formatted as rolldown engine strings
   (rolldown rejects raw Browserslist queries).
-- Raw rolldown's `output.cleanDir` is per-config and not watch-safe;
-  per-entry configs sharing an out dir keep it off
-  and rely on the owning mise task's pre-clean step.
+- A Node flavor build never deletes a file of its output directory before it has the file to put there.
+  `nodeConfig` hands the bundler a staging directory beside the output directory
+  (`<parent>/.<name>.building`) and `atomicOutputDirectoryPlugin` renames one staged file into place per emitted name,
+  shared chunks and assets first and entry chunks last,
+  in the ordered `post` group of `writeBundle`.
+  So every path under the output directory resolves to one whole file at every instant of a build:
+  the previous build's,
+  or this one's.
+  A build that dies before its write phase leaves the output directory untouched and its
+  staging directory behind for the next build of the same package to clear.
+  Rolldown's own watch message names where it wrote,
+  so it reads `√ Rebuilt dist/final/.node.building in 408.00 ms.`,
+  while by the time it prints the files are reachable under `dist/final/node`.
+  Files this build did not emit are removed once the new ones are in place,
+  which is the end state `output.cleanDir` produced;
+  a consumer that sets `cleanDir: false` keeps that removal off,
+  which is how a second config writing into a shared output directory leaves its sibling's files alone.
+- `perEntryNodeConfig` builds one config per entry.
+  Every config of one output directory stages into a folder of its own,
+  inside the shared staging directory (`<parent>/.node.building/<chunk name>`),
+  then renames each emitted file into place.
+  A folder per config is what keeps that safe:
+  a config clears its folder in `buildStart` and moves its files out in `writeBundle`,
+  so a shared folder would let one config delete files another staged.
+  The shared staging directory itself is removed by the last config to settle,
+  and a config that finds it still holding a sibling's folder leaves it.
+  Raw rolldown's `output.cleanDir` stays off there,
+  because it is per-config and not watch-safe:
+  a config cleaning the shared output directory would delete its siblings' files.
+  Nothing removes a file an earlier build emitted and this one does not,
+  so a stale bundle stays until something deletes it.
+- The client and neutral flavors' default configs still set `output.cleanDir: true` and write their files in place;
+  no command the repository installs runs from `dist/client` or `dist/final/neutral`.

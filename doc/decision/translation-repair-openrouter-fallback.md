@@ -58,8 +58,7 @@ and Synthetic and Hyper are expected to run dry often.
     no checker-side measurement exists for any model.
 - **The allowlist carries the whole roster.**
     The owner added `openai/gpt-oss-120b`,
-  `google/gemma-4-26b-a4b-it` and `deepseek/deepseek-v4-pro-0813`
-    to the account's model allowlist,
+  `google/gemma-4-26b-a4b-it` and `deepseek/deepseek-v4-pro-0813` to the account's model allowlist,
   so every roster model is buyable on OpenRouter.
     The question described gemma as a writer seat and the "add none" option as leaving "the editor stage on Qwen alone";
     gemma is a translator and Qwen3.8-27B a checker,
@@ -110,14 +109,12 @@ Measurements and the build record are in `doc/planning/translation-repair-openro
   chat completions**,
   by the owner's mid-session suggestion and by measurement.
     The three-transport probe (twenty attempts per roster model on chat completions,
-  the Anthropic
-    Messages endpoint and the Responses endpoint,
+  the Anthropic Messages endpoint and the Responses endpoint,
   every request under zero data retention and
     `require_parameters`) conformed on every chat completions attempt and answered fastest there;
     Messages answered Kimi-K3 eight times slower and conformed on 9 of 20 DeepSeek Flash attempts.
     The client (`openrouter-client.ts`) is the Synthetic body plus the `provider` field,
-  read by the same
-    stream reader;
+  read by the same stream reader;
   the Anthropic readers also learned to skip the `[DONE]` sentinel OpenRouter appends,
     since the Messages endpoint stays available for measurement.
 - **Roster on this provider**:
@@ -132,8 +129,7 @@ Measurements and the build record are in `doc/planning/translation-repair-openro
   Hyper,
   OpenRouter) walked by `routeProviderFor`;
     a refusal re-routes at most once per provider;
-  the non-conformant re-ask goes to the next wet provider
-    serving the model;
+  the non-conformant re-ask goes to the next wet provider serving the model;
   the all-dry error is `EveryProviderDryError`.
 - **Seats**:
   derived from where each model would be served (`providerServing`);
@@ -141,8 +137,7 @@ Measurements and the build record are in `doc/planning/translation-repair-openro
   gemma seated as the substitute checker there.
 - **Accounting**:
   `METERS` carries `openrouter=` and `openrouterUsd=`;
-  `SPEND` lines carry `cost=` in
-    USD from the wire;
+  `SPEND` lines carry `cost=` in USD from the wire;
   `spend-cost` keeps an OpenRouter USD bucket apart from hypercredits.
 - **Width**:
   32 concurrent chat completions per model completed 32 of 32 on two models,
@@ -150,51 +145,40 @@ Measurements and the build record are in `doc/planning/translation-repair-openro
     the client carries no per-model ceiling by default.
 - **GPT-5.6 Luna**,
   named by the owner as Responses-only,
-  is not viable under zero data retention as
-    measured (Messages 404 on data policy;
-  chat and Responses 9 and 11 of 20 with empty answers on the rest)
-    and is not seated.
+  is not viable under zero data retention as measured (Messages 404 on data policy;
+  chat and Responses 9 and 11 of 20 with empty answers on the rest) and is not seated.
 - **Parasail is ignored for MiniMax M3** (`7d680d7fa`):
   on the first live pass with OpenRouter in the order
     (keyword233,
   16:38 to 16:54 UTC) 16 of 31 MiniMax calls came back with an empty content channel,
-  and the
-    per-endpoint probe showed Parasail writing the whole JSON answer into the reasoning channel while ModelRun
+  and the per-endpoint probe showed Parasail writing the whole JSON answer into the reasoning channel while ModelRun
     answered every attempt.
   This is the owner's "some providers might serve some models in a horribly broken way",
     met on the first day,
   and the ignore list is the standing remedy:
-  an endpoint measured broken for a model is
-    named in that model's catalog row,
+  an endpoint measured broken for a model is named in that model's catalog row,
   with the measurement beside it.
 - **The first live pass settled** in 958 seconds for three slices,
-  inside the band of the day's earlier
-    keyword233 runs,
+  inside the band of the day's earlier keyword233 runs,
   with 146 OpenRouter calls at 0.38 USD,
   111 Synthetic calls,
   no refusal,
-  and
-    `verify-published` at 1 of 1.
+  and `verify-published` at 1 of 1.
   The all-dry benches and Qwen3.8-27B served by OpenRouter were not exercised,
     since Synthetic stayed wet.
 - **OpenInference is ignored for DeepSeek V4 Flash** (`08dffd481`):
   on the second live pass (keyword233,
-  17:06 to
-    17:28 UTC),
+  17:06 to 17:28 UTC),
   with the serving endpoint now on every stream line,
-  OpenInference finished 2 of its 6 streams
-    against Parasail's 12 of 13 and Inceptron's 4 of 5,
-  every cut being the straggler grace ending a stream still
-    in its reasoning channel.
+  OpenInference finished 2 of its 6 streams against Parasail's 12 of 13 and Inceptron's 4 of 5,
+  every cut being the straggler grace ending a stream still in its reasoning channel.
   The same reading left DeepInfra in place for gemma 4 26B (9 of 10 finished,
-  and
-    SiliconFlow would otherwise serve alone at the end of the provider order) and left Modal alone for glm-5.3
+  and SiliconFlow would otherwise serve alone at the end of the provider order) and left Modal alone for glm-5.3
     on one slow sample;
   the planning record carries the figures.
 - **The second live pass settled** in 1,293 seconds,
   above the day's band,
-  with the lanes phase carrying the
-    difference during a Synthetic 502/500 burst;
+  with the lanes phase carrying the difference during a Synthetic 502/500 burst;
   the Parasail ignore held (36 of 36 MiniMax calls to ModelRun,
     all completed),
   135 OpenRouter calls cost 0.45 USD,
@@ -202,35 +186,26 @@ Measurements and the build record are in `doc/planning/translation-repair-openro
 - **Rejected:
   re-routing on an exhausted transient-retry ladder.**
   Measured before building:
-  no exhausted ladder
-    on the four-entry Carena run,
+  no exhausted ladder on the four-entry Carena run,
   one voice lost that way in the whole archive,
   none on either OpenRouter pass.
 - **The OpenRouter-only bench ran live** (keyword233,
   18:15 to 18:36 UTC,
   Synthetic and Hyper keys unset):
-    settled in 1,248 seconds with `withheld=hf:moonshotai/Kimi-K3` and gemma as the substitute checker at every
-    phase,
+    settled in 1,248 seconds with `withheld=hf:moonshotai/Kimi-K3` and gemma as the substitute checker at every phase,
   0.76 USD over 235 costed calls,
   `verify-published` 1 of 1,
-  Qwen3.8-27B served by OpenRouter usable on
-    31 of 31 completed answers.
+  Qwen3.8-27B served by OpenRouter usable on 31 of 31 completed answers.
 - **The withhold reached only the judge benches** until `8848f070e`:
-  that pass bought six Kimi-K3 translations
-    on OpenRouter,
+  that pass bought six Kimi-K3 translations on OpenRouter,
   a quarter of its bill,
-  because the translator roster and the picture readers were the static
-    lists.
+  because the translator roster and the picture readers were the static lists.
   `JudgeSeats` now carries `translators` and `readers` filtered by the same rule,
-  and the picture stage
-    reads its own seats.
+  and the picture stage reads its own seats.
   The next pass then bought the model's first call from the block-pairing round,
-  which
-    took the static roster as insertion admission and the consolidation writers did,
-  so `68ad11530` adds
-    `roster` to `JudgeSeats` and every roster-wide stage takes it from its own reading.
-  The Kimi-K3 rule in
-    "Standing rules that follow" means every call,
+  which took the static roster as insertion admission and the consolidation writers did,
+  so `68ad11530` adds `roster` to `JudgeSeats` and every roster-wide stage takes it from its own reading.
+  The Kimi-K3 rule in "Standing rules that follow" means every call,
   not every judge call.
   Verified live on the fifth pass
     (keyword233,
@@ -241,15 +216,12 @@ Measurements and the build record are in `doc/planning/translation-repair-openro
   0.50 USD.
 - **The straggler grace is 120 seconds**,
   the owner's decision of 2026-09-03 on a measured pair:
-  every cut on
-    the 60 s pass was a reasoning-only stream still working (Qwen 7 of 38,
+  every cut on the 60 s pass was a reasoning-only stream still working (Qwen 7 of 38,
   DeepSeek Flash 6 of 27),
-  and the
-    120 s pass halved the cuts (14 to 7) and the voices never heard (19 to 8) for a wall-clock difference
+  and the 120 s pass halved the cuts (14 to 7) and the voices never heard (19 to 8) for a wall-clock difference
     inside the day's band.
   No ignore fits,
-  since Parasail's completed latencies match Synthetic's for the same
-    model.
+  since Parasail's completed latencies match Synthetic's for the same model.
   Record:
   `doc/decision/translation-repair-straggler-grace.md`,
   "Decision 2026-09-03".
@@ -276,8 +248,7 @@ Bedrock is 200 USD of prepaid credits that expire early next year and will never
 Hyper is a prepaid balance the owner will not recharge either,
 and the two seats both serve
 (`gemma-4-26b-a4b-it`,
-`gpt-oss-120b`)
-had gone to Hyper the moment Synthetic dried on the second hakureico launch,
+`gpt-oss-120b`) had gone to Hyper the moment Synthetic dried on the second hakureico launch,
 108 credits in one pass,
 while the expiring money answered nothing.
 Ahead of Hyper,

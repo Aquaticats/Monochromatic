@@ -48,7 +48,7 @@ const options = parseReviewBriefOptions({
  What writing the brief answered.
  */
 const briefed = await writeReviewBrief({
-  git: gitRunnerOf(runCommandWithChildProcess,),
+  git: gitRunnerOf({ run: runCommandWithChildProcess, },),
   checkoutFolder,
   review: options.review,
   commit: options.commit,

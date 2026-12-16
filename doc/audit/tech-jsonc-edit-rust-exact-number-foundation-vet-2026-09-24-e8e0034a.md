@@ -62,25 +62,25 @@
 ## Frozen criteria before candidate rating
 
 Every validated candidate receives the same weight of 1 for each relevant soft concern:
- API clarity for exact values,
- source auditability,
- release/maintenance evidence,
- dependency and build surface,
- and measured performance on the library's input corpus.
- The maximum for each is 4.
- Ratings,
- totals,
- sensitivity reruns and the ranking are recorded in the scoring section.
- Hard constraints are not scored.
- Sensitivity must rerun each weight from 1 through 5 and each uncertain rating endpoint before any recommendation.
+API clarity for exact values,
+source auditability,
+release/maintenance evidence,
+dependency and build surface,
+and measured performance on the library's input corpus.
+The maximum for each is 4.
+Ratings,
+totals,
+sensitivity reruns and the ranking are recorded in the scoring section.
+Hard constraints are not scored.
+Sensitivity must rerun each weight from 1 through 5 and each uncertain rating endpoint before any recommendation.
 
 ## Query ledger and saturation
 
 The literal numeric query schedule was frozen in `doc/planning/jsonc-edit-rust-port.md` before these calls.
- Required source classes are registry,
- repository host,
- broader web,
- and in-repo precedent.
+Required source classes are registry,
+repository host,
+broader web,
+and in-repo precedent.
 
 - Registry:
    `cargo search 'exact decimal' --limit 100` returned a truncated result with 1139 additional hits.
@@ -212,7 +212,7 @@ The literal numeric query schedule was frozen in `doc/planning/jsonc-edit-rust-p
 ## Targeted source screening, still incomplete
 
 All clones sit under private `~/temp/agent/`;
- these reads did not execute upstream command trees.
+these reads did not execute upstream command trees.
 A dependency plus repository-owned adapter remains distinct from the dependency used alone.
 None has yet passed the full vet gates.
 
@@ -320,99 +320,98 @@ None has yet passed the full vet gates.
    It does not cover the admitted JSON-number grammar alone.
 
 The grammar-valid raw-token representation with custom exact normalization remains a serious **candidate**,
- not an adoption.
+not an adoption.
 Compare it with `json-number` plus that normalization after inspecting the latter's license,
- transitive dependencies,
- CI,
- issue history,
- and full test path.
+transitive dependencies,
+CI,
+issue history,
+and full test path.
 
 ## Registry pagination progress
 
 The first pages of the registry searches returned 100 entries each and advertised more hits.
 The crates.io API was read via `web_fetch` for pages 2 and 3 of the original three queries;
- each returned 100 entries.
+each returned 100 entries.
 The full metadata and a transparent keyword filter are saved in `~/temp/agent/jsonc-registry-pages.json`.
 The keyword filter can hide numerically relevant crates whose name and description omit its keywords,
- so the full page data is retained.
+so the full page data is retained.
 Notable new leads include `fpdec`,
- `fraction`,
- `dashu-int`,
- `arbi`,
- `b10`,
- `scientific`,
- `ordecimal`,
- and `decimal-bytes`.
+`fraction`,
+`dashu-int`,
+`arbi`,
+`b10`,
+`scientific`,
+`ordecimal`,
+and `decimal-bytes`.
 No saturation conclusion follows until each page's candidates are screened and the two-page condition holds.
- The [crates.io data-access policy](https://crates.io/data-access) documents an identifying user-agent
- and no more than one API request per second.
- The delegated query `exact decimal` reached alphabetical page 11 with 100 records,
- `meta.total=1239` and a next-page link;
- the earlier `cargo search` cap is not an API pagination limit.
- A direct identified `curl --head` request to a `jsonc` page returned HTTP 200 as a transport control.
- `~/temp/agent/jsonc-registry-enumeration.mjs` now fixes the original and expansion registry terms,
- alphabetical sort,
- serial delay,
- page ceiling,
- and private storage for **unfiltered** complete responses before requesting them.
- The identified API run stored unfiltered complete alphabetical pages for `exact decimal`
- (1240 records through page 13),
- `bigint` (1034 through page 11),
- and `arbitrary precision json` (509 through page 6),
- each ending with `next_page=null`.
- The first run stopped on a self-imposed 50-page ceiling during `json number`,
- not a provider cap.
- A bounded resume reused saved responses and finished `json number` at page 105 with 10460 records,
- then exhausted `decimal arbitrary exponent` on page 1 with 60.
- `mise run audit:registry-validate` checked all six query directories:
- contiguous pages,
- page totals equal to saved record counts,
- and no duplicate crate ids within each query.
- The full unfiltered page files under `~/temp/agent/jsonc-registry-full-pages/` are scratch evidence,
- not a curated candidate ledger.
- Registry **pagination** is complete for the frozen initial and expansion terms;
- the full-record numeric metadata screen is recorded in the next section,
- while saturation of the other required source classes remains open.
+The [crates.io data-access policy](https://crates.io/data-access) documents an identifying user-agent
+and no more than one API request per second.
+The delegated query `exact decimal` reached alphabetical page 11 with 100 records,
+`meta.total=1239` and a next-page link;
+the earlier `cargo search` cap is not an API pagination limit.
+A direct identified `curl --head` request to a `jsonc` page returned HTTP 200 as a transport control.
+`~/temp/agent/jsonc-registry-enumeration.mjs` now fixes the original and expansion registry terms,
+alphabetical sort,
+serial delay,
+page ceiling,
+and private storage for **unfiltered** complete responses before requesting them.
+The identified API run stored unfiltered complete alphabetical pages for `exact decimal`
+(1240 records through page 13),
+`bigint` (1034 through page 11),
+and `arbitrary precision json` (509 through page 6),
+each ending with `next_page=null`.
+The first run stopped on a self-imposed 50-page ceiling during `json number`,
+not a provider cap.
+A bounded resume reused saved responses and finished `json number` at page 105 with 10460 records,
+then exhausted `decimal arbitrary exponent` on page 1 with 60.
+`mise run audit:registry-validate` checked all six query directories:
+contiguous pages,
+page totals equal to saved record counts,
+and no duplicate crate ids within each query.
+The full unfiltered page files under `~/temp/agent/jsonc-registry-full-pages/` are scratch evidence,
+not a curated candidate ledger.
+Registry **pagination** is complete for the frozen initial and expansion terms;
+the full-record numeric metadata screen is recorded in the next section,
+while saturation of the other required source classes remains open.
 
 ## Full numeric-registry metadata screen
 
 `mise run audit:number-registry-leads` re-read every saved page of the five frozen numeric queries
- (`exact decimal`,
- `bigint`,
- `arbitrary precision json`,
- `json number`,
- `decimal arbitrary exponent`),
- scanned **13303** records,
- and applied one inclusive predicate:
- a record becomes a lead when its name or description matches a numeric term
- (`decimal`,
- `bigint`,
- `bignum`,
- `rational`,
- `exact`,
- `arbitrary precision`,
- `lossless`,
- `fixed point`,
- `num`/`number`,
- `numeric`)
- **and** a JSON or token term
- (`json`,
- `jsonc`,
- `token`,
- `lexeme`,
- `lexical`,
- `serial`,
- `parse`,
- `value`,
- `literal`,
- `spelling`).
- The run reported **87** leads with query,
- page and record index,
- saved at `~/temp/agent/jsonc-number-registry-leads.jsonl`.
- The predicate is deliberately over-inclusive,
- but a crate whose name and description avoid both term families could still be missed;
- this is a recorded metadata screen,
- not proof that every numeric crate was considered.
+(`exact decimal`,
+`bigint`,
+`arbitrary precision json`,
+`json number`,
+`decimal arbitrary exponent`),
+scanned **13303** records,
+and applied one inclusive predicate:
+a record becomes a lead when its name or description matches a numeric term
+(`decimal`,
+`bigint`,
+`bignum`,
+`rational`,
+`exact`,
+`arbitrary precision`,
+`lossless`,
+`fixed point`,
+`num`/`number`,
+`numeric`) **and** a JSON or token term
+(`json`,
+`jsonc`,
+`token`,
+`lexeme`,
+`lexical`,
+`serial`,
+`parse`,
+`value`,
+`literal`,
+`spelling`).
+The run reported **87** leads with query,
+page and record index,
+saved at `~/temp/agent/jsonc-number-registry-leads.jsonl`.
+The predicate is deliberately over-inclusive,
+but a crate whose name and description avoid both term families could still be missed;
+this is a recorded metadata screen,
+not proof that every numeric crate was considered.
 
 Source-verified exits among those leads:
 
@@ -446,7 +445,7 @@ Source-verified exits among those leads:
    which the parser-foundation report records separately as a strict-JSON component.
 
 Metadata-level classifications,
- without pinned source confirmation:
+without pinned source confirmation:
 
 - Fixed-scale or domain decimal models:
    `atomr-money`,
@@ -532,24 +531,23 @@ Metadata-level classifications,
    ([documented unsized-layout gap](../troubleshooting/json-number-unsized-layout.md)).
 
 After this screen the numeric registry class has one **validated** representation
- (the repository-owned token plus identity prototype)
- and one unvalidated composition
- (`serde_json` `arbitrary_precision` behind a custom mathematical-equality adapter).
- That is a screening outcome over the frozen queries,
- not proof that no other crate could satisfy the constraints.
- The repository-host and broader-web classes are still incomplete,
- so discovery saturation remains unclaimable and no recommendation follows from this section alone.
+(the repository-owned token plus identity prototype) and one unvalidated composition
+(`serde_json` `arbitrary_precision` behind a custom mathematical-equality adapter).
+That is a screening outcome over the frozen queries,
+not proof that no other crate could satisfy the constraints.
+The repository-host and broader-web classes are still incomplete,
+so discovery saturation remains unclaimable and no recommendation follows from this section alone.
 
 ## Repository-owned equality prototype and limits
 
 A disposable JavaScript reference prototype at `~/temp/agent/jsonc-number-probe.mjs` validates a JSON number token,
- separates sign and significand digits,
- collapses zero,
- strips leading and trailing coefficient zeros,
- and compares the adjusted decimal exponent without materializing exponent-sized zero padding.
+separates sign and significand digits,
+collapses zero,
+strips leading and trailing coefficient zeros,
+and compares the adjusted decimal exponent without materializing exponent-sized zero padding.
 It retains the raw spelling separately in its call site.
- This is an algorithm probe,
- **not** a Rust library implementation or consumer validation.
+This is an algorithm probe,
+**not** a Rust library implementation or consumer validation.
 
 - `cd -- ~/temp/agent && mise run test:number` passed,
    reporting `validated 1120 generated literals against a bounded BigInt oracle, plus edge cases`.
@@ -583,144 +581,144 @@ It retains the raw spelling separately in its call site.
    or published crate behavior.
 
 Further source screening:
- `fpdec` 0.14.1,
- `~/temp/agent/fpdec-2026-09-24` at `b9ac6e5`,
- `src/lib.rs:98-131` stores `coeff: i128` and restricts fractional digits to `MAX_N_FRAC_DIGITS`;
- it cannot be the only representation for arbitrary JSON numbers.
- Its `LICENSE.TXT:1-3` identifies BSD 3-Clause despite registry `cargo info` reporting `license: unknown`
- (manifest uses `license-file`,
- not a license identifier).
- `fraction` 0.17.0 at `~/temp/agent/fraction-2026-09-24` uses `BigInt`-backed rationals
- but does not by itself preserve a raw JSON number token
- or provide unbounded exponents without magnitude-sized denominator/numerator expansion;
- a custom exponent layer would still be needed.
- The latter is an architectural inference,
- not a verified execution result.
+`fpdec` 0.14.1,
+`~/temp/agent/fpdec-2026-09-24` at `b9ac6e5`,
+`src/lib.rs:98-131` stores `coeff: i128` and restricts fractional digits to `MAX_N_FRAC_DIGITS`;
+it cannot be the only representation for arbitrary JSON numbers.
+Its `LICENSE.TXT:1-3` identifies BSD 3-Clause despite registry `cargo info` reporting `license: unknown`
+(manifest uses `license-file`,
+not a license identifier).
+`fraction` 0.17.0 at `~/temp/agent/fraction-2026-09-24` uses `BigInt`-backed rationals
+but does not by itself preserve a raw JSON number token
+or provide unbounded exponents without magnitude-sized denominator/numerator expansion;
+a custom exponent layer would still be needed.
+The latter is an architectural inference,
+not a verified execution result.
 
 ## Regex screening, 2026-09-24
 
 The user requested early regex culling.
- Our operational screening interprets this as production parsing or lexing and required normal/build dependencies,
- not upstream dev-only usage.
- The inspected direct source and manifest for `json-number` 0.4.10 at `~/temp/agent/json-number-2026-09-24` contains no
- `regex::`,
- `Regex::`,
- `#[regex]`,
- `logos`,
- or direct regex dependency;
- `src/lib.rs:117-195` validates number grammar with a state machine.
- Its exact-version normal/build Cargo dependency graph contains no regex-named package,
- while full transitive source screening remains pending.
- The repository-owned token/normalization prototype uses direct scans;
- it remains an incomplete JavaScript proof,
- not Rust validation.
+Our operational screening interprets this as production parsing or lexing and required normal/build dependencies,
+not upstream dev-only usage.
+The inspected direct source and manifest for `json-number` 0.4.10 at `~/temp/agent/json-number-2026-09-24` contains no
+`regex::`,
+`Regex::`,
+`#[regex]`,
+`logos`,
+or direct regex dependency;
+`src/lib.rs:117-195` validates number grammar with a state machine.
+Its exact-version normal/build Cargo dependency graph contains no regex-named package,
+while full transitive source screening remains pending.
+The repository-owned token/normalization prototype uses direct scans;
+it remains an incomplete JavaScript proof,
+not Rust validation.
 
 ### Resolved production dependency graph
 
 `~/temp/agent/jsonc-regex-audit/json-number/tree.txt` records `mise run audit:regex-deps`,
- using Cargo `tree --edges normal,build --target all --format {p}` for `json-number = "=0.4.10"`.
- Neither `lexical` nor its selected `lexical-core` family brought a package named `regex`,
- `logos`,
- `pest`,
- `regex-automata`,
- `regex-syntax`,
- `onig`,
- or `fancy-regex`.
- The same script's `edikt-jsonc` positive control found all of `logos`,
- `regex`,
- `regex-automata` and `regex-syntax`;
- an empty result is meaningful for package-name screening.
- Source-level checks of transitive production code remain open,
- and the graph does not establish numeric correctness.
+using Cargo `tree --edges normal,build --target all --format {p}` for `json-number = "=0.4.10"`.
+Neither `lexical` nor its selected `lexical-core` family brought a package named `regex`,
+`logos`,
+`pest`,
+`regex-automata`,
+`regex-syntax`,
+`onig`,
+or `fancy-regex`.
+The same script's `edikt-jsonc` positive control found all of `logos`,
+`regex`,
+`regex-automata` and `regex-syntax`;
+an empty result is meaningful for package-name screening.
+Source-level checks of transitive production code remain open,
+and the graph does not establish numeric correctness.
 
 ## Discovery expansion progress
 
 The frozen expansion in `doc/planning/jsonc-edit-rust-port.md` ran `cargo search 'json number' --limit 100`,
- `cargo search 'decimal arbitrary exponent' --limit 100`,
- `gh search repos 'rust json number' --limit 100 --json fullName,url,description,updatedAt`,
- and a web query for `Rust lexical JSON number numeric equality arbitrary exponent crate`.
- The repository-host query returned no matches;
- its narrower wording cannot prove comparable projects absent.
- The web query returned source/docs leads for `json-number`,
- `json-syntax`,
- `reliakit-json`,
- and lexical parsing tools.
+`cargo search 'decimal arbitrary exponent' --limit 100`,
+`gh search repos 'rust json number' --limit 100 --json fullName,url,description,updatedAt`,
+and a web query for `Rust lexical JSON number numeric equality arbitrary exponent crate`.
+The repository-host query returned no matches;
+its narrower wording cannot prove comparable projects absent.
+The web query returned source/docs leads for `json-number`,
+`json-syntax`,
+`reliakit-json`,
+and lexical parsing tools.
 
 The crates.io API was paged through `web_fetch` for pages 2 and 3 of `json number` (100 records each),
- and page 2 of `decimal arbitrary exponent` (empty,
- with `next_page: null`).
- A name/description filter over the `json number` pages surfaced `rust_decimal` and `dashu` on page 2,
- neither newly discovered;
- page 3 surfaced none under that filter.
- `rust_decimal` is described by its [docs](https://docs.rs/rust_decimal/latest/rust_decimal/) as fixed precision;
- `dashu`'s [crate metadata](https://crates.io/crates/dashu) is an arithmetic family,
- not a lossless JSON number token and exact decimal-exponent identity on its own.
- These are category readings,
- not execution results.
- The full page records must be inspected before two-page saturation is claimed
- because filtering could hide a less obvious candidate.
+and page 2 of `decimal arbitrary exponent` (empty,
+with `next_page: null`).
+A name/description filter over the `json number` pages surfaced `rust_decimal` and `dashu` on page 2,
+neither newly discovered;
+page 3 surfaced none under that filter.
+`rust_decimal` is described by its [docs](https://docs.rs/rust_decimal/latest/rust_decimal/) as fixed precision;
+`dashu`'s [crate metadata](https://crates.io/crates/dashu) is an arithmetic family,
+not a lossless JSON number token and exact decimal-exponent identity on its own.
+These are category readings,
+not execution results.
+The full page records must be inspected before two-page saturation is claimed
+because filtering could hide a less obvious candidate.
 
 Page 2 and page 3 of the initial `exact decimal`,
- `bigint`,
- and `arbitrary precision json` registry searches were also retrieved earlier.
- Their obvious leads include `fpdec`,
- `fraction`,
- `bigdecimal`,
- `ordecimal`,
- `decimal-bytes`,
- `arbi` and `dashu`;
- source screening recorded limitations for several.
- The three initial Cargo searches each advertised more results after their first 100,
- so their initial response alone was not saturation.
- No candidate is recommended from metadata pages alone.
+`bigint`,
+and `arbitrary precision json` registry searches were also retrieved earlier.
+Their obvious leads include `fpdec`,
+`fraction`,
+`bigdecimal`,
+`ordecimal`,
+`decimal-bytes`,
+`arbi` and `dashu`;
+source screening recorded limitations for several.
+The three initial Cargo searches each advertised more results after their first 100,
+so their initial response alone was not saturation.
+No candidate is recommended from metadata pages alone.
 
 ### Delegated comparable-number leads
 
 A research-only agent used paginable crates.io alphabetical searches for `unbounded decimal`
- (100 and 55 records,
- total 155) and `decimal exponent` (100 and 78,
- total 178),
- both ending at `next_page=null`.
- Its GitHub repository queries with `language:Rust`,
- default best-match,
- `per_page=100` and no negative filter returned 15 for `decimal arbitrary precision`,
- zero for `json number exact`,
- and zero for `decimal exponent`;
- all reported `incomplete_results:false`.
- Two broader-web queries each returned ten sources without a total or cursor,
- so web completeness is not established by those responses.
- These were additional evidence probes,
- not a second recursively expanding taxonomy schedule.
+(100 and 55 records,
+total 155) and `decimal exponent` (100 and 78,
+total 178),
+both ending at `next_page=null`.
+Its GitHub repository queries with `language:Rust`,
+default best-match,
+`per_page=100` and no negative filter returned 15 for `decimal arbitrary precision`,
+zero for `json number exact`,
+and zero for `decimal exponent`;
+all reported `incomplete_results:false`.
+Two broader-web queries each returned ten sources without a total or cursor,
+so web completeness is not established by those responses.
+These were additional evidence probes,
+not a second recursively expanding taxonomy schedule.
 
 New source leads include [`aequa`](https://github.com/Xqhare/aequa),
- [`bignumber` 0.1.1](https://docs.rs/bignumber/0.1.1/bignumber/),
- [`puremp` 0.2.4](https://docs.rs/puremp/0.2.4/puremp/decimal/struct.Decimal.html),
- [`bigfixed` 0.0.0](https://docs.rs/bigfixed/0.0.0/bigfixed/),
- [`qubit-json` 0.10.0](https://docs.rs/qubit-json/0.10.0/qubit_json/),
- and [`postgres-jsonb-canonical` 0.1.0](https://docs.rs/postgres-jsonb-canonical/0.1.0/postgres_jsonb_canonical/).
- The delegated source reading suggests limited exponents,
- finite-precision rounding,
- binary rather than decimal scaling,
- or floating-point projection in several leads;
- those candidate-specific exits await pinned source confirmation.
- Full unfiltered registry pages now exist under `~/temp/agent/jsonc-registry-full-pages/`,
- and independent screening of that data remains in progress.
- No discovery saturation or recommendation follows from the lead list.
+[`bignumber` 0.1.1](https://docs.rs/bignumber/0.1.1/bignumber/),
+[`puremp` 0.2.4](https://docs.rs/puremp/0.2.4/puremp/decimal/struct.Decimal.html),
+[`bigfixed` 0.0.0](https://docs.rs/bigfixed/0.0.0/bigfixed/),
+[`qubit-json` 0.10.0](https://docs.rs/qubit-json/0.10.0/qubit_json/),
+and [`postgres-jsonb-canonical` 0.1.0](https://docs.rs/postgres-jsonb-canonical/0.1.0/postgres_jsonb_canonical/).
+The delegated source reading suggests limited exponents,
+finite-precision rounding,
+binary rather than decimal scaling,
+or floating-point projection in several leads;
+those candidate-specific exits await pinned source confirmation.
+Full unfiltered registry pages now exist under `~/temp/agent/jsonc-registry-full-pages/`,
+and independent screening of that data remains in progress.
+No discovery saturation or recommendation follows from the lead list.
 
 ## Rust owned-number prototype, not an adopted foundation
 
 A disposable,
- dependency-free Rust library at `~/temp/agent/jsonc-exact-number-probe/` validates JSON number grammar
- and computes numeric identity from sign,
- normalized nonzero coefficient digits,
- and a signed decimal exponent stored as text.
- It uses direct byte scans and decimal column addition/subtraction,
- with no regex or recursion.
- The original token remains the caller's responsibility;
- this prototype has no JSONC parser,
- comment model,
- or serializer.
- It is evaluation code outside the main worktree.
+dependency-free Rust library at `~/temp/agent/jsonc-exact-number-probe/` validates JSON number grammar
+and computes numeric identity from sign,
+normalized nonzero coefficient digits,
+and a signed decimal exponent stored as text.
+It uses direct byte scans and decimal column addition/subtraction,
+with no regex or recursion.
+The original token remains the caller's responsibility;
+this prototype has no JSONC parser,
+comment model,
+or serializer.
+It is evaluation code outside the main worktree.
 
 - `cd -- ~/temp/agent/jsonc-exact-number-probe && mise run test` passed the Rust unit suite,
    including mathematical equality across `1`,
@@ -751,40 +749,40 @@ A disposable,
    No product code was touched.
 
 The core operates on ASCII tokens of finite in-memory length,
- scans each character through grammar and coefficient normalization,
- and adds or subtracts exponent digit strings without expanding `10^E`.
- This suggests work bounded by input length,
- but the full crate's complexity and error contracts have not been measured.
- Candidate validation remains incomplete until its public value type retains raw spellings,
- edited inputs preserve exactness,
- and the port runs through the JSONC comment and serializer surfaces.
+scans each character through grammar and coefficient normalization,
+and adds or subtracts exponent digit strings without expanding `10^E`.
+This suggests work bounded by input length,
+but the full crate's complexity and error contracts have not been measured.
+Candidate validation remains incomplete until its public value type retains raw spellings,
+edited inputs preserve exactness,
+and the port runs through the JSONC comment and serializer surfaces.
 
 ## Prototype review correction and expanded verification
 
 An independent review found that the first Rust prototype exposed mutable-invariant `Identity` fields
 and compared `Result` values directly,
- so some purportedly valid fixtures could have passed through matching parse errors.
- The scratch `Identity` fields are now private.
- Equality and inequality tests unwrap each valid input before comparing,
- and every generated source is validated before sampled pair comparisons.
- A `HashSet` test checks equal spellings hash and compare consistently,
- including signed zero.
- The bounded rational oracle remains independently computed rather than using the normalizer.
+so some purportedly valid fixtures could have passed through matching parse errors.
+The scratch `Identity` fields are now private.
+Equality and inequality tests unwrap each valid input before comparing,
+and every generated source is validated before sampled pair comparisons.
+A `HashSet` test checks equal spellings hash and compare consistently,
+including signed zero.
+The bounded rational oracle remains independently computed rather than using the normalizer.
 
 Additional targeted cases exercise an uppercase exponent marker and leading zeros,
- malformed number tokens,
- multi-digit fraction and trailing-zero adjustments,
- and signed carry/borrow over 256 exponent digits.
- `mise run lint:clippy` passed with warnings denied;
- `mise run test` passed the expanded Rust unit suite.
- The disposable consuming crate's `mise run test` also passed again after those changes.
- The earlier exponent-omission mutation demonstrated test sensitivity but was run before these additions;
- do not claim it killed every arithmetic fault.
- Public raw-token storage,
- serialization,
- full parser integration,
- runtime scaling measurements,
- and release consumer tests remain open.
+malformed number tokens,
+multi-digit fraction and trailing-zero adjustments,
+and signed carry/borrow over 256 exponent digits.
+`mise run lint:clippy` passed with warnings denied;
+`mise run test` passed the expanded Rust unit suite.
+The disposable consuming crate's `mise run test` also passed again after those changes.
+The earlier exponent-omission mutation demonstrated test sensitivity but was run before these additions;
+do not claim it killed every arithmetic fault.
+Public raw-token storage,
+serialization,
+full parser integration,
+runtime scaling measurements,
+and release consumer tests remain open.
 
 ## Terminal discovery result
 
@@ -826,9 +824,9 @@ Additional targeted cases exercise an uppercase exponent marker and leading zero
    the repository-owned prototype is the incumbent baseline.
 
 Terminal outcome:
- **saturated with one survivor** for the exact-number value representation,
- namely the repository-owned raw-token plus mathematical-identity prototype.
- Every published alternative exited on a source-verified hard gate rather than on a score:
+**saturated with one survivor** for the exact-number value representation,
+namely the repository-owned raw-token plus mathematical-identity prototype.
+Every published alternative exited on a source-verified hard gate rather than on a score:
 
 - Lexical equality as-is:
    `json-number` 0.4.10 (also excluded by the unsized-layout gate),
@@ -858,31 +856,31 @@ Terminal outcome:
    `qubit-json` 0.10.0.
 
 Two further leads exited on registry metadata alone rather than source:
- `fast-float` 0.2.0 and `fast-float2` 0.2.4 describe themselves as floating-point number parsers,
- which is inexact by category.
+`fast-float` 0.2.0 and `fast-float2` 0.2.4 describe themselves as floating-point number parsers,
+which is inexact by category.
 
 Still unverified individually,
- and therefore not claimed as exits:
- `aequa` (Git-only,
- no crates.io record under that exact name),
- `arbi`,
- `flexint`,
- `smallbigint`,
- `astra-num`,
- `near-bigint`,
- `num-rational-parse`,
- `dashu` and `dashu-int`.
- Their family's decisive pattern is source-verified through `dashu-ratio`,
- but each needs its own check before an individual exit is asserted.
- None of them is a JSON-number token holder with unbounded decimal-exponent identity,
- which is what the survivor provides.
+and therefore not claimed as exits:
+`aequa` (Git-only,
+no crates.io record under that exact name),
+`arbi`,
+`flexint`,
+`smallbigint`,
+`astra-num`,
+`near-bigint`,
+`num-rational-parse`,
+`dashu` and `dashu-int`.
+Their family's decisive pattern is source-verified through `dashu-ratio`,
+but each needs its own check before an individual exit is asserted.
+None of them is a JSON-number token holder with unbounded decimal-exponent identity,
+which is what the survivor provides.
 
 ## Scoring, sensitivity and recommendation
 
 The frozen rubric scores each relevant soft concern at weight 1 with a maximum of 4.
- Hard constraints are not scored.
- Only validated candidates are scored,
- and saturation produced one.
+Hard constraints are not scored.
+Only validated candidates are scored,
+and saturation produced one.
 
 ### Repository-owned raw token plus mathematical identity
 
@@ -928,54 +926,53 @@ The frozen rubric scores each relevant soft concern at weight 1 with a maximum o
 ### Strongest rejected alternative: `serde_json` `arbitrary_precision` plus a custom adapter
 
 Not scored,
- because it is not an independent foundation.
- Its raw-token retention comes from `serde_json`'s `arbitrary_precision` `String` representation
- (`serde_json-1.0.151/src/number.rs:20-25,72-73`),
- whose derived equality is lexical,
- so mathematical identity still has to be supplied by the owned normalizer.
- The composition therefore adds a dependency and a foreign parse boundary
- without removing any owned code,
- and it inherits `serde_json`'s own string and number admission rules.
- Pros:
-   a widely used parser and token store.
- Cons:
-   lexical equality as-is,
-   an extra dependency graph,
-   and no reduction in the code this port must write and maintain.
+because it is not an independent foundation.
+Its raw-token retention comes from `serde_json`'s `arbitrary_precision` `String` representation
+(`serde_json-1.0.151/src/number.rs:20-25,72-73`),
+whose derived equality is lexical,
+so mathematical identity still has to be supplied by the owned normalizer.
+The composition therefore adds a dependency and a foreign parse boundary without removing any owned code,
+and it inherits `serde_json`'s own string and number admission rules.
+Pros:
+a widely used parser and token store.
+Cons:
+lexical equality as-is,
+an extra dependency graph,
+and no reduction in the code this port must write and maintain.
 
 ### Sensitivity
 
 With a single survivor,
- no weighting can change the order:
- there is no second scored candidate to overtake.
- The sensitivity question that does matter is whether re-rating could resurrect an excluded candidate,
- and it cannot,
- because every exclusion above is a hard-gate failure and the frozen rubric does not score hard constraints.
+no weighting can change the order:
+there is no second scored candidate to overtake.
+The sensitivity question that does matter is whether re-rating could resurrect an excluded candidate,
+and it cannot,
+because every exclusion above is a hard-gate failure and the frozen rubric does not score hard constraints.
 
 The two uncertain ratings were rerun at their endpoints.
- Maintenance evidence at 1 gives 16 of 20;
- at 3 it gives 18.
- Measured performance at 2 gives 16;
- at 4 it gives 18.
- The combined worst case is 15 of 20 and the best case 19 of 20.
- Rerunning each criterion's weight from 1 through 5 with the worst-case ratings leaves the survivor unchanged
- (the weighted worst case with performance at weight 5 is 24 of 36).
- No endpoint or weight overturns the outcome.
+Maintenance evidence at 1 gives 16 of 20;
+at 3 it gives 18.
+Measured performance at 2 gives 16;
+at 4 it gives 18.
+The combined worst case is 15 of 20 and the best case 19 of 20.
+Rerunning each criterion's weight from 1 through 5 with the worst-case ratings leaves the survivor unchanged
+(the weighted worst case with performance at weight 5 is 24 of 36).
+No endpoint or weight overturns the outcome.
 
 ### Recommendation
 
 Recommend the **repository-owned raw-token plus mathematical-identity representation** as the exact-number
- foundation for the native Rust crate,
- paired with the repository-owned parser recommendation in the companion parser report.
+foundation for the native Rust crate,
+paired with the repository-owned parser recommendation in the companion parser report.
 
 This is a recommendation for a **separate adoption decision**.
- It authorizes no dependency change,
- no product code,
- no decision record and no publication.
- If adoption is refused,
- the recorded alternative is not a different crate but the same owned normalizer behind
- `serde_json` `arbitrary_precision`,
- with the extra dependency and boundary noted above.
+It authorizes no dependency change,
+no product code,
+no decision record and no publication.
+If adoption is refused,
+the recorded alternative is not a different crate but the same owned normalizer behind
+`serde_json` `arbitrary_precision`,
+with the extra dependency and boundary noted above.
 
 ## Remaining validation before publication
 

@@ -1,0 +1,10 @@
+# this host when the round's first arm started
+read-at 2026-11-29T21:06:02-05:00
+32
+MemTotal:       64667832 kB
+MemAvailable:   18674908 kB
+50.29 48.96 64.05 15/8085 2878188
+               total        used        free      shared  buff/cache   available
+Mem:              66          47          15           0           7          19
+Swap:            203          24         179
+zpcachyos/ROOT/cos/home  2.1T  754G  1.3T  37% /home

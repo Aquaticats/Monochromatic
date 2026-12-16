@@ -3,8 +3,7 @@
 //! derived from the config types.
 //! Why:
 //!  `file-enforcer.schema.json` is committed so editors can read it;
-//! a golden test keeps the committed file equal
-//!  to this output,
+//! a golden test keeps the committed file equal to this output,
 //! and a corpus test keeps the hand-written decoder and the schema agreeing.
 //!
 //! In TS you'd write (pseudocode):

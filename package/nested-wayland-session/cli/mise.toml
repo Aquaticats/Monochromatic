@@ -39,7 +39,7 @@ const IMAGE = 'localhost/monochromatic/nested-wayland-session'
 // repository's cachyos-image command; it throws on a host that is not x86-64, because this image has no Alpine variant.
 const cachyosImageCommand = (await import('node:path')).resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts')
 const baseImageArgument = () => execFileSync('node', [cachyosImageCommand, '--image-name', 'nested-wayland-session', '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
-// RUST_TOOLCHAIN is the nightly toolchain.lock.json records; the Containerfile has no default, so a build without it stops.
+// RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainCommand = (await import('node:path')).resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts')
 const rustToolchainArgument = () => execFileSync('node', [rustToolchainCommand, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 // The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR): a rootless
@@ -1106,8 +1106,9 @@ run = """
 {{vars.cargo_dispatch}}
 {{vars.parse_usage_args}}
 runCargo(['build', '--release'])
-const args = parseUsageArgs(process.env.usage_args ?? '')
+const args = parseUsageArgs(usageArgWords())
 execFileSync('./target/release/monochromatic-nested-wayland-session', args, { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:pointer-title"]

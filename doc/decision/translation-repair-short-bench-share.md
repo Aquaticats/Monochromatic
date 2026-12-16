@@ -1,7 +1,6 @@
 # A deciding bench short of quorum seats a winner by a share of the reachable weight
 
-Superseded in part on 2026-10-25 by
-`package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
+Superseded in part on 2026-10-25 by `package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
 the minimum weight a winner needs (`MIN_SELECTION_WEIGHT`) and its scaling by reachable seats over quorum are gone,
 and two ballots naming the winner decide whatever their weight.
 
@@ -76,6 +75,12 @@ handover,
     reachable count,
     quorum and whether the bench was short),
     `MIN_SELECTION_BALLOTS` and `shortBenchFinding`.
+  Note 2026-12-15T17:48:19-05:00:
+  the file moved to `package/translation-repair/translate-stage/src/` on 2026-10-18 (`4bd1aea8d5`)
+  and was renamed `candidate-select-bench.ts` on 2026-10-25 (`40469fd106`);
+  `selectionMinimum` was removed with `MIN_SELECTION_WEIGHT` on 2026-10-25 (`1dee3ca797`),
+  the file now holds `selectionBench` and `shortBenchFinding`,
+  and `MIN_SELECTION_BALLOTS` lives in `package/translation-repair/house-rule/src/candidate-select-model.ts`.
 - `candidate-select.ts` applies it after the gather,
     declines a leader named by one ballot as `winner named by one judge alone`,
     and carries the finding;
@@ -90,11 +95,18 @@ handover,
     a bench at quorum keeps the absolute 2),
     `stage-quorum.unit.test.ts` (the gather names the refused seat apart from a transport loss),
     `candidate-select-minimum.unit.test.ts`.
+  Note 2026-12-15T17:48:19-05:00:
+  that test file moved to `package/translation-repair/translate-stage/src/` on 2026-10-18 (`4bd1aea8d5`),
+  and was renamed `candidate-select-bench.unit.test.ts` on 2026-10-25 by `40469fd106`.
 
 ## Addendum 2026-09-09: the share reaches every stage gather, not only the select round
 
 The owner's answer was built into `candidate-select-minimum.ts` first,
 which sizes the WEIGHT a winner needs.
+Note 2026-12-15T17:48:19-05:00:
+`candidate-select-minimum.ts` is now `candidate-select-bench.ts` at
+`package/translation-repair/translate-stage/src/` (renamed 2026-10-25 by `40469fd106`),
+and it no longer sizes a weight on 2026-10-25 (`1dee3ca797`).
 The GATHER still sized its quorum on the seats the phase seated,
 and on 2026-09-09 at 20:23 UTC that cost an entry:
 the seat reader read Synthetic wet at 0.04 percent of its rolling week and seated Qwen3.8-27B and Kimi-K3,
@@ -149,8 +161,7 @@ by the whole-package audit (audit ledger E3 and X8).
 The six stages that read their own rounds (lane contest,
 section and block pairing,
 the consolidation gate,
-the polish gate and the absolute naturalness review)
-sized their quorum on the seated bench.
+the polish gate and the absolute naturalness review) sized their quorum on the seated bench.
 Five of them decide on two ballots,
 so for them the bench quorum only set how long rounds chased seats;
 the naturalness review decides on it,
@@ -161,8 +172,7 @@ over a bench of 8,
 and closed 3 of 5 usable against a quorum of 4 with `glm-5.3` and Qwen3.8-27B refused out of budget.
 
 - `runWindowedRounds` takes the bench (`quorumOver`,
-  the seats asked by default)
-    and re-sizes the quorum with `reachableQuorum` before every round,
+  the seats asked by default) and re-sizes the quorum with `reachableQuorum` before every round,
     counting out of reach the seats the router refused
     and the bench seats the stage may not ask at all.
     It returns the quorum it closed on and that count,
@@ -179,8 +189,7 @@ and closed 3 of 5 usable against a quorum of 4 with `glm-5.3` and Qwen3.8-27B re
     (the reachable share sizes every gather;
   a confirmation asks only the discovery's seats),
     then put to the owner the same day,
-  who chose "Count as out of reach"
-    over counting only the seats the router refused.
+  who chose "Count as out of reach" over counting only the seats the router refused.
     With nothing refused the confirmation's quorum is unchanged;
     it drops to the reachable share only where the seats it may ask cannot meet the bench quorum.
 
@@ -267,6 +276,10 @@ The rule now:
 What this does not change:
 the weight a deciding bench needs (`selectionMinimum` in `candidate-select-minimum.ts`) is a separate rule,
 and the commits of this rule did not touch it.
+Note 2026-12-15T17:48:19-05:00:
+`selectionMinimum` and the weight minimum are gone since 2026-10-25 (`1dee3ca797`),
+and the file is now `candidate-select-bench.ts` at `package/translation-repair/translate-stage/src/`,
+holding `selectionBench` since its rename on 2026-10-25 by `40469fd106`.
 
 Records stored under the rule of 2026-09-09:
 the naturalness review recomputes its verdict from the seats a stored round recorded,

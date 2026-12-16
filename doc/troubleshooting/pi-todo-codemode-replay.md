@@ -82,8 +82,7 @@ const snapshot = () => ({ calls: calls.map((call) => ({ ...call })) });
 ```
 
 Printing a nested task result therefore does not create a direct `todo` result with task details.
-The installed implementation can persist ordinary direct messages through
-`dist/core/agent-session.js:741`:
+The installed implementation can persist ordinary direct messages through `dist/core/agent-session.js:741`:
 
 ```javascript
 // Pi installed dist/core/agent-session.js

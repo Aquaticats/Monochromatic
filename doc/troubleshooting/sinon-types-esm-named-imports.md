@@ -2,14 +2,12 @@
 
 `@types/sinon` 22.0.1 added an `exports` map whose `import` condition points at a
 three-line `index.d.mts` that only default-exports the sinon namespace,
-so every
-named import from `sinon` fails under `tsc` while the runtime module and oxlint's
+so every named import from `sinon` fails under `tsc` while the runtime module and oxlint's
 resolver both expose the named surface.
 
 ## Symptom
 
-Any named import from `sinon` in an ESM TypeScript program fails at the import
-site with TS2614,
+Any named import from `sinon` in an ESM TypeScript program fails at the import site with TS2614,
 whether the member is a value or a type:
 
 ```ts
@@ -33,15 +31,13 @@ Trigger patterns and their error variants:
 - `import type { SinonSpy, } from 'sinon';` (type) produces TS2614.
 - `import { type SinonStub, } from 'sinon';` (inline type) produces TS2614.
 - Lost type inference then cascades:
-  `spy.getCalls().map((call,) => ...)`
-  produces `error TS7006: Parameter 'call' implicitly has an 'any' type`
+  `spy.getCalls().map((call,) => ...)` produces `error TS7006: Parameter 'call' implicitly has an 'any' type`
   at each callback site.
 - Default imports are unaffected:
   `import sinon from 'sinon';` compiles.
 
 The same TS2614 wording appears for every named member;
-the count varies with
-how many names the import statement lists.
+the count varies with how many names the import statement lists.
 
 ## Root cause
 
@@ -50,8 +46,7 @@ step by step:
 
 ### Step 1: `sinon` ships no types of its own
 
-`sinon@22.1.0` declares no `types` field and its `exports` map names no `types`
-condition,
+`sinon@22.1.0` declares no `types` field and its `exports` map names no `types` condition,
 so the declaration files come from `@types/sinon`:
 
 ```text
@@ -95,8 +90,7 @@ export default sinon;
 ```
 
 All named members live in `index.d.ts`,
-which declares namespace `Sinon` and ends
-with:
+which declares namespace `Sinon` and ends with:
 
 ```ts
 // node_modules/.pnpm/@types+sinon@22.0.1/node_modules/@types/sinon/index.d.ts:1468-1471
@@ -107,8 +101,7 @@ export as namespace sinon;
 ```
 
 A module whose only export is `default` has no named members,
-so every
-`import { X } from 'sinon'` raises TS2614 and the hint names the default import
+so every `import { X } from 'sinon'` raises TS2614 and the hint names the default import
 as the only available shape.
 
 ### Why this is new
@@ -117,27 +110,20 @@ as the only available shape.
 exports types` reports only `"index.d.ts"`),
 so imports resolved `index.d.ts`
 and the `export = ` namespace supported named imports.
-PR
-[DefinitelyTyped#75759][],
+PR [DefinitelyTyped#75759][],
 merged 2026-10-21 and published as 22.0.1,
-added the
-ESM entry to satisfy `@arethetypeswrong/cli`;
-the file at DefinitelyTyped
-`types/sinon/index.d.mts` (master `5ac70999087a3bd6ea4c70f80c1e3ea797a50c4d`)
+added the ESM entry to satisfy `@arethetypeswrong/cli`;
+the file at DefinitelyTyped `types/sinon/index.d.mts` (master `5ac70999087a3bd6ea4c70f80c1e3ea797a50c4d`)
 still carries the three-line shape.
 
 ### An earlier reading was wrong
 
-A first probe concluded that named imports still worked under TypeScript
-7.1.0-beta,
+A first probe concluded that named imports still worked under TypeScript 7.1.0-beta,
 which contradicted the observed failures.
-The probe program was
-contaminated:
+The probe program was contaminated:
 its `augment.ts` declared `declare module 'sinon'` re-exports,
-and that module augmentation supplied the missing names to every file in the
-program.
-Moving `augment.ts` out of the program made the same probe reproduce
-TS2614 on every named import,
+and that module augmentation supplied the missing names to every file in the program.
+Moving `augment.ts` out of the program made the same probe reproduce TS2614 on every named import,
 matching the workspace failures exactly.
 
 ## Verification
@@ -148,10 +134,8 @@ Versions under test:
 `@types/sinon-chai@4.0.1`,
 `typescript@7.1.0-beta`,
 `pnpm@12.14.0`.
-The
-`index.d.mts` content verified against DefinitelyTyped master
-`5ac70999087a3bd6ea4c70f80c1e3ea797a50c4d` is byte-identical to the published
-22.0.1 file,
+The `index.d.mts` content verified against DefinitelyTyped master
+`5ac70999087a3bd6ea4c70f80c1e3ea797a50c4d` is byte-identical to the published 22.0.1 file,
 so the prototype patch below applies to upstream source unchanged.
 
 Runnable harness,
@@ -192,16 +176,22 @@ node <repo>/node_modules/typescript/bin/tsc --project .
   `sinon.SinonSandbox`.
 - `import type sinon from 'sinon';` for type-only sites.
 - Runtime named imports,
-  which is why the types are wrong rather than the
-  code:
-  `node --input-type=module -e "const m = await import('sinon');
-  console.log(Object.keys(m).join(','))"` prints
+  which is why the types are wrong rather than the code:
+  `node --input-type=module -e "const m = await import('sinon'); console.log(Object.keys(m).join(','))"` prints
   `addBehavior,assert,createSandbox,...,default,define,...,verifyAndRestore`,
   named exports and `default` together.
 
 ## Verified workarounds
 
-### Restore named imports with a module declaration (applied in this repo)
+### Restore named imports with a module declaration (applied here until `@types/sinon` 22.0.2)
+
+Note 2026-12-15T17:55:47-05:00:
+`@types/sinon` 22.0.2 exports these names itself,
+the catalog in `pnpm-workspace.yaml` asks for at least that version,
+and the declaration file this section describes is removed.
+The type checks of `test-harness/core-sandbox`,
+`test-harness/core`,
+`test-harness/core-diagnostic` and `logger/core` pass without it.
 
 `package/test-harness/core-sandbox/src/sinon-named-exports.d.ts` declares the named
 surface the runtime actually exports,
@@ -223,76 +213,57 @@ declare module 'sinon' {
 
 Tradeoffs:
 only listed members become visible,
-so new named uses need a shim
-line;
+so new named uses need a shim line;
 the augmentation reaches only programs that include the file;
-a `.d.ts`
-keeps the repo's ambient-shape lint carve-outs
+a `.d.ts` keeps the repo's ambient-shape lint carve-outs
 (`package/config/oxlint/src/overrides.ts`),
-and call sites keep the named-import
-style oxlint expects.
+and call sites keep the named-import style oxlint expects.
 
 ### Consume the default export (fixture-verified, not applied)
 
 Rewrite each import site as `import sinon from 'sinon';` with local aliases
 (`type SinonSpy = sinon.SinonSpy;`) and destructuring
 (`const { createSandbox, } = sinon;`).
-Compiles under the same options and keeps
-working if upstream keeps `export default`.
+Compiles under the same options and keeps working if upstream keeps `export default`.
 Tradeoffs:
-every call site leaves the
-named-import style,
+every call site leaves the named-import style,
 oxlint `no-named-as-default-member` warns at each destructure
 ("sinon also has a named export createSandbox"),
-`tsdoc/require-tsdoc` demands
-doc comments on the aliases (its inline suppression is banned by
+`tsdoc/require-tsdoc` demands doc comments on the aliases (its inline suppression is banned by
 `no-restricted-syntax/no-disable-require-tsdoc`),
-and `isolatedDeclarations`
-forces explicit annotations on re-exported values.
+and `isolatedDeclarations` forces explicit annotations on re-exported values.
 
 ## What does not work
 
 - Pinning `@types/sinon` back to 22.0.0.
   It restores the pre-22.0.1 resolution
   and named imports,
-  but it was explicitly rejected (user directive "No
-  pinning.",
-  2026-10-23) and it fights the workspace catalog `>=` policy under
-  `resolutionMode: highest`.
+  but it was explicitly rejected (user directive "No pinning.",
+  2026-10-23) and it fights the workspace catalog `>=` policy under `resolutionMode: highest`.
   Recorded so future sessions do not re-propose it.
 - `export * from "./index.js";` in `index.d.mts` (prototype variant A).
-  Star
-  re-export of an `export = ` target yields no members;
+  Star re-export of an `export = ` target yields no members;
   TS2614 persists.
 - `export = sinon;` alone in `index.d.mts` (prototype variant G).
-  Named imports
-  recover but default imports break with
-  `error TS1192: Module '.../index' has no default export`,
-  which would break
-  `@types/sinon-chai` itself (`import Sinon from "sinon";`).
+  Named imports recover but default imports break with `error TS1192: Module '.../index' has no default export`,
+  which would break `@types/sinon-chai` itself (`import Sinon from "sinon";`).
 - `skipLibCheck: true`.
-  The errors are raised at the consumer's import
-  statement,
+  The errors are raised at the consumer's import statement,
   not inside the declaration files.
 - Named `import type { X } from 'sinon'`.
-  Type-only syntax changes nothing
-  about module resolution.
+  Type-only syntax changes nothing about module resolution.
 
 ## Upstream filing artifact
 
 ### Duplicate search
 
-`gh search issues` and `gh search prs` over
-DefinitelyTyped/DefinitelyTyped,
+`gh search issues` and `gh search prs` over DefinitelyTyped/DefinitelyTyped,
 open and closed,
-with
-"sinon export default named",
+with "sinon export default named",
 "sinon index.d.mts",
 "sinon named exports",
-and
-"sinon default export" found no matching issue or pull request.
-The closest hit
-is [DefinitelyTyped#75759][] itself,
+and "sinon default export" found no matching issue or pull request.
+The closest hit is [DefinitelyTyped#75759][] itself,
 the merged change that introduced the file.
 `.out-of-scope/` holds no sinon or DefinitelyTyped exemption (checked 2026-10-23;
 its entries cover bun,
@@ -305,8 +276,7 @@ pi,
 module-es-monolith,
 low-impact-typescript-formatting,
 terminal-title,
-and
-typescript-project-references topics).
+and typescript-project-references topics).
 
 ### Upstream filing decision
 
@@ -330,8 +300,7 @@ the prototype below is that change.
 Yes.
 The `exports` map exists specifically to give ESM consumers correct types
 (the `resolves attw` goal of [DefinitelyTyped#75759][]),
-and named imports are
-the runtime-supported ESM surface.
+and named imports are the runtime-supported ESM surface.
 
 #### 4. Would the repo welcome our contribution?
 
@@ -339,27 +308,21 @@ Yes,
 with soft evidence.
 `README.md`,
 `.github/PULL_REQUEST_TEMPLATE.md`,
-and a
-code search for AI-contribution policy found no ban;
-`CONTRIBUTING.md` does not
-exist.
+and a code search for AI-contribution policy found no ban;
+`CONTRIBUTING.md` does not exist.
 
 #### 5. Will they likely fix it?
 
 Plausible.
 No tracker signal against;
-the file was touched two days before the
-incident ([DefinitelyTyped#75759][]) and nothing indicates a won't-fix.
+the file was touched two days before the incident ([DefinitelyTyped#75759][]) and nothing indicates a won't-fix.
 
 #### 6. Have we prototyped a minimal fix compatible with their architecture?
 
 Yes.
-The patch keeps the dual CJS/ESM entry layout and only gives the ESM entry
-the surface the runtime has:
-`export default sinon;` plus one
-`export const`/`export type` re-export per member.
-Verification command and
-result:
+The patch keeps the dual CJS/ESM entry layout and only gives the ESM entry the surface the runtime has:
+`export default sinon;` plus one `export const`/`export type` re-export per member.
+Verification command and result:
 
 ```text
 $ node <repo>/node_modules/typescript/bin/tsc --project .
@@ -371,18 +334,15 @@ with `named.ts` (all named imports),
 and 38 namespace types re-exported),
 `typeonly.ts`,
 `default-ns.ts`,
-and
-`option2.ts` (default-import shapes) all compiling clean.
-The full diff is
-[sinon-types-esm-named-imports.patch](sinon-types-esm-named-imports.patch),
+and `option2.ts` (default-import shapes) all compiling clean.
+The full diff is [sinon-types-esm-named-imports.patch](sinon-types-esm-named-imports.patch),
 saved beside this doc because it exceeds inline size.
 
 All six constraints hold,
 so the draft below is fileable.
 It stays unfiled:
 the user chose to keep it as a record on 2026-10-23,
-and opening an
-upstream issue is an external action this repo takes only on request.
+and opening an upstream issue is an external action this repo takes only on request.
 
 ### Draft (fileable; kept unfiled by choice)
 

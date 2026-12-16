@@ -86,8 +86,7 @@ meaning damage was detected and only the right damage:
 and on 0 of 9 equally sized cuts taken where the roster had not pointed.
 
 On the other three the control had NOTHING TO DAMAGE,
-because the roster refused to call
-a single candidate covered before anything was cut:
+because the roster refused to call a single candidate covered before anything was cut:
 
 -   `shi_Yumiaoya`,
     8 of 8 candidates:
@@ -121,8 +120,7 @@ the weight the paragraph-scale refusal puts on it.
 NOT ESTABLISHED:
 whether those absence verdicts are CORRECT.
 They are consistent with genuine omissions rather than merges,
-since a merge puts the content somewhere and that is what `carried` reports while `absent`
-claims it is nowhere,
+since a merge puts the content somewhere and that is what `carried` reports while `absent` claims it is nowhere,
 but that is an argument and not a measurement.
 Settling it means reading those passages against their source.
 

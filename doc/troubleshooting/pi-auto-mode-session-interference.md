@@ -13,10 +13,8 @@ most of them on 2026-10-19 in `ff55ced353`.
 
 ### Symptoms and separate incidents
 
-Session `2026-10-17T04-53-14-520Z_01a14834-fc97-70de-9615-03cc0636384b`
-reports two approval failures.
-The mixed `process.start` and `bash` group containing `chatcmpl-tool-b60c3965f752386f`
-receives `approve: 0.48`,
+Session `2026-10-17T04-53-14-520Z_01a14834-fc97-70de-9615-03cc0636384b` reports two approval failures.
+The mixed `process.start` and `bash` group containing `chatcmpl-tool-b60c3965f752386f` receives `approve: 0.48`,
 `deny: 0.34`,
 `unknown: 0.18`.
 The model answered,
@@ -43,8 +41,7 @@ Neither proves that instruction text changed.
 
 ### Source trace
 
-`package/pi-plugin/auto-mode/src/review-operation.ts:46`
-originally projected only Bash calls.
+`package/pi-plugin/auto-mode/src/review-operation.ts:46` originally projected only Bash calls.
 The maintained projection now includes process starts while retaining other process actions:
 
 ```ts
@@ -55,23 +52,19 @@ if (name !== 'bash' && !(name === 'process' && input.action === 'start')) return
 The paths this record names under `package/pi-plugin/auto-mode/src/` were removed on 2026-10-19 in
 `7ac15b19b4` (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild);
-no file
-in the working tree carries them now.
+no file in the working tree carries them now.
 The paths this record names under `package/pi-plugin/auto-mode/native/contract/` were removed on
 2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
 retire unapproved native Pi build);
-no
-file in the working tree carries them now.
+no file in the working tree carries them now.
 None of the `mise run` targets this record names resolves today:
-those tasks were removed on
-2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
+those tasks were removed on 2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
 retire unapproved native Pi build).
 
 Replacing only the process command copies in the saved mixed-group request with parser structure
 changes the result to `approve: 0.69`,
 `deny: 0.20`,
-`unknown: 0.11`
-in three identical live trials.
+`unknown: 0.11` in three identical live trials.
 Execution still uses the original input.
 
 That call projection does not cover returned process metadata.
@@ -127,8 +120,7 @@ const view=Object.freeze({
 check(scope);scope.view=view;scope.constructedInputs=constructedInputs;
 ```
 
-`collector/rule-relevance-sdk-copy/input/resource-bindings.mjs:149`
-rejects that changed identity:
+`collector/rule-relevance-sdk-copy/input/resource-bindings.mjs:149` rejects that changed identity:
 
 ```js
 // package/pi-plugin/auto-mode/native/contract/collector/rule-relevance-sdk-copy/input/resource-bindings.mjs
@@ -195,8 +187,7 @@ Commit `ff55ced353` (2026-10-19) retired the native Pi build and deleted
 `test:visible-context`,
 `test:assessment-transport`,
 and `test:decision-wire` tasks.
-`mise run //package/pi-plugin/auto-mode:test:unit`
-is the package's only test task in the working tree today.
+`mise run //package/pi-plugin/auto-mode:test:unit` is the package's only test task in the working tree today.
 
 The pre-correction native lifecycle catalog passes parallel and sequential execution,
 argument preparation,
@@ -337,8 +328,7 @@ mise run //package/pi-plugin/auto-mode:test:visible-context
 
 The eight addresses in that block no longer resolve.
 The same commit `ff55ced353` (2026-10-19) removed them with the native Pi build;
-`mise run //package/pi-plugin/auto-mode:test:unit`
-is the package's only test task in the working tree today.
+`mise run //package/pi-plugin/auto-mode:test:unit` is the package's only test task in the working tree today.
 
 Passing catalogs include late responses,
 delayed credential preparation,
@@ -417,8 +407,7 @@ do not become filing obligations for this consumer defect.
 ## Symptom
 
 On 2026-10-15 the user reported `Root lease has been retired` and `Connection error.`.
-The session beginning at 22:17:29 UTC records a switch from Hyper to
-`llmgateway-devpass/mimo-v2.6-pro`,
+The session beginning at 22:17:29 UTC records a switch from Hyper to `llmgateway-devpass/mimo-v2.6-pro`,
 two connection failures with recovery context edits,
 then a switch to `opencode-go/mimo-v2.6-pro` and a retired-lease failure.
 The user confirms Esc,
@@ -534,14 +523,12 @@ mise run //package/pi-plugin/auto-mode:test:native:session-actions
 
 That address no longer resolves:
 commit `ff55ced353` (2026-10-19) removed it with the native Pi build.
-The package's only test task in the working tree today is
-`mise run //package/pi-plugin/auto-mode:test:unit`,
+The package's only test task in the working tree today is `mise run //package/pi-plugin/auto-mode:test:unit`,
 which does not run this catalog.
 
 At the reproduction commit,
 the first case fails with `Follow-up after switch: Connection error.`.
-The individual isolated fixtures are also runnable in
-`${HOME}/temp/agent/pi-reported-errors-20261015/`:
+The individual isolated fixtures are also runnable in `${HOME}/temp/agent/pi-reported-errors-20261015/`:
 
 ```bash
 # Run from the named scratch directory.
@@ -653,8 +640,7 @@ It preserves prohibitions and independent authorization requirements.
 
 ### Replacement verification
 
-The disposable package under `${HOME}/temp/agent/pi-host-isolation-20261015/`
-retains the build and consumer logs.
+The disposable package under `${HOME}/temp/agent/pi-host-isolation-20261015/` retains the build and consumer logs.
 `complete-matrix.log` passes native session actions,
 passive callback and transport checks,
 host lifecycle,
@@ -708,8 +694,7 @@ The native callback tests exercise capture failure before and after callbacks,
 exactly-once execution,
 unchanged return values,
 and original thrown-value identity.
-The manual matrix independently injects observation and assessment failure and checks
-Allow,
+The manual matrix independently injects observation and assessment failure and checks Allow,
 Stop,
 cancellation,
 and headless behavior.
@@ -751,8 +736,7 @@ The [worker-limits record](codex-shell-worker-limits.md) documents the coordinat
 - Declaring the decision-core replacement complete without ordinary provider-selection and navigation consumers.
 
 The user identified an architectural problem after these reproductions.
-The user accepted the
-[host-isolation proposal](../planning/pi-auto-mode-host-isolation.md).
+The user accepted the [host-isolation proposal](../planning/pi-auto-mode-host-isolation.md).
 Its replacement passes the disposable session reproductions and the installed configured-host checks.
 
 ## Upstream filing decision
@@ -902,16 +886,14 @@ They do not execute external MCP operations or claim physical human input.
 - Logs live under `${HOME}/temp/agent/pi-host-isolation-20261015/`;
   the named fixture lives directly under `${HOME}/temp/agent/`.
 
-Maintained regressions run through
-`mise run //package/pi-plugin/auto-mode:test:native:run-message-freshness`
+Maintained regressions run through `mise run //package/pi-plugin/auto-mode:test:native:run-message-freshness`
 and `mise run //package/pi-plugin/auto-mode:test:native:tool-schema-capacity`
 after building the candidate artifact.
 Neither address resolves today:
 commit `ff55ced353` (2026-10-19) retired the native Pi build and removed both tasks.
 The configured replay tasks are `mimo-first`,
 `mimo-candidate`,
-and `mimo-diagnostic`
-in `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
+and `mimo-diagnostic` in `${HOME}/temp/agent/pi-tool-call-scope-20261014/`.
 
 Disabling MCP omitted the failing surface and is not a verified repair.
 The earlier 140-tool probe with a 512 MiB heap exhausted that heap before review;

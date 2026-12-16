@@ -1,0 +1,20 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  4.3G   44G  10% /
+               total        used        free      shared  buff/cache   available
+Mem:         7937936      549028     4149532        1012     3553816     7388908
+Swap:              0           0           0
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<instance id>
+               total        used        free      shared  buff/cache   available
+Mem:         7937936      550288     4147012        1020     3555084     7387648
+Swap:        6291452           0     6291452
+build-started 2026-11-28T21:50:15+00:00
+build-ended 2026-11-28T22:06:05+00:00
+   Compiling monochromatic-lint v0.5.2-alpha.26 (/opt/git-policy-cli-lock/package/linter/monochromatic-lint)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/git-policy-cli-lock/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.3
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.54 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 15m 50s

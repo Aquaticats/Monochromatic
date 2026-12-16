@@ -68,8 +68,7 @@ The audit brief supplies these requirements verbatim:
 
 The last requirement also has the owner's explicit boundary behavior:
 "Return with an error" and "No,
-keep it for a retry (Recommended)"
-(`doc/handover/cli-git-rust-implementation.md:7292` to `:7307`).
+keep it for a retry (Recommended)" (`doc/handover/cli-git-rust-implementation.md:7292` to `:7307`).
 The saved work stays saved;
 nothing should land later by itself because the waiting command gave up.
 
@@ -77,8 +76,7 @@ External hooks are intentionally unsupported.
 The owner's words were "Stop supporting them and port anything in."
 and the selected option was "B:
 Only hooks we declare,
-natively"
-(`doc/handover/cli-git-rust-implementation.md:8165`).
+natively" (`doc/handover/cli-git-rust-implementation.md:8165`).
 The older dispatcher and hook-lock paragraphs in
 `doc/decision/cli-git-concurrent-commits.md:50` describe the superseded design,
 not a reason to restore external hooks.
@@ -97,15 +95,13 @@ For retained names,
 the owner answered "rename them."
 (`doc/planning/git-policy-cli-program-rename.md:115`).
 That plan's handling at `:136` to `:137` moves wrapper-owned state when first needed,
-while the doctor's contract says it "changes nothing"
-(`package/git-policy/cli/SPEC.md:527` to `:529`).
+while the doctor's contract says it "changes nothing" (`package/git-policy/cli/SPEC.md:527` to `:529`).
 The selected-repository migration finding records that conflict explicitly,
 not an invented ban on all migrations.
 
 ## How the reproductions ran
 
-Scratch files are inside this worktree at
-`package/git-policy/cli/target/health-route-audit/`:
+Scratch files are inside this worktree at `package/git-policy/cli/target/health-route-audit/`:
 
 - `probe.ts` and `results.json` contain the initial disposable-repository differential run.
 - `followups.ts` and `followup-results.json` contain raw-Git reader controls,
@@ -165,8 +161,7 @@ No deletion or lost file content was observed.
 `locate_hooks` asks for the common and private Git directories together,
 then takes the first lines as separate paths (`:274` to `:285`).
 A newline inside a valid pathname is therefore mistaken for the answer separator.
-The resulting `common_directory` goes both to the scan (`:487`)
-and to `settle_common_directory_names` (`:504`).
+The resulting `common_directory` goes both to the scan (`:487`) and to `settle_common_directory_names` (`:504`).
 It is not checked against the repository Git actually selected.
 
 Exact sequence:
@@ -317,8 +312,7 @@ not a measured assertion about this host's mounted filesystems.
 
 The warning route has a separate I/O instance of the same missing boundary:
 
-- `package/git-policy/cli/src/native/health/traditional_hook_warning.rs:169` calls
-  `write_all`,
+- `package/git-policy/cli/src/native/health/traditional_hook_warning.rs:169` calls `write_all`,
   then `flush`,
   on its supplied writer.
 - `package/git-policy/cli/src/native/health/external_hooks.rs:233` does the same.
@@ -340,8 +334,7 @@ The pipe can be full before the wrapper starts;
 this sequence does not depend on the wrapper having emitted a long warning first.
 
 This conflicts with "nothing should ever wait forever or indefinitely"
-and the SPEC's "The warning never blocks the commit"
-(`package/git-policy/cli/SPEC.md:5688`).
+and the SPEC's "The warning never blocks the commit" (`package/git-policy/cli/SPEC.md:5688`).
 It is distinct from a hook program hanging:
 the wrapper deliberately runs none.
 
@@ -418,8 +411,7 @@ or whether the value came from its own command override.
 Exact sequence:
 
 1.  In a disposable repository,
-    create an executable hook under
-    `shadow/12345678-1234-4234-8234-123456789abc/no-hooks/pre-commit`.
+    create an executable hook under `shadow/12345678-1234-4234-8234-123456789abc/no-hooks/pre-commit`.
 2.  Configure `core.hooksPath` to that directory's absolute pathname.
     Native `git hook run pre-commit` prints `HOOK-RAN`.
     Doctor lists the same path and exits `1`.
@@ -488,8 +480,7 @@ doctor exit 0; stderr contains:
 `+0` and `0k` produced the same disagreement.
 Git's `fsmonitor-settings.c:119` first asks its boolean reader;
 it uses the hook-path interpretation only when that reader rejects the value.
-The inspected Git 2.56.0 source is in the read-only local checkout
-`${HOME}/temp/agent/git-2.56.0-20261103`;
+The inspected Git 2.56.0 source is in the read-only local checkout `${HOME}/temp/agent/git-2.56.0-20261103`;
 `parse.c:197` accepts integers through `git_parse_int`.
 The executable's own output,
 not that checkout's build,
@@ -560,8 +551,7 @@ doctor exit 0; stderr contains:
 The bare variant is also concrete:
 initialize a bare repository at `<followup>/bare-parent/.git` and run doctor there.
 Native `rev-parse --is-bare-repository` prints `true`;
-`rev-parse --show-toplevel` exits `128` with
-`fatal: this operation must be run in a work tree`.
+`rev-parse --show-toplevel` exits `128` with `fatal: this operation must be run in a work tree`.
 Doctor nevertheless emits the btrfs checkout and migration paragraphs for `bare-parent`.
 An ordinary `bare.git` control emits no filesystem section.
 
@@ -632,8 +622,7 @@ output blocks and links were inspected in that renderer output.
 The scratch render task was initially undiscovered from the repository root:
 Mise reported `no task //package/git-policy/cli/target/health-route-audit:render:help found`.
 Running it from its owning scratch directory worked,
-following the existing workaround in
-`doc/troubleshooting/mise-excluded-research-task-discovery.md`.
+following the existing workaround in `doc/troubleshooting/mise-excluded-research-task-discovery.md`.
 No production task configuration was changed.
 The evidence checkpoint is commit `97325e9978`;
 this verification update follows it without amending it.

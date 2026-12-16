@@ -13,39 +13,14 @@
 //region Constants
 
 /**
- Provider whose bundled context window the disposable host overrides in `models.json`.
+ Marker every record carries so the host task can pick it out of the protocol stream.
  */
-const TARGET_PROVIDER = 'openai-codex';
+const PROBE_MARKER = 'model-retirement';
 
 /**
- Model whose context window proves overrides survive re-registration.
+ Context window reported for a model that declares none.
  */
-const TARGET_MODEL = 'gpt-6-luna';
-
-/**
- Model the rule retires inside the target provider.
- */
-const RETIRED_MODEL = 'gpt-6-sol';
-
-/**
- Model the rule keeps as that family's winner.
- */
-const KEEPER_MODEL = 'gpt-6.1-sol';
-
-/**
- Provider whose models carry no endpoint, so only the wrapper mechanism can filter it.
- */
-const WRAPPED_PROVIDER = 'azure-openai-responses';
-
-/**
- Model the rule retires inside the endpoint-less provider.
- */
-const WRAPPED_RETIRED = 'gpt-4.1';
-
-/**
- Model the rule keeps inside the endpoint-less provider.
- */
-const WRAPPED_KEPT = 'gpt-5.5';
+const NO_CONTEXT_WINDOW = -1;
 
 /**
  Providers whose configuration another package owns, reported before and after
@@ -66,9 +41,24 @@ const OWNER_PROVIDERS = [
  */
 type ProbeModel = {
   readonly provider: string;
+  readonly api: string;
   readonly id: string;
   readonly contextWindow?: number;
   readonly thinkingLevelMap?: Readonly<Record<string, unknown>>;
+};
+
+/**
+ One chat model as this probe reports it.
+
+ The host task decides which ids matter, so none is named here: a catalog that moves
+ changes what the task looks at and never what the probe reports.
+ */
+type ReportedModel = {
+  readonly provider: string;
+  readonly api: string;
+  readonly id: string;
+  readonly contextWindow: number;
+  readonly thinkingLevels: number;
 };
 
 /**
@@ -117,9 +107,87 @@ type ProbeApi = {
 function emit(record: Record<string, unknown>,): void {
   process.stderr
     .write(`${JSON.stringify({
-      probe: 'model-retirement',
+      probe: PROBE_MARKER,
       ...record,
     })}\n`,);
+}
+
+/**
+ List the providers a catalog read names, without repeats.
+
+ @param models - chat models the registry reported
+
+ @returns provider ids in name order
+
+ @example
+ ```typescript
+ providerNames([{ provider: 'hyper' } as ProbeModel]); // ['hyper']
+ ```
+ */
+function providerNames(models: readonly ProbeModel[],): string[] {
+  return [...new Set(models.map(function onProvider(model,) {
+    return model.provider;
+  },),),].toSorted();
+}
+
+/**
+ List the providers pi returned a configuration for.
+
+ A configuration is what pi merges a re-registration over, so naming the providers that
+ carry one is how the host task tells the two filtering mechanisms apart.
+
+ @param registry - registry the event carried
+
+ @param names - every provider the catalog read named
+
+ @returns provider ids pi returned a configuration for
+
+ @example
+ ```typescript
+ providersWithConfig({ registry, names: ['hyper'] }); // []
+ ```
+ */
+function providersWithConfig(
+  {
+    registry,
+    names,
+  }: {
+    readonly registry: ProbeRegistry;
+    readonly names: readonly string[];
+  },
+): string[] {
+  return names.filter(function hasConfig(name,) {
+    /**
+     Configuration pi holds for this provider, when it holds one.
+     */
+    const config = registry.getRegisteredProviderConfig(name,);
+    return ((typeof config) === 'object') && (config !== null);
+  },);
+}
+
+/**
+ Report one chat model with the fields the host task keys on.
+
+ @param model - chat model the registry reported
+
+ @returns the model's identity, context window, and thinking level count
+
+ @example
+ ```typescript
+ toReportedModel(model);
+ ```
+ */
+function toReportedModel(model: ProbeModel,): ReportedModel {
+  return {
+    provider: model.provider,
+    api: model.api,
+    id: model.id,
+    contextWindow: model.contextWindow ?? NO_CONTEXT_WINDOW,
+    thinkingLevels: model.thinkingLevelMap === undefined
+      ? 0
+      : Object.keys(model.thinkingLevelMap,)
+        .length,
+  };
 }
 
 /**
@@ -183,35 +251,16 @@ function snapshot(
    Chat models the registry reports at this phase.
    */
   const chat = registry.getAll();
-  /**
-   Model whose metadata proves overrides and thinking levels survive.
-   */
-  const target = chat.find(function isTarget(model,) {
-    return (model.provider === TARGET_PROVIDER) && (model.id === TARGET_MODEL);
-  },);
   emit({
     phase,
-    chatCount: chat.length,
+    chatModels: chat.map(toReportedModel,),
     imageCount: registry.getModelsOfType('image',)
       .length,
     classifierCount: registry.getModelsOfType('classifier',)
       .length,
-    targetContextWindow: target?.contextWindow ?? (-1),
-    targetThinkingLevels: target?.thinkingLevelMap === undefined
-      ? 0
-      : Object.keys(target.thinkingLevelMap,)
-        .length,
-    hasRetired: chat.some(function isRetired(model,) {
-      return (model.provider === TARGET_PROVIDER) && (model.id === RETIRED_MODEL);
-    },),
-    hasKeeper: chat.some(function isKeeper(model,) {
-      return (model.provider === TARGET_PROVIDER) && (model.id === KEEPER_MODEL);
-    },),
-    hasWrappedRetired: chat.some(function isWrappedRetired(model,) {
-      return (model.provider === WRAPPED_PROVIDER) && (model.id === WRAPPED_RETIRED);
-    },),
-    hasWrappedKeeper: chat.some(function isWrappedKeeper(model,) {
-      return (model.provider === WRAPPED_PROVIDER) && (model.id === WRAPPED_KEPT);
+    providersWithConfig: providersWithConfig({
+      registry,
+      names: providerNames(chat,),
     },),
     ownerConfigs: describeOwnerConfigs(registry,),
   },);

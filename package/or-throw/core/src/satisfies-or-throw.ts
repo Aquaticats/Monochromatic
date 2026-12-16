@@ -204,6 +204,8 @@ function formatSatisfactionValue(value: unknown,): string {
  
  @returns Checker returning candidate when satisfaction check passes
  
+ @throws Error when candidate is not `Object.is` equal to the configured value, or the predicate returns false
+ 
  @throws Error when predicate returns non-boolean result
  
  @throws Error when predicate throws its own error
@@ -308,6 +310,8 @@ export function satisfiesOrThrow<const Value, const PredicateCandidate = unknown
  @param options - Expected value and optional async-capable predicate
  
  @returns Checker returning candidate when satisfaction check passes
+ 
+ @throws Error when candidate is not `Object.is` equal to the configured value, or the awaited predicate returns false
  
  @throws Error when awaited predicate result is non-boolean
  

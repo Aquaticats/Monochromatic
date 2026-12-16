@@ -1,0 +1,45 @@
+masked 20
+===== HELPER PROFILE load at=2026-12-01T01:31:52+00:00
+profiles named za-an-agent-run-asked-polkit: 0
+helper by hand as polkitd, pid 1: leave exit=0
+helper by hand as polkitd, its own pid: leave exit=0
+confinement of a helper run by hand: [83605] aa-exec: ERROR: profile 'za-an-agent-run-asked-polkit' does not exist
+denials:
+Dec 01 01:31:44 <host name> kernel: audit: type=1400 audit(1796088704.317:9025): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=83461 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:31:44 <host name> kernel: audit: type=1400 audit(1796088704.317:9026): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=83461 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:31:44 <host name> kernel: audit: type=1400 audit(1796088704.318:9027): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=83461 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:31:44 <host name> kernel: audit: type=1400 audit(1796088704.318:9028): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=83461 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:31:52 <host name> kernel: audit: type=1400 audit(1796088712.052:9029): apparmor="DENIED" operation="change_onexec" class="file" info="label not found" error=-2 profile="unconfined" name="za-an-agent-run-asked-polkit" pid=83605 comm="aa-exec"
+===== HELPER PROFILE load at=2026-12-01T01:35:48+00:00
+profiles named za-an-agent-run-asked-polkit: 1
+helper by hand as polkitd, pid 1: /bin/sh: 0: cannot open /usr/local/libexec/an-agent-run-asked-polkit: Permission denied exit=2
+helper by hand as polkitd, its own pid: /bin/sh: 0: cannot open /usr/local/libexec/an-agent-run-asked-polkit: Permission denied exit=2
+confinement of a helper run by hand: cat: /proc/self/attr/current: Permission denied
+denials:
+Dec 01 01:34:53 <host name> kernel: audit: type=1400 audit(1796088893.497:9046): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=85760 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:34:53 <host name> kernel: audit: type=1400 audit(1796088893.497:9047): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=85760 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:35:48 <host name> kernel: audit: type=1400 audit(1796088948.049:9049): apparmor="DENIED" operation="open" class="file" profile="za-an-agent-run-asked-polkit" name="/usr/local/libexec/an-agent-run-asked-polkit" pid=86383 comm="an-agent-run-as" requested_mask="r" denied_mask="r" fsuid=983 ouid=0
+Dec 01 01:35:48 <host name> kernel: audit: type=1400 audit(1796088948.054:9050): apparmor="DENIED" operation="open" class="file" profile="za-an-agent-run-asked-polkit" name="/usr/local/libexec/an-agent-run-asked-polkit" pid=86386 comm="an-agent-run-as" requested_mask="r" denied_mask="r" fsuid=983 ouid=0
+Dec 01 01:35:48 <host name> kernel: audit: type=1400 audit(1796088948.058:9051): apparmor="DENIED" operation="open" class="file" profile="za-an-agent-run-asked-polkit" name="/proc/86388/attr/current" pid=86388 comm="cat" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+===== HELPER PROFILE load at=2026-12-01T01:39:02+00:00
+profiles named za-an-agent-run-asked-polkit: 1
+helper by hand as polkitd, pid 1: unreadable exit=0
+helper by hand as polkitd, its own pid: unreadable exit=0
+confinement of a helper run by hand: cat: /proc/self/attr/current: Permission denied
+denials:
+Dec 01 01:38:02 <host name> kernel: audit: type=1400 audit(1796089082.732:9218): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=88459 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:38:02 <host name> kernel: audit: type=1400 audit(1796089082.732:9219): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=88459 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:38:02 <host name> kernel: audit: type=1400 audit(1796089082.733:9220): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=88459 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:38:02 <host name> kernel: audit: type=1400 audit(1796089082.733:9221): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=88459 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:39:02 <host name> kernel: audit: type=1400 audit(1796089142.650:9223): apparmor="DENIED" operation="open" class="file" profile="za-an-agent-run-asked-polkit" name="/proc/89193/attr/current" pid=89193 comm="cat" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+===== HELPER PROFILE remove at=2026-12-01T01:42:45+00:00
+profiles named za-an-agent-run-asked-polkit: 0
+helper by hand as polkitd, pid 1: leave exit=0
+helper by hand as polkitd, its own pid: leave exit=0
+confinement of a helper run by hand: [91971] aa-exec: ERROR: profile 'za-an-agent-run-asked-polkit' does not exist
+denials:
+Dec 01 01:42:17 <host name> kernel: audit: type=1400 audit(1796089337.501:9244): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=91699 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:42:17 <host name> kernel: audit: type=1400 audit(1796089337.501:9245): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=91699 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:42:17 <host name> kernel: audit: type=1400 audit(1796089337.501:9246): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=91699 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:42:17 <host name> kernel: audit: type=1400 audit(1796089337.501:9247): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=91699 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Dec 01 01:42:45 <host name> kernel: audit: type=1400 audit(1796089365.281:9249): apparmor="DENIED" operation="change_onexec" class="file" info="label not found" error=-2 profile="unconfined" name="za-an-agent-run-asked-polkit" pid=91971 comm="aa-exec"

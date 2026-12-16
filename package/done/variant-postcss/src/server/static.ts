@@ -105,7 +105,7 @@ export const staticHandler: EventHandlerWithFetch = defineHandler(
    
    @returns static response when an asset exists.
    
-   @mutates event - `h3@2.0.1-rc.24 . serveStatic` may affect event through bundled path and header operations.
+   @mutates event - `serveStatic` may affect event through path and header operations.
    
    @example
    ```ts

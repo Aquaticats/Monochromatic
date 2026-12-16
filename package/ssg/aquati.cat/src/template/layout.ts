@@ -101,7 +101,7 @@ export function pageLayout(
               content,
               searchable,
             },),
-            siteFooterHtml(),
+            siteFooterHtml(lang,),
           ],
         },),
       ],

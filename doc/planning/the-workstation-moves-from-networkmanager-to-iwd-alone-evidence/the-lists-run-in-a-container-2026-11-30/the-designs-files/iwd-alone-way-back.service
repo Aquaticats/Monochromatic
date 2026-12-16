@@ -1,0 +1,13 @@
+# /etc/systemd/system/iwd-alone-way-back.service
+[Unit]
+Description=Put NetworkManager back when iwd alone brings no IPv4 route in time, or finish a way back
+After=iwd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/iwd-alone/way-back
+# The script waits 90 s for the link, then up to 90 s for NetworkManager, and its package step took
+# 11.6 s in a container of this machine's versions; this ends a wedged run instead of leaving it, and
+# sits above the sum of the three by more than the sum's own variation.
+TimeoutStartSec=360
+TasksMax=64

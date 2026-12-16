@@ -1,13 +1,10 @@
 //! Highlighting reads only the application's own runtime:
-//!  a query file below
-//! `$XDG_CONFIG_HOME/helix/runtime`,
-//!  which Helix's own lookup prefers over every other runtime
-//! directory,
+//!  a query file below `$XDG_CONFIG_HOME/helix/runtime`,
+//!  which Helix's own lookup prefers over every other runtime directory,
 //!  must not replace a bundled query.
 //!
 //! The case comes from the packaged-application check of 2026-10-05:
-//!  an empty
-//! `queries/sql/highlights.scm` there turned SQL into plain text (16 colored spans without it,
+//!  an empty `queries/sql/highlights.scm` there turned SQL into plain text (16 colored spans without it,
 //!  0 with it).
 
 /// Canonical text and the application-owned highlighting engine.
@@ -25,7 +22,11 @@ use ide_app::syntax::SyntaxEngine;
 /// ```ts
 /// import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 /// ```
-use std::{fs, path::Path, process::Command};
+use std::{
+    fs,
+    path::Path,
+    process::Command,
+};
 
 /// Set in the child process,
 ///  which performs the check instead of starting another child.
@@ -54,7 +55,8 @@ fn a_user_helix_runtime_query_does_not_replace_the_bundled_one() {
         );
         return;
     }
-    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable configuration home");
+    let directory =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable configuration home");
     let queries = directory.path().join("helix/runtime/queries/sql");
     fs::create_dir_all(&queries).expect("user Helix query folder");
     fs::write(queries.join("highlights.scm"), "").expect("empty shadowing query");

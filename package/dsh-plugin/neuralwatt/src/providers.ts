@@ -25,7 +25,7 @@ import {
   neuralWattLogger,
 } from './logging.ts';
 import {
-  neuralWattListingSnapshot,
+  neuralWattListingRecording,
 } from './snapshot.ts';
 
 //region Types
@@ -251,7 +251,7 @@ export function isNeuralWattSettingsWriteDeferral({
 
  @example
  ```ts
- await writeNeuralWattRoute({ settings, listing: neuralWattListingSnapshot });
+ await writeNeuralWattRoute({ settings, listing: neuralWattListingRecording });
  ```
  */
 export async function writeNeuralWattRoute({
@@ -297,7 +297,7 @@ export async function writeNeuralWattRoute({
 }
 
 /**
- Land the served route at mount: write the checked-in snapshot first so the
+ Land the served route at mount: write the recording the build made first so the
  route stands even while the endpoint is slow, then land the live listing. A
  fetch failure or a listing without serviceable models keeps the served
  snapshot and logs why, so provider startup never fails on the network.
@@ -353,7 +353,7 @@ export async function refreshNeuralWattRoute({
   try {
     await writeNeuralWattRoute({
       settings,
-      listing: neuralWattListingSnapshot,
+      listing: neuralWattListingRecording,
     });
   } catch (error) {
     if ((onWriteDeferral !== undefined)

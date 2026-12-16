@@ -2,12 +2,10 @@
 
 Note 2026-11-09T16:54:06-05:00:
 these citations in this record name paths that no longer exist.
-`package/module/translation-repair/src/preparation-attempt.unit.test.ts` left the tree on 2026-09-15 in
-`cbedea3574`.
+`package/module/translation-repair/src/preparation-attempt.unit.test.ts` left the tree on 2026-09-15 in `cbedea3574`.
 `package/module/translation-repair/src/` was split into the `src` folders of the packages under
 `package/translation-repair/` on 2026-10-18 in `4bd1aea8d5`.
-`package/module/translation-repair/src/create-preparation-attempt.ts` left the tree on 2026-09-15 in
-`cbedea3574`.
+`package/module/translation-repair/src/create-preparation-attempt.ts` left the tree on 2026-09-15 in `cbedea3574`.
 
 ## Symptom
 
@@ -36,10 +34,12 @@ Keeping that native error as an `Error.cause` exposes the complete short input t
 Source was inspected from the read-only Node clone at tag `v26.8.2`,
 commit `f2f2c2f246c36bd74f082cb43ecfe830657d81c9`:
 `/var/home/user/temp/agent/node-json-diagnostic-20260912`.
-The extracted files and source identity are recorded by
-`/var/home/user/temp/agent/node-json-source-20260912.out`.
+The clone is sparse and carries no `deps` tree;
+the extracted files and source identity are recorded by `/var/home/user/temp/agent/node-json-source-20260912.out`,
+and each `deps/v8` path below is the upstream path at that commit,
+linked to its range there.
 
-In `deps/v8/src/json/json-parser.cc:525`,
+In [deps/v8/src/json/json-parser.cc:525-527](https://github.com/nodejs/node/blob/f2f2c2f246c36bd74f082cb43ecfe830657d81c9/deps/v8/src/json/json-parser.cc#L525-L527),
 `ReportUnexpectedToken` chooses the diagnostic through `LookUpErrorMessageForJsonToken`:
 
 ```cpp
@@ -50,7 +50,7 @@ MessageTemplate message =
 ```
 
 The default token path calls `GetErrorMessageWithEllipses` at
-`deps/v8/src/json/json-parser.cc:472`:
+[deps/v8/src/json/json-parser.cc:472](https://github.com/nodejs/node/blob/f2f2c2f246c36bd74f082cb43ecfe830657d81c9/deps/v8/src/json/json-parser.cc#L472):
 
 ```cpp
 // deps/v8/src/json/json-parser.cc
@@ -58,7 +58,9 @@ message = GetErrorMessageWithEllipses(arg, arg2, pos);
 ```
 
 That helper selects a substring for context-bearing diagnostics.
-Its beginning-of-input branch at `deps/v8/src/json/json-parser.cc:418` says:
+Its beginning-of-input branch at
+[deps/v8/src/json/json-parser.cc:418-425](https://github.com/nodejs/node/blob/f2f2c2f246c36bd74f082cb43ecfe830657d81c9/deps/v8/src/json/json-parser.cc#L418-L425)
+says:
 
 ```cpp
 // deps/v8/src/json/json-parser.cc
@@ -72,7 +74,9 @@ if (origin_source_length >= kMinOriginalSourceLengthForContext) {
     substring_end = pos + kMaxContextCharacters;
 ```
 
-The short-string branch at `deps/v8/src/json/json-parser.cc:441` retains the original source:
+The short-string branch at
+[deps/v8/src/json/json-parser.cc:441-446](https://github.com/nodejs/node/blob/f2f2c2f246c36bd74f082cb43ecfe830657d81c9/deps/v8/src/json/json-parser.cc#L441-L446)
+retains the original source:
 
 ```cpp
 // deps/v8/src/json/json-parser.cc
@@ -84,18 +88,25 @@ The short-string branch at `deps/v8/src/json/json-parser.cc:441` retains the ori
 }
 ```
 
-The templates at `deps/v8/src/common/message-template.h:591` and `:597` make the distinction visible:
+The templates at
+[deps/v8/src/common/message-template.h:591-598](https://github.com/nodejs/node/blob/f2f2c2f246c36bd74f082cb43ecfe830657d81c9/deps/v8/src/common/message-template.h#L591-L598)
+include the two context templates between the short and start variants
+that make the distinction visible:
 
 ```cpp
-// deps/v8/src/common/message-template.h
-T(JsonParseUnexpectedTokenShortString,
-  "Unexpected token '%', \"%\" is not valid JSON")
-T(JsonParseUnexpectedTokenStartStringWithContext,
-  "Unexpected token '%', \"%\"... is not valid JSON")
+// deps/v8/src/common/message-template.h:591-598
+  T(JsonParseUnexpectedTokenShortString,                                       \
+    "Unexpected token '%', \"%\" is not valid JSON")                           \
+  T(JsonParseUnexpectedTokenSurroundStringWithContext,                         \
+    "Unexpected token '%', ...\"%\"... is not valid JSON")                     \
+  T(JsonParseUnexpectedTokenEndStringWithContext,                              \
+    "Unexpected token '%', ...\"%\" is not valid JSON")                        \
+  T(JsonParseUnexpectedTokenStartStringWithContext,                            \
+    "Unexpected token '%', \"%\"... is not valid JSON")                        \
 ```
 
 The final throw retains those arguments in a native syntax error,
-`deps/v8/src/json/json-parser.cc:554`:
+[deps/v8/src/json/json-parser.cc:554-555](https://github.com/nodejs/node/blob/f2f2c2f246c36bd74f082cb43ecfe830657d81c9/deps/v8/src/json/json-parser.cc#L554-L555):
 
 ```cpp
 // deps/v8/src/json/json-parser.cc
@@ -133,23 +144,27 @@ The production test in
 `package/module/translation-repair/src/preparation-attempt.unit.test.ts` (removed before 2026-10-18)
 now first proves native exposure of its short `canary` input,
 then checks that `createPreparationAttempt` omits it and allocates no directory.
-R8 build,
-types and focused tests pass;
+The build,
+types and focused tests after the parser witness correction pass;
 its remaining formatter finding was the new `try` statement layout,
 corrected in `b0824a634`.
-R9 passes all source verification,
-including the full suite's `unit exit 0` at line 9886.
+The R9 verification run passes all source verification,
+including the full suite's `unit exit 0` at line 9886 of `preparation-attempt-unit-r9-20260912.out`.
 The revised isolated run detects removal of the parser-cause sanitizer with the designated ordinary assertion.
 The complete R5 namespace proof subsequently passes all 26 removals,
 including the parser-cause case,
 on independently recorded Node `26.8.2` test processes.
 Its restored build and tests pass;
-records are retained under `/var/home/user/temp/agent/namespace-guard-proof-20260912`.
+records are retained under `/var/home/user/temp/agent/namespace-guard-proof-20260912`,
+whose `r5/mutation-verification.json` is named in
+[the command-context record](node-lookup-in-agent-command-context.md).
+The run labels R9 and R5 are those of
+[the attempt namespace initializer record](../planning/translation-repair-writer-unit-scope-2026-09-11-attempt-namespace-initializer.md),
+which names `preparation-attempt-unit-r9-20260912.out` and the R5 proof files.
 
 The paths this record names under `package/module/translation-repair/src/` were removed on
 2026-09-15 in `cbedea3574` (refactor(translation-repair):
-remove the provider-free preparation
-infrastructure no pass reaches);
+remove the provider-free preparation infrastructure no pass reaches);
 no file in the working tree carries them now.
 
 ## Verified workarounds

@@ -1,9 +1,9 @@
 # Are the dismissed clusters really non-actionable?
 
 Written to answer one question about the four dismissal issues (#656,
- #657,
- #658,
- #659):
+#657,
+#658,
+#659):
 are the matched clusters really non-actionable,
 or does dismissing them normalise duplication and miss shared utilities that are small but real?
 
@@ -40,27 +40,25 @@ A sample of what the floor excludes argues for keeping it.
 `hyperscript/core/src/css/values.constructors.ts` has 33 exported constructors.
 At threshold 13 the index holds 8 of them;
 the other 25 are 8-node one-liners such as `cssRem`,
- `cssEm`,
- `cssPercent`,
- `cssFr`,
- `cssLh`,
- `cssCh`,
- `cssVi`,
- `cssVb`,
- `cssCqi` and `cssCqb`.
+`cssEm`,
+`cssPercent`,
+`cssFr`,
+`cssLh`,
+`cssCh`,
+`cssVi`,
+`cssVb`,
+`cssCqi` and `cssCqb`.
 Those are a named API surface where each function is the documentation of one CSS unit,
 not waste.
 A generic `cssUnit('rem', n)` would shorten the file and destroy the interface.
 
 The genuine cases below the floor are smaller than they look.
-`{ return line !== ''; }` appears at 16 sites across 7 packages and
-`{ return line.length > 0; }` at 12 sites across 6,
+`{ return line !== ''; }` appears at 16 sites across 7 packages and `{ return line.length > 0; }` at 12 sites across 6,
 so one predicate exists in two spellings at 28 sites.
-`{ chunks.push(chunk,); }` appears at 16 sites across 4 packages as the callbacks
-`collect`,
- `collectChunk`,
- `collectStdout`,
- `collectStderr` and `onData`.
+`{ chunks.push(chunk,); }` appears at 16 sites across 4 packages as the callbacks `collect`,
+`collectChunk`,
+`collectStdout`,
+`collectStderr` and `onData`.
 Extracting either would not shorten any call site:
 `isNonEmptyLine(line)` is longer than `line !== ''`.
 What they cost is consistency,
@@ -69,9 +67,8 @@ and the two spellings of one predicate are the only part worth acting on.
 
 One configuration note,
 not a change made here:
-`slopo.conf.yaml` justifies the value with
-"We're writing strict TypeScript,
- increased from default 10 until no bad reports remain",
+`slopo.conf.yaml` justifies the value with "We're writing strict TypeScript,
+increased from default 10 until no bad reports remain",
 but slopo `0.8.0` defaults `body_node_count_threshold` to 20
 (`slopo/config.py:151-152`).
 The comment describes a `0.4.0` default,
@@ -86,8 +83,7 @@ which makes it the cleanest test of the question.
    across 147 distinct files,
    with a minimum `body_node_count` of exactly 13.
    Nothing about the threshold hides any of them.
-- The idiom is
-   `public constructor(message: string,) { super(message,); this.name = 'XError'; }`,
+- The idiom is `public constructor(message: string,) { super(message,); this.name = 'XError'; }`,
    concentrated in `git-policy/cli` (42 files),
    `upstream-fork/deepmerge-ts.fuzz` (12),
    `open-code-review-issue/cli` (11) and `mvm/cli` (9).
@@ -130,8 +126,7 @@ and they were split across four issues and four verdicts.
 - 1 recorded `EXTRACT-SHARED` and owned by #624 (C373).
 
 So 212 units presenting as 17 clusters in 4 issues were never counted as a family,
-and the 12 dismissed clusters carry the reasoning
-"two-line `super(message)` plus `this.name = '...'` bodies.
+and the 12 dismissed clusters carry the reasoning "two-line `super(message)` plus `this.name = '...'` bodies.
 `PP4` requires a custom error class per failure mode,
 so the repetition is the intended pattern."
 `PP4` does require a class per failure mode.
@@ -146,11 +141,9 @@ The other 11 are in `done/variant-postcss`,
 which the `done-*` pattern in `slopo.conf.yaml` excludes from indexing,
 verified with `pathspec`'s gitignore matcher.
 That exclusion is deliberate:
-`done-postcss/package.json` calls it a PostCSS variant
-"kept for side-by-side CSS framework comparison",
+`done-postcss/package.json` calls it a PostCSS variant "kept for side-by-side CSS framework comparison",
 and #69 tracks consolidating the fork.
-What nothing owns is a shared base class or `defineComponent` helper for the 11 components
-inside each tree.
+What nothing owns is a shared base class or `defineComponent` helper for the 11 components inside each tree.
 
 ## Why clustering cannot see families
 
@@ -163,8 +156,7 @@ so they form a cluster only when the similarity is high enough,
 and a 212-member idiom surfaces as 17 clusters or fewer.
 Exact-body grouping sees only identical bodies,
 which is why the 690 and 1274 figures under `The floor is deliberate and mostly right`
-undercount idiom families and overcount
-copy-pasted one-liners.
+undercount idiom families and overcount copy-pasted one-liners.
 
 The consequence for the review is structural rather than a tuning complaint:
 the unit of judgement was the cluster,
@@ -178,15 +170,15 @@ the family the pair belongs to.
 ## What I read, and what it showed
 
 Two kinds of evidence,
- because reading 147 clusters by hand is not what was missing.
+because reading 147 clusters by hand is not what was missing.
 
 Mechanical,
- over all 147 proposed entries.
+over all 147 proposed entries.
 The report grammar puts one body-hash group per `### ______ N ______` section,
 so a single-section cluster means every unit has byte-identical body text.
 Bodies were then tokenised with identifiers and literals normalised to placeholders,
 so "same skeleton,
- different names" separates from "structurally different".
+different names" separates from "structurally different".
 
 - 9 clusters have one body shared by every unit:
    8 with 2 units and 1 with 11 units.
@@ -195,8 +187,8 @@ so "same skeleton,
    and 6 of those differ only by `async` and `await` plus names.
 
 Hand reads,
- 50 clusters,
- chosen as the largest and the highest-risk families.
+50 clusters,
+chosen as the largest and the highest-risk families.
 
 - 24 deliberate-mirror clusters in #657 (`sync-async-twins`,
    `complementary-predicate-twins`,
@@ -230,7 +222,7 @@ Hand reads,
    read against their source.
 
 Among the clusters whose bodies differ,
- the hand reads found no counterexample.
+the hand reads found no counterexample.
 Every counterexample is in the identical-body group.
 
 ## Nine proposed dismissals are byte-identical copies
@@ -267,8 +259,7 @@ Bodies quoted exactly as indexed.
    `STRUCTURAL-IDIOM`,
    2 identical units:
    `{ return dispatch({ model, context, ...(options === undefined ? {} : { options, }), },); }`.
-   `STRUCTURAL-IDIOM` is defined in `slopo.ignore.txt` as
-   "shared skeleton where each body's actual logic differs".
+   `STRUCTURAL-IDIOM` is defined in `slopo.ignore.txt` as "shared skeleton where each body's actual logic differs".
    Here the logic is byte-identical and the difference is in the parameter types,
    which is a real distinction but not that category's.
 - C15,
@@ -306,9 +297,9 @@ Bodies quoted exactly as indexed.
 
 The last four are one-line bodies where extraction saves nothing and the dismissal stands.
 C13,
- C15,
- C617,
- C639 and C665 are the ones whose recorded reasoning does not match their evidence,
+C15,
+C617,
+C639 and C665 are the ones whose recorded reasoning does not match their evidence,
 and C13 is the one with a real remedy.
 
 ## Retractions from the first pass of this investigation
@@ -337,8 +328,7 @@ and C13 is the one with a real remedy.
    and proposes `isNonEmptyString`.
    Those two owners did family-level work;
    the dismissal issues did not.
-- The "119 lower-risk against 28 judgement-heavy" split was a heuristic built from package
-   placement and never tested.
+- The "119 lower-risk against 28 judgement-heavy" split was a heuristic built from package placement and never tested.
    The identical-body test replaces it,
    because it is mechanical,
    covers all 147,
@@ -346,8 +336,7 @@ and C13 is the one with a real remedy.
 - The 50-token shared-run cut that replaced it was also wrong,
    for a different reason:
    it measured the pair instead of the family.
-   That retraction and the corrected partition are in
-   "Why \"under 50 tokens\" was the wrong excuse".
+   That retraction and the corrected partition are in "Why \"under 50 tokens\" was the wrong excuse".
 
 ## The error-name family, measured properly
 
@@ -370,8 +359,7 @@ and C13 is the one with a real remedy.
 - All 209 literals found by `rg` match their enclosing class name,
    checked by a comparison proven able to fail against a planted mismatch.
 
-So a base class assigning `this.name = new.target.name` would delete 154 constructors and one line
-from 58 more,
+So a base class assigning `this.name = new.target.name` would delete 154 constructors and one line from 58 more,
 with `mangle: false` in all three rolldown configs keeping the names intact in published artifacts.
 It has not drifted yet,
 it touches 147 files,
@@ -438,7 +426,7 @@ The first two groups were read individually.
 ## Verdicts on the 34 clusters with a function-sized shared part
 
 Held back,
- because the recorded reason does not survive the measurement:
+because the recorded reason does not survive the measurement:
 
 - Seven i18n clusters in #658:
    C327 (168 of 169 tokens shared across 8 units),
@@ -477,8 +465,7 @@ Held back,
    call one kernel or fall back to `self.engine.is_match_batch`.
    Only the kernel name varies.
    The recorded reason,
-   "the `cfg` and feature-detection ladder has to be written per kernel because each calls its own
-   intrinsics",
+   "the `cfg` and feature-detection ladder has to be written per kernel because each calls its own intrinsics",
    describes the kernels in `dfa/sheng.rs` and `dfa/sheng2.rs`,
    not these dispatch wrappers,
    which contain no intrinsics and no `cfg`.
@@ -502,13 +489,12 @@ Held back,
    The batch form can share a core with the single form even though their public contracts differ.
 
 Kept dismissed,
- because the variance is the point of the code:
+because the variance is the point of the code:
 
 - C744,
    376 of 406 tokens shared,
    the fork and upstream adapters in `p-map-fork.fuzz`.
-   Differential fuzzing needs both sides written out so that an observation difference means a
-   behaviour difference.
+   Differential fuzzing needs both sides written out so that an observation difference means a behaviour difference.
    The duplication is the method.
 - C771,
    C935 and C873,
@@ -537,8 +523,7 @@ Kept dismissed,
    The duplication is the deliberate cost of two typed entry points,
    and no drift was found in any of them.
 - C700 (`prependComments` against `appendComments`,
-   97% shared) and
-   C764,
+   97% shared) and C764,
    C751 and C903 (complementary predicates).
    A shared version needs a polarity parameter that restates what the two names already carry.
    This is a values call the repository has already made in `slopo.ignore.txt`.
@@ -575,8 +560,7 @@ The partition above ended by accepting 104 clusters because their shared run was
 That reasoning is withdrawn.
 Pair size does not determine whether a utility is worth extracting;
 family size does.
-A two-line predicate repeated at 28 sites is a better extraction candidate than a 60-line function
-duplicated once,
+A two-line predicate repeated at 28 sites is a better extraction candidate than a 60-line function duplicated once,
 because the value of a shared utility is one place to hold a policy times the number of consumers,
 not lines saved per pair.
 This repository is full of that shape:
@@ -597,13 +581,12 @@ none of which is "how much code do the two sides share":
 3.  Does an owner already exist?
 
 Sizing families by skeleton grouping does not work on its own.
-Normalising identifiers and literals collapses every one-expression template return into one
-skeleton,
+Normalising identifiers and literals collapses every one-expression template return into one skeleton,
 which produced a spurious 127-unit family across 40 packages for four unrelated clusters
 (C342,
- C706,
- C731,
- C999 and C994).
+C706,
+C731,
+C999 and C994).
 The reliable instrument is a targeted pattern per idiom,
 which is how the numbers in `Families behind the dismissals, measured by pattern` were produced.
 
@@ -631,8 +614,7 @@ which is how the numbers in `Families behind the dismissals, measured by pattern
    C914,
    C922 and C947.
 - Rust one-line `Display` forwarding a message field:
-   `write_str(self.message` at 11 sites
-   across 11 files,
+   `write_str(self.message` at 11 sites across 11 files,
    out of 50 `Display` impls across 32 files.
    C13 is this family and its 11 units are byte-identical.
 - Rust one-line error constructors:
@@ -656,24 +638,21 @@ which is how the numbers in `Families behind the dismissals, measured by pattern
 - Comparators:
    `.localeCompare(` at 40 sites across 37 files,
    with no shared comparator utility.
-   #659 dismisses C315 and C358 as coincidental comparators while its own caveat 1 proposes
-   `compareBy([...keyFns])`.
+   #659 dismisses C315 and C358 as coincidental comparators while its own caveat 1 proposes `compareBy([...keyFns])`.
    The family measurement supports the caveat rather than the dismissal.
 - Not families:
-   `Array.isArray(` at 296 hits and `Promise.resolve(` at 350 hits are language
-   primitives used inline.
+   `Array.isArray(` at 296 hits and `Promise.resolve(` at 350 hits are language primitives used inline.
    Counting them overstates duplication,
-   which is why #618's proposal is about named guards such as `isRecord` and `isStringArray`
-   rather than every call.
+   which is why #618's proposal is about named guards such as `isRecord` and `isStringArray` rather than every call.
 
 ## Why family size was also the wrong test
 
 Family size is a magnitude,
- and the question is generative.
+and the question is generative.
 A pattern instantiated twice is a template for the third copy,
 so a family of 2 and a family of 210 have the same implication:
 if nobody owns the pattern,
- it keeps being copied.
+it keeps being copied.
 This repository is the evidence.
 The error-name constructor was 2 sites when it was first written and is 210 today;
 `attachShadow` is 22;
@@ -751,8 +730,7 @@ Eleven of the seventeen have no owner today:
    C187.
    Two sites today,
    both in plugins that parse module ids,
-   and every future id-parsing plugin is a
-   third.
+   and every future id-parsing plugin is a third.
    Owner:
    one stripper taking the marker explicitly.
 - Batch dispatch wrappers,
@@ -779,8 +757,7 @@ Six have an owner that does not yet know about these clusters:
    C597).
    Owner:
    #639,
-   which already proposes "the renderers and case invariants injected" for 11 sibling
-   clusters.
+   which already proposes "the renderers and case invariants injected" for 11 sibling clusters.
    A fourth locale copies the whole tree,
    so the propagation is per locale rather than per helper.
 - Shell and git-config quoting,
@@ -822,10 +799,8 @@ and it propagates across the repository even though each instance is a closed pa
    Each new forked package needs an adapter pair,
    and there are 13 sidecars today.
    The two sides must stay explicit,
-   because identical adapter code is what makes an observation
-   difference mean a behaviour difference,
-   so the owner is the scaffolding in #613's shared harness
-   rather than a merged adapter.
+   because identical adapter code is what makes an observation difference mean a behaviour difference,
+   so the owner is the scaffolding in #613's shared harness rather than a merged adapter.
 - Sync and async twins,
    7 clusters plus 1 test cluster,
    and 22 `*Async` function names today.
@@ -855,8 +830,7 @@ and it propagates across the repository even though each instance is a closed pa
 - The repository has already made one of these calls explicitly:
    `slopo.ignore.txt` records that a polarity parameter would restate what two names carry.
    That is a policy,
-   and it should be stated as one for the whole bucket rather than re-argued
-   cluster by cluster.
+   and it should be stated as one for the whole bucket rather than re-argued cluster by cluster.
 
 ## Bucket C: closed patterns and data
 
@@ -899,16 +873,15 @@ what stops the next copy.
 ## Judgements adopted
 
 These are calls,
- not options,
- and each is recorded here so it can be vetoed rather than rediscovered.
+not options,
+and each is recorded here so it can be vetoed rather than rediscovered.
 
 1.  Hold 80 of the 147 proposed entries,
      the 40 in bucket A and the 40 in bucket B,
     and accept the 67 in bucket C.
     A bucket C entry is accepted because the pattern cannot grow or because each instance is data,
     never because the shared code is small.
-2.  Add the propagation question to the dismissal convention in
-    `doc/troubleshooting/slopo-threshold-tuning.md`:
+2.  Add the propagation question to the dismissal convention in `doc/troubleshooting/slopo-threshold-tuning.md`:
     an entry must name the owner of the pattern,
     or state that the pattern is closed,
     or state the policy that accepts the copies.
@@ -933,13 +906,11 @@ These are calls,
     either the repository adopts a rule for the two-sided habit
     (share a core,
     generate one side,
-    or parameterise)
-    or it records the opposite choice as policy,
+    or parameterise) or it records the opposite choice as policy,
     the way `slopo.ignore.txt` already records the polarity-parameter call.
     Until one of those is written down,
     each new pair is authored without a decision behind it.
-6.  Correct the identical-body clusters whose recorded reasoning claims a difference the bodies do
-    not contain:
+6.  Correct the identical-body clusters whose recorded reasoning claims a difference the bodies do not contain:
     C617 (one handler serves both events),
     C665 (identical bodies cannot be `STRUCTURAL-IDIOM`),
     C639 (the reason is about signatures),
@@ -997,27 +968,23 @@ The record:
    code shape,
    migration,
    risk and falsifier,
-   plus the two proposed `AGENTS.md` rules with tag codes checked against both forbidden-strings
-   appendixes.
+   plus the two proposed `AGENTS.md` rules with tag codes checked against both forbidden-strings appendixes.
 - #664 was opened for the two held-back `UNCERTAIN` clusters in the quick-lru family,
    and C562 became item 8 of #660,
    which resolves the pointer #647 made to "the remaining-uncertain issue".
 - Reading the source for #664 corrected the review's own evidence:
    the coverage driver's eviction text is not differently formatted,
    because `renderPair` returns the same `${key}=${value}`,
-   and the real finding is that the driver discards its array with `void evicted;` and nothing reads
-   it.
+   and the real finding is that the driver discards its array with `void evicted;` and nothing reads it.
    The same file holds six iteration generators rather than the three the cluster reports,
    with one expiry-filter policy written identically three times.
    #657's body carries the correction inline.
 - `doc/troubleshooting/slopo-threshold-tuning.md` gained rule 9 of the recording convention,
    requiring a dismissal to name the pattern's owner or state that it is closed or state the policy
    that accepts the copies,
-   and a "Measuring a family instead of a pair" section with the three instruments and the
-   skeleton-grouping trap.
+   and a "Measuring a family instead of a pair" section with the three instruments and the skeleton-grouping trap.
 - The review ledger is now a repository artifact,
-   `doc/artifact/slopo-cluster-review-ledger-2026-10-07.jsonl` with a companion explaining its
-   fields,
+   `doc/artifact/slopo-cluster-review-ledger-2026-10-07.jsonl` with a companion explaining its fields,
    distributions and limits.
 - `slopo.conf.yaml` and `mise.toml` were left untouched.
    The two wording fixes remain proposals recorded in the judgements.
@@ -1069,14 +1036,12 @@ What was applied:
    `slopo.conf.yaml` now says that 13 is a hand-tuned floor and that `0.8.0` defaults to 20,
    so the value is more permissive than upstream rather than less;
    and `mise.toml` pins `pipx:slopo` to `0.8.0` with the reason,
-   since an unpinned upgrade can invalidate every suppression silently and slopo has no dead-key
-   detection.
+   since an unpinned upgrade can invalidate every suppression silently and slopo has no dead-key detection.
    The `mise.toml` pin is applied in the working tree but was left uncommitted,
-   because that file carries an unrelated uncommitted change to `_.path` that is not this work's to
-   commit.
+   because that file carries an unrelated uncommitted change to `_.path` that is not this work's to commit.
 
 What was not done,
- deliberately:
+deliberately:
 no production source changed.
 Implementation of the eight owners belongs to the issues that now track them.
 
@@ -1084,15 +1049,13 @@ Implementation of the eight owners belongs to the issues that now track them.
 
 - The bucket A,
    B and C classification is a hand judgement per concept,
-   made for all 86 concepts
-   behind the 147 entries.
+   made for all 86 concepts behind the 147 entries.
    It is the weakest link in this document:
    the site counts and shared-run figures are measured,
    but "will this pattern be instantiated again" is a forecast.
    Bucket C is where a wrong call hides a propagating pattern,
    and its 49 concepts are listed by name in "Bucket C:
-   closed patterns and data" so each can be
-   challenged individually.
+   closed patterns and data" so each can be challenged individually.
 - A pattern's propagation can also be closed by an owner that already exists in place,
    which is why four bucket C concepts are named as already owned.
    That check was made by reading the bodies,
@@ -1110,10 +1073,8 @@ Implementation of the eight owners belongs to the issues that now track them.
 - The skeleton comparison that produced the first 99-cluster "structurally different" figure
    normalises identifiers and literals but not operator or keyword choice,
    so it reported sync/async twins as structurally different.
-   It was replaced by the shared-run measurement in
-   "The test that should have been used first",
-   which sizes the common part and classifies the variance instead of asking whether the bodies
-   match.
+   It was replaced by the shared-run measurement in "The test that should have been used first",
+   which sizes the common part and classifies the variance instead of asking whether the bodies match.
 - The shared-run figure is a longest-common-token-subsequence length,
    not an AST node count,
    so "50 tokens" is an approximation of the 13-node floor rather than the same unit.
@@ -1121,8 +1082,7 @@ Implementation of the eight owners belongs to the issues that now track them.
    so a cluster of eight units is summarised by its most similar two.
 - The 34 clusters with a function-sized shared part were read individually.
    The 104 clusters sharing under 50 tokens were not read,
-   and their acceptance rests on the measurement that a helper would be longer than what it
-   replaces.
+   and their acceptance rests on the measurement that a helper would be longer than what it replaces.
 - Site counts are `rg` and index queries over tracked TypeScript and Rust at HEAD on 2026-10-09.
    slopo indexes transpiled `.js` that the repository's blanket `*.js` ignore hides from `rg`,
    which is why build output appears in some duplicate groups.

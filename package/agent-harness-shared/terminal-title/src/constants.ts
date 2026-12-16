@@ -21,6 +21,13 @@ const TITLE_TRUNCATION_MARKER: string = '…';
  Ghostty's current normal app title buffer size in UTF-8 bytes.
  Payloads at this byte length or larger are ignored by Ghostty.
  
+ Ghostty's own source, read 2026-11-30 at commit 4344d66ff2b8c9d865bc648d5ae4f96abed3757a
+ (2026-11-29T20:54:01-06:00): `src/apprt/surface.zig` line 64 declares `set_title: [256]u8,`,
+ and `src/termio/stream_handler.zig` lines 1001 to 1003 declare `var buf: [256]u8 = undefined;`
+ and then, on `if (title.len >= buf.len)`, log
+ "change title requested larger than our buffer size, ignoring" and return.
+ https://github.com/ghostty-org/ghostty/blob/4344d66ff2b8c9d865bc648d5ae4f96abed3757a/src/termio/stream_handler.zig#L1000-L1003
+ 
  @example
  ```ts
  GHOSTTY_IGNORED_TITLE_UTF8_BYTES;

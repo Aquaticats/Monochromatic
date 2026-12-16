@@ -1,0 +1,3 @@
+mvm: Command exited with status 255: scp -i /home/user/.local/share/mvm/ovh/id_ed25519 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=ERROR -o ConnectTimeout=10 ubuntu@<address>:/mnt/shared/step-21-guest-facts.log <worktree>/node_modules/.monochromatic/mvm/mvm-pull-fHJQ27/pulled
+ssh: connect to host <address> port 22: Connection timed out
+scp: Connection closed

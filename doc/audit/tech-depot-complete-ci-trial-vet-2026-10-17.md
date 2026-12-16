@@ -70,8 +70,7 @@ repeatability or billing
 ## Immutable workloads and scope
 
 The shared cohort is `complete-20261017T111555806Z`.
-Its common manifest SHA-256 is
-`ec26a2edd105dc17fb7f27bbafbe3bd92e9d0f479901e9a5f8938a98b963fc50`.
+Its common manifest SHA-256 is `ec26a2edd105dc17fb7f27bbafbe3bd92e9d0f479901e9a5f8938a98b963fc50`.
 The request clock starts at `2026-10-17T11:17:09.003Z`.
 The published manifest binds the source cases and frozen harnesses;
 the terminal registry independently retains each case's check definitions and exclusions
@@ -309,8 +308,7 @@ the common-manifest credential failure and the TOML guard's missing diagnostic
 
 The macOS transport incidents remain open even though a later unchanged-source repeat succeeds.
 Similarly,
-GitHub CLI `2.102.0` initially rejects reviewed issue comments with
-`GraphQL: was submitted too quickly (addComment)`.
+GitHub CLI `2.102.0` initially rejects reviewed issue comments with `GraphQL: was submitted too quickly (addComment)`.
 A later paced retry publishes all four comments with exact body readback.
 That verifies operational recovery,
 not the deciding server quota or pacing as the cause of recovery

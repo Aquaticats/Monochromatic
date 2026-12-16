@@ -5,8 +5,8 @@ Pi extension that sends a Freedesktop desktop notification when an agent becomes
 ## Pi dependency trust
 
 PJP:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 This package runs `notify-send` through `node:child_process`,
@@ -28,8 +28,7 @@ Each settlement sends one notification:
   naming which agent finished,
   because many agents run at once.
   Pi reports that folder as `ExtensionContext.cwd`.
-  A host that reports no folder gets the plain body
-  `Agent is idle and ready for input.`
+  A host that reports no folder gets the plain body `Agent is idle and ready for input.`
 
 ### Why the body names the agent
 
@@ -64,13 +63,11 @@ where twenty distinct real notifications took 20 ms to 3 060 ms:
 
 - One attempt is killed after `NOTIFICATION_ATTEMPT_TIMEOUT_MS` (6 000 ms).
   That is about twice the worst measured attempt,
-  and far below the 25 s GLib method-call default that `notify-send` itself
-  would wait for.
+  and far below the 25 s GLib method-call default that `notify-send` itself would wait for.
 - A failed attempt is retried after `NOTIFICATION_DELAYS_BEFORE_RETRY_MS`
   (first 1 500 ms,
   then 3 000 ms).
-  The first wait is longer than the 1 183 ms the server was measured to keep
-  refusing one repeated payload.
+  The first wait is longer than the 1 183 ms the server was measured to keep refusing one repeated payload.
 - The whole delivery,
   waits included,
   stays inside `NOTIFICATION_TOTAL_BOUND_MS` (15 000 ms).

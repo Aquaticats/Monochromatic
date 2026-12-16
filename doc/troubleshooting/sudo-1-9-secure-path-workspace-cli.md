@@ -73,8 +73,7 @@ cache locations,
 and runtime directory.
 It never assigns original path to privileged `PATH`.
 Until 2026-10-31 it also carried the exemption UID,
-a companion command and the original path under the private
-name `WG_QUICKER_CALLER_PATH`;
+a companion command and the original path under the private name `WG_QUICKER_CALLER_PATH`;
 see "Change record" below.
 
 ### sudo intentionally replaces command search path
@@ -219,8 +218,7 @@ No command against `mx-que-mx1` was used for verification.
 - Root CLI execution in disposable netns skips nested elevation and completes integration lifecycle.
 - Exact paths containing slash bypass sudo path iteration by inspected and tested source path.
 
-The regression test is
-`package/wg/cli-quicker/src/privilege-launch.unit.test.ts`.
+The regression test is `package/wg/cli-quicker/src/privilege-launch.unit.test.ts`.
 It executes built artifact and confirms fake sudo receives:
 
 ```text
@@ -354,8 +352,7 @@ The actionable defect was `wg-quicker` reading privileged config before elevatio
 
 2026-10-31:
 the private context no longer carries `WG_QUICKER_EXEMPT_COMMAND`,
-`WG_QUICKER_EXEMPT_UID` or the caller
-`PATH` (`WG_QUICKER_CALLER_PATH`).
+`WG_QUICKER_EXEMPT_UID` or the caller `PATH` (`WG_QUICKER_CALLER_PATH`).
 Each let the caller choose which program runs as root in place of the update-traffic process watch,
 or which user it follows,
 and the owner's policy is that the behavior has no toggle and always enforces the policy.

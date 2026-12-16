@@ -9,12 +9,14 @@ use crate::find_navigation::visible;
 /// Shaped rows own the only glyph geometry;
 ///  rectangles come from them,
 ///  not from a second layout.
-use crate::shaped_text::{ReadingRect, ShapedView};
+use crate::shaped_text::{
+    ReadingRect,
+    ShapedView,
+};
 
 /// What:
 ///  `&ShapedView` and `&[FindRange]` borrow the frame and the sorted matches;
-///  `Option<FindRange>`
-/// is one range or nothing;
+///  `Option<FindRange>` is one range or nothing;
 ///  `f32` is a 32-bit float (sibling `f64`),
 ///  the unit of logical pixels here.
 /// Why:

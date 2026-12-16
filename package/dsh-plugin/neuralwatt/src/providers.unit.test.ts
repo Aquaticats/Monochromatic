@@ -9,7 +9,7 @@ import {
   mapNeuralWattProviders,
   NEURALWATT_ROUTE,
   NEURALWATT_SETTINGS_NAMESPACE,
-  neuralWattListingSnapshot,
+  neuralWattListingRecording,
   refreshNeuralWattRoute,
   type NeuralWattSettingsTarget,
   writeNeuralWattRoute,
@@ -204,7 +204,7 @@ await describe({
       name: refreshNeuralWattRoute.name,
       children: [
         it({
-          name: 'writes the checked-in snapshot first and the live listing second',
+          name: 'writes the recorded catalog first and the live listing second',
           fn: async () => {
             const fake = fakeSettingsOf();
             await refreshNeuralWattRoute({
@@ -217,7 +217,7 @@ await describe({
               ?.patch,)
               .toEqual({
                 providers: mapNeuralWattProviders({
-                  listing: neuralWattListingSnapshot,
+                  listing: neuralWattListingRecording,
                 },),
               },);
             expect(fake.writes[1]
@@ -245,7 +245,7 @@ await describe({
               ?.patch,)
               .toEqual({
                 providers: mapNeuralWattProviders({
-                  listing: neuralWattListingSnapshot,
+                  listing: neuralWattListingRecording,
                 },),
               },);
           },
@@ -278,7 +278,7 @@ await describe({
           },
         },),
         it({
-          name: 'still lands the live listing when the snapshot write is refused',
+          name: 'still lands the live listing when the recorded write is refused',
           fn: async () => {
             const fake = fakeSettingsOf({ failWrites: [0,], },);
             await refreshNeuralWattRoute({
@@ -310,7 +310,7 @@ await describe({
               ?.patch,)
               .toEqual({
                 providers: mapNeuralWattProviders({
-                  listing: neuralWattListingSnapshot,
+                  listing: neuralWattListingRecording,
                 },),
               },);
           },
@@ -380,7 +380,7 @@ await describe({
               ?.patch,)
               .toEqual({
                 providers: mapNeuralWattProviders({
-                  listing: neuralWattListingSnapshot,
+                  listing: neuralWattListingRecording,
                 },),
               },);
             expect(fake.writes[1]
@@ -418,7 +418,7 @@ await describe({
               ?.patch,)
               .toEqual({
                 providers: mapNeuralWattProviders({
-                  listing: neuralWattListingSnapshot,
+                  listing: neuralWattListingRecording,
                 },),
               },);
           },

@@ -4,8 +4,7 @@ Status:
 the lock moved to the newest nightly and was verified (2026-11-07T05:22:22-05:00);
 the proposal for keeping it latest was answered by the owner (move anyway,
 fix forward;
-update everything daily)
-and is carried out in [`toolchain-always-latest.md`](toolchain-always-latest.md),
+update everything daily) and is carried out in [`toolchain-always-latest.md`](toolchain-always-latest.md),
 which supersedes the proposal and the open question in the `Proposal: keeping the nightly latest` section.
 The failure branch of "move anyway" (a fix-forward issue per newly failing package,
 found by checking every package
@@ -64,8 +63,7 @@ in the `Proposal: keeping the nightly latest` section.
   that component belongs to the host,
   so the lock row (host components plus two target standard libraries) is whole.
 - After `toolchain:install`,
-  `rustup component list --installed` for the new toolchain shows
-  clippy,
+  `rustup component list --installed` for the new toolchain shows clippy,
   llvm-tools,
   rust-src,
   rustc-dev,
@@ -114,6 +112,14 @@ Logs are in `/var/home/user/temp/agent/rust-nightly/logs/`.
 Two facts about the gates change what a pass means:
 
 - The container gates do not use the lock's nightly.
+  (No longer true of the git-policy gate since 2026-12-02:
+  it installs `.tools.rust.version` with pacman's `rustup`,
+  and every workflow that builds a release installs the same name,
+  through `.github/actions/rust-toolchain-setup`.
+  The paragraph below is what the 2026-11-07 measurement found,
+  kept as it was read;
+  the other images' hand-kept `nightly-2026-10-29` default is unchanged.
+  Issue 6435.)
   The git-policy gate (`package/git-policy/cli:native:test:container`) compiles with pacman's `rust`
   (`package/git-policy/cli/native-test-base.Containerfile`);
   it ran anyway:
@@ -127,8 +133,7 @@ Two facts about the gates change what a pass means:
   so their results are the same on either lock.
   The same default sits in `package/terminal/app/Containerfile` and `Containerfile.release`,
   `package/nested-wayland-session/cli/Containerfile`,
-  `package/music-player/desktop-app/Containerfile` and
-  `Containerfile.windows-gnu`,
+  `package/music-player/desktop-app/Containerfile` and `Containerfile.windows-gnu`,
   `package/forbidden-strings/core/mutants.Containerfile`,
   and as `PINNED` in `package/cargo-shadow/cli/src/toolchain_tests.rs`.
 - The host tasks use the lock's nightly through the mise environment fragment;
@@ -194,8 +199,7 @@ for a cause unrelated to the move:
   On the old pin the task never reached them because zbus failed first.
 - `package/terminal/app` (`lint:clippy`,
   `test`):
-  the new nightly gets past zbus and stops in the build script of
-  `libghostty-vt-sys`,
+  the new nightly gets past zbus and stops in the build script of `libghostty-vt-sys`,
   which runs `git checkout` that the Git wrapper's `linked-worktree-only` guard refuses;
   `nightly-2026-10-28` stops at the same place.
   Whether the rest of the package compiles on the new nightly is not shown.
@@ -223,8 +227,7 @@ passes on `nightly-2026-11-07`):
 - `package/nested-wayland-session/cli` in a scratch image built with `RUST_TOOLCHAIN=nightly-2026-11-07`
   (the package's own container flags):
   `rustc` reports `c980177d8 2026-11-06`,
-  `cargo clippy --release --all-targets`
-  with warnings denied finishes,
+  `cargo clippy --release --all-targets` with warnings denied finishes,
   and `cargo nextest run` passes all of its tests.
 - zbus 5.19.0 in `package/ide/app`:
   the same plain `cargo check --package zbus` fails with E0391 on
@@ -233,8 +236,7 @@ passes on `nightly-2026-11-07`):
 Not run:
 Windows and macOS tasks (owner:
 ignore them until told),
-`test:host`/mutation/e2e/inspect tasks that need a
-desktop session or hours,
+`test:host`/mutation/e2e/inspect tasks that need a desktop session or hours,
 and the `monochromatic-lint-closure` host run against another package.
 
 ### What breaks on latest
@@ -257,10 +259,8 @@ and it already failed on the old pin.
   and `environment.caller_bounds().all_clauses(cx.tcx).iter()` with `use rustc_middle::ty::CallerBoundsIterator;`
   in `src/static_bound.rs`.
   With both,
-  `cargo check --all-targets` and `cargo clippy --all-targets -- --deny warnings` finish clean on
-  `nightly-2026-11-07`;
-  the following `cargo fmt --check` step shows differences in
-  `src/test_scratch.rs`,
+  `cargo check --all-targets` and `cargo clippy --all-targets -- --deny warnings` finish clean on `nightly-2026-11-07`;
+  the following `cargo fmt --check` step shows differences in `src/test_scratch.rs`,
   which the change does not touch.
   The test run was not repeated with the fix.
 
@@ -277,8 +277,7 @@ Options for the fix on latest (all keep the lock on the newest nightly):
 - Wait for a Dylint release that fixes the macro,
   and patch only the `caller_bounds` call.
   `dylint_linting` 6.3.2 is published (the package asks for at least 6.2);
-  the E0797 comes from rustc's own
-  `declare_lint!` expansion,
+  the E0797 comes from rustc's own `declare_lint!` expansion,
   and whether any Dylint release removes the need for the gate was not tested.
   Pros:
   no feature gate.
@@ -310,11 +309,9 @@ The one package whose error set grows (`monochromatic-lint-closure`) was already
 
 Merged to `main` as `c047a8594e` (2026-11-07).
 After the merge,
-`toolchain:install` in the main checkout
-moved its environment fragment,
+`toolchain:install` in the main checkout moved its environment fragment,
 `rustc --version` there prints `c980177d8 2026-11-06`,
-and `toolchain:lock:check`
-reports the lock current.
+and `toolchain:lock:check` reports the lock current.
 
 ## Proposal: keeping the nightly latest
 
@@ -326,26 +323,21 @@ Nothing here is built.
   `mpm-shadow outdated rust` reports whether the Rust row would move and exits 1 when it would;
   `mpm-shadow update rust` moves that row alone (`package/mpm-shadow/cli/README.md`).
   The root tasks `toolchain:outdated` and `toolchain:update` are thin wrappers,
-  and
-  `.github/actions/repo-tools-setup/action.yml` already installs `mpm-shadow` on a runner from the lock row,
-  checksum
-  verified.
+  and `.github/actions/repo-tools-setup/action.yml` already installs `mpm-shadow` on a runner from the lock row,
+  checksum verified.
 - `package/crate-release/cli` already lands a bot commit on `main` through GraphQL `createCommitOnBranch`,
-  which
-  GitHub signs,
+  which GitHub signs,
   because `main` requires signed commits.
   Its push command is tied to the release crate registry (watch paths,
   commit subject),
-  so reuse means generalising
-  it,
+  so reuse means generalising it,
   not writing a second signer.
 - Scheduled workflows with the same shape exist (`cache-prune.yml`,
   `codeql.yml`,
   `scorecard.yml`).
 - The runner has no mise ("mise-free" CI,
   `doc/decision/mise-free-ci.md`),
-  so the verification a runner can run is
-  the crates that build without the desktop development files,
+  so the verification a runner can run is the crates that build without the desktop development files,
   with plain cargo.
 
 ### The verification a new nightly needs before the lock moves
@@ -356,15 +348,17 @@ Nothing here is built.
   a file next to the lock would name them so that adding a crate is one line).
 - The container gates do not count:
   they use pacman's Rust or the hand-kept 2026-10-29 default.
+  (Since 2026-12-02 the git-policy gate and every release workflow read the lock's own `RUST_TOOLCHAIN`,
+  so they count for that crate;
+  the hand-kept 2026-10-29 default of the other images is still outside the lock.
+  Issue 6435.)
   The job would also move that default,
   or the images would read it from the lock,
   so the images follow the lock.
 - The four zbus-bearing packages need the development files a runner lacks,
-  so a runner check of
-  `cargo check --package zbus` against their lock files stands in for them.
+  so a runner check of `cargo check --package zbus` against their lock files stands in for them.
 - Packages that already fail on the current lock are recorded as the baseline,
-  so a candidate is judged by
-  new failures only,
+  so a candidate is judged by new failures only,
   the comparison done by hand in this note.
 
 ### What happens when a new nightly breaks a package
@@ -376,8 +370,7 @@ there are two honest readings.
 - Hold:
   the lock stays on the newest nightly that passed,
   the job opens an issue naming the nightly,
-  the package and
-  the error,
+  the package and the error,
   and tries again on the next schedule;
   the 2026-11-01 break lasted one nightly.
 - Move anyway:
@@ -399,19 +392,16 @@ then lands the lock through the signed-commit path.
   Steps:
   install `mpm-shadow` through `repo-tools-setup`;
   `mpm-shadow outdated rust`,
-  ending the run when nothing
-  moves;
+  ending the run when nothing moves;
   `mpm-shadow update rust`;
   run the runner verification with the candidate;
-  on success land
-  `toolchain.lock.json` through a generalised push command;
+  on success land `toolchain.lock.json` through a generalised push command;
   on failure open or update one issue and land nothing.
 - Pros:
   nobody has to remember;
   runs when nobody is at the machine;
   reuses the lock owner,
-  the signer and the
-  schedule pattern;
+  the signer and the schedule pattern;
   a failure leaves the repository where it was.
 - Cons:
   the runner covers fewer crates than a developer machine (desktop and Wayland packages are outside it);
@@ -419,15 +409,13 @@ then lands the lock through the signed-commit path.
   a workflow commit does not start other workflows
   (`doc/decision/releases-run-in-ci.md`,
   GITHUB_TOKEN rule),
-  which is fine here because the verification is inside
-  the same run.
+  which is fine here because the verification is inside the same run.
 - Verification before landing:
   the runner verification above.
   When a nightly breaks a package:
   the hold reading by default (nothing lands,
   an issue is filed,
-  the next day
-  tries the next nightly);
+  the next day tries the next nightly);
   switching to move-anyway changes only the failure branch.
 
 Option B:
@@ -437,8 +425,7 @@ run by a person or an agent on a routine.
 - A root task (for instance `toolchain:rust:latest`) that runs `outdated rust`,
   `update rust`,
   `install`,
-  and the
-  full local task list,
+  and the full local task list,
   and stops before committing on a failure.
   The routine is the start of a work session or the existing release routine.
 - Pros:
@@ -448,8 +435,7 @@ run by a person or an agent on a routine.
 - Cons:
   depends on someone running it;
   the lag is as long as the routine's gap,
-  which is how the pin sat on a broken
-  nightly;
+  which is how the pin sat on a broken nightly;
   local runs are long (cold builds of the desktop crates took minutes each,
   see the logs).
 - Verification before landing:
@@ -483,7 +469,7 @@ make the plan row float without a lock row for Rust.
 - Pros:
   always newest by construction.
 - Cons:
-  breaks the lock's role as the one record of what was built (`doc/decision/mpm-toolchain-adoption.md`
+  breaks the lock's role as the one record of what was built (`doc/decision/chromapm-adoption.md`
   makes `mpm-shadow update` the only writer);
   two machines on different days build with different compilers;
   an owner decision,
@@ -497,17 +483,14 @@ A > B > C > D.
   and A also removes the dependence on a person remembering;
   B covers more crates,
   which is the reason B follows,
-  and its coverage can be added to A by running the
-  desktop-library packages in a job image later.
+  and its coverage can be added to A by running the desktop-library packages in a job image later.
 - B over C:
   B costs a routine and some wall time,
   but a verified lock is worth that;
-  C lands unverified and would
-  have repeated the 2026-11-01 pin.
+  C lands unverified and would have repeated the 2026-11-01 pin.
 - C over D:
   C keeps the lock as the record and only skips the check,
-  while D removes the record and so the
-  review surface (the lock diff) the repository rules rely on.
+  while D removes the record and so the review surface (the lock diff) the repository rules rely on.
 
 Recommended with the open question:
 A with the hold reading,
@@ -529,6 +512,11 @@ the owner picks hold or move-anyway.
   this is a gap in what those gates prove,
   recorded here,
   not changed.
+  (The git-policy gate no longer has that gap:
+  since 2026-12-02 it compiles with the lock's own toolchain,
+  and `mise run //package/git-policy/cli:test:git-image` prints that compiler's version line.
+  The other images' hand-kept defaults still do not follow the lock.
+  Issue 6435.)
   Moving those defaults to the new nightly was not done,
   and is part of the proposal.
 - `package/linter/monochromatic-lint-closure` tests were not run with the scratch fix.

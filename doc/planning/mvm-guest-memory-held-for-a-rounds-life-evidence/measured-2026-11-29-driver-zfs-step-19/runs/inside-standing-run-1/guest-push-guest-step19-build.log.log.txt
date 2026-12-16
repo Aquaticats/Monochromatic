@@ -1,0 +1,1 @@
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/keep/logs/inside-standing-run-1/guest-step19-build.log.launch.sh -> /mnt/shared/guest-step19-build.log.launch.sh in VM yp-z19-i1

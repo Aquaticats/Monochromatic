@@ -30,16 +30,14 @@ Use its paired libraries and plugins rather than the unrelated host `clang++`.
 
 For the existing Chrome accessor test file,
 build `chrome` and `chrome/test:unit_tests` in the same output directory.
-The documented invocation shape is
-`autoninja -C out/metrics chrome chrome/test:unit_tests`.
+The documented invocation shape is `autoninja -C out/metrics chrome chrome/test:unit_tests`.
 Run the compiled `unit_tests` binary with the `ChromeMetricsServiceAccessorTest.*` filter,
 and verify its output includes the actual expected test names.
 
 If the patch instead adds tests to `components/metrics`,
 the corresponding executable is `components:components_unittests`.
 Build `chrome/test:browser_tests` only if a new native browser test needs it.
-The [Chrome metrics source sets][chrome-test-sets]
-already contain the accessor and metrics-service browser-test files.
+The [Chrome metrics source sets][chrome-test-sets] already contain the accessor and metrics-service browser-test files.
 [The components aggregate][components-tests] links `components/metrics:unit_tests`.
 Once GN generation succeeds,
 use the Linux guide's `gn refs` procedure on the actual changed test file to confirm its executable.
@@ -75,8 +73,7 @@ They are not a hand-maintained replacement for the complete dependency graph.
 
 ### Depot tools and bootstrap
 
-Chromium [pins depot_tools][depot-pin] to
-`816da11f80777dcf8c10bdaa84df18450dcba12a`.
+Chromium [pins depot_tools][depot-pin] to `816da11f80777dcf8c10bdaa84df18450dcba12a`.
 Use that source revision for `gclient` and `autoninja`.
 The [pinned updater][depot-updater] checks `DEPOT_TOOLS_UPDATE=0` and skips automatic updating.
 Keep this setting confined to the container workflow.
@@ -89,16 +86,14 @@ The depot-tools bootstrap also carries a committed [CIPD client pin and digest][
   `7296d878d6ef509e59838769b79b29d7cc76a4a97f0678c5376ac26190924ec7`.
 - [The tool manifest][depot-bootstrap] references `cipd_manifest.versions`,
   whose resolved instances are committed to reduce reliance on mutable server-side resolution.
-- `vpython3` is pinned to
-  `git_revision:1fe128e81d74b6aec15277bc535e57af04bc3209`.
+- `vpython3` is pinned to `git_revision:1fe128e81d74b6aec15277bc535e57af04bc3209`.
 
 The source was fetched and read;
 none of these upstream scripts or binaries was executed by this research pass.
 
 ### Generator and executor
 
-The [tool versions][executor-pins] and [package destinations][tool-packages]
-are declared in DEPS.
+The [tool versions][executor-pins] and [package destinations][tool-packages] are declared in DEPS.
 Public CIPD `ResolveVersion` requests succeeded for the selected Linux packages
 and returned the instance SHA-256 values recorded here.
 
@@ -157,8 +152,7 @@ The repository's unrelated Rust toolchain is not a substitute for this paired pr
 The [Linux sysroot policy][sysroot-policy] uses a Debian sysroot by default,
 independently of the container's host distribution.
 [The amd64 input][sysroot-pin] is in bucket `chrome-linux-sysroot`,
-object and SHA-256
-`f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e`,
+object and SHA-256 `f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e`,
 generation `1792192152972543`.
 The x64 checkout also declares the i386 sysroot;
 do not remove declared inputs solely because the final target is x64.
@@ -189,8 +183,7 @@ The [inspected `gclient` parser][gclient-sync] supports `config --name`,
 `sync --nohooks`,
 `sync --no-history`,
 and `sync --output-json`.
-It also supports [the resolved dependency record][gclient-revinfo]
-through `revinfo --actual --output-json`.
+It also supports [the resolved dependency record][gclient-revinfo] through `revinfo --actual --output-json`.
 These are source-checked invocation shapes,
 not a claim that sync has already run.
 
@@ -287,8 +280,7 @@ A native startup regression can directly inherit `InProcessBrowserTest`.
 At the checked revision,
 the [generic setup][harness-setup],
 [default command-line helpers][harness-defaults],
-and [Chrome test-suite initialization][harness-suite]
-do not install either metrics consent override,
+and [Chrome test-suite initialization][harness-suite] do not install either metrics consent override,
 enable forced preference lookup,
 or append `--force-enable-metrics-reporting`.
 The Linux [base fixture invokes real `ContentMain`][harness-content-main].
@@ -315,11 +307,9 @@ Do not generate synthetic host load.
 
 ## Tool-lock boundary
 
-[The repository rule](../../../AGENTS.md)
-says tools are installed from `toolchain.lock.json`,
+[The repository rule](../../../AGENTS.md) says tools are installed from `toolchain.lock.json`,
 including archive and SHA-256 selection in containers.
-The inspected Monochromatic lock had no declared bin for
-`gn`,
+The inspected Monochromatic lock had no declared bin for `gn`,
 `ninja`,
 `autoninja`,
 `siso`,
@@ -338,9 +328,8 @@ The rule contains no separate instruction to request permission.
 
 If the main task applies the rule literally to these vendor downloads too,
 the existing owner is `mpm-shadow`.
-[Its documented origins](../../../package/mpm-shadow/cli/README.md)
-and [resolver dispatch](../../../package/mpm-shadow/cli/src/toolchain/update_resolve.rs)
-currently lack a direct URL,
+[Its documented origins](../../../package/chromapm/cli/README.md)
+and [resolver dispatch](../../../package/chromapm/cli/src/toolchain/update_resolve.rs) currently lack a direct URL,
 GCS,
 or CIPD resolver.
 Plan rows cannot contain resolved `version` or `artifacts` fields.
@@ -360,15 +349,13 @@ local task/tool-owner guidance,
 Podman help,
 and selected artifact metadata were inspected.
 All `31` source selections passed browser verification by `2026-11-03T14:29:11.955Z`.
-The initial updater-page check emitted `agent-browser`'s
-`Wait timed out after 25000ms`;
+The initial updater-page check emitted `agent-browser`'s `Wait timed out after 25000ms`;
 a fresh navigation exposed the expected source line,
 and the targeted recheck passed.
 No cause for the initial missing anchor was established.
 
 Scoped `mise run lint:monochromatic-lint` passed after correcting prose line breaks.
-GitHub's HTML renderer for commit `2282b557a0`
-preserved the complete heading sequence and inline code spans,
+GitHub's HTML renderer for commit `2282b557a0` preserved the complete heading sequence and inline code spans,
 with no stray backticks,
 unexpected emphasis,
 or tables.

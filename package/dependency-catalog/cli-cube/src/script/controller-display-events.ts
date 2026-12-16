@@ -210,6 +210,7 @@ export function wireReset(
       },);
       syncDomFromState({
         state: next,
+        probes,
       },);
       unpinTooltip();
       commit();

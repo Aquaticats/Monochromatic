@@ -2,10 +2,8 @@
 
 ## Purpose and authorization
 
-The human directed continued substantive design work after the filename
-question was withdrawn.
-This study advances D10's unresolved no-system-library/declined-source
-surface using D10/D27's settled actions,
+The human directed continued substantive design work after the filename question was withdrawn.
+This study advances D10's unresolved no-system-library/declined-source surface using D10/D27's settled actions,
 not another cosmetic ballot.
 It changes no production code,
 source-status API,
@@ -18,15 +16,13 @@ The [continuation plan](../../../../doc/planning/music-player-first-run-access.m
 records fresh source findings and the independently verifiable queue.
 D10 supplies `Open a folder`,
 in-app Settings and an up-front explanation of analysis.
-D27 supplies automatic use of an available system library and a separate
-choice before full-library analysis.
+D27 supplies automatic use of an available system library and a separate choice before full-library analysis.
 No scan/dismiss answers are changed.
 
 D84 (2026-10-05) supersedes that separate choice:
 true-peak analysis is automatic and not optional,
 so no ask-before-analysing prompt and no scan/dismiss answer remains.
-The study first published here ended its explanation with
-`After opening a library, choose whether to analyse it.`,
+The study first published here ended its explanation with `After opening a library, choose whether to analyse it.`,
 which D84 contradicts.
 That study was left alone at first on the ground that its review verification bound the page by hash.
 D88 (2026-10-05) rules that out:
@@ -53,8 +49,7 @@ and the human approved them as built (D101).
 
 ## Fresh source boundary
 
-The source audit at `0c391a82556eeda61a285de2d70c1270fbc8994d` found
-separate limitations,
+The source audit at `0c391a82556eeda61a285de2d70c1270fbc8994d` found separate limitations,
 not one common failure:
 
 - `MainActivity.appRoot` renders only the broad audio-permission gate when
@@ -69,8 +64,7 @@ not one common failure:
   with better launch UX deferred.
   It is not labelled an unauthorized regression or reverted here.
 
-The exact executable branches and current operation owners are cited in
-the continuation plan.
+The exact executable branches and current operation owners are cited in the continuation plan.
 No real picker,
 permission recovery,
 Settings-return refresh or analysis-consent transition was exercised.
@@ -79,16 +73,11 @@ it is not repair of the previous source.
 
 ## Authored native fixture
 
-The owned branch `prototype/music-player-first-run-access` starts from
-`a5560abb223af9f700b9d9465eac1991a02aac07`.
-The first publication captured prototype
-`a534bf5ac985e091cc93d6c663c24d72ad82a91c`,
-and the rebuild after D84 captured
-`61e2cf7764f627d40a77bdf6039143e229ad36ea`.
-This study captures prototype
-`7a2ea6888cce59c9db23d556a520f4c60f8824c6`,
-with APK SHA-256
-`060ab216713c070c928e9ce2982748f84c3174b0d4f0dfe3beb79e43979a0c4c`.
+The owned branch `prototype/music-player-first-run-access` starts from `a5560abb223af9f700b9d9465eac1991a02aac07`.
+The first publication captured prototype `a534bf5ac985e091cc93d6c663c24d72ad82a91c`,
+and the rebuild after D84 captured `61e2cf7764f627d40a77bdf6039143e229ad36ea`.
+This study captures prototype `7a2ea6888cce59c9db23d556a520f4c60f8824c6`,
+with APK SHA-256 `060ab216713c070c928e9ce2982748f84c3174b0d4f0dfe3beb79e43979a0c4c`.
 The commit and digest say what produced the captures;
 nothing is checked against them (D88).
 This is a different source boundary from the current-production audit,
@@ -97,8 +86,7 @@ not a current `MainActivity` equivalence claim.
 `FirstRunAccessActivity` inherits `ComponentActivity`,
 not `MainActivity`.
 The merged debug manifest disables the production launcher,
-playback service and sweep service and removes automatic WorkManager
-initialization.
+playback service and sweep service and removes automatic WorkManager initialization.
 Per-frame service dumps and private launch logs showed no observed
 playback or sweep service during the accepted frames.
 The native buttons have private debug callbacks only;
@@ -114,11 +102,9 @@ Exact states are:
   and it offers `Allow access` as the filled primary,
   then `Open a folder` and Settings outlined,
   above the explanation of analysis.
-- An explicitly authored complete device-music-library read with no
-  eligible audio,
+- An explicitly authored complete device-music-library read with no eligible audio,
   not proof that the device has no music or files.
-- An explicitly authored complete chosen-folder read with no eligible
-  audio,
+- An explicitly authored complete chosen-folder read with no eligible audio,
   naming only that folder and keeping source changes explicit.
 
 There is no state without a source (D95).
@@ -154,8 +140,7 @@ Three system dialogs were answered during the capture;
 each scene a dialog covered was captured again,
 and no kept view shows one.
 
-After each first view the content was dragged upward until app pixels
-stopped changing.
+After each first view the content was dragged upward until app pixels stopped changing.
 At 200% text the declined state moved on both panels,
 so its end view is kept:
 4 end views in all.
@@ -170,9 +155,7 @@ and every state that did not move carries none.
 An unmoved state is still not evidence that a gesture was delivered.
 
 The views come from 4 emulator visits,
-and each view in the
-[witness manifest](../questions/evidence/first-run-access-witnesses.json)
-names its visit.
+and each view in the [witness manifest](../questions/evidence/first-run-access-witnesses.json) names its visit.
 All of them ran the same installed APK,
 and each view was checked in its own environment.
 
@@ -219,8 +202,7 @@ a no-audio state that explains analysis,
 a declined state without `Allow access`,
 `Open a folder` and Settings,
 a missing state,
-a drag outcome that disagrees with the kept views or with the
-hierarchy's scrolling mark,
+a drag outcome that disagrees with the kept views or with the hierarchy's scrolling mark,
 a page that names a visit count its views do not have,
 a figure for a state that is not authored,
 a state without its figure,
@@ -232,8 +214,7 @@ the withdrawn sentence in the page and a changed output.
 With each of five named guards deleted from a disposable builder,
 the test failed on the matching rejection.
 
-All 28 images decoded and opened in an offline Chromium check
-in a container bounded to 2 GiB of memory and 2 CPUs.
+All 28 images decoded and opened in an offline Chromium check in a container bounded to 2 GiB of memory and 2 CPUs.
 The shown views,
 the drag status line,
 optional empty and blank observations,
@@ -265,18 +246,14 @@ light appearance,
 panel opened,
 accessibility off) and read them back,
 and container and matching emulator process absence were verified.
-`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`
-records the kills.
-Separate device base-state and override configuration were not retained
-individually,
+`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md` records the kills.
+Separate device base-state and override configuration were not retained individually,
 so full equality of that configuration is not asserted.
 
 ## Remaining implementation gate
 
-Design evidence does not create production source-status outcomes or
-permission recovery.
-Binding each state needs complete/partial/failure provenance for the
-assessed scope and the current source identity.
+Design evidence does not create production source-status outcomes or permission recovery.
+Binding each state needs complete/partial/failure provenance for the assessed scope and the current source identity.
 Picker cancellation must not be treated as source success.
 Changing a folder must not silently widen it to device-wide media.
 No production implementation or default-template selection is authorized.

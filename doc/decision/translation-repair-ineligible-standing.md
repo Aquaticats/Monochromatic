@@ -1,7 +1,6 @@
 # Consolidation refuses to ship a standing the deterministic gate rejected
 
-Superseded in part on 2026-10-25 by
-`package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
+Superseded in part on 2026-10-25 by `package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
 the fifteenth addendum ("Preference + polish") no longer ships a declined slate's preferred candidate;
 a candidate ships only when two or more judges named it,
 and otherwise the archive stays.
@@ -19,22 +18,19 @@ asked with two options after the luxuanwen3 pass of that day.
 - luxuanwen3's archive front matter broke the identity rule in `validateFrontMatterTranslation` (see
     `translation-repair-front-matter-guard.md`,
     addendum of the same day).
-    The translate lane kept the
-    archive-shaped text,
+    The translate lane kept the archive-shaped text,
     so the consolidation's standing text was ineligible from the start.
 - `consolidate-driver.ts` logged `slice 0: consolidation standing text fails publication eligibility and
     remains retryable`,
     then bought its single attempt:
     the slate carried two valid proposals,
-    the judges
-    endorsed the standing over them (three ballots calling the archive's shape "the declared translated
+    the judges endorsed the standing over them (three ballots calling the archive's shape "the declared translated
     identity"),
     and `consolidate-slice-buy.ts` shipped it "with the finding recorded".
 - `assertFrontMatterComplete` refused the assembled page (`invalid-page`) 63 minutes and 2.61 USD later:
     `TALLY luxuanwen3 status=INCOMPLETE`,
     no page (`~/temp/agent/luxuanwen3-shapes-20260904.log`).
-- The same shape awaits every entry whose archive metadata breaks a structural rule the page guard
-    enforces,
+- The same shape awaits every entry whose archive metadata breaks a structural rule the page guard enforces,
     the 15 archives naming the directory id among them.
 
 ## The rule
@@ -42,22 +38,18 @@ asked with two options after the luxuanwen3 pass of that day.
 - The driver's `standingValid` (the deterministic `validateTranslatedSlice` verdict on the standing text)
     reaches the settlement as `standingEligible`,
     separately from `standingMayShip`,
-    which is contest
-    endorsement.
+    which is contest endorsement.
 - When the standing is ineligible,
 `settleConsolidation` withholds it from the slate:
-the judges are asked
-    with `incumbentKind: 'absent'` and no incumbent candidate,
-    so they choose among the valid proposals or
-    decline.
+the judges are asked with `incumbentKind: 'absent'` and no incumbent candidate,
+    so they choose among the valid proposals or decline.
     The settlement records `ineligible-standing-withheld` among its findings.
 - Every exit that would keep the standing throws `ConsolidationStandingIneligibleError` naming the slice
     and the terminal:
     an empty floor (`incumbent-only`),
     a judges' decline (`slate-declined-standing`,
     re-raised from the judge's absence error with that error as the cause),
-    and a gate that keeps the
-    standing (`gate-kept-standing`).
+    and a gate that keeps the standing (`gate-kept-standing`).
     A `consolidated` terminal ships as before.
 - The entry stops at that slice,
 before the remaining slices are bought.
@@ -68,12 +60,10 @@ before the remaining slices are bought.
 The single attempt of `consolidate-slice-buy.ts` stays for a standing
     that merely lacks contest endorsement:
     that standing has passed the deterministic gate,
-    and quality
-    machinery may not withhold the entry over it.
+    and quality machinery may not withhold the entry over it.
     An ineligible standing was never going to ship.
 - Not a second judged round.
-Preferring the best valid proposal is the judges' existing choice over a slate
-    without the incumbent,
+Preferring the best valid proposal is the judges' existing choice over a slate without the incumbent,
     bought once.
 
 ## What landed
@@ -82,8 +72,7 @@ Preferring the best valid proposal is the judges' existing choice over a slate
 `slateIncumbentFor`,
 `requireShippableTerminal`),
     threaded through `consolidate-slice-buy.ts` and `consolidate-driver.ts`;
-    `consolidate-settle.ts` split
-    its context and its gate-and-ship halves into `consolidate-settle-context.ts` and
+    `consolidate-settle.ts` split its context and its gate-and-ship halves into `consolidate-settle-context.ts` and
     `consolidate-settle-gate.ts` at the line cap.
 - Guards in `consolidate-settle.unit.test.ts` (withheld standing ships the proposal;
     gate-kept,
@@ -109,8 +98,7 @@ and the entry stopped under the rule in "The rule".
 
 - The consolidation reads the gate's verdict on the incumbent
     (`row.incumbentText`,
-    the page text the slice replaces)
-    beside the standing's.
+    the page text the slice replaces) beside the standing's.
 - When the standing is ineligible and the incumbent is eligible,
     the slate offers the incumbent in the standing's place (`incumbentKind: 'present'`),
     the settlement records `ineligible-standing-replaced-by-incumbent`,
@@ -152,8 +140,7 @@ Taken under the rule of 2026-09-04 itself
 else fail the slice at once"),
 after XingZ604 stopped INCOMPLETE at 4h53m on its slice 13.
 
-- The archive's funeral paragraph and the contest winner both carried the original's neutral pronoun
-    untranslated,
+- The archive's funeral paragraph and the contest winner both carried the original's neutral pronoun untranslated,
     so the standing was ineligible and no incumbent could stand in
     (the 2026-09-09 addendum's "both are ineligible" case).
 - The slate,
@@ -226,8 +213,7 @@ Owner's answer of 2026-09-27 ("Keep archive,
 ship"),
 asked by the whole-package audit
 (`package/translation-repair/doc/audit-ledger.md`,
-E4)
-after the ruling that a run always ships.
+E4) after the ruling that a run always ships.
 It replaces the "else fail the slice at once" half of the rule of 2026-09-04;
 the first half stands,
 so a valid proposal is still preferred wherever one exists.
@@ -265,8 +251,7 @@ so a valid proposal is still preferred wherever one exists.
     `nothingValidShips` and `keepTheArchive` (`consolidate-ineligible-standing.ts`) take their place.
 - Guards shown to fail first (`4acd8bd40`),
     fixed in `7f79ada48` (settlement),
-    `002f21f43` (artifact and reading)
-    and `e7d409fdd` (report).
+    `002f21f43` (artifact and reading) and `e7d409fdd` (report).
 - Checked at the user boundary the same day,
   spending nothing:
     a real `corpus-pass --only mikaela_khara` over a scratch copy of its artifact,
@@ -286,8 +271,7 @@ so a valid proposal is still preferred wherever one exists.
 Owner's answer of 2026-09-27 ("Adjudicated"),
 asked by the whole-package audit
 (`package/translation-repair/doc/audit-ledger.md`,
-L9)
-on the eleventh addendum's rule.
+L9) on the eleventh addendum's rule.
 
 - `disputesArchive` in `archive-dispute.ts` read each member claim's severity as its critic filed it.
     The panel settles an issue's severity
@@ -307,8 +291,7 @@ on the eleventh addendum's rule.
 ## Addendum 2026-09-27, sixteenth: a disputed reading the repair did not fix leaves the slice no eligible standing
 
 Owner's answer of 2026-09-27 ("No eligible standing"),
-asked by the whole-package audit (ledger L2)
-on the eighth addendum's stand-in.
+asked by the whole-package audit (ledger L2) on the eighth addendum's stand-in.
 The eighth addendum made the repair lane's winning text the stand-in for a disputed archive rendering.
 Where the repair lane's accuracy patch lost at the checkers,
 that text is the archive's own wording,
@@ -332,8 +315,7 @@ and no contest ran.
 - Reading confirmed by the owner on 2026-09-27 ("Issue by issue"):
     the question named the archive's own wording,
     and its reason
-    (a reading the panel found wrong never ships because the fix lost)
-    holds issue by issue.
+    (a reading the panel found wrong never ships because the fix lost) holds issue by issue.
     The stand-in therefore stands only where the checkers confirmed every disputing issue resolved in the repair lane's winning text
     and the lane did not withdraw the slice;
     everywhere else the slice has no eligible standing.
@@ -345,15 +327,13 @@ and no contest ran.
     The refusals that keep the archive over a replacement
     (alignment,
   quote loss,
-  declared names)
-    have nothing to keep on such a slice,
+  declared names) have nothing to keep on such a slice,
     so the stage's text is the lane's text and the consolidation's floors judge it.
     A proposal identical to the disputed wording is withheld from the slate.
 - Consolidation:
     a standing that is the disputed wording
     (the archive's own,
-  or the repair lane's text)
-    is refused with a refusal naming the dispute;
+  or the repair lane's text) is refused with a refusal naming the dispute;
     the incumbent stand-in of 2026-09-09 does not apply,
     since the incumbent is that wording;
     neither is offered on the slate,
@@ -381,8 +361,7 @@ and no contest ran.
   lane offer and proposal.
     The translate lane's "keep the archive" refusals (alignment,
   quote loss,
-  declared names)
-    do not apply where the archive is refused.
+  declared names) do not apply where the archive is refused.
 - Both slice keys carry the dispute note,
     which neither did:
     a disputed slice whose incumbent is the archive would have shared its key with the same slice undisputed.
@@ -399,8 +378,7 @@ and no contest ran.
 Owner's answer of 2026-09-27 ("Preference + polish"),
 asked by the whole-package audit:
 over an ineligible standing a slate the judges declined twice
-(the first round and its `decline-challenge`)
-raised in `translate-runoff-tie.ts`,
+(the first round and its `decline-challenge`) raised in `translate-runoff-tie.ts`,
 and `consolidate-settle.ts` turned that into `ConsolidationStandingIneligibleError`,
 stopping the entry with valid proposals on the slate
 (the hulicaijia14 shape).
@@ -419,15 +397,13 @@ stopping the entry with valid proposals on the slate
     the round is the challenge,
     and no run-off is left to narrow;
     a tie among some candidates still narrows first.
-    The record is `judged` with the finding
-    `translate-slate-declined-shipped-by-preference (<basis>)`
+    The record is `judged` with the finding `translate-slate-declined-shipped-by-preference (<basis>)`
     and `shippedPastDecline`,
     which carries the reasons of every ballot that did not back the shipped candidate.
 - `judgeTranslateSlate` takes `withheldStanding`
     (the judges are told `SHIPS_BY_PREFERENCE`,
   `select-decline-consequence.ts`,
-    in place of a sentence saying the passage has no translation)
-    and `shipPastDecline`,
+    in place of a sentence saying the passage has no translation) and `shipPastDecline`,
   which defaults to it.
     The consolidation passes `withheldStanding` wherever the standing is ineligible.
 - The polish's objection correction carries groups
@@ -469,8 +445,7 @@ so the gate's ballots changed nothing on the page.
 
 Taken under the rule of 2026-09-04
 ("prefer the best valid proposal,
-else fail the slice at once")
-after TianqiChen66619 stopped INCOMPLETE at 755,525 ms on slice 9:
+else fail the slice at once") after TianqiChen66619 stopped INCOMPLETE at 755,525 ms on slice 9:
 the address floor refused the contest's repair text,
 so the standing was ineligible,
 the slate chose a valid proposal,
@@ -521,8 +496,7 @@ which settles on neither and so kept the standing.
     passed from `settleConsolidation` as `runoffOverStanding` through `gateAndShip`.
     A gate settled on neither ships the slate's valid choice
     where the standing is ineligible (class fifty-four,
-  unchanged)
-    or where every contest ballot called it flawed (new),
+  unchanged) or where every contest ballot called it flawed (new),
     with the finding `undecided-gate-ships-proposal (standing flawed by every contest ballot)`
     (`FLAWED_STANDING_GATE_SHIPS_PROPOSAL_FINDING`).
 - Unchanged:
@@ -564,8 +538,7 @@ so the archive stayed an eligible standing and shipped on the tied gate.
 ## Addendum 2026-09-26, tenth: a challenge round tied across every valid candidate ships one by preference
 
 Taken under the rule of 2026-09-04 ("prefer the best valid proposal,
-else fail the slice at once")
-and the owner's answer of 2026-09-24 ("Not eligible;
+else fail the slice at once") and the owner's answer of 2026-09-24 ("Not eligible;
 fall back to the repair text"),
 after TianqiChen6669 stopped INCOMPLETE at 24 min on slice 4:
 the class one hundred seventy-two floor refused the archive's "So,
@@ -661,8 +634,7 @@ the apparatus clause of 2026-09-22 (class eighty-five) read over a text that sta
 
 Taken on the owner's second answer of 2026-09-24
 ("Not eligible;
-fall back to the repair text")
-after CuspariaKLSY10 shipped its slice 3,
+fall back to the repair text") after CuspariaKLSY10 shipped its slice 3,
 the death paragraph,
 as the repair lane's minimal edit only because the contest chose that lane:
 the archive rendering named a suicide method the original never states,
@@ -714,8 +686,7 @@ and the archive stood as the translate lane's text because an eligible standing 
 ## Addendum 2026-09-24, seventh: a tied slate over an eligible standing is run off when every contest ballot called the archive flawed
 
 Taken on the owner's answer of 2026-09-24
-("Run-off only when every contest ballot called the archive flawed")
-after zheermao8 shipped its slice 9,
+("Run-off only when every contest ballot called the archive flawed") after zheermao8 shipped its slice 9,
 the reply label,
 in the archive's wording "one member ... immediately" for 那些秋叶的成员…连夜:
 the contest 2 to 2 with every ballot calling the archive flawed,
@@ -787,8 +758,7 @@ the closing poem,
 the Chinese original respaced.
 
 - The standing was ineligible because the translate lane's judges chose a candidate the deterministic rule had refused
-    (the attribution moved out of the quote)
-    over two valid renderings;
+    (the attribution moved out of the quote) over two valid renderings;
     the lane keeps a refused candidate on its slate after its repair turn
     (the decision of 2026-08-15),
     and the judges do not apply the rule.
@@ -857,6 +827,5 @@ and the log said nothing of why.
     and the sheet no longer says choosing the standing stops the entry).
 - Guards shown to fail first (`90e5e2a19`):
     `consolidate-gate-wire.unit.test.ts` (the block on the sheet,
-    absent over an eligible standing)
-    and `consolidate-settle.unit.test.ts` (the refusal reaches every gate sheet).
+    absent over an eligible standing) and `consolidate-settle.unit.test.ts` (the refusal reaches every gate sheet).
     Fixed in `139a7f99a`.

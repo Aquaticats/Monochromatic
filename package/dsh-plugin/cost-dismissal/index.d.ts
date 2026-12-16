@@ -3,10 +3,11 @@
  The implementation is plain JavaScript with JSDoc;
  this declaration exists so TypeScript consumers and the test resolve it.
  */
+import type { z, } from 'zod';
 
 /**
- One detection inside one thinking block: a hash and sentence index,
- never thinking text.
+ One detection inside one assistant prose block: a hash and sentence index,
+ never the block text.
  */
 export type DismissalHit = {
   readonly pattern: string;
@@ -15,7 +16,8 @@ export type DismissalHit = {
 };
 
 /**
- Folded projection state: reasoning-block count and the hits found so far.
+ Folded projection state: assistant prose block count (reasoning and visible text
+ alike) and the hits found so far.
  */
 export type DismissalState = {
   readonly textBlocks: number;
@@ -38,9 +40,9 @@ export type DismissalEvent = {
 };
 
 /**
- Finds size-dismissal sentences in one thinking block.
+ Finds size-dismissal sentences in one text block.
 
- @param block - thinking text of one block
+ @param block - text of one block
 
  @returns Hits in sentence order, empty when the block dismisses nothing
  */
@@ -54,6 +56,7 @@ export declare function findSizeDismissal(
 export declare const costDismissalProjection: {
   readonly key: string;
   readonly stateVersion: number;
+  readonly stateSchema: z.ZodType<DismissalState>;
   readonly init: () => DismissalState;
   readonly apply: (
     state: DismissalState,

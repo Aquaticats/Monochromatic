@@ -22,6 +22,14 @@ moved 2026-11-03 in `cb06dfab87`.
 its files were deleted over several commits,
 most of them on 2026-10-31 in `e7b5130459`.
 
+Note 2026-12-15T18:54:01-05:00:
+the toolchain files and tasks were renamed on 2026-12-14 in `f6f0e0ef8b`:
+`toolchain.lock.json` is today `chromapm.lock.json`,
+`toolchain:sync` did the work `chromapm:install` does today,
+`toolchain:status` did the work `chromapm:list` does today,
+and `toolchain:update` is today `chromapm:update`.
+Where this record reports a past moment it keeps the names of its time.
+
 ## Symptom
 
 On 2026-10-31 (EDT 2026-10-30 23:54),
@@ -62,17 +70,13 @@ the wrapper binary had been replaced by an older one.
     ];
     ```
 
-`package/file-enforcer/core/src/toolchain/providers.cargo.ts` was removed on 2026-10-31 in
-`e7b5130459` (feat(*):
+`package/file-enforcer/core/src/toolchain/providers.cargo.ts` was removed on 2026-10-31 in `e7b5130459` (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names
-its own generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 `package/file-enforcer/core/src/toolchain/sync.ts` is not in the working tree;
-the newest commit
-touching it is `8423cf1922` (revert(*):
-remove the toolchain's self-placement into the clearnet
-updates slice) on 2026-10-31.
+the newest commit touching it is `8423cf1922` (revert(*):
+remove the toolchain's self-placement into the clearnet updates slice) on 2026-10-31.
 `package/git-policy/cli/src/native/config_parse_acceptance_tests.rs` moved on 2026-11-03 to
 `package/git-policy/cli/src/native/config/config_parse_acceptance_tests.rs` in `cb06dfab87`
 (refactor(git-policy-cli):
@@ -84,24 +88,23 @@ move the config modules into a config folder).
     "By default,
     binaries are installed to the global location `$CARGO_HOME/bin`".
 3.
- At 23:53:45 to 23:54:08 the translation session's worktree setup script (`finish-setup.ts`) ran a sync in
-    `/var/home/user/worktrees/tr-g245`,
-    whose `toolchain.lock.json` pins `monochromatic-git-policy-cli` 0.4.0 (main pins 0.4.4).
-    Measured afterwards:
-    `/home/user/.cargo/bin/cli-git-native` ctime 23:54:02,
-    `cargo-dylint` 23:53:45,
-    `dylint-link` 23:53:56,
-    `~/.cargo/.crates.toml` rewritten at 23:54:02 and listing
-    `monochromatic-git-policy-cli 0.4.0`,
-    `cargo-dylint 6.3.0` and `dylint-link 6.3.0`,
-    and `tr-g245/.cache/cli-git-bin/git` relinked at 23:54:08.
-    The binary's mtime read 2026-10-29 12:45:57,
-    the 0.4.0 archive's time,
-    which is why mtime alone made the file look untouched;
-    ctime showed the replacement.
+At 23:53:45 to 23:54:08 the translation session's worktree setup script (`finish-setup.ts`) ran a sync in
+`/var/home/user/worktrees/tr-g245`,
+whose `toolchain.lock.json` pins `monochromatic-git-policy-cli` 0.4.0 (main pins 0.4.4).
+Measured afterwards:
+`/home/user/.cargo/bin/cli-git-native` ctime 23:54:02,
+`cargo-dylint` 23:53:45,
+`dylint-link` 23:53:56,
+`~/.cargo/.crates.toml` rewritten at 23:54:02 and listing `monochromatic-git-policy-cli 0.4.0`,
+`cargo-dylint 6.3.0` and `dylint-link 6.3.0`,
+and `tr-g245/.cache/cli-git-bin/git` relinked at 23:54:08.
+The binary's mtime read 2026-10-29 12:45:57,
+the 0.4.0 archive's time,
+which is why mtime alone made the file look untouched;
+ctime showed the replacement.
 4.
- Wrapper 0.4.0 predates the `rulesFile` array,
-    so it rejects main's configuration before any policy runs.
+Wrapper 0.4.0 predates the `rulesFile` array,
+so it rejects main's configuration before any policy runs.
 
 The sync already knows it is replacing a shared install and says so,
 `package/file-enforcer/core/src/toolchain/sync.ts:143-144`:
@@ -153,7 +156,7 @@ Fails:
 
 ### Repair: sync from the main checkout
 
-`mise run toolchain:sync` in the main checkout,
+`mise run chromapm:install` in the main checkout,
 which needs the owner's approval because it writes the real toolchain installs.
 On 2026-10-31 it logged six `isAtLockedVersion` warnings and `toolchain sync: 6 installed, 57 unchanged, 0 failed`,
 restoring `cargo-dylint` and `dylint-link` 6.3.2,
@@ -168,7 +171,7 @@ whose old git configuration then runs under the newer wrapper.
 
 ### Prevention: refuse a sync whose lock differs from main's
 
-The translation session's setup script now refuses to sync unless the tree's `toolchain.lock.json` matches the main checkout's byte for byte.
+The translation session's setup script now refuses to sync unless the tree's `chromapm.lock.json` matches the main checkout's byte for byte.
 Tradeoff:
 a tree on an older commit runs without syncing,
 so it uses whatever the shared installs hold,
@@ -186,7 +189,7 @@ The owner's ruling is "No older repo-maintained tools should ever exist when new
     a plan entry on the `cargo-binstall` route whose crate name starts with `monochromatic-`
     (`isRepositoryPublished` in `lock.outcome.ts`).
     That is the signal `package/mpm-shadow/cli/src/constants.rs` (`OWN_CRATE_PREFIX`) already uses to decide which crates in cargo's registry are this repository's own,
-    recorded in `doc/decision/mpm-toolchain-adoption.md` ("Pruning the repository's own crates"),
+    recorded in `doc/decision/chromapm-adoption.md` ("Pruning the repository's own crates"),
     so there is no hand-kept list.
     Limit:
     a crate this repository publishes without the prefix (`forbidden-strings`,

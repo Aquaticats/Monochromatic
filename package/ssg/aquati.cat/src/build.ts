@@ -1,18 +1,18 @@
 /**
  Static site build script.
  
- Orchestrates the full SSG pipeline:
+ Orchestrates the site generation stage of the SSG pipeline:
  1. Load and validate MDX content
  2. Process changed files through the unified pipeline (with caching)
  3. Generate all HTML pages via h-html templates
  4. Generate CSS via h-css
  5. Generate RSS feeds per language
  6. Copy static assets from public/
- 7. Post-process: zstd compression
  
  Run via `mise run build:site` or `node src/build.ts`.
+ Post-processing (pagefind and fingerprinting) and zstd compression run in the
+ separate `build:postprocess` and `build:compress` tasks.
  */
-import type { ReadonlyDeep, } from 'type-fest';
 import { relative, } from 'node:path';
 
 import {
@@ -48,7 +48,7 @@ import {
 import { renderMdx, } from './lib/markdown.ts';
 import { PIPELINE_GLOB, } from './lib/pipeline-glob.ts';
 
-// File justification: 120 lines: linear pipeline script; splitting the
+// File justification: linear pipeline script; splitting the
 // orchestration across multiple files would scatter the build sequence.
  // module boundary marker
 
@@ -197,15 +197,19 @@ const posts = attachDates({
 
 /**
  Results from processing each post: rendered HTML and cache entry.
+ 
+ `entry` keeps {@link CacheEntry}'s own declaration, whose `frontmatter` dates
+ are `Date` because the git-date reuse path hands them to `ResolvedDates`;
+ a deep-readonly wrapper would turn them into `ReadonlyDate`.
  */
 const processResults = await Promise.all(posts.map(async function processPost(
   post,
-): Promise<ReadonlyDeep<{
-  contentKey: string;
-  cacheKey: string;
-  entry: CacheEntry;
-  fromCache: boolean;
-}>> {
+): Promise<{
+  readonly contentKey: string;
+  readonly cacheKey: string;
+  readonly entry: CacheEntry;
+  readonly fromCache: boolean;
+}> {
   /**
    Repo-relative path used as the manifest key for this post.
    */

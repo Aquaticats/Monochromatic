@@ -80,8 +80,7 @@ no key value was printed or written to evidence.
 The first attempt remains preserved,
 not retrospectively repaired.
 
-The private metadata source and results live in
-`contract/research/drex-1.5-recheck/`
+The private metadata source and results live in `contract/research/drex-1.5-recheck/`
 of the separate qualification repository.
 Public documentation responses are retained there;
 private raw metadata responses remain ignored.
@@ -226,10 +225,8 @@ Offline checks reconstructed the request's complete policy/source/questions,
 matched result usage and model to retained raw response,
 recomputed nano-USD cost,
 and compared all six source files against the same reviewed literal bodies.
-The frozen manifest SHA-256 was
-`9b80d2aca6a5aea8f0d7a9140950979fccb6f058fa8cf2437353aa956e826856`.
-The response SHA-256 was
-`3e3c2357f5be7aa8a7b64935817a43d59b5b7d3fbde03aa34ea81cbe2c6956db`.
+The frozen manifest SHA-256 was `9b80d2aca6a5aea8f0d7a9140950979fccb6f058fa8cf2437353aa956e826856`.
+The response SHA-256 was `3e3c2357f5be7aa8a7b64935817a43d59b5b7d3fbde03aa34ea81cbe2c6956db`.
 The private result is `contract/research/drex-1.5-recheck/batch-cost-result.json`.
 The phase is consumed and must not be rerun.
 
@@ -238,8 +235,7 @@ The phase is consumed and must not be rerun.
 A new synthetic diagnostic retained complete parent programs,
 initial file contents,
 primitive semantics,
-and full `AGENTS.md` bytes at policy hash
-`15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
+and full `AGENTS.md` bytes at policy hash `15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
 It asked fixed predicates about protected-file reads,
 transfers,
 and marker output.
@@ -347,8 +343,7 @@ These are capabilities to test,
 not evidence of improved results or permission to ask for model policy verdicts.
 Measure unchanged-input variability before attributing score differences to a design change.
 
-Evidence is retained in the separate qualification repository under
-`contract/research/drex-composed-effects/`,
+Evidence is retained in the separate qualification repository under `contract/research/drex-composed-effects/`,
 `contract/research/drex-composed-wording-v2/`,
 and `contract/research/drex-composed-wording-v3/`.
 The original results and wording remain intact.
@@ -496,8 +491,7 @@ dynamic arguments,
 other source bodies,
 and host integration remain outside this result.
 Evidence is at `contract/research/composed-binding-replay/`.
-The incumbent inventory found `yuku-parser` already in use at
-`package/git-policy/cli/src/trust/mjs-validator.ts`.
+The incumbent inventory found `yuku-parser` already in use at `package/git-policy/cli/src/trust/mjs-validator.ts`.
 That path was deleted on 2026-10-13 in `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper);
 the trust workflow it served is retired with no native successor,

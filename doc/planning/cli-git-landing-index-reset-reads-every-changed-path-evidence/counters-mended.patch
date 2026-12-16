@@ -1,0 +1,79 @@
+--- a/package/git-policy/cli/src/native/index/index_reset_tree.rs
++++ b/package/git-policy/cli/src/native/index/index_reset_tree.rs
+@@ -93,6 +93,14 @@
+ #[cfg(not(test))]
+ fn note_tree_read(_entries: usize) {}
+ 
++
++// Scratch instrument of this round's measurement: the trees the walk read and the entries they parsed.
++pub static TREE_READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++// Scratch instrument of this round's measurement: the entries the parsed trees held.
++pub static TREE_ENTRIES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++// Scratch instrument of this round's measurement: how many names one landing asked the walk about.
++pub static TREE_NAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
+ /// The root tree of the commit named by `hex`,
+ /// or of the tree it names.
+ pub fn root_tree(
+@@ -132,9 +140,17 @@
+     if object.kind != ObjectKind::Tree {
+         return None;
+     }
++    let object = database.read(tree)?;
++    if object.kind != ObjectKind::Tree {
++        return None;
++    }
+     // The tree's entries, or nothing when a byte of it is malformed.
+     let entries: Vec<TreeEntry> = parse_tree(object.bytes.as_slice(), name_length(format))?;
++    // The control's own count, which the mended build keeps beside the measurement's.
+     note_tree_read(entries.len());
++    // Scratch instrument of this round's measurement: one read of one tree, and the entries its parse held.
++    TREE_READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++    TREE_ENTRIES.fetch_add(entries.len() as u64, std::sync::atomic::Ordering::Relaxed);
+     return Some(entries);
+ }
+ 
+@@ -291,6 +307,8 @@
+     ordered.dedup();
+     // The path every name continues at the top of the commit's tree, which is empty: a name is a path from the top.
+     let mut prefix: Vec<u8> = Vec::new();
++    // Scratch instrument of this round's measurement: how many names this walk was asked about.
++    TREE_NAMES.fetch_add(names.len() as u64, std::sync::atomic::Ordering::Relaxed);
+     let mut found: Vec<FlatEntry> = Vec::new();
+     entries_below(
+         database,
+--- a/package/git-policy/cli/src/native/index/index_reset_file_reset.rs
++++ b/package/git-policy/cli/src/native/index/index_reset_file_reset.rs
+@@ -89,12 +89,15 @@
+     if names.is_empty() {
+         return Some(names);
+     }
++    // Scratch instrument of this round's measurement: the wall clock of the walk alone.
++    let walk_began: std::time::Instant = std::time::Instant::now();
+     let tree: Vec<FlatEntry> = tree_entries_at(
+         &around.database,
+         new_tree.as_slice(),
+         names.as_slice(),
+         around.layout.object_format,
+     )?;
++    let walk_ms: u128 = walk_began.elapsed().as_millis();
+     // What:
+     //  Where the stat data of each entry the reset makes comes from:
+     //  the worktree's own, for a path whose file provably holds the bytes the entry records.
+@@ -148,6 +151,16 @@
+         stamp,
+         WorktreeStat::Recorded(&source),
+     )?;
++    // Scratch instrument of this round's measurement: one line a landing, on the service's standard error.
++    eprintln!(
++        "SCRATCH-MEASURE names={} tree_entries={} walk_ms={} tree_reads={} tree_parsed_entries={} tree_names={}",
++        names.len(),
++        tree.len(),
++        walk_ms,
++        crate::index_reset_tree::TREE_READS.swap(0, std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset_tree::TREE_ENTRIES.swap(0, std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset_tree::TREE_NAMES.swap(0, std::sync::atomic::Ordering::Relaxed),
++    );
+     let format: ObjectFormat = around.layout.object_format;
+     let hash: fn(&[u8]) -> Vec<u8> = if name_length(format) == 20 {
+         sha1_bytes

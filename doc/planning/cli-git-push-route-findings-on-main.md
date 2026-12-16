@@ -5,8 +5,7 @@ audit,
 2026-11-09.
 Audited revision:
 `main` at `554f973343`,
-in the worktree
-`/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-push-route-findings-on-main`.
+in the worktree `/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-push-route-findings-on-main`.
 No production code was changed and no test was committed.
 The six throwaway reproductions ran from a scratch test sidecar that was deleted before the commit;
 each is quoted in "Reproductions" with the exact code it called.
@@ -19,11 +18,9 @@ the retry plan,
 the reconcile of a moved remote branch,
 and the Git LFS step in front of a push,
 read only as far as it can block or lose a push.
-The code is
-`package/git-policy/cli/src/native/push/`
+The code is `package/git-policy/cli/src/native/push/`
 (75 files,
-11,905 lines without its 34 test sidecars)
-and about 3,200 lines of the modules the route depends on
+11,905 lines without its 34 test sidecars) and about 3,200 lines of the modules the route depends on
 (`src/native/landing/service_work*.rs`,
 `src/native/landing/work_item*.rs`,
 `src/native/lock/push_lock_clearing.rs`,
@@ -35,8 +32,7 @@ as the owner's pause covers Windows and macOS.
 Purpose:
 the handover's "Open review findings" records nine open findings against the copy route
 and nothing about the push route,
-and the copy audit (`doc/planning/cli-git-copy-route-findings-on-main.md`)
-found defects that no test had caught,
+and the copy audit (`doc/planning/cli-git-copy-route-findings-on-main.md`) found defects that no test had caught,
 mostly what a process killed between two steps leaves behind.
 This page does the same for publishing:
 it walks every state change,
@@ -76,8 +72,7 @@ and on failure the wrapper re-derives the updates and may merge and publish
 
 The service is one instance per worktree.
 A round
-(`src/native/landing/service_work_run_round.rs:98-124`)
-takes the pushes that are due again out of its retry plan,
+(`src/native/landing/service_work_run_round.rs:98-124`) takes the pushes that are due again out of its retry plan,
 drains every named repository side by side,
 claims the pending records by atomic rename,
 coalesces the records of one branch into one push,
@@ -96,8 +91,7 @@ The files the route creates or removes:
   (`src/native/push/push_retry.rs:53-56`,
   `src/native/push/push_retry_store.rs:71-80`).
 - `<common>/monochromatic-git-policy-cli/orphaned-notices/`
-  and
-  `<common>/monochromatic-git-policy-cli/removal-snapshots/`
+  and `<common>/monochromatic-git-policy-cli/removal-snapshots/`
   (`src/native/worktree/worktree_removal_rescue.rs:38-90`).
 - `<git_dir>/monochromatic-git-policy-cli-merges/<id>.json`,
   the intent that guards the fast-forward after a published reconcile merge
@@ -263,8 +257,7 @@ The wrong result:
 the person is told the service keeps trying,
 while the only durable statement of a push that has not been backed up says the opposite,
 and the persistence that record depends on was never attempted before the record was written.
-The failure is visible once (the next command shows the notice and removes it)
-and then only in the journal,
+The failure is visible once (the next command shows the notice and removes it) and then only in the journal,
 where nothing points at the missing plan.
 
 Reproduced in part,
@@ -322,8 +315,7 @@ The sequence:
     so the drain never settles the record,
     and the claim renewal thread keeps stamping the claim
     (`src/native/landing/service_claim_renewal_running.rs:235-264`,
-    a task on the multi-threaded runtime started at
-    `src/native/landing/service_work_drain_pending_claims.rs:33-40`).
+    a task on the multi-threaded runtime started at `src/native/landing/service_work_drain_pending_claims.rs:33-40`).
 4.  Because the claim never expires,
     `requeue_expired_reporting` never takes the item back
     (`src/native/landing/work_item_recovery.rs:203-283`),
@@ -338,8 +330,7 @@ every later push of that repository waits behind the stuck worker,
 forever,
 and the person's commits stay local with no notice and no retry while the service appears healthy.
 This is the one finding that turns a stuck child into a permanently stalled queue,
-and it is the direct opposite of the owner's
-"nothing should ever wait forever or indefinitely"
+and it is the direct opposite of the owner's "nothing should ever wait forever or indefinitely"
 (`package/git-policy/cli/SPEC.md:2734`).
 
 Reproduced in part,
@@ -384,8 +375,7 @@ and no other bound is passed to it.
 The stalled push and the connected wait
 (`src/native/push/push_progress.rs:541-570`,
 `CONNECTED_PUSH_QUIET_WINDOW`,
-150 seconds)
-are both behind the same early return,
+150 seconds) are both behind the same early return,
 so neither applies either.
 
 `package/git-policy/cli/SPEC.md:2358-2372` says this case is handled:
@@ -407,8 +397,7 @@ a `git config --list`,
 `rev-parse`,
 `merge-base` or `for-each-ref` that hangs
 (a file the kernel never answers for,
-a network filesystem the repository or the scratch lives on)
-holds the push worker,
+a network filesystem the repository or the scratch lives on) holds the push worker,
 and with it the drain of that repository,
 for good:
 the record is never settled,
@@ -592,8 +581,7 @@ revert or am that adds commits in a context with no route
 (a non-systemd session,
 a container,
 a different `XDG_RUNTIME_DIR`,
-a first command whose bus and socket are both absent)
-leaves those commits local,
+a first command whose bus and socket are both absent) leaves those commits local,
 with one line on standard error,
 a `push_trigger_log` entry,
 and no retry.
@@ -650,8 +638,7 @@ and the service tries again,
 every ten minutes,
 for as long as the program stays missing.
 The owner's rule is that a retry is "at most the last resort for a cause outside the system"
-and that a cause that cannot clear "is named and why it cannot be designed out is said"
-(`SPEC.md:2121-2135`),
+and that a cause that cannot clear "is named and why it cannot be designed out is said" (`SPEC.md:2121-2135`),
 and `SPEC.md:2283-2290` lists a login and a server hook as the two local causes that stop.
 
 The wrong result:
@@ -678,8 +665,7 @@ A failed upload keeps the classification it has.
 
 ### 9. A tracking-ref lock refusal is dropped from the output after 1.5 seconds
 
-`src/native/push/auto_push.rs:270-283` repeats the push while Git says
-`cannot lock ref`,
+`src/native/push/auto_push.rs:270-283` repeats the push while Git says `cannot lock ref`,
 three times,
 with pauses of 250,
 500 and 750 milliseconds,
@@ -705,12 +691,10 @@ and the notices that would have explained an earlier failure are deleted on the 
 own bookkeeping Git refused.
 The refusal is only reachable when another process holds that reference's lock,
 which in practice is another instance of this service pushing the same branch
-(the comment at `src/native/push/auto_push.rs:272-276` says so)
-or a person's own `git fetch`/`git push`.
+(the comment at `src/native/push/auto_push.rs:272-276` says so) or a person's own `git fetch`/`git push`.
 The three pauses total 1.5 seconds of sleeping,
 and the exposure is those sleeps plus the run time of the four pushes;
-the refusal survives when the holder still has the lock at the last attempt's
-tracking-ref update.
+the refusal survives when the holder still has the lock at the last attempt's tracking-ref update.
 The 7 second margin this repository uses for a lock it will not touch
 (`src/native/lock/stale_ref_lock_judge.rs:64-90`) is a different question,
 and it is not evidence that the holder outlasts four pushes.
@@ -760,8 +744,7 @@ Suggested fix,
 a suggestion only:
 write the notice first and move the record to `failed` after it,
 and let a repeated notice replace itself,
-which `record_push_skip` already does
-by removing the file of the same branch and commit before it writes.
+which `record_push_skip` already does by removing the file of the same branch and commit before it writes.
 
 ### 11. The reconcile's private fetch ref leaks on a kill
 
@@ -798,8 +781,7 @@ Suggested fix,
 a suggestion only:
 sweep `refs/cli-git/auto-push/` at the start of every reconcile and delete the refs whose fetch completed,
 so a leaked one is taken by the next run;
-naming it without the process id would need a rule for two worktrees of one repository
-reconciling at once,
+naming it without the process id would need a rule for two worktrees of one repository reconciling at once,
 which is why the name carries the process id at all.
 
 ### 12. A detached sweep task waits with no ceiling
@@ -855,10 +837,8 @@ and what notices it later.
     and no push record exists.
     A kill after it leaves `pending/push-<oid>`,
     which the next wake or the next command's wake drains,
-    and
-    `oldest_pending_age`
-    (`src/native/landing/work_item.rs:666-670`)
-    is what the backlog notice is built from.
+    and `oldest_pending_age`
+    (`src/native/landing/work_item.rs:666-670`) is what the backlog notice is built from.
     The commit path writes the record before the socket,
     so this window is outside the route's control.
     The record is published whole or absent by a staged write and an exclusive link,
@@ -966,11 +946,8 @@ and what notices it later.
 
 The push route's waits,
 with the bound each has.
-The owner's rule is
-"nothing should ever wait forever or indefinitely"
-(`SPEC.md:2734`),
-which `SPEC.md:2737-2740` says is newer than and overrides
-"Wait while connected (Recommended)".
+The owner's rule is "nothing should ever wait forever or indefinitely" (`SPEC.md:2734`),
+which `SPEC.md:2737-2740` says is newer than and overrides "Wait while connected (Recommended)".
 
 - The service's client wake and answer:
   none of its own;
@@ -995,8 +972,7 @@ which `SPEC.md:2737-2740` says is newer than and overrides
   (`src/native/service/wait_ceilings.rs:346-357`,
   used at `src/native/push/push_progress.rs:556-566`).
   Note the stale prose:
-  the module doc of `push_progress.rs` and `SPEC.md:3665-3700`
-  still say a connected push has no ceiling,
+  the module doc of `push_progress.rs` and `SPEC.md:3665-3700` still say a connected push has no ceiling,
   which the code and `SPEC.md:2734` contradict.
 - A push child that keeps moving bytes or processor time:
   **no ceiling**.
@@ -1060,8 +1036,7 @@ and it rests on four properties:
   (`src/native/landing/work_item.rs:447-620`);
 - the only plan file is written by one instance,
   "one instance is the only writer of its plan,
-  so no lock is taken"
-  (`src/native/push/push_retry_store.rs:1-40`).
+  so no lock is taken" (`src/native/push/push_retry_store.rs:1-40`).
 
 Two of those are assumptions rather than proofs,
 and both are safe only as claims about systemd:
@@ -1071,8 +1046,7 @@ The code elsewhere does not assume that:
 claims are recognised as abandoned by lease,
 and `drain_common_records` says several linked instances may drain one directory at once
 (`src/native/landing/service_work.rs:185-205`).
-Two instances of one worktree that both write the plan directory would delete each other's
-files,
+Two instances of one worktree that both write the plan directory would delete each other's files,
 because `remove_files_of` removes every file of the branch key except the one just written
 (`src/native/push/push_retry_store.rs:145-175`).
 No lock can be removed here,
@@ -1082,8 +1056,7 @@ and none needs to be added.
 The locks that are taken are Git's,
 in the repository:
 
-- the remote-tracking ref lock (`refs/remotes/<remote>/<branch>.lock`)
-  that a push's tracking update takes,
+- the remote-tracking ref lock (`refs/remotes/<remote>/<branch>.lock`) that a push's tracking update takes,
   and the same lock a fetch takes;
 - the packed-refs lock and the per-ref locks a fetch takes for the private tip ref
   (`src/native/push/auto_push_reconcile_basics_and_limits.rs:145-160`);
@@ -1236,8 +1209,7 @@ record on disk after the call: false
 ```
 
 Code:
-`take_push_failures_for` with a `CommitNamer` that looks for its own record while it is asked for the
-commit's name.
+`take_push_failures_for` with a `CommitNamer` that looks for its own record while it is asked for the commit's name.
 The third line is the control that the notice reached the caller,
 so the removal is not a failure to find it.
 Finding 6.
@@ -1250,8 +1222,7 @@ the same clock without the fallback, which is what the push's waits use: false
 ```
 
 Code:
-two clocks with
-`Patience::Progress { stall: Duration::ZERO }`,
+two clocks with `Patience::Progress { stall: Duration::ZERO }`,
 both `unmeasured()`,
 the second `without_wall_fallback()`.
 The first ends the wait,
@@ -1293,8 +1264,7 @@ and it is why finding 2 is about the order and not about the format.
 
 - **The record's publish and claim.**
   Whole or absent:
-  the bytes go to a staging file beside the target and are published by an
-  exclusive link,
+  the bytes go to a staging file beside the target and are published by an exclusive link,
   so a kill leaves one or the other and never half a record
   (`src/native/foundation/private_storage.rs:377-395`,
   `src/native/landing/work_item.rs:256-283`),
@@ -1392,13 +1362,11 @@ neither a loss:
 - A fast-forward that Git refuses because `HEAD` is not the pushed tip is reported and not retried
   (`src/native/push/auto_push_reconcile_branch_advance.rs:150-170`),
   and the "already contains ... nothing to push" path
-  (`src/native/push/auto_push_reconcile.rs:295-310`)
-  reports success without advancing the local branch.
+  (`src/native/push/auto_push_reconcile.rs:295-310`) reports success without advancing the local branch.
   Both self-heal on the next commit.
 - `SPEC.md:3665-3700` and the module doc of `src/native/push/push_progress.rs` still describe
   "no ceiling" for a connected push,
-  which `src/native/push/push_progress.rs:556-566` and `SPEC.md:2734` replaced with
-  `CONNECTED_PUSH_QUIET_WINDOW`.
+  which `src/native/push/push_progress.rs:556-566` and `SPEC.md:2734` replaced with `CONNECTED_PUSH_QUIET_WINDOW`.
   The code is right and the prose is stale;
   a reader of the prose would believe a connected push is unbounded,
   which neither finding 3 nor finding 4 says.
@@ -1410,8 +1378,7 @@ neither a loss:
   finding 4 is a documentation defect in `SPEC.md` rather than a behaviour one;
   the sentence in `SPEC.md:2358-2372` is what led me to expect a ceiling.
 - Whether two live pushes racing one reference lose finding 9's retry in practice.
-  The four attempts and their 1.5 seconds of sleeping bound nothing about how long a holder keeps
-  the lock,
+  The four attempts and their 1.5 seconds of sleeping bound nothing about how long a holder keeps the lock,
   so a fixture can answer it and I did not build one.
 - Whether the fast-forward of finding 5 is reachable under live concurrency.
   The window is the two statements between the `HEAD` check and Git's own merge,
@@ -1440,23 +1407,17 @@ Inspect,
 in this order:
 
 1.  findings 1 and 2,
-    against
-    `src/native/landing/work_item.rs`,
+    against `src/native/landing/work_item.rs`,
     `src/native/landing/service_work_drain_pending_claims.rs`
-    and
-    `src/native/push/push_retry.rs`;
+    and `src/native/push/push_retry.rs`;
 2.  findings 3 and 4,
-    against
-    `src/native/push/auto_push_reconcile_merge_commit.rs`
-    and
-    `src/native/push/push_progress.rs`;
+    against `src/native/push/auto_push_reconcile_merge_commit.rs`
+    and `src/native/push/push_progress.rs`;
 3.  finding 5,
-    against
-    `src/native/push/auto_push_reconcile_branch_advance.rs`,
+    against `src/native/push/auto_push_reconcile_branch_advance.rs`,
     because it is the one finding that writes to a branch this command never checked;
 4.  finding 10,
-    against
-    `src/native/landing/service_work.rs`,
+    against `src/native/landing/service_work.rs`,
     because it is the only place a failure goes untold;
 5.  the reproductions of "Reproductions",
     A to F;
@@ -1465,8 +1426,7 @@ in this order:
 
 No production code was changed,
 so nothing else is pending.
-The three things a decision would unlock are
-the record's key (finding 1,
+The three things a decision would unlock are the record's key (finding 1,
 a change to a durable name),
 the move that names its branch (finding 5,
 which changes what the reconcile reports as done),

@@ -1,0 +1,553 @@
+Running as unit: run-p3276787-i66164315.scope; invocation ID: <masked 32-hex>
+[//package/git-policy/cli:native:rented:test] $ node bin/native-rented-machine.ts test de-r1 source_guard
+git-policy rented machine: 'de-r1' is listed already, so this call uses it
+git-policy rented machine: preparing 'de-r1', whose log of this call is /mnt/shared/rented-prepare-<masked 32-hex>.log
+RENTED-MACHINE: the packages this crate needs are installed
+git version 2.56.1
+git version 2.56.1
+git-lfs/3.8.1 (GitHub; linux amd64; go 1.27.3; git a662a6db)
+12.26.0
+OpenSSH_10.6p2, OpenSSL 3.0.13 30 Jan 2024
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.18, OpenSSL 3.0.13 30 Jan 2024
+info: syncing channel updates for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-06 for version 1.102.0-nightly (522d96a57 2026-12-05)
+info: component clippy is up to date
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+info: using existing install for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: default toolchain set to nightly-2026-12-06-x86_64-unknown-linux-gnu
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+cargo 1.102.0-nightly (39eba940b 2026-11-27)
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: 26ebeda79b9ae1d008cf64ddb01984bcaa6e1239
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu
+RENTED-MACHINE: prepared
+git-policy rented machine: pushing the worktree's snapshot
+git-policy rented machine: running test on 'de-r1', whose log of this call is /mnt/shared/rented-action-test-<masked 32-hex>.log
+RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.3
+   Compiling smallvec v1.16.6
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling libc v0.2.191
+   Compiling zerofrom v0.1.8
+   Compiling allocator-api2 v0.2.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling serde_core v1.0.229
+   Compiling yoke v0.8.4
+   Compiling writeable v0.6.4
+   Compiling once_cell v1.21.4
+   Compiling zerovec v0.11.9
+   Compiling scopeguard v1.2.0
+   Compiling pin-project-lite v0.2.19
+   Compiling aho-corasick v1.1.5
+   Compiling litemap v0.8.3
+   Compiling bitflags v2.13.2
+   Compiling zerotrie v0.2.5
+   Compiling utf_types v1.0.0
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling lock_api v0.4.14
+   Compiling utf8_iter v1.1.0
+   Compiling parking_lot_core v0.9.12
+   Compiling typenum v1.20.1
+   Compiling rustc-hash v2.1.4
+   Compiling parking_lot v0.12.5
+   Compiling thiserror v2.0.21
+   Compiling getrandom v0.4.3
+   Compiling icu_segmenter_data v2.4.0
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling regex-automata v0.4.19
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling tinyvec v1.13.3
+   Compiling fastrand v2.5.0
+   Compiling unicode-normalization v0.1.26
+   Compiling prodash v31.0.1
+   Compiling hybrid-array v0.4.15
+   Compiling smawk v0.3.3
+   Compiling serde v1.0.229
+   Compiling equivalent v1.0.3
+   Compiling unicode-width v0.2.3
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling gix-utils v0.5.3
+   Compiling castaway v0.2.4
+   Compiling icu_provider v2.4.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling tracing-core v0.1.36
+   Compiling hashbrown v0.16.1
+   Compiling owo-colors v4.4.2
+   Compiling icu_locale_fallback v2.4.0
+   Compiling oxc_data_structures v0.121.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling icu_segmenter v2.4.0
+   Compiling const-oid v0.10.3
+   Compiling ryu v1.0.23
+   Compiling static_assertions v1.1.0
+   Compiling digest v0.11.3
+   Compiling oxc_allocator v0.121.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling compact_str v0.9.1
+   Compiling siphasher v1.0.4
+   Compiling oxc_estree v0.121.0
+   Compiling cpufeatures v0.3.1
+   Compiling tracing v0.1.44
+   Compiling phf_shared v0.13.1
+   Compiling parking_lot_core v0.10.0
+   Compiling textwrap v0.16.4
+   Compiling oxc_str v0.121.0
+   Compiling lock_api v0.5.0
+   Compiling cow-utils v0.1.3
+   Compiling bytes v1.12.2
+   Compiling futures-core v0.3.34
+   Compiling phf v0.13.1
+   Compiling oxc-miette v2.7.1
+   Compiling sha2 v0.11.3
+   Compiling nonmax v0.5.5
+   Compiling faster-hex v2.1.0
+   Compiling bstr v1.14.0
+   Compiling parking_lot v0.13.0
+   Compiling jiff-core v1.1.0
+   Compiling sha1dc v0.1.5
+   Compiling percent-encoding v2.3.2
+   Compiling unicode-id-start v1.5.0
+   Compiling gix-error v0.5.3
+   Compiling oxc_index v4.1.0
+   Compiling dragonbox_ecma v0.1.12
+   Compiling oxc_span v0.121.0
+   Compiling oxc_diagnostics v0.121.0
+   Compiling memmap2 v0.9.12
+   Compiling gix-validate v0.13.2
+   Compiling jiff v1.1.0
+   Compiling gix-hash v0.29.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling gix-trace v0.3.2
+   Compiling oxc_regular_expression v0.121.0
+   Compiling oxc_syntax v0.121.0
+   Compiling num-traits v0.2.19
+   Compiling crossbeam-epoch v0.9.21
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling either v1.19.0
+   Compiling zeroize v1.9.2
+   Compiling utf8parse v0.2.2
+   Compiling log v0.4.35
+   Compiling anstyle-parse v1.0.1
+   Compiling tokio v1.54.1
+   Compiling rustls-pki-types v1.16.0
+   Compiling oxc_ast v0.121.0
+   Compiling num-integer v0.1.47
+   Compiling crossbeam-deque v0.8.8
+   Compiling rustix v1.1.6
+   Compiling gix-hashtable v0.19.0
+   Compiling gix-path v0.14.2
+   Compiling gix-parallel v0.50.2
+   Compiling gix-chunk v0.10.2
+   Compiling http v1.6.0
+   Compiling getrandom v0.2.17
+   Compiling colorchoice v1.0.6
+   Compiling untrusted v0.9.0
+   Compiling nonempty v0.12.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling gix-commitgraph v0.43.0
+   Compiling anstream v1.0.1
+   Compiling ring v0.17.14
+   Compiling gix-fs v1.0.0
+   Compiling http-body v1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling psm v0.1.32
+   Compiling zmij v1.0.23
+   Compiling indexmap v2.14.2
+   Compiling gix-date v0.19.0
+   Compiling unicode-ident v1.0.24
+   Compiling gix-actor v0.45.0
+   Compiling gix-object v0.67.0
+   Compiling same-file v1.0.6
+   Compiling clap_lex v1.1.2
+   Compiling strsim v0.11.1
+   Compiling try-lock v0.2.5
+   Compiling unicode-properties v0.1.4
+   Compiling want v0.3.2
+   Compiling clap_builder v4.6.10
+   Compiling ra-ap-rustc_lexer v0.165.0
+   Compiling walkdir v2.5.1
+   Compiling rustls-webpki v0.103.17
+   Compiling gix-revwalk v0.39.0
+   Compiling serde_json v1.0.154
+   Compiling forbidden-regex v0.1.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/core)
+   Compiling stacker v0.1.25
+   Compiling memoffset v0.9.1
+   Compiling httparse v1.10.1
+   Compiling globset v0.4.22
+   Compiling itertools v0.14.0
+   Compiling tempfile v3.27.0
+   Compiling oxc_ecmascript v0.121.0
+   Compiling gix-tempfile v27.0.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling satteri-arena v0.3.1
+   Compiling winnow v0.7.15
+   Compiling ra_ap_edition v0.0.336
+   Compiling satteri-property-info v0.2.1
+   Compiling drop_bomb v0.1.5
+   Compiling rustc-literal-escaper v0.0.7
+   Compiling lazy_static v1.5.1
+   Compiling futures-task v0.3.34
+   Compiling hashbrown v0.14.5
+   Compiling rustc-hash v1.1.0
+   Compiling jod-thread v1.0.0
+   Compiling atomic-waker v1.1.2
+   Compiling text-size v1.1.1
+   Compiling countme v3.0.1
+   Compiling subtle v2.6.1
+   Compiling hyper v1.13.0
+   Compiling ra_ap_stdx v0.0.336
+   Compiling rustls v0.23.48
+   Compiling futures-util v0.3.34
+   Compiling rowan v0.15.18
+   Compiling sharded-slab v0.1.7
+   Compiling satteri-ast v0.5.3
+   Compiling oxc_parser v0.121.0
+   Compiling ra_ap_parser v0.0.336
+   Compiling gix-lock v27.0.0
+   Compiling clap v4.6.10
+   Compiling oxc_ast_visit v0.121.0
+   Compiling ignore v0.4.35
+   Compiling gix-traverse v0.65.0
+   Compiling rayon-core v1.13.0
+   Compiling filetime v0.2.30
+   Compiling tracing-log v0.2.0
+   Compiling gix-bitmap v0.6.2
+   Compiling matchers v0.2.0
+   Compiling futures-channel v0.3.34
+   Compiling bincode v1.3.3
+   Compiling thread_local v1.1.10
+   Compiling triomphe v0.1.17
+   Compiling tower-service v0.3.3
+   Compiling fnv v1.0.7
+   Compiling byteorder v1.5.1
+   Compiling futures-io v0.3.34
+   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/git-policy-cli-rented/repository/package/jsonc-edit/core-rust)
+   Compiling smol_str v0.3.7
+   Compiling fallible-iterator v0.3.0
+   Compiling unicase v2.10.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling winnow v1.0.5
+   Compiling satteri-pulldown-cmark v0.6.3
+   Compiling btf-rs v2.0.1
+   Compiling tracing-subscriber v0.3.23
+   Compiling tokio-rustls v0.26.6
+   Compiling ra_ap_syntax v0.0.336
+   Compiling zruntime v0.2.4
+   Compiling gix-index v0.59.0
+   Compiling zbus_utils v6.2.0
+   Compiling hyper-util v0.1.21
+   Compiling rayon v1.12.0
+   Compiling anyhow v1.0.105
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling uuid v1.29.3
+   Compiling hex v0.4.3
+   Compiling adler2 v2.0.1
+   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/cli)
+   Compiling endi v1.1.1
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/git-policy-cli-rented/repository/package/linter/monochromatic-lint)
+   Compiling miniz_oxide v0.9.1
+   Compiling zbus v6.6.0
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/git-policy-cli-rented/repository/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/git-policy-cli-rented/repository/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.5
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 2m 15s
+────────────
+ Nextest run ID <masked uuid> with nextest profile: default
+    Starting 271 tests across 1 binary (12267 tests skipped)
+        PASS [   0.010s] (  1/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::a_file_with_an_unterminated_literal_is_an_error
+        PASS [   0.011s] (  2/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::each_rule_fires_on_its_own_forbidden_text
+        PASS [   0.013s] (  3/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::a_file_with_unbalanced_braces_is_an_error
+        PASS [   0.016s] (  4/271) monochromatic-git-policy-cli source_guard::a_name_a_document_names_is_one_a_release_file_defines_tests::every_word_of_the_list_the_documents_point_a_reader_at_is_one_a_release_file_defines
+        PASS [   0.023s] (  5/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::a_file_with_braces_in_its_literals_still_splits_into_functions
+        PASS [   0.016s] (  6/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::a_declared_module_without_a_file_is_an_error
+        PASS [   0.016s] (  7/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::a_file_with_unbalanced_braces_is_an_error
+        PASS [   0.013s] (  8/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::a_start_beside_a_command_is_a_finding_and_a_look_alike_is_not
+        PASS [   0.015s] (  9/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::a_start_chained_onto_the_command_builder_is_found
+        PASS [   0.015s] ( 10/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::a_storage_call_a_literal_or_a_comment_names_is_not_a_finding
+        PASS [   0.043s] ( 11/271) monochromatic-git-policy-cli source_guard::add_route_issues_no_destroy_tests::every_banned_entry_says_what_it_destroys
+        PASS [   0.017s] ( 12/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::a_string_that_continues_over_a_line_break_keeps_the_file_readable
+        PASS [   0.024s] ( 13/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::a_thread_start_in_a_release_file_is_found_and_one_in_test_support_is_not
+        PASS [   0.016s] ( 14/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::an_async_signature_over_several_lines_still_names_a_task
+        PASS [   0.013s] ( 15/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::an_exception_that_matches_nothing_is_stale
+        PASS [   0.017s] ( 16/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::an_exception_for_one_path_does_not_excuse_another_file_with_the_same_name
+        PASS [   0.014s] ( 17/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::only_the_work_of_a_task_is_a_finding_and_a_pool_job_is_not
+        PASS [   0.019s] ( 18/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::fixtures::the_retried_start_is_not_a_finding
+        PASS [   0.020s] ( 19/271) monochromatic-git-policy-cli source_guard::diagnostic_door_tests::the_door_check_fails_on_a_door_that_writes_the_stream_itself
+        PASS [   0.020s] ( 20/271) monochromatic-git-policy-cli source_guard::diagnostic_door_tests::the_door_hands_every_line_to_the_writer_and_writes_no_stream_itself
+        PASS [   0.019s] ( 21/271) monochromatic-git-policy-cli source_guard::diagnostic_door_tests::the_eprintln_check_fails_on_a_planted_line_and_ignores_test_support
+        PASS [   0.021s] ( 22/271) monochromatic-git-policy-cli source_guard::diagnostic_door_tests::the_writer_check_fails_on_a_writer_that_takes_the_shared_standard_error
+        PASS [   0.020s] ( 23/271) monochromatic-git-policy-cli source_guard::diagnostic_door_tests::the_writer_writes_the_descriptor_and_never_the_shared_standard_error
+        PASS [   1.007s] ( 24/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::the_scan_reads_the_release_sources_and_their_functions
+        PASS [   1.166s] ( 25/271) monochromatic-git-policy-cli source_guard::diagnostic_door_tests::no_release_file_says_a_line_with_eprintln
+        PASS [   0.009s] ( 26/271) monochromatic-git-policy-cli source_guard::every_exec_puts_the_signal_action_back_tests::a_second_replacement_of_the_process_is_a_finding_beside_the_one_that_puts_the_action_back
+        PASS [   1.205s] ( 27/271) monochromatic-git-policy-cli source_guard::event_filter_opens_nothing_tests::the_event_filter_names_nothing_it_would_have_to_open
+        PASS [   0.009s] ( 28/271) monochromatic-git-policy-cli source_guard::every_exec_puts_the_signal_action_back_tests::the_scan_finds_a_planted_replacement_that_does_not_put_the_signal_action_back
+        PASS [   0.010s] ( 29/271) monochromatic-git-policy-cli source_guard::every_printed_command_ends_its_options_first_tests::a_file_that_prints_more_than_the_list_gives_is_a_finding
+        PASS [   0.008s] ( 30/271) monochromatic-git-policy-cli source_guard::every_printed_command_ends_its_options_first_tests::a_listed_place_that_is_gone_is_a_finding
+        PASS [   0.008s] ( 31/271) monochromatic-git-policy-cli source_guard::every_printed_command_ends_its_options_first_tests::every_listed_class_carries_a_reason_and_keeps_a_place
+        PASS [   1.541s] ( 32/271) monochromatic-git-policy-cli source_guard::a_name_a_document_names_is_one_a_release_file_defines_tests::no_release_document_and_no_release_source_names_a_name_that_is_gone
+        PASS [   0.936s] ( 33/271) monochromatic-git-policy-cli source_guard::event_filter_opens_nothing_tests::the_merge_device_names_neither_the_device_nor_the_gate
+        PASS [   0.012s] ( 34/271) monochromatic-git-policy-cli source_guard::every_printed_command_ends_its_options_first_tests::the_scan_finds_a_planted_operand_and_passes_a_built_one
+        PASS [   0.011s] ( 35/271) monochromatic-git-policy-cli source_guard::every_printed_command_ends_its_options_first_tests::the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one
+        PASS [   0.010s] ( 36/271) monochromatic-git-policy-cli source_guard::every_sentence_that_names_a_process_shows_it_tests::a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen
+        PASS [   2.176s] ( 37/271) monochromatic-git-policy-cli source_guard::add_route_issues_no_destroy_tests::the_add_route_issues_no_destroy
+        PASS [   0.979s] ( 38/271) monochromatic-git-policy-cli source_guard::every_printed_command_ends_its_options_first_tests::every_listed_file_is_a_release_source
+        PASS [   1.358s] ( 39/271) monochromatic-git-policy-cli source_guard::every_exec_puts_the_signal_action_back_tests::every_release_replacement_of_the_process_puts_the_signal_action_back
+        PASS [   0.014s] ( 40/271) monochromatic-git-policy-cli source_guard::every_sentence_that_names_a_process_shows_it_tests::the_scan_finds_a_planted_sentence_that_does_not_show_its_name
+        PASS [   0.011s] ( 41/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_declaration_names_its_function_and_another_line_names_none
+        PASS [   0.009s] ( 42/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_file_with_an_unterminated_literal_is_an_error
+        PASS [   0.012s] ( 43/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_ledger_line_that_names_no_wait_call_is_an_error
+        PASS [   0.012s] ( 44/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_ledger_line_whose_site_is_gone_is_reported
+        PASS [   0.016s] ( 45/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_new_site_the_ledger_does_not_name_is_reported
+        PASS [   0.013s] ( 46/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_planted_start_through_the_bounded_helper_is_not_reported
+        PASS [   0.012s] ( 47/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_planted_wait_with_a_duration_beside_it_that_it_is_not_given_is_reported
+        PASS [   0.011s] ( 48/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_planted_wait_with_a_duration_the_scan_sees_is_not_reported
+        PASS [   0.011s] ( 49/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::a_wait_in_another_function_of_a_listed_file_is_reported
+        PASS [   0.010s] ( 50/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::an_excuse_outlives_a_line_an_edit_wrote_above_its_wait
+        PASS [   0.010s] ( 51/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::an_excuse_that_names_no_function_is_reported
+        PASS [   0.010s] ( 52/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::an_excuse_that_would_cover_two_waits_is_reported
+        PASS [   0.010s] ( 53/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::an_excuse_whose_wait_moved_into_another_function_is_reported
+        PASS [   1.382s] ( 54/271) monochromatic-git-policy-cli source_guard::every_printed_command_ends_its_options_first_tests::every_printed_command_ends_its_options_before_the_operand_a_person_named
+        PASS [   0.965s] ( 55/271) monochromatic-git-policy-cli source_guard::every_sentence_that_names_a_process_shows_it_tests::every_listed_sentence_is_still_a_function_of_the_file_it_names
+        PASS [   0.012s] ( 56/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::the_scan_finds_a_planted_wait_and_passes_a_bounded_one
+        PASS [   0.979s] ( 57/271) monochromatic-git-policy-cli source_guard::every_sentence_that_names_a_process_shows_it_tests::every_sentence_that_names_a_process_shows_it_for_the_wrapping_it_uses
+        PASS [   1.008s] ( 58/271) monochromatic-git-policy-cli source_guard::every_sentence_that_names_a_process_shows_it_tests::no_release_sentence_interpolates_a_name_another_program_chose_without_the_escape
+        PASS [   0.012s] ( 59/271) monochromatic-git-policy-cli source_guard::heartbeat_controls_own_their_manager_switch_tests::the_scan_finds_a_planted_static
+        PASS [   0.931s] ( 60/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::the_scope_still_reaches_the_bounded_helpers
+        PASS [   0.010s] ( 61/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::main_is_the_reviewed_handful_of_statements
+        PASS [   0.009s] ( 62/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::the_ban_fails_on_every_spelling_of_a_link_and_on_no_reading_of_one
+        PASS [   0.009s] ( 63/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::the_ban_reads_a_receiver_of_the_split_and_the_entry_names_the_line_it_excuses
+        PASS [   0.009s] ( 64/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::the_ban_reads_a_start_however_the_type_is_written
+        PASS [   0.954s] ( 65/271) monochromatic-git-policy-cli source_guard::heartbeat_controls_own_their_manager_switch_tests::no_heartbeat_control_reads_a_value_the_whole_process_shares
+        PASS [   0.009s] ( 66/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::the_scan_flags_every_forbidden_token_in_code_and_none_in_comments
+        PASS [   1.047s] ( 67/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::every_entry_of_the_list_still_excuses_a_line
+        PASS [   0.010s] ( 68/271) monochromatic-git-policy-cli source_guard::lint_attribute_tests::the_anchors_leave_a_reason_out_and_join_a_split_attribute
+        PASS [   1.033s] ( 69/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::the_commit_path_writes_no_entry_and_runs_no_hook_program
+        PASS [   0.945s] ( 70/271) monochromatic-git-policy-cli source_guard::hook_self_invocation_tests::the_scope_still_reads_the_commit_path_it_is_about
+        PASS [   0.011s] ( 71/271) monochromatic-git-policy-cli source_guard::lists_are_slices_tests::the_scan_finds_a_planted_text_list
+        PASS [   0.010s] ( 72/271) monochromatic-git-policy-cli source_guard::lists_are_slices_tests::the_scan_passes_the_same_lists_written_as_slices
+        PASS [   5.566s] ( 73/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::every_listed_exception_still_matches_code
+        PASS [   5.546s] ( 74/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::the_release_code_keeps_blocking_work_off_the_runtime
+        PASS [   5.570s] ( 75/271) monochromatic-git-policy-cli source_guard::blocking_code_off_the_runtime_tests::the_scan_of_the_real_crate_answers_findings_and_never_an_empty_pass
+        PASS [   0.009s] ( 76/271) monochromatic-git-policy-cli source_guard::no_control_folds_a_log_twice_in_the_run_tests::the_scan_finds_a_control_that_folds_again_without_a_child_of_its_own
+        PASS [   0.935s] ( 77/271) monochromatic-git-policy-cli source_guard::lists_are_slices_tests::the_scan_reads_release_and_test_only_sources
+        PASS [   3.790s] ( 78/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_excused_site_is_still_a_wait
+        PASS [   0.009s] ( 79/271) monochromatic-git-policy-cli source_guard::no_control_leaves_sigpipe_at_its_default_tests::the_scan_finds_a_control_that_replaces_the_process_without_a_child_of_its_own
+        PASS [   2.377s] ( 80/271) monochromatic-git-policy-cli source_guard::lint_attribute_tests::the_release_code_sets_a_lint_level_only_where_this_pin_names_it
+        PASS [   1.842s] ( 81/271) monochromatic-git-policy-cli source_guard::no_control_folds_a_log_twice_in_the_run_tests::no_control_folds_a_log_twice_in_the_run_s_own_process
+        PASS [   0.009s] ( 82/271) monochromatic-git-policy-cli source_guard::no_control_reads_the_commit_ledgers_in_the_run_tests::the_scan_finds_a_control_that_asks_without_a_child_of_its_own
+        PASS [   1.837s] ( 83/271) monochromatic-git-policy-cli source_guard::no_control_folds_a_log_twice_in_the_run_tests::the_controls_that_fold_a_log_still_fold_one
+        PASS [   2.032s] ( 84/271) monochromatic-git-policy-cli source_guard::no_control_leaves_sigpipe_at_its_default_tests::no_control_leaves_sigpipe_at_its_default_in_the_run_s_own_process
+        PASS [   4.750s] ( 85/271) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
+        PASS [   0.010s] ( 86/271) monochromatic-git-policy-cli source_guard::no_control_reads_the_preparation_steps_in_the_run_tests::the_scan_finds_a_control_that_asks_without_a_child_of_its_own
+        PASS [   2.062s] ( 87/271) monochromatic-git-policy-cli source_guard::no_control_leaves_sigpipe_at_its_default_tests::the_files_that_leave_sigpipe_at_its_default_still_do
+        PASS [   0.009s] ( 88/271) monochromatic-git-policy-cli source_guard::no_control_records_or_reads_the_service_stop_in_the_run_tests::the_scan_finds_a_control_that_touches_the_stop_without_a_child_of_its_own
+        PASS [   4.143s] ( 89/271) monochromatic-git-policy-cli source_guard::lists_are_slices_tests::no_constant_list_of_text_carries_a_hand_counted_length
+        PASS [   1.974s] ( 90/271) monochromatic-git-policy-cli source_guard::no_control_reads_the_preparation_steps_in_the_run_tests::the_files_that_read_the_ledger_still_do
+        PASS [   0.009s] ( 91/271) monochromatic-git-policy-cli source_guard::no_control_starts_an_interactive_git_on_the_run_s_input_tests::the_scan_finds_a_control_that_starts_the_selection_without_a_child_of_its_own
+        PASS [   2.002s] ( 92/271) monochromatic-git-policy-cli source_guard::no_control_reads_the_preparation_steps_in_the_run_tests::no_control_reads_the_preparation_steps_in_the_run_s_own_process
+        PASS [   1.835s] ( 93/271) monochromatic-git-policy-cli source_guard::no_control_starts_an_interactive_git_on_the_run_s_input_tests::no_control_starts_the_interactive_selection_in_the_run_s_own_process
+        PASS [   0.009s] ( 94/271) monochromatic-git-policy-cli source_guard::no_control_takes_the_log_line_queue_in_the_run_tests::the_scan_finds_a_control_that_takes_the_queue_without_a_child_of_its_own
+        PASS [   2.320s] ( 95/271) monochromatic-git-policy-cli source_guard::no_control_records_or_reads_the_service_stop_in_the_run_tests::the_files_that_touch_the_stop_still_do
+        PASS [   2.357s] ( 96/271) monochromatic-git-policy-cli source_guard::no_control_records_or_reads_the_service_stop_in_the_run_tests::no_control_records_or_reads_the_service_stop_in_the_run_s_own_process
+        PASS [   0.012s] ( 97/271) monochromatic-git-policy-cli source_guard::no_control_takes_the_production_runner_tests::the_scan_finds_a_planted_call_and_spares_the_one_a_control_owns
+        PASS [   0.010s] ( 98/271) monochromatic-git-policy-cli source_guard::no_control_writes_a_fixture_git_in_the_run_tests::no_control_writes_a_fixture_git_in_the_run_s_own_process
+        PASS [   0.008s] ( 99/271) monochromatic-git-policy-cli source_guard::no_control_writes_a_fixture_git_in_the_run_tests::the_file_this_ban_reads_still_writes_a_fixture_git
+        PASS [   0.008s] (100/271) monochromatic-git-policy-cli source_guard::no_control_writes_a_fixture_git_in_the_run_tests::the_scan_finds_a_control_that_writes_the_fixture_without_a_child_of_its_own
+        PASS [   0.009s] (101/271) monochromatic-git-policy-cli source_guard::no_document_says_a_marker_is_compiled_into_the_release_tests::every_place_that_says_what_the_build_does_says_both_halves_of_it
+        PASS [   0.936s] (102/271) monochromatic-git-policy-cli source_guard::no_control_takes_the_production_runner_tests::every_exempt_file_is_a_test_only_source_of_this_crate
+        PASS [   1.802s] (103/271) monochromatic-git-policy-cli source_guard::no_control_starts_an_interactive_git_on_the_run_s_input_tests::the_files_that_start_the_interactive_selection_still_do
+        PASS [   0.012s] (104/271) monochromatic-git-policy-cli source_guard::no_document_says_a_marker_is_compiled_into_the_release_tests::the_scan_finds_a_planted_sentence
+        PASS [   1.250s] (105/271) monochromatic-git-policy-cli source_guard::no_document_says_a_marker_is_compiled_into_the_release_tests::no_document_says_a_marker_is_compiled_into_the_release_executable
+        PASS [   1.989s] (106/271) monochromatic-git-policy-cli source_guard::no_control_takes_the_log_line_queue_in_the_run_tests::no_control_takes_the_log_line_queue_in_the_run_s_own_process
+        PASS [   1.984s] (107/271) monochromatic-git-policy-cli source_guard::no_control_takes_the_log_line_queue_in_the_run_tests::the_files_that_read_the_log_line_queue_still_do
+        PASS [   0.011s] (108/271) monochromatic-git-policy-cli source_guard::no_release_read_of_a_test_only_switch_tests::the_scan_finds_a_planted_read
+        PASS [   0.009s] (109/271) monochromatic-git-policy-cli source_guard::no_release_read_of_the_session_places_tests::every_allowed_line_is_still_in_its_file
+        PASS [   0.958s] (110/271) monochromatic-git-policy-cli source_guard::no_document_says_a_marker_is_compiled_into_the_release_tests::the_places_and_the_excuse_name_sources_this_crate_builds
+        PASS [   1.134s] (111/271) monochromatic-git-policy-cli source_guard::no_release_read_of_a_test_only_switch_tests::every_excused_entry_still_reads_a_switch
+        PASS [   2.158s] (112/271) monochromatic-git-policy-cli source_guard::no_control_takes_the_production_runner_tests::no_control_takes_the_runner_the_whole_process_shares
+        PASS [   0.011s] (113/271) monochromatic-git-policy-cli source_guard::no_release_read_of_the_session_places_tests::the_scan_finds_a_planted_read
+        PASS [   0.008s] (114/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::each_added_needle_fires_on_its_own_witness_and_no_release_read
+        PASS [   0.008s] (115/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::each_rule_fires_on_its_own_forbidden_text
+        PASS [   0.960s] (116/271) monochromatic-git-policy-cli source_guard::no_release_read_of_a_test_only_switch_tests::every_excused_file_is_a_source_of_this_crate
+        PASS [   0.011s] (117/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::a_declared_module_without_a_file_is_an_error
+        PASS [   0.011s] (118/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::a_forbidden_text_in_a_nested_production_file_is_found_and_rejected
+        PASS [   0.010s] (119/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::a_link_in_the_tree_is_an_error
+        PASS [   0.011s] (120/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::a_nested_release_file_with_the_name_of_test_support_is_still_scanned
+        PASS [   0.010s] (121/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::a_source_file_no_declaration_reaches_is_an_error
+        PASS [   0.010s] (122/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::a_tree_without_source_files_is_an_error
+        PASS [   0.010s] (123/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::an_exception_for_one_path_does_not_excuse_another_file_with_the_same_name
+        PASS [   0.010s] (124/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::fixtures::nested_test_support_is_skipped_while_genuine_violations_and_stale_exceptions_fail
+        PASS [   0.940s] (125/271) monochromatic-git-policy-cli source_guard::no_release_read_of_the_session_places_tests::every_excused_file_is_a_source_of_this_crate
+        PASS [   1.371s] (126/271) monochromatic-git-policy-cli source_guard::no_release_read_of_a_test_only_switch_tests::no_release_source_reads_a_test_only_switch
+        PASS [   0.011s] (127/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::a_link_that_is_not_a_uses_folder_link_is_refused
+        PASS [   0.009s] (128/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::a_one_line_start_of_the_manager_s_program_is_one_finding
+        PASS [   0.008s] (129/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::a_start_under_another_name_is_read_where_the_name_is_brought_in
+        PASS [   1.130s] (130/271) monochromatic-git-policy-cli source_guard::no_release_read_of_the_session_places_tests::every_excused_file_still_names_a_place
+        PASS [   0.341s] (131/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::no_release_code_line_makes_the_manager_read_every_unit_it_holds
+        PASS [   1.364s] (132/271) monochromatic-git-policy-cli source_guard::no_release_read_of_the_session_places_tests::no_release_source_places_a_session_outside_the_one_place
+        PASS [   0.009s] (133/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::the_boot_start_exception_is_one_file_and_one_target
+        PASS [   0.008s] (134/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::the_detector_finds_every_install_line_and_skips_comments
+        PASS [   0.008s] (135/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::the_excuse_names_the_line_it_covers
+        PASS [   0.008s] (136/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::the_longest_text_a_line_carries_is_the_one_it_is_reported_under
+        PASS [   0.008s] (137/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::the_manager_s_program_is_read_however_the_literal_spells_it
+        PASS [   0.008s] (138/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::the_manager_s_program_is_read_when_its_literal_is_on_the_next_line
+        PASS [   0.008s] (139/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::the_reload_detector_refuses_every_spelling_of_a_manager_reload
+        PASS [   0.599s] (140/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::no_release_code_names_a_manager_member
+        PASS [   0.840s] (141/271) monochromatic-git-policy-cli source_guard::no_start_at_login_tests::no_release_code_writes_a_unit_or_starts_a_service_manager
+        PASS [   0.011s] (142/271) monochromatic-git-policy-cli source_guard::no_test_changes_the_process_directory_tests::the_scan_finds_a_planted_call
+        PASS [   1.715s] (143/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::the_scan_reads_the_release_sources_and_no_hook_command_is_defined
+        PASS [   0.009s] (144/271) monochromatic-git-policy-cli source_guard::no_test_service_is_handed_the_runs_streams_tests::the_scan_reports_a_start_and_reads_no_prose
+        PASS [   0.927s] (145/271) monochromatic-git-policy-cli source_guard::no_test_changes_the_process_directory_tests::every_exempt_file_is_a_source_of_this_crate
+        PASS [   1.280s] (146/271) monochromatic-git-policy-cli source_guard::no_test_changes_the_process_directory_tests::no_source_changes_the_process_directory
+        PASS [   0.963s] (147/271) monochromatic-git-policy-cli source_guard::no_test_service_is_handed_the_runs_streams_tests::the_support_every_fixture_service_is_started_through_gives_it_a_stream_of_its_own
+        PASS [   2.952s] (148/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::every_justified_exception_still_matches_code
+        PASS [   0.009s] (149/271) monochromatic-git-policy-cli source_guard::notice_controls_take_their_window_tests::the_scan_finds_a_control_that_steps_a_notice_without_its_window
+        PASS [   2.950s] (150/271) monochromatic-git-policy-cli source_guard::no_self_invocation_tests::the_release_code_never_starts_the_wrapper_or_writes_shell_text
+        PASS [   9.432s] (151/271) monochromatic-git-policy-cli source_guard::no_control_reads_the_commit_ledgers_in_the_run_tests::no_control_reads_a_commit_ledger_in_the_run_s_own_process
+        PASS [   0.012s] (152/271) monochromatic-git-policy-cli source_guard::only_the_process_wide_starter_reads_its_marker_tests::the_scan_finds_a_planted_read_of_the_marker
+        PASS [   0.008s] (153/271) monochromatic-git-policy-cli source_guard::packaged_uses_links_tests::a_listed_path_outside_a_uses_folder_is_not_found
+        PASS [   0.009s] (154/271) monochromatic-git-policy-cli source_guard::packaged_uses_links_tests::a_listed_path_under_a_uses_folder_is_found
+        PASS [   0.931s] (155/271) monochromatic-git-policy-cli source_guard::only_the_process_wide_starter_reads_its_marker_tests::every_exempt_file_is_a_source_of_this_crate
+        PASS [   0.012s] (156/271) monochromatic-git-policy-cli source_guard::raw_file_reads_tests::a_file_that_makes_more_calls_than_the_list_gives_is_a_finding
+        PASS [   0.011s] (157/271) monochromatic-git-policy-cli source_guard::raw_file_reads_tests::a_listed_site_that_is_gone_is_a_finding
+        PASS [   0.008s] (158/271) monochromatic-git-policy-cli source_guard::raw_file_reads_tests::every_listed_class_carries_a_reason_and_keeps_a_site
+        PASS [   9.509s] (159/271) monochromatic-git-policy-cli source_guard::no_control_reads_the_commit_ledgers_in_the_run_tests::the_files_that_read_each_ledger_still_do
+        PASS [   2.433s] (160/271) monochromatic-git-policy-cli source_guard::no_test_service_is_handed_the_runs_streams_tests::no_test_source_hands_a_child_the_streams_of_the_run
+        PASS [   0.011s] (161/271) monochromatic-git-policy-cli source_guard::raw_file_reads_tests::the_scan_finds_a_planted_read_and_passes_a_plain_one
+        PASS [   0.010s] (162/271) monochromatic-git-policy-cli source_guard::records_read_without_blocking_tests::a_file_that_reads_beside_a_marker_is_a_finding
+        PASS [   0.010s] (163/271) monochromatic-git-policy-cli source_guard::records_read_without_blocking_tests::a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding
+        PASS [   1.160s] (164/271) monochromatic-git-policy-cli source_guard::only_the_process_wide_starter_reads_its_marker_tests::only_the_process_wide_starter_reads_its_marker
+        PASS [   2.069s] (165/271) monochromatic-git-policy-cli source_guard::nothing_becomes_nameable_from_outside_tests::the_list_of_published_names_holds_every_published_name_and_no_other
+        PASS [   0.012s] (166/271) monochromatic-git-policy-cli source_guard::records_read_without_blocking_tests::the_scan_finds_a_planted_read_and_passes_a_plain_one
+        PASS [   2.016s] (167/271) monochromatic-git-policy-cli source_guard::notice_controls_take_their_window_tests::no_control_steps_a_notice_without_its_window
+        PASS [   0.012s] (168/271) monochromatic-git-policy-cli source_guard::relay_controls_own_the_child_s_group_tests::the_scan_finds_a_planted_read_with_no_owner
+        PASS [   0.010s] (169/271) monochromatic-git-policy-cli source_guard::relay_controls_own_the_child_s_group_tests::the_scan_finds_a_planted_start_with_no_owner
+        PASS [   0.008s] (170/271) monochromatic-git-policy-cli source_guard::release_bins_tests::every_bin_table_is_read
+        PASS [   0.009s] (171/271) monochromatic-git-policy-cli source_guard::release_bins_tests::the_crate_declares_only_the_executables_the_release_archive_holds
+        PASS [   0.008s] (172/271) monochromatic-git-policy-cli source_guard::release_bins_tests::the_wrappers_bin_compiles_the_pinned_main
+        PASS [   0.009s] (173/271) monochromatic-git-policy-cli source_guard::root_mode_name_tests::the_handler_folder_is_declared_once_and_under_its_one_attribute
+        PASS [   0.009s] (174/271) monochromatic-git-policy-cli source_guard::root_mode_name_tests::the_installed_zedlet_path_carries_the_one_start_name
+        PASS [   0.009s] (175/271) monochromatic-git-policy-cli source_guard::root_mode_name_tests::the_one_start_name_is_written_in_one_place
+        PASS [   0.008s] (176/271) monochromatic-git-policy-cli source_guard::root_mode_name_tests::the_pinned_module_is_the_module_the_crate_compiles
+        PASS [   0.008s] (177/271) monochromatic-git-policy-cli source_guard::root_mode_name_tests::the_words_first_word_is_the_programs_own_name
+        PASS [   1.018s] (178/271) monochromatic-git-policy-cli source_guard::packaged_uses_links_tests::the_package_carries_no_copy_of_the_tree_under_a_uses_link
+        PASS [   0.938s] (179/271) monochromatic-git-policy-cli source_guard::raw_file_reads_tests::every_listed_file_is_a_release_source
+        PASS [   1.998s] (180/271) monochromatic-git-policy-cli source_guard::notice_controls_take_their_window_tests::the_file_that_steps_a_notice_still_does
+        PASS [   0.958s] (181/271) monochromatic-git-policy-cli source_guard::records_read_without_blocking_tests::every_exempt_file_is_a_source_of_this_crate
+        PASS [   0.009s] (182/271) monochromatic-git-policy-cli source_guard::service_client_controls_own_their_process_wide_state_tests::the_scan_finds_a_control_that_writes_either_value_without_a_child
+        PASS [   0.115s] (183/271) monochromatic-git-policy-cli source_guard::service_lock_inventory_tests::a_lock_stands_only_in_a_file_on_the_inventory
+        PASS [   0.009s] (184/271) monochromatic-git-policy-cli source_guard::service_lock_inventory_tests::a_lock_word_inside_a_vertical_use_block_is_an_import
+        PASS [   0.032s] (185/271) monochromatic-git-policy-cli source_guard::service_lock_inventory_tests::every_covered_prefix_reaches_a_source_in_some_folder
+        PASS [   1.268s] (186/271) monochromatic-git-policy-cli source_guard::raw_file_reads_tests::no_release_file_outside_the_plain_file_reader_makes_a_call_that_can_wait
+        PASS [   0.036s] (187/271) monochromatic-git-policy-cli source_guard::service_lock_inventory_tests::every_kept_lock_has_its_reason_beside_it_and_the_inventory_has_no_stale_entry
+        PASS [   0.009s] (188/271) monochromatic-git-policy-cli source_guard::service_lock_inventory_tests::the_scan_finds_a_lock_in_text_that_has_one
+        PASS [   0.008s] (189/271) monochromatic-git-policy-cli source_guard::service_lock_inventory_tests::the_scan_tells_a_test_only_lock_from_a_shipped_one
+        PASS [   0.009s] (190/271) monochromatic-git-policy-cli source_guard::slot_command_reads_its_words_first_tests::a_function_that_reads_its_words_first_passes
+        PASS [   0.033s] (191/271) monochromatic-git-policy-cli source_guard::service_lock_inventory_tests::the_check_route_is_covered
+        PASS [   0.010s] (192/271) monochromatic-git-policy-cli source_guard::slot_command_reads_its_words_first_tests::the_check_names_a_read_before_the_words_and_a_missing_return
+        PASS [   0.012s] (193/271) monochromatic-git-policy-cli source_guard::slot_command_reads_its_words_first_tests::every_forwarded_slot_command_reads_its_words_before_it_reads_anything_else
+        PASS [   0.009s] (194/271) monochromatic-git-policy-cli source_guard::slot_command_reads_its_words_first_tests::the_reading_refuses_what_it_cannot_place
+        PASS [   0.012s] (195/271) monochromatic-git-policy-cli source_guard::source_scan_banned_lines_tests::a_call_is_read_however_one_line_spells_it
+        PASS [   0.009s] (196/271) monochromatic-git-policy-cli source_guard::source_scan_banned_lines_tests::a_name_is_read_wherever_a_line_writes_it
+        PASS [   0.009s] (197/271) monochromatic-git-policy-cli source_guard::source_scan_banned_lines_tests::a_second_line_like_an_excused_one_needs_its_own_entry
+        PASS [   0.009s] (198/271) monochromatic-git-policy-cli source_guard::source_scan_banned_lines_tests::an_excuse_covers_the_one_use_it_names
+        PASS [   0.011s] (199/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::a_file_reached_without_a_gate_is_release_code
+        PASS [   0.012s] (200/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::a_uses_link_to_anything_but_a_folder_below_the_root_is_refused
+        PASS [   0.013s] (201/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::an_untrustworthy_tree_is_an_error
+        PASS [   0.009s] (202/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::declarations_read_path_attributes_and_test_gates
+        PASS [   0.009s] (203/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::declarations_refuse_what_they_cannot_place
+        PASS [   0.009s] (204/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::the_manifest_gives_the_roots
+        PASS [   0.011s] (205/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::the_tree_resolves_nested_modules_and_inherits_test_gates
+        PASS [   0.011s] (206/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::the_walk_lists_everything_or_fails
+        PASS [   0.010s] (207/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::the_walk_reads_nothing_through_a_uses_folder_and_still_refuses_any_other_link
+        PASS [   1.276s] (208/271) monochromatic-git-policy-cli source_guard::records_read_without_blocking_tests::no_release_file_reads_a_record_folder_with_a_call_that_can_wait
+        PASS [   0.010s] (209/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::the_walk_refuses_a_link
+        PASS [   0.017s] (210/271) monochromatic-git-policy-cli source_guard::source_scan_tests::walk::the_walk_reaches_a_linked_back_source_once_where_a_recursive_read_reaches_it_again
+        PASS [   0.018s] (211/271) monochromatic-git-policy-cli source_guard::spec_and_readme_reach_tests::every_piece_built_ahead_has_its_passage_in_both_documents
+        PASS [   0.013s] (212/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_declared_module_without_a_file_is_an_error
+        PASS [   0.012s] (213/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_forbidden_import_in_a_nested_production_file_is_discovered_and_rejected
+        PASS [   0.010s] (214/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_link_in_the_tree_is_an_error
+        PASS [   0.012s] (215/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_module_declaration_in_a_nested_module_file_is_not_a_use
+        PASS [   0.012s] (216/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_nested_file_with_the_name_of_an_exempt_file_is_still_checked
+        PASS [   0.010s] (217/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_tree_without_source_files_is_an_error
+        PASS [   0.011s] (218/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_source_file_no_declaration_reaches_is_an_error
+        PASS [   0.011s] (219/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::a_use_beside_a_declaration_in_a_nested_module_file_is_rejected
+        PASS [   0.947s] (220/271) monochromatic-git-policy-cli source_guard::source_scan_tests::checks::the_real_crate_is_fully_classified
+        PASS [   1.865s] (221/271) monochromatic-git-policy-cli source_guard::service_client_controls_own_their_process_wide_state_tests::no_control_notes_a_stop_in_the_run_s_own_process
+        PASS [   1.800s] (222/271) monochromatic-git-policy-cli source_guard::service_client_controls_own_their_process_wide_state_tests::no_control_writes_the_manager_stand_in_in_the_run_s_own_process
+        PASS [   1.789s] (223/271) monochromatic-git-policy-cli source_guard::service_client_controls_own_their_process_wide_state_tests::the_files_that_write_the_manager_stand_in_still_do
+        PASS [   0.009s] (224/271) monochromatic-git-policy-cli source_guard::standing_notice_controls_own_the_published_step_tests::the_scan_finds_a_control_that_prints_the_step_without_a_child_of_its_own
+        PASS [   0.009s] (225/271) monochromatic-git-policy-cli source_guard::supervisor_registry_questions_in_a_child_process_tests::no_control_asks_a_registry_wide_question_in_the_run_s_own_process
+        PASS [   0.008s] (226/271) monochromatic-git-policy-cli source_guard::supervisor_registry_questions_in_a_child_process_tests::the_scan_finds_a_control_that_asks_without_a_process_of_its_own
+        PASS [   1.838s] (227/271) monochromatic-git-policy-cli source_guard::service_client_controls_own_their_process_wide_state_tests::the_files_that_note_a_stop_still_do
+        PASS [   0.008s] (228/271) monochromatic-git-policy-cli source_guard::supervisor_registry_questions_in_a_child_process_tests::the_supervisor_controls_still_ask_the_registry_wide_questions
+        PASS [   0.011s] (229/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_bare_re_export_is_read_from_the_module_that_writes_it
+        PASS [   0.010s] (230/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_constant_inside_a_published_types_impl_is_a_name
+        PASS [   0.011s] (231/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_function_qualified_more_than_once_is_still_a_function
+        PASS [   0.011s] (232/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_field_is_seen_only_through_a_published_type
+        PASS [   0.011s] (233/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_header_written_over_several_lines_still_publishes_its_members
+        PASS [   0.011s] (234/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_gate_that_names_the_test_inside_a_negation_leaves_the_item_published
+        PASS [   0.011s] (235/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_macro_export_with_parentheses_is_a_name
+        PASS [   0.011s] (236/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_member_of_a_type_a_facade_publishes_is_read_at_the_facade_path
+        PASS [   0.011s] (237/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_method_is_seen_only_through_a_published_type
+        PASS [   0.013s] (238/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_member_of_a_type_a_facade_reaches_through_the_roots_glob_is_read
+        PASS [   0.012s] (239/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_mod_line_the_reading_cannot_place_stops_the_scan
+        PASS [   0.012s] (240/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_name_another_module_holds_is_still_a_name_of_its_own
+        PASS [   0.010s] (241/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_name_behind_a_feature_gate_is_published
+        PASS [   0.011s] (242/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_private_type_sharing_a_published_types_name_has_its_members_read
+        PASS [   0.011s] (243/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_qualified_function_is_seen_whatever_qualifies_it
+        PASS [   0.012s] (244/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_re_export_carries_each_of_its_names
+        PASS [   0.011s] (245/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_re_export_under_another_name_is_a_name_of_its_own
+        PASS [   0.011s] (246/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::a_test_gate_keeps_a_name_out_of_the_surface
+        PASS [   0.011s] (247/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::an_impl_whose_generics_run_over_several_lines_publishes_its_members
+        PASS [   0.011s] (248/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::an_item_on_its_attributes_line_is_a_name
+        PASS [   0.011s] (249/271) monochromatic-git-policy-cli source_guard::surface_shapes_a_split_writes_tests::what_this_reading_cannot_see_stays_out_of_the_surface
+        PASS [   0.009s] (250/271) monochromatic-git-policy-cli source_guard::test_children_owned_ledger_tests::a_line_without_a_reason_and_one_of_an_absent_file_are_both_reported
+        PASS [   0.009s] (251/271) monochromatic-git-policy-cli source_guard::test_children_owned_ledger_tests::a_line_without_a_separator_fails_with_its_number
+        PASS [   0.010s] (252/271) monochromatic-git-policy-cli source_guard::test_children_owned_ledger_tests::one_line_is_one_site_and_a_note_is_no_site
+        PASS [   0.011s] (253/271) monochromatic-git-policy-cli source_guard::test_children_owned_tests::a_ledger_line_whose_site_is_gone_is_reported
+        PASS [   2.926s] (254/271) monochromatic-git-policy-cli source_guard::relay_controls_own_the_child_s_group_tests::no_test_file_reads_a_relayed_child_it_does_not_own
+        PASS [   0.012s] (255/271) monochromatic-git-policy-cli source_guard::test_children_owned_tests::the_scan_finds_a_planted_start_and_a_planted_signal
+        PASS [   1.924s] (256/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::fixtures::the_real_scan_reads_exactly_the_files_the_module_tree_reaches
+        PASS [   2.446s] (257/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::the_network_client_is_reachable_only_from_the_service_run
+        PASS [   0.010s] (258/271) monochromatic-git-policy-cli source_guard::the_commit_path_writes_its_notes_off_its_thread_tests::the_check_excuses_the_refused_summary_in_the_file_the_entry_names
+        PASS [   0.009s] (259/271) monochromatic-git-policy-cli source_guard::the_commit_path_writes_its_notes_off_its_thread_tests::the_check_fails_on_a_note_file_that_takes_the_shared_standard_error
+        PASS [   1.019s] (260/271) monochromatic-git-policy-cli source_guard::the_commit_path_writes_its_notes_off_its_thread_tests::every_entry_of_the_list_still_excuses_a_line
+        PASS [   1.611s] (261/271) monochromatic-git-policy-cli source_guard::test_children_owned_tests::no_test_file_signals_the_process_the_run_shares
+        PASS [   0.009s] (262/271) monochromatic-git-policy-cli source_guard::the_removals_moment_comes_through_its_own_reader_tests::the_command_path_reads_its_moment_through_the_reader_a_control_calls
+        PASS [   0.009s] (263/271) monochromatic-git-policy-cli source_guard::typed_ban_configuration_tests::the_two_argument_vector_rows_are_both_named
+        PASS [   0.009s] (264/271) monochromatic-git-policy-cli source_guard::typed_ban_configuration_tests::the_typed_ban_is_configured_as_this_design_names_it
+        PASS [   1.014s] (265/271) monochromatic-git-policy-cli source_guard::the_commit_path_writes_its_notes_off_its_thread_tests::no_note_of_the_commit_path_is_written_on_the_command_s_own_thread
+        PASS [   2.118s] (266/271) monochromatic-git-policy-cli source_guard::standing_notice_controls_own_the_published_step_tests::no_control_reads_the_standing_step_in_the_run_s_own_process
+        PASS [   2.112s] (267/271) monochromatic-git-policy-cli source_guard::standing_notice_controls_own_the_published_step_tests::the_files_that_read_the_standing_step_still_do
+        PASS [   2.510s] (268/271) monochromatic-git-policy-cli source_guard::standards_review_boundary_tests::the_scan_sees_the_client_and_flags_a_planted_import
+        PASS [   1.006s] (269/271) monochromatic-git-policy-cli source_guard::the_commit_path_writes_its_notes_off_its_thread_tests::the_lane_is_what_the_hand_over_makes_it
+        PASS [   1.008s] (270/271) monochromatic-git-policy-cli source_guard::the_commit_path_writes_its_notes_off_its_thread_tests::the_lane_still_reads_every_file_that_says_a_note
+        PASS [   2.528s] (271/271) monochromatic-git-policy-cli source_guard::test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own
+────────────
+     Summary [  21.561s] 271 tests run: 271 passed, 12267 skipped
+git-policy rented machine: 'de-r1' had 8037 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
+git-policy rented machine: 'de-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy de-r1

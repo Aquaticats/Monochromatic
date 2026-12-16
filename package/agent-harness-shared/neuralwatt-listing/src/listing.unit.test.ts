@@ -7,9 +7,9 @@ import {
 import {
   isRecord,
   mapNeuralWattListing,
-  neuralWattListingSnapshot,
+  NEURALWATT_LISTING_RECORDING_FETCHED_AT,
+  neuralWattListingRecording,
   type NeuralWattListingEntry,
-  type NeuralWattModelFacts,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -510,92 +510,75 @@ await describe({
 
     //endregion Pricing disclosure
 
-    //region Checked-in snapshot
+    //region Generated recording
 
     describe({
-      name: 'checked-in listing snapshot',
+      name: 'generated listing recording',
       children: [
         it({
-          name: 'maps to the full snapshot catalog',
+          name: 'carries entries the build read, each with the id the endpoint sent',
           fn: async () => {
-            expect(mapNeuralWattListing({
-              listing: neuralWattListingSnapshot,
-            })).toHaveLength(27);
+            expect(Array.isArray(neuralWattListingRecording,)).toBe(true,);
+            expect(neuralWattListingRecording.length,).toBeGreaterThan(0,);
+            for (const entry of neuralWattListingRecording) {
+              expect(typeof entry.id,).toBe('string',);
+              expect(String(entry.id,).length,).toBeGreaterThan(0,);
+            }
           },
         }),
         it({
-          name: 'sizes mimo-v2.6-pro at its disclosed context window and thinking levels',
+          name: 'names one id only once',
           fn: async () => {
-            const mimo = mapNeuralWattListing({ listing: neuralWattListingSnapshot })
-              .find(function byId(model: NeuralWattModelFacts) {
-                return model.id === 'mimo-v2.6-pro';
-              });
-            if (mimo === undefined) {
-              throw new Error('expected mimo-v2.6-pro in the snapshot');
-            }
-            expect(mimo.contextWindow).toBe(1_048_560);
-            expect(mimo.maxTokens).toBe(393_216);
-            expect(mimo.input).toEqual(['text', 'image']);
-            expect(mimo.reasoningEfforts).toEqual({ high: 'high' });
+            /**
+             Ids the recording carries, in order.
+             */
+            const ids = neuralWattListingRecording.map(function idOf(entry) {
+              return String(entry.id,);
+            },);
+            expect(new Set(ids,).size,).toBe(ids.length,);
           },
         }),
         it({
-          name: 'keeps glm-5.3 mandatory reasoning without an off level',
+          name: 'carries the fetch time as an ISO 8601 instant',
           fn: async () => {
-            const glm = mapNeuralWattListing({ listing: neuralWattListingSnapshot })
-              .find(function byId(model: NeuralWattModelFacts) {
-                return model.id === 'glm-5.3';
-              });
-            if (glm === undefined) {
-              throw new Error('expected glm-5.3 in the snapshot');
-            }
-            expect(glm.reasoningEfforts).toEqual({ max: 'max', high: 'high', low: 'low' });
-            expect(glm.maxTokens).toBeUndefined();
+            expect(
+              Number.isNaN(Date.parse(NEURALWATT_LISTING_RECORDING_FETCHED_AT,),),
+            )
+              .toBe(false,);
           },
         }),
         it({
-          name: 'declares kimi-k3-fast non-reasoning',
+          name: 'states each model window once in the entry and once under its limits',
           fn: async () => {
-            const fast = mapNeuralWattListing({ listing: neuralWattListingSnapshot })
-              .find(function byId(model: NeuralWattModelFacts) {
-                return model.id === 'kimi-k3-fast';
-              });
-            if (fast === undefined) {
-              throw new Error('expected kimi-k3-fast in the snapshot');
+            for (const entry of neuralWattListingRecording) {
+              if ((typeof entry.max_model_len) !== 'number')
+                continue;
+              const limits = isRecord(entry.metadata,) ? entry.metadata.limits : undefined;
+              if (!isRecord(limits,))
+                continue;
+              const contextLength = limits.max_context_length;
+              if ((typeof contextLength) !== 'number')
+                continue;
+              expect(contextLength,).toBe(entry.max_model_len,);
             }
-            expect(fast.reasoningEfforts).toBe(false);
           },
         }),
         it({
-          name: 'carries merged pricing for a snapshot model the endpoint still lists',
+          name: 'maps to a catalog whose every model is sized above zero',
           fn: async () => {
-            const mimo = mapNeuralWattListing({ listing: neuralWattListingSnapshot })
-              .find(function byId(model: NeuralWattModelFacts) {
-                return model.id === 'mimo-v2.6-pro';
-              });
-            if (mimo === undefined) {
-              throw new Error('expected mimo-v2.6-pro in the snapshot');
+            /**
+             Facts the recording maps to under the shared mapping.
+             */
+            const facts = mapNeuralWattListing({ listing: neuralWattListingRecording, },);
+            expect(facts.length,).toBeGreaterThan(0,);
+            for (const model of facts) {
+              expect(model.contextWindow ?? 0,).toBeGreaterThan(0,);
             }
-            expect(mimo.pricing?.inputPerMillion).toBe(0.435);
-            expect(mimo.pricing?.pricingTbd).toBe(false);
-          },
-        }),
-        it({
-          name: 'carries no pricing for a snapshot model the endpoint has dropped',
-          fn: async () => {
-            const dropped = mapNeuralWattListing({ listing: neuralWattListingSnapshot })
-              .find(function byId(model: NeuralWattModelFacts) {
-                return model.id === 'deepseek-v4-flash';
-              });
-            if (dropped === undefined) {
-              throw new Error('expected deepseek-v4-flash in the snapshot');
-            }
-            expect(Object.hasOwn(dropped, 'pricing')).toBe(false);
           },
         }),
       ],
     }),
 
-    //endregion Checked-in snapshot
+    //endregion Generated recording
   ],
 });

@@ -50,8 +50,7 @@ no image was built or pulled.
 
 Build (F):
 copy of `package/forbidden-strings/{cli,core}` into `gates/p1/src`,
-built in container
-`localhost/cli-git-test-rust:git-2.56.0` (rustc 1.97.0),
+built in container `localhost/cli-git-test-rust:git-2.56.0` (rustc 1.97.0),
 `--memory=2g --cpus=2`,
 `cargo build --release --locked`,
 network on
@@ -215,8 +214,7 @@ reported separately:
    chrome 151 vs 156,
    and_ff 153 vs 158.
    Cause (I):
-   the Rust data crate snapshot (2026-09-16)
-   is five weeks older than the locked caniuse-lite (2026-10-22).
+   the Rust data crate snapshot (2026-09-16) is five weeks older than the locked caniuse-lite (2026-10-22).
    The embedded data has no recorded provenance file (`src/generated/info.txt` is 0 bytes).
 2. Firefox ESR (F):
    Rust 140 (hard-coded in `browserslist-rs-0.21.2/src/queries/firefox_esr.rs:4`),
@@ -289,7 +287,7 @@ uv tools `pycowsay==0.0.0.1` (latest 0.0.0.2),
 `cowsay==6.1` (latest 6.1).
 `rimraf` is not installed.
 The clone `mpm-8.2.0-20261029` at tag v8.2.0 has commit 99eb596b...;
-`doc/decision/mpm-toolchain-adoption.md` cites v8.2.0 as f095931a... (F:
+`doc/decision/chromapm-adoption.md` cites v8.2.0 as f095931a... (F:
 the two differ;
 I:
 tag moved or doc cites a pre-tag commit;

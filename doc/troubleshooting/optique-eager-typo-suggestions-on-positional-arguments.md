@@ -206,8 +206,7 @@ the failure and its message are thrown away.
 ```
 
 `levenshteinDistance()` does work in proportion to token length times name length.
-So one parse does work in proportion to
-tokens times option parsers times option names times token length.
+So one parse does work in proportion to tokens times option parsers times option names times token length.
 A profile of a thousand-path parse on 1.1.1 put 93.1% of the parse in `levenshteinDistance`.
 
 ### Step 4: 1.3.2 skips most of the distance work, and all of it for a literal message
@@ -290,8 +289,7 @@ and the profile of `1.4.0-dev.2971` shows what that costs with the suggestion wo
    estimated "less than 1ms" for "a typical CLI with 50 options".
    It counted one search per error on an input shaped like an option name.
    Steps 1 and 2 show the search running once per token per option parser on parses that succeed.
-- Upstream pull request 992 says
-   "Short-path default/callback runs showed no improvement."
+- Upstream pull request 992 says "Short-path default/callback runs showed no improvement."
    On this repository's parser,
    a thousand tokens of one to three characters took 0.62 times as long on 1.3.2 as on 1.3.1,
    as a ratio of the two medians over the same seven rounds,
@@ -639,8 +637,7 @@ The six constraints:
     at commit `1d6e4594`,
     governs how:
     "All AI usage in any form must be disclosed",
-    and issues and discussions
-    "must have a full human-in-the-loop.
+    and issues and discussions "must have a full human-in-the-loop.
     This means that any content generated with AI must have been reviewed and edited by a human before submission."
 5.  Likely to fix:
     yes for the suggestion cost,
@@ -733,8 +730,7 @@ because the thread moved:
    "Looking.
    ETA:
    In 24h with 90% certainty."
-   The owner followed it at 2026-11-13T14:27:49Z with
-   "Sorry,
+   The owner followed it at 2026-11-13T14:27:49Z with "Sorry,
    I had some issues with my machine.
    New ETA:
    in 72h with 80% certainty.",
@@ -760,8 +756,7 @@ in answer to questions put that morning:
 
 - On when to answer:
    "Wait for the review",
-   and
-   "I want to have everything figured out ourselves before giving replies."
+   and "I want to have everything figured out ourselves before giving replies."
    So the draft is not posted until the independent review is folded in and the open points are settled.
 - On the input-trace patch:
    "Keep it local for now."

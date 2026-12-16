@@ -43,8 +43,7 @@ pub fn fixture_root() -> PathBuf {
         .map_or_else(|| { return PathBuf::from(env!("CARGO_TARGET_TMPDIR")); }, PathBuf::from);
 ```
 
-Cargo sets `CARGO_TARGET_TMPDIR` to the build folder's `tmp` directory when it compiles an integration
-test target.
+Cargo sets `CARGO_TARGET_TMPDIR` to the build folder's `tmp` directory when it compiles an integration test target.
 The build folder is in a different place in the two environments:
 
 - this host:
@@ -59,32 +58,28 @@ The build folder is in a different place in the two environments:
 That difference is host configuration,
 not repository configuration.
 `doc/decision/cargo-build-dir-host-cache.md` records the setting this host carries
-(`[build] build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"` in `~/.cargo/config.toml`)
-and says of it:
+(`[build] build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"` in `~/.cargo/config.toml`) and says of it:
 "It does not travel with a clone.
 A fresh machine,
- a new contributor,
- or a container build needs the same two lines,
- or intermediates go back into `<package>/target/`."
+a new contributor,
+or a container build needs the same two lines,
+or intermediates go back into `<package>/target/`."
 The container gate is that container build,
 so its fixture root is inside the wrapper crate.
 
 The wrapper crate is a workspace root of its own
 (`[workspace]` in `package/git-policy/cli/Cargo.toml`).
-Cargo therefore walks up from a manifest that declares no workspace and no `package.workspace`
-pointer,
+Cargo therefore walks up from a manifest that declares no workspace and no `package.workspace` pointer,
 and finds the wrapper crate above the fixture crate.
 
 The walk,
 in Cargo at `8f71b6c11636d6895a003e605b892831eb26d948`
 (`src/workspace/workspace.rs`):
 
-1. `get_ws_root` (`src/workspace/workspace.rs:178`) answers `None` for
-   `WorkspaceConfig::Member { .. }`,
+1. `get_ws_root` (`src/workspace/workspace.rs:178`) answers `None` for `WorkspaceConfig::Member { .. }`,
    which is what a manifest without a `[workspace]` table is,
    so `find_root` (`src/workspace/workspace.rs:821`) keeps looking upward.
-2. `find_root_iter` (`src/workspace/workspace.rs:2243`) walks the ancestors and stops short of
-   `target/package` only:
+2. `find_root_iter` (`src/workspace/workspace.rs:2243`) walks the ancestors and stops short of `target/package` only:
 
    ```rust
    .take_while(|path| !path.curr.ends_with("target/package"))
@@ -112,8 +107,7 @@ Versions under test:
 `cargo 1.102.0-nightly (c07ac2c4d 2026-11-06)`,
 `rustc 1.102.0-nightly (9c5648833 2026-11-10)`,
 `cargo-shadow 0.1.5-alpha.9`.
-Cargo's own behavior was read at `rust-lang/cargo` commit
-`8f71b6c11636d6895a003e605b892831eb26d948`
+Cargo's own behavior was read at `rust-lang/cargo` commit `8f71b6c11636d6895a003e605b892831eb26d948`
 ([`src/workspace/workspace.rs`](https://github.com/rust-lang/cargo/blob/8f71b6c11636d6895a003e605b892831eb26d948/src/workspace/workspace.rs#L1114-L1173)).
 
 Reproduce the gate's layout on this host without running the gate,
@@ -159,8 +153,7 @@ Adding either remedy to that harness builds:
 
 ## Fix
 
-`shared_target_manifest` in `binary_package_repair_tests.rs` gives the fixture crate a `[workspace]`
-table of its own.
+`shared_target_manifest` in `binary_package_repair_tests.rs` gives the fixture crate a `[workspace]` table of its own.
 A lone package crate is then a workspace root wherever it is placed,
 which is Cargo's own second remedy and the same shape `cargo_repository` already used.
 The repair's plan for the fixture is unchanged:

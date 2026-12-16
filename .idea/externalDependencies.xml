@@ -1,17 +1,16 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<project version='4'>
-  <component name='ExternalDependencies'>
-    <plugin id='HtmlTools' />
-    <plugin id='JSIntentionPowerPack' />
-    <plugin id='JavaScript' />
-    <plugin id='com.dprint.intellij.plugin' />
-    <plugin id='com.github.oxc.project.oxcintellijplugin' />
-    <plugin id='com.intellij.modules.json' />
-    <plugin id='com.intellij.plugins.watcher' />
-    <plugin id='mdx.js' />
-    <plugin id='org.editorconfig.editorconfigjetbrains' />
-    <plugin id='org.intellij.plugins.markdown' />
-    <plugin id='org.jetbrains.plugins.yaml' />
-    <plugin id='org.toml.lang' />
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ExternalDependencies">
+    <plugin id="HtmlTools" />
+    <plugin id="JSIntentionPowerPack" />
+    <plugin id="JavaScript" />
+    <plugin id="com.dprint.intellij.plugin" />
+    <plugin id="com.github.oxc.project.oxcintellijplugin" />
+    <plugin id="com.intellij.modules.json" />
+    <plugin id="mdx.js" />
+    <plugin id="org.editorconfig.editorconfigjetbrains" />
+    <plugin id="org.intellij.plugins.markdown" />
+    <plugin id="org.jetbrains.plugins.yaml" />
+    <plugin id="org.toml.lang" />
   </component>
 </project>

@@ -1,0 +1,44 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  4.3G   44G  10% /
+/dev/sda1        48G  4.3G   44G  10% /
+               total        used        free      shared  buff/cache   available
+Mem:         7937232      569228     4130116        1036     3552384     7368004
+Swap:              0           0           0
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<instance id>
+               total        used        free      shared  buff/cache   available
+Mem:         7937232      579792     4118052        1036     3553712     7357440
+Swap:        6291452           0     6291452
+build-start 2026-11-30T07:10:01.619+00:00
+build-end 2026-11-30T07:19:00.927+00:00
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 8m 59s
+               total        used        free      shared  buff/cache   available
+Mem:         7937232      831000     2712676        1036     4708004     7106232
+Swap:        6291452           0     6291452
+== the target the build made
+target/release/build/monochromatic-git-policy-cli/6453d050f234802c/out/:
+total 17948
+drwxr-xr-x 2 root root     4096 Nov 30 07:19 .
+drwxr-xr-x 4 root root     4096 Nov 30 07:10 ..
+-rwxr-xr-x 1 root root 18344792 Nov 30 07:19 native_binary-6453d050f234802c
+-rw-r--r-- 1 root root    42755 Nov 30 07:18 native_binary-6453d050f234802c.d
+
+target/release/build/monochromatic-git-policy-cli/73bee345015df932/out/:
+total 31784
+drwxr-xr-x 2 root root     4096 Nov 30 07:18 .
+drwxr-xr-x 4 root root     4096 Nov 30 07:10 ..
+-rwxr-xr-x 2 root root 32586880 Nov 30 07:18 monochromatic_git_policy_cli
+-rw-r--r-- 1 root root      360 Nov 30 07:18 monochromatic_git_policy_cli.d
+
+target/release/build/monochromatic-git-policy-cli/99693ec299cce831/out/:
+total 184348
+drwxr-xr-x 2 root root      4096 Nov 30 07:18 .
+drwxr-xr-x 4 root root      4096 Nov 30 07:10 ..
+-rw-r--r-- 1 root root    513616 Nov 30 07:15 git_policy_cli-99693ec299cce831.d
+-rw-r--r-- 1 root root 127767506 Nov 30 07:18 libgit_policy_cli-99693ec299cce831.rlib
+-rw-r--r-- 1 root root  60475089 Nov 30 07:15 libgit_policy_cli-99693ec299cce831.rmeta
+DONE=0

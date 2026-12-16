@@ -1,0 +1,73 @@
+ref	variant	cell	ARCH	KERNEL_ARCH	CC	exit	warnings	errors	procs_bytes	procs_sha256
+v1.7.2	stock	x86_64				2	0	1	0	none
+v1.7.2	stock	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+v1.7.2	old-patch	x86_64				2	0	1	0	none
+v1.7.2	old-patch	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+v1.7.2	mended	x86_64				2	0	1	0	none
+v1.7.2	mended	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+v1.8.0	stock	x86_64				2	0	1	0	none
+v1.8.0	stock	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+v1.8.0	old-patch	x86_64				2	0	1	0	none
+v1.8.0	old-patch	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+v1.8.0	mended	x86_64				2	0	1	0	none
+v1.8.0	mended	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+master	stock	x86_64				2	0	1	0	none
+master	stock	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+master	old-patch	x86_64				2	0	1	0	none
+master	old-patch	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+master	mended	x86_64				2	0	1	0	none
+master	mended	x86_64-kver6.0	x86	x86_64		2	0	1	0	none
+v1.7.2	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.7.2	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.8.0	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.8.0	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+master	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+master	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+master	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	0	0	0	none
+v1.7.2	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.7.2	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.7.2	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.8.0	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.8.0	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.8.0	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+master	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+master	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+master	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	2	0	0	0	none
+v1.7.2	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.7.2	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.8.0	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.8.0	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+master	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+master	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+master	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	2	0	0	0	none
+v1.7.2	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.7.2	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.8.0	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.8.0	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+master	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+master	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+master	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	0	0	0	none
+v1.7.2	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.7.2	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.8.0	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.8.0	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+master	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+master	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+master	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	2	0	0	0	none
+v1.7.2	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.7.2	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.7.2	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.8.0	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.8.0	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+v1.8.0	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+master	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+master	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none
+master	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	2	0	0	0	none

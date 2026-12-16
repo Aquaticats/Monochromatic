@@ -1,0 +1,258 @@
+#!/usr/bin/env node
+// What:
+//  The driver of round C9's measurement: it calls the two built arms on the
+//  rented machine, alternating them in one round over one input, and writes every
+//  run's own lines to one JSONL file.
+// Why:
+//  The two arms are two built programs, so one round has to start them in a known
+//  order and keep each answer beside the other's; the file this writes is what the
+//  reading script turns into the record's numbers, and no figure lives only in a
+//  terminal.
+//  A part phase calls the build at the round's base alone, because a part of the
+//  read is what that build has and the build before round C1 has only the scan.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// for (const phase of phases) for (const arm of armsOf(phase)) lines.push(call(arm, phase));
+// ```
+
+import {execFileSync} from 'node:child_process';
+import {appendFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import {dirname} from 'node:path';
+
+/** The backend the machine was made on, which every call must name. */
+const BACKEND = 'ovh';
+
+/** The machine this round made, and no other, whose name begins the round's prefix. */
+const MACHINE = 'zf-r1';
+
+/** The two arms: the build at the round's base, and the build before round C1. */
+const ARMS = {
+  base: '/home/ubuntu/readsize/base/target/release/read-size-base-arm',
+  old: '/home/ubuntu/readsize/old/target/release/read-size-old-arm',
+};
+
+/**
+ One call of one arm inside the machine, and the lines it printed.
+
+ The machine is asked for the program's words, one word each: `mvm exec` joins
+ several words into one command, and the guest's shell reads that line again.
+ */
+function call({arm, phase}) {
+  const input = phase.input;
+  const words = [
+    ARMS[arm],
+    '--arm',
+    arm,
+    '--dataset',
+    input.dataset,
+    '--guid',
+    input.guid,
+    '--repeats',
+    String(phase.repeats),
+    '--warmups',
+    String(phase.warmups),
+    '--sleepers',
+    String(input.sleepers),
+    '--other-namespace',
+    String(input.otherNamespace ?? 0),
+    '--passes',
+    String(phase.passes),
+  ];
+  for (const mountPoint of input.mountPoints) {
+    words.push('--mount-point', mountPoint);
+  }
+  if (input.holder !== undefined) {
+    words.push('--holder', input.holder);
+  }
+  const started = process.hrtime.bigint();
+  const said = execFileSync(
+    'mise',
+    ['exec', '--', 'mvm', '--backend', BACKEND, 'exec', MACHINE, '--', ...words],
+    {
+      encoding: 'utf8',
+      timeout: 900_000,
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
+  const callMilliseconds = Number(process.hrtime.bigint() - started) / 1_000_000;
+  const runs = [];
+  const headers = [];
+  for (const line of said.split('\n')) {
+    if (line.trim() === '') {
+      continue;
+    }
+    const parsed = JSON.parse(line);
+    if (parsed.kind === 'header') {
+      headers.push(parsed);
+    } else if (parsed.kind === 'run') {
+      runs.push(parsed);
+    } else {
+      throw new Error(`no line of this kind is read: ${line}`);
+    }
+  }
+  if (headers.length !== 1) {
+    throw new Error(`one header per call, and this call printed ${headers.length}`);
+  }
+  return {
+    arm,
+    callMilliseconds,
+    header: headers[0],
+    runs,
+  };
+}
+
+/** The arms one phase runs, in the phase's own order. */
+function armsOf(phase) {
+  if (phase.onlyArms !== undefined) {
+    return phase.onlyArms;
+  }
+  return phase.first === 'base' ? ['base', 'old'] : ['old', 'base'];
+}
+
+/** The input the round's phases share: one dataset, one slot, and its size. */
+const INPUT = {
+  dataset: 'tank/round-c9-clone',
+  guid: '1234567890',
+  mountPoints: ['/home/ubuntu/readsize/fixture/repository/.claude/worktrees/read-size-slot-2026-12-02'],
+  sleepers: 0,
+  otherNamespace: 0,
+};
+
+/** The phases this driver runs, in their order, and every one of their inputs. */
+function phases(options) {
+  const listed = [];
+  // The spread on unchanged input: the same input, no fixture, the two arms alternating.
+  for (let number = 0; number < options.rounds; number += 1) {
+    listed.push({
+      label: `spread-${number + 1}`,
+      first: number % 2 === 0 ? 'base' : 'old',
+      input: INPUT,
+      passes: options.passes,
+    });
+  }
+  // How the number moves with the account's process count: three known sizes.
+  for (const sleepers of options.countSizes) {
+    for (let number = 0; number < options.countRounds; number += 1) {
+      listed.push({
+        label: `sleepers-${sleepers}-${number + 1}`,
+        first: number % 2 === 0 ? 'base' : 'old',
+        input: {...INPUT, sleepers},
+        passes: options.passes,
+      });
+    }
+  }
+  // The other term of the pass: this account's processes that stand in another mount
+  // namespace, which the read meets and never weighs as holders.
+  for (const otherNamespace of [64]) {
+    for (let number = 0; number < options.countRounds; number += 1) {
+      listed.push({
+        label: `other-namespace-${otherNamespace}-${number + 1}`,
+        first: number % 2 === 0 ? 'base' : 'old',
+        input: {...INPUT, otherNamespace},
+        passes: options.passes,
+      });
+    }
+  }
+  // The positive control: one holder of the fixture's own, standing in the slot.
+  for (let number = 0; number < options.holderRounds; number += 1) {
+    listed.push({
+      label: `holder-${number + 1}`,
+      first: number % 2 === 0 ? 'base' : 'old',
+      input: {...INPUT, holder: INPUT.mountPoints[0]},
+      passes: options.passes,
+    });
+  }
+  // The parts: the scan alone, and one pass alone, on the build that has both.
+  const parts = [
+    {
+      label: 'parts-scan',
+      only: 'scan',
+      passes: 0,
+    },
+    {
+      label: 'parts-pass',
+      only: 'pass',
+      passes: 1,
+    },
+  ];
+  for (const part of parts) {
+    for (let number = 0; number < options.partRounds; number += 1) {
+      listed.push({
+        label: `${part.label}-${number + 1}`,
+        first: 'base',
+        onlyArms: ['base'],
+        input: {...INPUT, only: part.only},
+        passes: part.passes,
+      });
+    }
+  }
+  return listed.map((phase) => ({
+    ...phase,
+    repeats: options.repeats,
+    warmups: options.warmups,
+  }));
+}
+
+const options = {
+  rounds: 6,
+  countRounds: 2,
+  holderRounds: 2,
+  partRounds: 3,
+  countSizes: [32, 128],
+  repeats: 7,
+  warmups: 2,
+  passes: 2,
+  output: '',
+};
+const args = process.argv.slice(2);
+for (let index = 0; index < args.length; index += 2) {
+  const name = args[index];
+  const value = args[index + 1];
+  if (name === '--rounds') {
+    options.rounds = Number(value);
+  } else if (name === '--count-rounds') {
+    options.countRounds = Number(value);
+  } else if (name === '--count-sizes') {
+    options.countSizes = value.split(',').map(Number);
+  } else if (name === '--holder-rounds') {
+    options.holderRounds = Number(value);
+  } else if (name === '--part-rounds') {
+    options.partRounds = Number(value);
+  } else if (name === '--repeats') {
+    options.repeats = Number(value);
+  } else if (name === '--warmups') {
+    options.warmups = Number(value);
+  } else if (name === '--passes') {
+    options.passes = Number(value);
+  } else if (name === '--output') {
+    options.output = value;
+  } else {
+    throw new Error(`no option is named ${name}`);
+  }
+}
+mkdirSync(dirname(options.output), {recursive: true});
+writeFileSync(options.output, '');
+const started = new Date().toISOString();
+for (const phase of phases(options)) {
+  const calls = [];
+  for (const arm of armsOf(phase)) {
+    calls.push(call({arm, phase}));
+  }
+  appendFileSync(options.output, `${JSON.stringify({
+    label: phase.label,
+    input: phase.input,
+    passes: phase.passes,
+    repeats: phase.repeats,
+    warmups: phase.warmups,
+    calls,
+  })}\n`);
+  const said = calls.map((one) => {
+    const scans = one.runs.map((run) => run.scan_ns).join(',');
+    const took = one.runs.map((run) => run.pass_ns).join(',');
+    const found = one.runs.map((run) => run.pass_holders).join(',');
+    return `${one.arm} scan[${scans}] pass[${took}] holders[${found}]`;
+  });
+  process.stdout.write(`${phase.label}: ${said.join(' | ')}\n`);
+}
+process.stdout.write(`DRIVER started=${started} ended=${new Date().toISOString()}\n`);

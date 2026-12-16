@@ -2,8 +2,7 @@
 //!  Controls proving the argument generators reach every classification outcome.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count the
-//!      outcomes the generators produce and run the invariants on fixed hard cases.
+//!  these controls count the outcomes the generators produce and run the invariants on fixed hard cases.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,11 +11,20 @@
 
 /// Import the generators and invariants under control.
 use super::{
-    MAX_ARGUMENTS, arguments_from_bytes, check_config_loading, check_global_layout,
+    MAX_ARGUMENTS,
+    arguments_from_bytes,
+    check_config_loading,
+    check_global_layout,
     generated_arguments,
 };
-use git_policy_cli::config_loading::{ConfigLoading, classify_config_loading};
-use git_policy_cli::global_arguments::{GlobalOutcome, global_layout};
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::deciding_how_to_load_settings::{
+    ConfigLoading,
+    classify_config_loading,
+};
+use git_policy_cli::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
+    GlobalOutcome,
+    global_layout,
+};
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 

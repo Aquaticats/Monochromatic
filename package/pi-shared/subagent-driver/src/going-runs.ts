@@ -26,20 +26,16 @@ import {
   type ProviderPool,
   PROVIDER_POOLS,
   membershipOf,
-  poolNamed,
+  membershipOfSelection,
 } from './pool-limits.ts';
 import { optionIn, } from './option-in.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { PROCESS_ENDED_CODES, } from './process-ended-codes.ts';
 import {
   firstWordOf,
   isDigitsOnly,
   valueOfOption,
 } from './text-of-an-option.ts';
-
-/**
- The code the operating system gives a path that is not there.
- */
-const MISSING_PATH_CODE = 'ENOENT';
 
 /**
  The option that names the provider a run asks for.
@@ -97,7 +93,8 @@ export type GoingRun = {
   readonly name: string;
 
   /**
-   The pool this run holds a slot in; a membership that is in no pool claims no slot anywhere.
+   The pool this run holds a slot in, or the virtual selection its router names, which holds no slot in any pool; a membership
+   that is in no pool claims no slot anywhere.
    */
   readonly membership: PoolMembership;
 };
@@ -122,9 +119,9 @@ function membershipOfCommandLine({
   readonly pools?: readonly ProviderPool[];
 },): PoolMembership {
   /**
-   The pool the launcher's own options name.
+   What the launcher's own options hold: one pool, or the virtual selection its router names.
    */
-  const pool = poolNamed({
+  const holds = membershipOfSelection({
     provider: optionIn({
       commandLine,
       option: PROVIDER_OPTION,
@@ -140,7 +137,7 @@ function membershipOfCommandLine({
       option: NAME_OPTION,
     },),
     pools,
-    ...(pool.holds === 'a-pool' ? { pool, } : {}),
+    ...((holds.holds === 'no-pool') ? {} : { pool: holds, }),
   },);
 }
 
@@ -170,7 +167,9 @@ async function commandLineOrNothingIn(path: string,): Promise<readonly string[]>
      The code the operating system gave the read.
      */
     const code = errorCodeOf(error,);
-    if ((code === MISSING_PATH_CODE) || (code === 'ESRCH')) {
+    // A process that ended between the listing and the read is gone, exactly as one whose folder is already gone is: the kernel
+    // answers `ESRCH` from a record whose task it released, which is no read that failed.
+    if (PROCESS_ENDED_CODES.has(code,)) {
       return [];
     }
     throw error;
@@ -311,7 +310,7 @@ export function poolOfExecStart({ shown, }: { readonly shown: string },): PoolMe
   if ((provider === '') || (model === '')) {
     return { holds: 'no-pool', };
   }
-  return poolNamed({
+  return membershipOfSelection({
     provider,
     model,
   },);

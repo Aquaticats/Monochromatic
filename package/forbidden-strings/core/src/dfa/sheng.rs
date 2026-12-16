@@ -3,31 +3,22 @@
 //!
 //! What:
 //!  for a DFA of at most 64 states,
-//!  fold each input byte's whole transition column
-//! into one 64-byte permute table,
-//!  so the per-byte step is a register permute (`vpermb`
-//! on AVX-512VBMI,
+//!  fold each input byte's whole transition column into one 64-byte permute table,
+//!  so the per-byte step is a register permute (`vpermb` on AVX-512VBMI,
 //!  `vqtbl4q` on NEON) instead of a dependent table load.
 //!  Why:
-//!  a per-line
-//! scan's critical chain is the dependent transition load (~5 cycles);
-//!  a permute shortens
-//! it,
+//!  a per-line scan's critical chain is the dependent transition load (~5 cycles);
+//!  a permute shortens it,
 //!  and needs no length sorting (a different axis from the across-lines batch).
-//!  The
-//! whole DFA state stays in a vector:
-//!  every lane starts at the same state and every step
-//! applies the same permute,
+//!  The whole DFA state stays in a vector:
+//!  every lane starts at the same state and every step applies the same permute,
 //!  so all lanes stay equal and lane 0 is the state.
 //! Position-dependent acceptance folds in branchlessly:
-//!  each byte accumulates
-//! `acc |= accept_mask[state] & ctx_bit[byte]` in-register,
+//!  each byte accumulates `acc |= accept_mask[state] & ctx_bit[byte]` in-register,
 //!  tested once at the end.
-//!  The
-//! permute is the explicit intrinsic,
+//!  The permute is the explicit intrinsic,
 //!  not portable SIMD's `swizzle_dyn`,
-//!  which scalarizes
-//! a 64-byte dynamic shuffle instead of emitting `vpermb`.
+//!  which scalarizes a 64-byte dynamic shuffle instead of emitting `vpermb`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,9 +36,7 @@
 ///  `_mm512_set1_epi8`,
 ///          `_mm512_setzero_si512`,
 ///  `_mm512_test_epi8_mask` directly;
-///  importing from
-///          `std/arch/x86_64` keeps each call site focused on the matcher logic instead of the
-///          full Rust path.
+///  importing from `std/arch/x86_64` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,8 +53,14 @@
 /// ```
 #[cfg(target_arch = "x86_64")]
 use std::arch::x86_64::{
-    __m512i, _mm512_and_si512, _mm512_loadu_si512, _mm512_or_si512, _mm512_permutexvar_epi8,
-    _mm512_set1_epi8, _mm512_setzero_si512, _mm512_test_epi8_mask,
+    __m512i,
+    _mm512_and_si512,
+    _mm512_loadu_si512,
+    _mm512_or_si512,
+    _mm512_permutexvar_epi8,
+    _mm512_set1_epi8,
+    _mm512_setzero_si512,
+    _mm512_test_epi8_mask,
 };
 
 /// What:
@@ -78,8 +73,7 @@ use std::arch::x86_64::{
 ///          `vmaxvq_u8`,
 ///  `vorrq_u8`,
 ///  `vqtbl4q_u8` directly;
-///  importing from `std/arch/aarch64`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `std/arch/aarch64` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,7 +89,13 @@ use std::arch::x86_64::{
 /// ```
 #[cfg(target_arch = "aarch64")]
 use std::arch::aarch64::{
-    uint8x16_t, vandq_u8, vdupq_n_u8, vld1q_u8_x4, vmaxvq_u8, vorrq_u8, vqtbl4q_u8,
+    uint8x16_t,
+    vandq_u8,
+    vdupq_n_u8,
+    vld1q_u8_x4,
+    vmaxvq_u8,
+    vorrq_u8,
+    vqtbl4q_u8,
 };
 
 /// What:
@@ -103,14 +103,16 @@ use std::arch::aarch64::{
 /// Why:
 ///      The code below uses `Dfa`,
 ///  `accept_bit` directly;
-///  importing from `crate/dfa/table`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/dfa/table` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Dfa, accept_bit } from "crate/dfa/table";
 /// ```
-use crate::dfa::table::{Dfa, accept_bit};
+use crate::dfa::table::{
+    Dfa,
+    accept_bit,
+};
 
 /// What:
 ///     Largest state count the permute kernel supports (one lane per state).
@@ -128,13 +130,11 @@ const SHENG_MAX_STATES: usize = 64;
 /// What:
 ///  per input byte a 64-byte next-state column,
 ///  the per-state acceptance masks,
-///  the
-/// per-byte acceptance context bit,
+///  the per-byte acceptance context bit,
 ///  the start state,
 ///  and the end-of-input bit.
 ///  Why:
-///  built
-/// once per batch call and reused for every line,
+///  built once per batch call and reused for every line,
 ///  so the 16 KiB of columns amortizes.
 ///
 /// In TS you'd write (pseudocode):
@@ -145,13 +145,11 @@ const SHENG_MAX_STATES: usize = 64;
 /// ```
 struct ShengTables {
     /// What:
-    ///     `trans[byte][state]` = next state after `byte` from `state` (other lanes
-    ///          unused).
+    ///     `trans[byte][state]` = next state after `byte` from `state` (other lanes unused).
     /// Why:
     ///      `trans` stores `trans[byte][state]` = next state after `byte` from `state`
     ///          (other lanes unused),
-    ///  so matcher code reads that precomputed state by name
-    ///          instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -162,9 +160,7 @@ struct ShengTables {
     ///     `accept[state]` = the state's 4-bit acceptance mask.
     /// Why:
     ///      `accept` stores `accept[state]` = the state's 4-bit acceptance mask,
-    ///  so matcher
-    ///          code reads that precomputed state by name instead of recomputing or passing it
-    ///          separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -174,10 +170,8 @@ struct ShengTables {
     /// What:
     ///     `ctx[byte]` = the acceptance bit a match would need given that byte follows.
     /// Why:
-    ///      `ctx` stores `ctx[byte]` = the acceptance bit a match would need given that byte
-    ///          follows,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `ctx` stores `ctx[byte]` = the acceptance bit a match would need given that byte follows,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -188,8 +182,7 @@ struct ShengTables {
     ///     Start state id.
     /// Why:
     ///      `start` stores start state id,
-    ///  so matcher code reads that precomputed state by
-    ///          name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -200,9 +193,7 @@ struct ShengTables {
     ///     Acceptance bit for the end-of-input boundary.
     /// Why:
     ///      `end_bit` stores acceptance bit for the end-of-input boundary,
-    ///  so matcher code
-    ///          reads that precomputed state by name instead of recomputing or passing it
-    ///          separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -214,8 +205,7 @@ struct ShengTables {
 /// What:
 ///     Building the Sheng tables and scanning lines with them.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -230,8 +220,7 @@ impl Dfa {
     /// the per-state accept masks,
     ///  and the per-byte context bits.
     ///  Why:
-    ///  the scan then needs
-    /// only `trans[byte]` and a permute per step,
+    ///  the scan then needs only `trans[byte]` and a permute per step,
     ///  no class or transition load on the chain.
     ///
     /// In TS you'd write (pseudocode):
@@ -273,7 +262,7 @@ impl Dfa {
             ctx,
             start: self.start as u8,
             end_bit: accept_bit(false, true),
-        })
+        });
     }
 
     /// Fills `out[i]` with whether the DFA matches `lines[i]`,
@@ -284,8 +273,7 @@ impl Dfa {
     /// is too large or the host lacks the permute),
     ///  then scans each line.
     ///  Why:
-    ///  the entry
-    /// the benchmark and the public hook drive;
+    ///  the entry the benchmark and the public hook drive;
     ///  runtime-gated so the wide permute only runs
     /// where its instruction exists.
     ///
@@ -295,7 +283,11 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn is_match_batch_sheng(&self, lines: &[&[u8]], out: &mut [bool]) {
+    pub fn is_match_batch_sheng(
+        &self,
+        lines: &[&[u8]],
+        out: &mut [bool],
+    ) {
         let Some(tables) = self.build_sheng() else {
             self.is_match_batch_scalar(lines, out);
             return;
@@ -340,13 +332,11 @@ impl Dfa {
 ///
 /// What:
 ///  per line keeps the state in a zmm register,
-///  per byte folds the masked acceptance
-/// into `acc` and permutes to the next state,
+///  per byte folds the masked acceptance into `acc` and permutes to the next state,
 ///  then tests the end-of-input boundary.
 ///  Why:
 /// `vpermb` is the only step on the critical chain;
-///  the column load and accumulate are off
-/// it.
+///  the column load and accumulate are off it.
 ///  The whole loop is one `#[target_feature]` function so every intrinsic is in scope.
 ///
 /// # Safety
@@ -363,14 +353,19 @@ impl Dfa {
 /// ```
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx512f,avx512bw,avx512vbmi")]
-unsafe fn sheng_all_avx512(tables: &ShengTables, lines: &[&[u8]], out: &mut [bool]) {
+unsafe fn sheng_all_avx512(
+    tables: &ShengTables,
+    lines: &[&[u8]],
+    out: &mut [bool],
+) {
     let accept = unsafe { _mm512_loadu_si512(tables.accept.as_ptr().cast::<__m512i>()) };
     for (line, slot) in lines.iter().zip(out.iter_mut()) {
         let mut state = _mm512_set1_epi8(tables.start as i8);
         let mut acc = _mm512_setzero_si512();
         for &byte in *line {
-            let column =
-                unsafe { _mm512_loadu_si512(tables.trans[byte as usize].as_ptr().cast::<__m512i>()) };
+            let column = unsafe {
+                _mm512_loadu_si512(tables.trans[byte as usize].as_ptr().cast::<__m512i>())
+            };
             let masks = _mm512_permutexvar_epi8(state, accept);
             let ctx = _mm512_set1_epi8(tables.ctx[byte as usize] as i8);
             acc = _mm512_or_si512(acc, _mm512_and_si512(masks, ctx));
@@ -388,8 +383,7 @@ unsafe fn sheng_all_avx512(tables: &ShengTables, lines: &[&[u8]], out: &mut [boo
 /// What:
 ///  the same accumulate-and-permute scan using a 64-byte NEON table lookup.
 ///  Why:
-///  the
-/// arm64 equivalent of `vpermb`;
+///  the arm64 equivalent of `vpermb`;
 ///  `vqtbl4q_u8` indexes a four-register 64-byte table.
 ///
 /// # Safety
@@ -405,7 +399,10 @@ unsafe fn sheng_all_avx512(tables: &ShengTables, lines: &[&[u8]], out: &mut [boo
 /// ```
 #[cfg(target_arch = "aarch64")]
 #[inline]
-unsafe fn sheng_line_neon(tables: &ShengTables, line: &[u8]) -> bool {
+unsafe fn sheng_line_neon(
+    tables: &ShengTables,
+    line: &[u8],
+) -> bool {
     // What:    Edition 2024: an `unsafe fn` body is not an implicit unsafe context, and every
     //          NEON intrinsic here is unsafe, so the whole scan runs inside one unsafe block.
     // Why:     The surrounding function uses this step to keep the matcher behavior correct at
@@ -437,8 +434,7 @@ unsafe fn sheng_line_neon(tables: &ShengTables, line: &[u8]) -> bool {
 ///     Unit tests for the Sheng kernel,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

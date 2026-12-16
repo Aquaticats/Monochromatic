@@ -1,14 +1,14 @@
 # Cargo 1.99 nightly: cfg_aliases 0.1.1 and 0.2.1 cause dependency future-incompatibility warnings
 
 Tool:
- Cargo 1.99.0-nightly (`3efb1f477 2026-07-17`) and rustc 1.99.0-nightly
+Cargo 1.99.0-nightly (`3efb1f477 2026-07-17`) and rustc 1.99.0-nightly
 (`0e29c21d9 2026-07-21`).
 Surface trigger:
- building `package/music-player/desktop-app` or `package/terminal/app`
+building `package/music-player/desktop-app` or `package/terminal/app`
 with a lockfile resolving `cfg_aliases` 0.1.1 or 0.2.1,
 then running `cargo report future-incompatibilities`.
 Failure mode:
- Cargo reports `trailing semicolon in macro used in expression position`
+Cargo reports `trailing semicolon in macro used in expression position`
 from dependency build scripts that invoke the macro.
 
 Note 2026-11-09T16:56:27-05:00:
@@ -64,8 +64,8 @@ not from the already corrected 0.2 family.
 
 ## Root cause
 
-The application lockfile selects the affected macro crate
-(`package/music-player/desktop-app/Cargo.lock:1023-1026`):
+The application lockfile selected the affected macro crate
+(`package/music-player/desktop-app/Cargo.lock:1023-1026` before remediation):
 
 ```toml
 [[package]]
@@ -74,6 +74,9 @@ version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "613afe47fcd5fac7ccf1db93babcb082c5994d996f20b8b159f2ad1658eb5724"
 ```
+
+Note 2026-12-15T17:47:38-05:00:
+the lockfile now selects `cfg_aliases` 0.2.2 at `package/music-player/desktop-app/Cargo.lock:949-953`.
 
 Each package named by Cargo invokes that macro from its build script.
 The source locations from the installed crates are:
@@ -193,8 +196,7 @@ The 0.2.1 to 0.2.2 source diff is:
 ```
 
 The fix is published as `cfg_aliases` 0.2.2,
-with crates.io checksum
-`f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527`.
+with crates.io checksum `f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527`.
 The seven affected packages request either `cfg_aliases = "0.2.0"` or `"0.2.1"`.
 Cargo's default caret requirements admit 0.2.2,
 so no top-level package upgrade or manifest override is needed for that semver family.
@@ -250,11 +252,9 @@ generated with `cfg_aliases` 0.2.1:
 - build scripts with nested `all(...)` clauses warn;
 - build scripts with nested `any(...)` clauses warn;
 - build scripts combining `not(...)` with a nested clause warn;
-- 488 warning instances resolve to the seven invocation sites listed in
-  [Symptom](#symptom).
+- 488 warning instances resolve to the seven invocation sites listed in [Symptom](#symptom).
 
-A detached worktree at repository commit
-`9db2715d84eaf3290d00f1f28e5b17b361c45ec9`
+A detached worktree at repository commit `9db2715d84eaf3290d00f1f28e5b17b361c45ec9`
 was used so verification did not change the main worktree.
 Cargo performed the targeted update:
 
@@ -305,8 +305,8 @@ Summary [3.024s] 94 tests run: 94 passed, 0 skipped
 Repository-wide remediation advanced every remaining 0.2.1 lock entry to 0.2.2.
 The terminal package pins the first post-release `portable-pty` revision with `nix` 0.29;
 its generated lockfile contains `nix` 0.29.0 and only `cfg_aliases` 0.2.2
-(`package/terminal/app/Cargo.lock:753-756`,
-`package/terminal/app/Cargo.lock:2939-2947`).
+(`package/terminal/app/Cargo.lock:2764-2768`,
+`package/terminal/app/Cargo.lock:678-682`).
 
 The terminal Clippy task changed from a notice naming six packages to no future-incompatibility notice.
 Its 16 tests pass,
@@ -355,19 +355,17 @@ The list named `package/linter/rust/Cargo.lock` when this record was written,
 and carried neither the git-policy pair nor the linter replacement nor `package/ide/app`.
 
 `package/linter/rust/Cargo.lock` was removed on 2026-10-06 in `5bc05682ec` (chore(*):
-delete the
-five linter packages monochromatic-lint replaces);
+delete the five linter packages monochromatic-lint replaces);
 no file in the working tree carries it now.
 
 For the terminal's incompatible 0.1 family,
-pin `portable-pty` to WezTerm revision
-`f78f72f2f18bf459561e3681f016365273d3e281`.
+pin `portable-pty` to WezTerm revision `f78f72f2f18bf459561e3681f016365273d3e281`.
 That revision keeps the public package version and default-feature implementation at 0.9.0,
 but upgrades `nix` to 0.29,
 which accepts the corrected 0.2 macro family.
 
 Tradeoffs:
- the terminal now fetches a pinned Git revision of the WezTerm monorepo and its `filedescriptor` path dependency
+the terminal now fetches a pinned Git revision of the WezTerm monorepo and its `filedescriptor` path dependency
 instead of the crates.io archives.
 The generated lockfile also re-resolves flexible Windows dependency edges within their declared version ranges.
 The pin is immutable and the terminal's PTY spawn integration test exercises the consumed Linux boundary,
@@ -406,8 +404,7 @@ Its Cargo entry covers repository workspace structure,
 not dependency future incompatibilities,
 so no exemption matches.
 
-Duplicate searches found
-[cfg_aliases issue #16][cfg-aliases-16],
+Duplicate searches found [cfg_aliases issue #16][cfg-aliases-16],
 which reports the same nightly diagnostic,
 and [cfg_aliases PR #15][cfg-aliases-15],
 which fixed it and was released as 0.2.2.
@@ -436,7 +433,7 @@ There is nothing additive to post.
      and the detached-worktree application build verifies the released crate against the observed dependency graph.
 
 Decision:
- do not open an issue and do not comment on the closed duplicate.
+do not open an issue and do not comment on the closed duplicate.
 Issue #16 already records the symptom,
 PR #15 records the minimal fix,
 and the 0.2.2 release is available from crates.io.
@@ -472,7 +469,7 @@ Issue [wezterm#3108][wezterm-3108] concerned an older 0.8.0 release and does not
      Clippy emits no future-incompatibility notice and the PTY spawn integration test passes.
 
 Decision:
- keep the following release-request draft for human review rather than posting it automatically.
+keep the following release-request draft for human review rather than posting it automatically.
 
 ~~~md
 Title: Publish portable-pty with the nix 0.29 dependency update

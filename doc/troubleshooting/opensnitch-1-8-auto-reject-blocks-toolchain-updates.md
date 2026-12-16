@@ -143,11 +143,9 @@ Node,
 and CIPD executables.
 
 The final pathname was written directly.
-The daemon logged
-`Ruleset changed due to 000-allow-chromium-contribution-network.json, reloading ...`
+The daemon logged `Ruleset changed due to 000-allow-chromium-contribution-network.json, reloading ...`
 at `2026-11-03T15:35:59Z`.
-The installed rule's SHA-256 is
-`16ed85d6d526bd613ca3f9e44c596248073f827302124e02d70700b0f969be89`.
+The installed rule's SHA-256 is `16ed85d6d526bd613ca3f9e44c596248073f827302124e02d70700b0f969be89`.
 
 The native Git,
 curl,
@@ -158,8 +156,7 @@ Git's mirror query also passed.
 The failed Google requests remain recorded separately from the successful mirror checks.
 
 This is not evidence that OpenSnitch caused the interrupted bulk fetch.
-The existing file named `reject-always-simple-usr-bin-pasta-avx2.json`
-contained `action: allow` when inspected.
+The existing file named `reject-always-simple-usr-bin-pasta-avx2.json` contained `action: allow` when inspected.
 Its filename was not the active decision.
 The prior silent Git HTTPS fetch's cause remains unknown.
 The [Chromium contribution handover](../handover/chromium-live-histogram-contribution.md)
@@ -182,8 +179,7 @@ Error: Failed to download https://formulae.brew.sh/api/internal/packages.x86_64_
 
 The same invocation's Flatpak module completed successfully.
 Its interleaved output did not identify a separate Flatpak failure.
-The Homebrew curl executable resolved to
-`/var/home/linuxbrew/.linuxbrew/Cellar/curl/8.23.0/bin/curl`.
+The Homebrew curl executable resolved to `/var/home/linuxbrew/.linuxbrew/Cellar/curl/8.23.0/bin/curl`.
 Its enabled exact-path rule had `action: reject` and `duration: always`.
 Before the repair,
 this curl failed to connect to `formulae.brew.sh:443`,
@@ -285,8 +281,7 @@ After deleting the superseded rules,
 the download probe again returned HTTP `200`,
 and both Codex account methods again succeeded.
 The daemon log recorded deletion of every superseded file at `2026-11-14T14:03:46Z`.
-The updater's stale `start-limit-hit` state was cleared with
-`systemctl reset-failed uupd-manual.service`.
+The updater's stale `start-limit-hit` state was cleared with `systemctl reset-failed uupd-manual.service`.
 The full system updater was not rerun.
 
 The saved JSON copies matched the installed files by SHA-256.
@@ -310,3 +305,71 @@ No upstream source patch was prototyped.
 `gh search issues 'precedence reject rules' --repo evilsocket/opensnitch --json number,title,state,url --limit 100`
 returned no matches.
 No matching OpenSnitch exemption was found in `.out-of-scope/`.
+
+## A temporary registry seed at 2026-12-12T13:23:47+00:00
+
+Codex needed a public registry package in an empty disposable store to test offline worktree repair.
+The OpenSnitch log recorded the denial of the fixture's pnpm at `2026-12-12T13:22:34Z`.
+The exception was specific to that copy of pnpm and destination port 443.
+It allowed any host on that port for that executable while active.
+The registry seed completed.
+The test guest itself had only loopback.
+
+OpenSnitch loaded the rule at `2026-12-12T13:23:37Z`.
+The installed JSON matched the private saved copy in the run's `keep/` directory by byte comparison.
+Its name was `000-allow-test-pnpm-for-the-zfs-registry-fixture-on-port-443.json`.
+Its SHA-256 was `5a182e31e43558f0e01c7e1e6733d30ddc1ab23b5e935289056bd3532bda7929`.
+The enabled precedence rule matched a list with an exact case-sensitive `process.path`
+and an exact `dest.port`.
+The path under `$HOME/temp/agent/released-git-and-real-zfs-events-2026-12-12`
+was `cached-registry-input-on-a-separate-home-dataset/input/tools/bin/pnpm`.
+Codex removed the installed file immediately after seeding.
+The daemon logged its deletion at `2026-12-12T13:23:47Z`.
+Do not reinstall it for the offline check.
+An upstream change is unwarranted for this local permission.
+This record is unapproved.
+
+## Chromapm release checks at 2026-12-15T03:23:32+00:00
+
+Codex ran the signed `0.3.0-alpha.4` and a candidate from the same version in private test folders.
+Both programs printed `no response within 30 seconds` on GitHub release lookups.
+The candidate reported `chromapm update: 3 lookups failed; chromapm.lock.json was not written`.
+
+OpenSnitch recorded denials of the signed path at 01:44:51 and 01:45:22 UTC.
+Its log recorded denials of the candidate at 03:18:48,
+03:19:19 and 03:19:49 UTC.
+Neither path was a worktree build or an installation covered by the permanent rules.
+The AppArmor audit log had no corresponding denial.
+The interrupted body on page two of the installed manager's lookup was a separate event.
+Its retry reached GitHub without any rule change.
+
+Codex applied the [owner's program-specific scope][chromapm-program-scope] and saved the evidence under
+`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/reviewed-milestone-20261215/release-page-network/`.
+The file `allow-chromapm-verified-page-rehearsal-20261215-031818.json` is the saved copy of the temporary rule.
+Its SHA-256 is `ae8404ba8170358283d7e934ae1c31806043845d3460529efdfaabb75cb7584f`.
+There was no file of that name to replace.
+
+The rule matched port 443 and a case-sensitive expression for exactly two paths under
+`~/temp/agent/git-and-cargo-zfs-ownership-20261214T232703Z/`.
+Those were `manager-target/release/chromapm`
+and `releases/manager/bins/monochromatic-chromapm-0.3.0-alpha.4-x86_64-unknown-linux-gnu/chromapm`.
+The executable hashes in `executables.sha256` record what ran.
+The rule matched paths only for those programs and had no precedence over a deny.
+
+The daemon reported the reload at 03:22:22 UTC.
+Each program used a separate empty home and a private copy of the project plan and lock.
+Both resolved the Git,
+Cargo and chromapm prefixes without an API token.
+The candidate took 4.18 seconds and the signed program took 5.71 seconds in this single comparison.
+Each result matched the live lock byte for byte.
+The offline digest checks passed for all 68 tools.
+
+Codex checked the rule's identity and checksum before removing it.
+The daemon reported the deletion at 03:23:32 UTC and kept the same process ID.
+Both permanent rules still matched their saved copies.
+Keep the existing program rules when diagnosing a timeout in a different build folder.
+This was a local path decision.
+No upstream report was filed.
+This note cites no owner review of the change.
+
+[chromapm-program-scope]: ../decision/owner-answers-of-2026-11-15-machine-housekeeping-and-tooling.md

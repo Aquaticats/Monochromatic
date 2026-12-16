@@ -412,7 +412,7 @@ await describe({
 
     //endregion Windows
 
-    //region Dispatch and memoization
+    //region Dispatch and fresh resolution
 
     it({
       name: 'throws on unsupported platform without spawning',
@@ -451,7 +451,7 @@ await describe({
           },
         },);
         /**
-         Memoized resolver.
+         Fresh resolver.
          */
         const resolver = createFsIdResolver({ adapters: fixture.adapters, },);
         /**
@@ -509,7 +509,7 @@ await describe({
           commandResults: [new Error('preferred',), new Error('fallback',), 'RECOVERED',],
         },);
         /**
-         Memoized resolver.
+         Fresh resolver.
          */
         const resolver = createFsIdResolver({ adapters: fixture.adapters, },);
         try {
@@ -527,7 +527,7 @@ await describe({
       },
     },),
 
-    //endregion Dispatch and memoization
+    //endregion Dispatch and fresh resolution
 
     //region Built consumer boundary
 

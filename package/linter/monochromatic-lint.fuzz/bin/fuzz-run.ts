@@ -15,7 +15,11 @@ import {
   runCommand,
 } from '../../../git-policy/cli/bin/native-verification-process.ts';
 import {
-  baseImage,
+  type FuzzBaseImage,
+  baseImageInstructions,
+  refusePinnedContainerfile,
+} from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
+import {
   buildBounds,
   FuzzVerificationError,
   limits,
@@ -101,10 +105,10 @@ function executedUnitsIn(output: string): number {
  const text = runContainerfile();
  ```
  */
-function runContainerfile(): string {
+export function runContainerfile(): string {
   return [
     '# Fuzz execution has no compiler, registry, repository, home, or credential mounts.',
-    `FROM ${baseImage}`,
+    ...baseImageInstructions(),
     'COPY bin /fuzz/bin',
     'COPY corpus /fuzz/corpus',
     'COPY dictionary /fuzz/dictionary',
@@ -123,21 +127,28 @@ function runContainerfile(): string {
 /**
  Build the run image from the instrumented binaries, the seeds and the dictionaries.
 
+ Fuzz execution needs nothing but the image's C library, so this build stays offline: the base tag is already on the
+ host from the campaign's one pull, and the resolver's reference reaches the Containerfile as a build argument.
+
  @param context - the build context that holds the binaries
 
  @param source - the fuzz sidecar directory that holds the seeds and dictionaries
 
+ @param base - the resolved base image and the arguments that hand it to the Containerfile
+
  @example
  ```ts
- await buildRunImage({ context, source });
+ await buildRunImage({ context, source, base });
  ```
  */
 export async function buildRunImage({
   context,
   source,
+  base,
 }: {
   readonly context: string;
   readonly source: string;
+  readonly base: FuzzBaseImage;
 }): Promise<void> {
   await cp(
     join(
@@ -161,18 +172,27 @@ export async function buildRunImage({
     ),
     { recursive: true },
   );
+  /**
+   The Containerfile text, checked against the record's base rule before podman reads it.
+   */
+  const text = runContainerfile();
+  refusePinnedContainerfile({
+    containerfile: 'Run.Containerfile',
+    text,
+  });
   await writeFile(
     join(
       context,
       'Run.Containerfile',
     ),
-    runContainerfile(),
+    text,
   );
   await runCommand({
     command: 'podman',
     args: [
       'build',
       ...buildBounds,
+      ...base.buildArguments,
       '--tag',
       runImage,
       '--file',

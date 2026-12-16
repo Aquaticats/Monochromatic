@@ -23,8 +23,7 @@ The six-section report must distinguish measured trial intervals from future wor
 ## Independent work items
 
 - Normalize the native CI and GitHub runner included-minute units from current primary wording.
-  The platform researcher owns
-  [allowance reconciliation](depot-included-allowance-reconciliation.md).
+  The platform researcher owns [allowance reconciliation](depot-included-allowance-reconciliation.md).
 - Retain separate named build,
   native CI and GitHub Actions entitlements;
   do not assume transferable credits or undocumented mixed-OS debits.
@@ -109,8 +108,7 @@ Each researcher retains its existing per-campaign admission and measured/reserve
 Before a new profile,
 the owning researcher checks that ledger and records finite resources and cleanup margins.
 The [frozen allocation baseline](depot-owned-allocation-ledger.md)
-and [deduplicated follow-on ledger](depot-owned-allocation-follow-on.md)
-retain separate source snapshots.
+and [deduplicated follow-on ledger](depot-owned-allocation-follow-on.md) retain separate source snapshots.
 The terminal host,
 material,
 GNU and debug controls now join the

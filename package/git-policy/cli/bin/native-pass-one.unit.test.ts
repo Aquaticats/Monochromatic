@@ -1,4 +1,7 @@
-import { join } from 'node:path';
+import {
+  join,
+  relative,
+} from 'node:path';
 
 import {
   describe,
@@ -12,6 +15,7 @@ import {
   passOneFor,
   slowTestTargets,
 } from './native-pass-one.ts';
+import { rustSourceFileOfModule } from './rust-source-file-of-module.ts';
 
 /**
  The crate under test: this package.
@@ -30,61 +34,112 @@ const command = ['cargo', 'mutants', '--', '--', '--skip', 'x'];
  Library modules whose tests killed the mutants of three files in the campaigns of 2026-11-02, read from each mutant's
  first failing test (`doc/planning/mutation-campaign-per-mutant-cost.md`), by the mutated file's module.
  Modules of the binary suite are left out: pass 1 does not run that suite.
+
+ The campaign named the pre-split files, and the source split renamed each of them into a file of the folder the placement
+ data gives it. The renames, read with `git log --find-renames --name-status` on the commits that moved each folder:
+ `repo_read_query` is `answers_to_the_wrappers_own_git_queries` (`276bbf11ff`, 75% alike), `repo_read_hook` is
+ `trying_in_process_answers_first` (same commit, 90%), and `repo_read_config_typed` is `typed_configuration_values`
+ (89%); `object_abbreviation` is `short_object_names` (95%) and `repo_read_layout` is `repository_location_without_git`
+ (91%); `lfs_object_plan` is `exact_large_files_a_push_introduces` (`b0740795c2`, 95%) and `candidate_known_content`
+ (`8217343eee`, 93%) is `content_the_parent_commit_already_has`. A killer whose module kept its name
+ (`commit_convergence`, `config_snapshot`, `landed_summary`, `git_system_config`, `capture_invocation`) is named as the
+ campaign wrote it.
  */
 const measuredKillers: Readonly<Record<string, readonly string[]>> = {
-  repo_read_query: [
-    'repo_read_hook',
-    'candidate_known_content',
+  answers_to_the_wrappers_own_git_queries: [
+    'trying_in_process_answers_first',
+    'content_the_parent_commit_already_has',
     'commit_convergence',
     'config_snapshot',
-    'repo_read_config_typed',
+    'typed_configuration_values',
   ],
-  object_abbreviation: ['object_abbreviation', 'landed_summary'],
-  repo_read_layout: [
-    'repo_read_layout',
+  short_object_names: ['short_object_names', 'landed_summary'],
+  repository_location_without_git: [
+    'repository_location_without_git',
     'git_system_config',
     'capture_invocation',
-    'lfs_object_plan',
+    'exact_large_files_a_push_introduces',
   ],
 };
 
 /**
- The source folder of each module above. The library's top-level modules are the folders, so pass 1 selects the tests
- of the mutated file's folder and of every folder that imports it, which contains the tests that killed the measured
- mutants.
+ What:
+  The file each module this file mutates or names as a killer stands in, and the module path that names it.
+ Why:
+  The crate's source split moves every folder into the tree the placement data names, and a table of folders goes stale
+  behind it while the modules keep their names. The reader finds each module through the crate's own `mod` declarations,
+  which the split rewrites, so the scope a campaign mutates follows the file (`bin/rust-source-file-of-module.ts`).
+ A module named here twice is read once.
  */
-const folderOfModule: Readonly<Record<string, string>> = {
-  repo_read_query: 'repo_read',
-  repo_read_hook: 'repo_read',
-  candidate_known_content: 'candidate',
-  commit_convergence: 'commit',
-  config_snapshot: 'config',
-  repo_read_config_typed: 'repo_read',
-  object_abbreviation: 'repo_read',
-  landed_summary: 'landing',
-  repo_read_layout: 'repo_read',
-  git_system_config: 'repo_read',
-  capture_invocation: 'commit',
-  lfs_object_plan: 'lfs',
-};
+const modulesByName = new Map(
+  await Promise.all([
+    ...Object.keys(measuredKillers),
+    ...Object.values(measuredKillers)
+      .flat(),
+  ]
+    .map(async function read(name: string) {
+      return [name, await rustSourceFileOfModule({
+        crateDirectory,
+        module: name,
+      })] as const;
+    })),
+);
 
 /**
- The folder of a module in the table above.
+ The module path that names a module this file names.
 
  @param module - module name
 
- @returns the folder that holds the module's file
+ @returns the module's path from the crate's root, whose first segment is the top-level module that holds its file
+ */
+function modulePathOf(module: string): readonly string[] {
+  const read = modulesByName.get(module);
+  if (read === undefined)
+    throw new Error(`No reading stands for module ${module}.`);
+  return read.path;
+}
+
+/**
+ The file of a module this file names, as the campaign's `--file` scope.
+
+ @param module - module name
+
+ @returns the file's path from the crate's own folder
 
  @example
  ```ts
- folderOf('repo_read_query');
+ fileOf('repository_location_without_git'); // 'src/a_folder/repository_location_without_git.rs'
+ ```
+ */
+function fileOf(module: string): string {
+  const read = modulesByName.get(module);
+  if (read === undefined)
+    throw new Error(`No reading stands for module ${module}.`);
+  return relative(
+    crateDirectory,
+    read.file,
+  );
+}
+
+/**
+ The top-level module that holds a module this file names, which is the folder its file stands in.
+ The library's top-level modules are the folders a split gives, so pass 1 selects the tests of the mutated file's
+ folder and of every folder that imports it, which contains the tests that killed the measured mutants.
+
+ @param module - module name
+
+ @returns the first segment of the module's own path
+
+ @example
+ ```ts
+ folderOf('answers_to_the_wrappers_own_git_queries');
  ```
  */
 function folderOf(module: string): string {
-  const folder = folderOfModule[module];
-  if (folder === undefined)
-    throw new Error(`No folder is listed for module ${module}.`);
-  return folder;
+  const [top] = modulePathOf(module);
+  if (top === undefined)
+    throw new Error(`Module ${module} is a target root, so no folder holds it.`);
+  return top;
 }
 
 await describe({
@@ -100,7 +155,7 @@ await describe({
              */
             const passOne = await passOneFor({
               crateDirectory,
-              scopes: [`src/native/${folderOf(module)}/${module}.rs`],
+              scopes: [fileOf(module)],
               command,
             });
             expect(passOne.scope.mutatedModules).toEqual([folderOf(module)]);
@@ -119,7 +174,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: ['src/native/repo_read/repo_read_layout.rs'],
+          scopes: [fileOf('repository_location_without_git')],
           command,
         });
         for (const target of slowTestTargets) {
@@ -137,7 +192,7 @@ await describe({
          */
         const passOne = await passOneFor({
           crateDirectory,
-          scopes: ['src/native/repo_read/object_abbreviation.rs'],
+          scopes: [fileOf('short_object_names')],
           command,
         });
         expect(passOne.command.slice(0, 2)).toEqual(['cargo', 'mutants']);
@@ -156,12 +211,12 @@ await describe({
         })).rejects.toThrow(CargoMutantsToolingError);
         await expect(passOneFor({
           crateDirectory,
-          scopes: ['src/native/repo_read_*.rs'],
+          scopes: ['src/repository_location_*.rs'],
           command,
         })).rejects.toThrow('literal --file paths');
         await expect(passOneFor({
           crateDirectory,
-          scopes: ['src/native/no_such_module.rs'],
+          scopes: ['src/no_such_module.rs'],
           command,
         })).rejects.toThrow('found no library module');
       },

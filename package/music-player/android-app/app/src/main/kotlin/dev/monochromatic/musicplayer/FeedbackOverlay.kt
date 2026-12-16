@@ -15,6 +15,9 @@ package dev.monochromatic.musicplayer
 // import { Column, Row, size } from "compose/foundation/layout";
 // ```
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -34,8 +37,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 // import { Surface, Text, Icon, IconButton, TextButton, MaterialTheme } from "material3";
 // ```
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +53,15 @@ import androidx.compose.material3.TextButton
 // import { Composable, key } from "compose/runtime";
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 
 // What:     Imports from `androidx.compose.ui` bring in alignment, modifiers, colors, and semantics.
 // Why:      The overlay aligns text with icons and publishes each message as a polite live region.
@@ -59,6 +72,9 @@ import androidx.compose.runtime.key
 // ```
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -76,6 +92,7 @@ import androidx.compose.ui.unit.dp
 // ```
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
+import dev.monochromatic.musicplayer.core.FocusRingPlacement
 
 // What:     `private val FEEDBACK_OWNER_GAP: Dp = 16.dp` names the gap between stacked messages.
 // Why:      D83 and D29 require 16dp between feedback owners, and the gap is only drawn between messages.
@@ -177,6 +194,16 @@ private val FEEDBACK_TEXT_VERTICAL_INSET: Dp = 8.dp
 /** Maximum visible lines of message text before the text ends with an ellipsis. */
 internal const val FEEDBACK_TEXT_MAX_LINES: Int = 2
 
+// What:     `internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"` names one drawn message for tests.
+// Why:      The wiring tests measure a message's bottom edge to pin its distance above the transport deck (D29).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_MESSAGE_TAG = "feedback-message";
+// ```
+/** Test tag of one message's floating surface, whose bottom edge the overlay floats above the deck. */
+internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"
+
 // What:     `internal fun feedbackDismissDescription(kind: FeedbackKind): String` names the dismiss control for a kind.
 // Why:      Screen readers hear which message the dismiss control closes, so the two kinds read differently.
 //
@@ -217,6 +244,104 @@ internal fun feedbackExceedsTextLimit(lineCount: Int, hasVisualOverflow: Boolean
     return lineCount > FEEDBACK_TEXT_MAX_LINES || hasVisualOverflow
 }
 
+// What:     `internal class FeedbackColors(container, content, action)` holds the three colors one message draws with.
+// Why:      The colors depend only on the message kind and the theme, so one value per message lets a JVM test read the
+//           pill's fill, text and action without a Compose runtime (D8 as amended on 2026-12-04).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type FeedbackColors = { container: Color; content: Color; action: Color };
+// ```
+/** The container, content and action colors one feedback message draws with. */
+internal class FeedbackColors(
+    /** Fill of the message's floating surface. */
+    val container: Color,
+    /** Color of the text, the warning glyph and the dismiss icon that reads on the container. */
+    val content: Color,
+    /** Color of the action button's label. */
+    val action: Color,
+)
+
+// What:     `internal fun feedbackColors(kind, scheme)` picks the three colors of a message kind out of one scheme.
+// Why:      D8 as amended gives the Undo and notice pill the theme's inverse roles, which is what Material 3's own
+//           snackbar uses, so the pill stands out against the list in both appearances; D83 keeps the error message on
+//           its error container. One function holds both mappings so the drawing and the test ask the same place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackColors {
+//   if (kind === FeedbackKind.ERROR) return {
+//     container: scheme.errorContainer, content: scheme.onErrorContainer, action: scheme.onErrorContainer,
+//   };
+//   return { container: scheme.inverseSurface, content: scheme.inverseOnSurface, action: scheme.inversePrimary };
+// }
+// ```
+/** Returns the container, content and action colors of [kind] in [scheme]. */
+internal fun feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackColors = when (kind) {
+    FeedbackKind.ERROR -> FeedbackColors(
+        container = scheme.errorContainer,
+        content = scheme.onErrorContainer,
+        action = scheme.onErrorContainer,
+    )
+    FeedbackKind.UNDO -> FeedbackColors(
+        container = scheme.inverseSurface,
+        content = scheme.inverseOnSurface,
+        action = scheme.inversePrimary,
+    )
+    FeedbackKind.NOTICE -> FeedbackColors(
+        container = scheme.inverseSurface,
+        content = scheme.inverseOnSurface,
+        action = scheme.inversePrimary,
+    )
+}
+
+// What:     `internal class FeedbackRing(placement, colors)` says where a message's controls draw their focus ring and
+//           which role pair it takes.
+// Why:      D117 draws the ring outside the element in `primary` and `on-primary`, which does not read on the inverse
+//           surface, so the two settings travel together as one value per message kind, the pill's drawing the inverse
+//           primary near and its own fill around it (D117 as amended on 2026-12-04).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type FeedbackRing = { placement: FocusRingPlacement; colors: FocusRingColors };
+// ```
+/** Placement and color pair of the focus ring around one feedback message's controls (D117). */
+internal class FeedbackRing(
+    /** Which side of each control's edge the two rings are drawn on. */
+    val placement: FocusRingPlacement,
+    /** Which pair of theme roles the rings take. */
+    val colors: FocusRingColors,
+)
+
+// What:     `internal fun feedbackRing(kind)` says where a message's controls draw their focus ring.
+// Why:      D117's near ring in `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+//           so the pill's controls draw the inverse primary near and the pill's own fill around it, just inside their
+//           edge, where every pixel of it lies on the pill (D117 as amended on 2026-12-04);
+//           the error message keeps the theme's pair outside its control.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function feedbackRing(kind: FeedbackKind): FeedbackRing {
+//   if (kind === FeedbackKind.ERROR) return { placement: "outside", colors: "surface" };
+//   return { placement: "inside", colors: "inverse" };
+// }
+// ```
+/** Returns the placement and the color pair of the focus ring around [kind]'s controls (D117). */
+internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
+    FeedbackKind.ERROR -> FeedbackRing(
+        placement = FocusRingPlacement.OUTSIDE,
+        colors = FocusRingColors.SURFACE,
+    )
+    FeedbackKind.UNDO -> FeedbackRing(
+        placement = FocusRingPlacement.INSIDE,
+        colors = FocusRingColors.INVERSE,
+    )
+    FeedbackKind.NOTICE -> FeedbackRing(
+        placement = FocusRingPlacement.INSIDE,
+        colors = FocusRingColors.INVERSE,
+    )
+}
+
 // What:     `fun feedbackOverlay(...)` draws the visible messages as floating content-width surfaces.
 // Why:      The caller places this in an overlay container, so the content beneath never changes size.
 //
@@ -228,28 +353,48 @@ internal fun feedbackExceedsTextLimit(lineCount: Int, hasVisualOverflow: Boolean
 // ```
 /**
  * Draws [messages] top to bottom, each at its content width and left aligned.
- * The caller bounds the width through [modifier] (for example to the track viewport minus the edge insets),
- * and the overlay never reserves space in the content beneath it.
+ * The overlay takes no width of its own: the column wraps its widest message, so the caller's container is what bounds
+ * it, and the overlay never reserves space in the content beneath it.
  * [onAction] receives the message id; the caller decides whether that action also dismisses the message.
+ * [onInUseChange] reports that the pointer is over a pill or that keyboard focus is inside it, and that neither is true
+ * once both have left, so the caller can stop and restart the pill's visible time (D8 as amended on 2026-12-04); the
+ * error message reports nothing, because D83 keeps its own timing.
  */
 @Composable
 fun feedbackOverlay(
     messages: List<FeedbackMessage>,
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
-    modifier: Modifier = Modifier,
+    onInUseChange: (id: String, inUse: Boolean) -> Unit = { _, _ -> },
 ) {
-    // What:     `Column(modifier = modifier, ...)` stacks the messages with the 16dp owner gap.
-    // Why:      Column without a fill modifier wraps its widest child, which gives content width and left alignment.
+    // What:     `Column(...)` stacks the messages with the 16dp owner gap.
+    // Why:      Column without a fill modifier wraps its widest child, which gives content width and left alignment,
+    //           and it takes no modifier from the caller because the container around it is what bounds the width.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // column({ gap: 16, align: "start" }, messages.map(renderMessage));
     // ```
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FEEDBACK_OWNER_GAP)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FEEDBACK_OWNER_GAP)) {
         messages.forEach { message ->
             key(message.id) {
-                feedbackMessageSurface(message = message, onDismiss = onDismiss, onAction = onAction)
+                // What:     A message is one block, so it hops whole past the hinge band of tabletop posture (E3).
+                // Why:      The overlay floats over the content, and a notice whose words sat on the fold would be
+                //           unreadable; the block's own text is what the band is measured against.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <HoppedBlock band={band}>{(measure) => <Message modifier={measure} />}</HoppedBlock>
+                // ```
+                tabletopHoppedBlock(band = LocalTabletopBand.current) { textBounds ->
+                    feedbackMessageSurface(
+                        message = message,
+                        onDismiss = onDismiss,
+                        onAction = onAction,
+                        onInUseChange = onInUseChange,
+                        textBounds = textBounds,
+                    )
+                }
             }
         }
     }
@@ -262,6 +407,7 @@ fun feedbackOverlay(
 // ```ts
 // function feedbackMessageSurface(
 //   message: FeedbackMessage, onDismiss: (id: string) => void, onAction: (id: string) => void,
+//   onInUseChange: (id: string, inUse: boolean) => void,
 // ): UIElement;
 // ```
 /** Draws one message surface at its content width, announced politely when it appears. */
@@ -270,33 +416,116 @@ private fun feedbackMessageSurface(
     message: FeedbackMessage,
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
+    onInUseChange: (id: String, inUse: Boolean) -> Unit,
+    textBounds: Modifier = Modifier,
 ) {
-    // What:     `val container` selects the surface color for the message kind.
-    // Why:      Error state uses the error container and Undo uses the neutral high surface,
-    //           so the two kinds differ by color.
+    // What:     `val colors` takes this message's three colors from the theme roles its kind draws with.
+    // Why:      One call holds the whole colour rule of a message kind (D8 as amended on 2026-12-04 for the Undo and
+    //           notice pill, D83 for the error message), so the drawing here and the JVM test ask the same place.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const container = message.kind === "ERROR" ? errorContainer : surfaceContainerHigh;
+    // const colors = feedbackColors(message.kind, MaterialTheme.colorScheme);
+    // ```
+    /** Container, content and action colors of this message. */
+    val colors: FeedbackColors = feedbackColors(message.kind, MaterialTheme.colorScheme)
+    // What:     `val container` and `val content` name the two colors the surface and its children draw with.
+    // Why:      Every child of the surface reads the same pair, so one name each keeps the drawing readable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const container = colors.container;
+    // const content = colors.content;
     // ```
     /** Surface color that marks the message kind. */
-    val container = when (message.kind) {
-        FeedbackKind.ERROR -> MaterialTheme.colorScheme.errorContainer
-        FeedbackKind.UNDO -> MaterialTheme.colorScheme.surfaceContainerHigh
-        FeedbackKind.NOTICE -> MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    // What:     `val content` selects the text and glyph color that reads on the container.
-    // Why:      Each content color is paired with its container from the same Material role family.
+    val container: Color = colors.container
+    /** Text and glyph color that reads on the message container. */
+    val content: Color = colors.content
+    /** Color of the action button's label, and of the layer its own hover and press draw. */
+    val action: Color = colors.action
+    // What:     `val ring` says where this message's controls draw their focus ring and in which roles.
+    // Why:      The ring must stay visible around the Undo and dismiss controls (D117), and on the inverse surface that
+    //           needs the inverse primary near and the pill's own fill around it, drawn inside the control.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const content = message.kind === "ERROR" ? onErrorContainer : onSurface;
+    // const ring = feedbackRing(message.kind);
     // ```
-    /** Text and glyph color that reads on the message container. */
-    val content = when (message.kind) {
-        FeedbackKind.ERROR -> MaterialTheme.colorScheme.onErrorContainer
-        FeedbackKind.UNDO -> MaterialTheme.colorScheme.onSurface
-        FeedbackKind.NOTICE -> MaterialTheme.colorScheme.onSurface
+    /** Placement and color pair of this message's focus rings. */
+    val ring: FeedbackRing = feedbackRing(message.kind)
+    // What:     `interactionSource`, `hovered` and `focusInside` collect the two signals D8's amendment pauses on.
+    // Why:      The pill's visible time stops while the pointer is over it or keyboard focus is inside it, and both
+    //           signals exist only in composition, so the surface is where they are read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const interactionSource = useMemo(() => new MutableInteractionSource(), []);
+    // const hovered = useHovered(interactionSource);
+    // const [focusInside, setFocusInside] = useState(false);
+    // ```
+    /** Source of the pointer's hover reports for this surface. */
+    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
+    /** Whether the pointer is over this surface. */
+    val hovered: Boolean by interactionSource.collectIsHoveredAsState()
+    /** Whether keyboard focus is inside this surface, which is true while one of its controls holds focus. */
+    var focusInside: Boolean by remember { mutableStateOf(false) }
+    // What:     `inUse` is true while the pointer is over the pill or keyboard focus is inside it.
+    // Why:      The error message keeps its own timing (D83), so only a pill of this overlay reports being in use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inUse = message.kind.isPill && (hovered || focusInside);
+    // ```
+    /** Whether the user is on this message, which stops its visible time. */
+    val inUse: Boolean = message.kind.isPill && (hovered || focusInside)
+    // What:     `rememberUpdatedState(onInUseChange)` keeps the effect below reporting through the newest callback.
+    // Why:      The host's callback is a new lambda on every recomposition, and restarting the effect for that would
+    //           report the same state again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const report = useRef(onInUseChange); report.current = onInUseChange;
+    // ```
+    /** The newest callback that reports whether this message is in use. */
+    val reportInUse: (id: String, inUse: Boolean) -> Unit by rememberUpdatedState(onInUseChange)
+    // What:     `LaunchedEffect(message, inUse)` reports each change of the message and of the two signals, and
+    //           `DisposableEffect` reports the surface leaving the screen.
+    // Why:      A message that appears again under the same id (File details keeps one id for every track) keeps this
+    //           surface and changes nothing else, so the caller's fresh entry for that id would expire under the
+    //           pointer or the focus that is still on it; keying on the message itself reports the stop again for it. A
+    //           pill dismissed or expired while the pointer was over it would otherwise leave the caller holding a stop
+    //           that nothing ever releases.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { if (message.kind.isPill) report.current(message.id, inUse); }, [message, inUse]);
+    // useEffect(() => () => { if (message.kind.isPill) report.current(message.id, false); }, [message.id]);
+    // ```
+    if (message.kind.isPill) {
+        LaunchedEffect(message, inUse) {
+            reportInUse(message.id, inUse)
+        }
+        DisposableEffect(message.id) {
+            onDispose {
+                reportInUse(message.id, false)
+            }
+        }
+    }
+    // What:     `inUseModifier` adds the hover and focus readers to a pill and nothing to an error message.
+    // Why:      `hoverable` and `onFocusChanged` change no pixel and no layout, so they are added only where their
+    //           reports are read (D8 as amended on 2026-12-04; D83 leaves the error message alone).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inUseModifier = message.kind.isPill
+    //   ? [hoverable(interactionSource), onFocusChanged(setFocusInside)]
+    //   : [];
+    // ```
+    /** Modifier that reads the pointer's hover and the focus inside this surface, for a pill only. */
+    val inUseModifier: Modifier = if (message.kind.isPill) {
+        Modifier.hoverable(interactionSource).onFocusChanged { focusState -> focusInside = focusState.hasFocus }
+    } else {
+        Modifier
     }
     /** Shape of the message container. */
     val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
@@ -304,7 +533,9 @@ private fun feedbackMessageSurface(
     // container is a shadow and a fill; every child draws its own content color.
     Box(
         modifier = Modifier
+            .testTag(FEEDBACK_MESSAGE_TAG)
             .semantics { liveRegion = LiveRegionMode.Polite }
+            .then(inUseModifier)
             .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
             .background(color = container, shape = shape),
     ) {
@@ -333,7 +564,16 @@ private fun feedbackMessageSurface(
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = FEEDBACK_TEXT_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).padding(vertical = FEEDBACK_TEXT_VERTICAL_INSET),
+                // What:     The message's own words report themselves, and the hop is answered from them (E3).
+                // Why:      The surface's buttons are taller than its text, so a box would answer the strip too low.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <span ref={measure} style={{ paddingBlock: 4 }}>{message.text}</span>
+                // ```
+                modifier = Modifier.weight(1f, fill = false)
+                    .padding(vertical = FEEDBACK_TEXT_VERTICAL_INSET)
+                    .then(textBounds),
             )
             // What:     `message.actionLabel?.let` draws the action only when the message carries a label.
             // Why:      The Undo message offers its action through this label, and a null label means no action.
@@ -343,26 +583,54 @@ private fun feedbackMessageSurface(
             // if (message.actionLabel !== null) renderAction(message.actionLabel);
             // ```
             message.actionLabel?.let { label ->
-                TextButton(
-                    onClick = { onAction(message.id) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = content),
-                    modifier = Modifier.defaultMinSize(
-                        minWidth = FEEDBACK_TOUCH_TARGET,
-                        minHeight = FEEDBACK_TOUCH_TARGET,
-                    ).focusRing(CircleShape),
-                ) {
-                    Text(text = label, fontWeight = FontWeight.Bold)
+                // What:     `CompositionLocalProvider` hands everything inside the action control the action's own
+                //           color, so the layer a hover or a press draws on it is tinted with the color its label is
+                //           drawn in.
+                // Why:      Material 3's `TextButton` builds this from its own content color: `Button` gives `Surface`
+                //           `colors.contentColor` (`Button.kt` line 266 of the Material 3 1.5.0 sources) and `Surface`
+                //           provides `LocalContentColor` with it (line 219), which is what the ripple reads, so a
+                //           pressed label stays on the layer the sweep measures (D8 as amended); an error message's
+                //           action is the content color, so its drawn layer stays the one D83 gives it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <ContentColor value={colors.action}>
+                //   <TextButton contentColor={colors.action}>{label}</TextButton>
+                // </ContentColor>
+                // ```
+                CompositionLocalProvider(LocalContentColor provides action) {
+                    TextButton(
+                        onClick = { onAction(message.id) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.action),
+                        modifier = Modifier.defaultMinSize(
+                            minWidth = FEEDBACK_TOUCH_TARGET,
+                            minHeight = FEEDBACK_TOUCH_TARGET,
+                        ).focusRing(CircleShape, ring.placement, ring.colors),
+                    ) {
+                        Text(text = label, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            IconButton(
-                onClick = { onDismiss(message.id) },
-                modifier = Modifier.size(FEEDBACK_TOUCH_TARGET).focusRing(CircleShape),
-            ) {
-                Icon(
-                    imageVector = FEEDBACK_CLOSE_ICON,
-                    contentDescription = feedbackDismissDescription(message.kind),
-                    tint = content,
-                )
+            // What:     `CompositionLocalProvider` gives the dismiss target's hover and pressed layer the message's
+            //           content color, which is the inverse on-surface on the pill, because `IconButton` attaches its
+            //           ripple to a box drawn before the provider it makes for its own content (D8 as amended).
+            // Why:      The icon's tint is set on the `Icon` itself, and only the layer needs this local.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <ContentColor value={colors.content}><IconButton><Icon tint={content} /></IconButton></ContentColor>
+            // ```
+            CompositionLocalProvider(LocalContentColor provides colors.content) {
+                IconButton(
+                    onClick = { onDismiss(message.id) },
+                    modifier = Modifier.size(FEEDBACK_TOUCH_TARGET).focusRing(CircleShape, ring.placement, ring.colors),
+                ) {
+                    Icon(
+                        imageVector = FEEDBACK_CLOSE_ICON,
+                        contentDescription = feedbackDismissDescription(message.kind),
+                        tint = content,
+                    )
+                }
             }
         }
     }

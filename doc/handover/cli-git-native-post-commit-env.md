@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -23,8 +22,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Worktree:
@@ -63,8 +61,7 @@ The same omission hid three more settings from the post-commit stage:
 
 - The forbidden-strings options of the configuration (`rulesFile`,
   `builtinRules`),
-  so a configured private rules file
-  was ignored after the landing.
+  so a configured private rules file was ignored after the landing.
 - The `FORBIDDEN_STRINGS_RULES` variable.
 - The Markdown options of the configuration (`rules`,
   `exclude`),
@@ -80,8 +77,7 @@ Commit `b9fab0f843`,
   `commit_command.rs` passes `command.environment`.
 - `run_staged_gate` sets `scanner_settings.options`,
   `markdown.options`,
-  `scanner_settings.rules_variable` and
-  `markdown.linter` on its checks,
+  `scanner_settings.rules_variable` and `markdown.linter` on its checks,
   from the request,
   as `entry.rs` and `management.rs` do.
 - The crate version is 0.1.1 in `package/git-policy/cli/Cargo.toml` and `Cargo.lock`
@@ -105,12 +101,10 @@ Every non-test caller of `shipped_checks(` under `src/native`:
   Unchanged.
 - `management.rs` (direct `check` and `fix`):
   sets the rules variable and the linter;
-  the options are set from the
-  loaded configuration.
+  the options are set from the loaded configuration.
   Unchanged.
 - `commit_transaction.rs` `private_checks`:
-  moves the scanner settings and the Markdown state of the checks it
-  rebuilds from,
+  moves the scanner settings and the Markdown state of the checks it rebuilds from,
   so the commit's pre-forward and convergence passes keep them.
   Unchanged.
 - `post_commit.rs`:
@@ -132,8 +126,7 @@ one per setting:
 - `the_rules_variable_reaches_the_post_commit_scanner`
 
 Binary test in `src/native/binary/binary_markdown_tests.rs`:
-`the_post_commit_stage_finds_the_linter_on_the_invocations_path` commits a Markdown file through the built
-executable,
+`the_post_commit_stage_finds_the_linter_on_the_invocations_path` commits a Markdown file through the built executable,
 in a disposable repository,
 with a fake `monochromatic-lint` on PATH.
 The fake returns its input and records the commit `main` names on each run.
@@ -154,8 +147,7 @@ Git 2.55.0).
 
 Planted controls added to `bin/native-planted-controls.mjs` (additive):
 one per assignment,
-named
-`post-commit stage ignores ...`,
+named `post-commit stage ignores ...`,
 each `from` string occurring once in `post_commit.rs`.
 The planted phase of the mutation campaign was not run (see Mutation).
 
@@ -167,8 +159,7 @@ later commits only add this document.
 
 - Container gate (`native:test:container`,
   tag `post-commit-env`),
-  image id
-  `b15ea7a8690b6438c88d3533f9a7c405768948b500c0c748c0a44f27937b23fe`.
+  image id `b15ea7a8690b6438c88d3533f9a7c405768948b500c0c748c0a44f27937b23fe`.
   Library:
   1657 passed,
   0 failed,

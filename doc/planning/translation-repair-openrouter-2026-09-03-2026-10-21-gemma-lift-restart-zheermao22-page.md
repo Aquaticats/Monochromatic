@@ -210,8 +210,7 @@ from the log:
 
 D01 (C):
 `desc: Treat you to some beverages.` is the archive's;
-the Chinese `desc` is 如果有一天在天国遇到你，请你喝奶茶。
-The English `desc` has lost the conditional and the milk tea,
+the Chinese `desc` is 如果有一天在天国遇到你，请你喝奶茶。 The English `desc` has lost the conditional and the milk tea,
 and disagrees with the quote it comes from [9 to 11].
 The cause is policy (`FRONT MATTER entry=zheermao101 authority=archive ... ships as it stands and no lane writes it`,
 21:05:46 UTC),
@@ -421,8 +420,7 @@ the page here continues with the account of her death.
 
 #### The email [106 to 126]
 
-Against `photo3.webp` (请准备一下啦 / 是玖月折耳猫，我。。尽力活着了但是。。很抱歉，谢谢 / 如果成功死去了 /
-请把我挂在上面，好嘛 / 谢谢你们):
+Against `photo3.webp` (请准备一下啦 / 是玖月折耳猫，我。。尽力活着了但是。。很抱歉，谢谢 / 如果成功死去了 / 请把我挂在上面，好嘛 / 谢谢你们):
 
 - [106] "English translation of the One Among Us email conversation:"
   Apparatus,
@@ -512,8 +510,7 @@ Against `photo3.webp` (请准备一下啦 / 是玖月折耳猫，我。。尽力
   and the closing formula is rendered (the archive had dropped it).
   The final full stop is missing,
   a trivial departure.
-- [128] The note `{/* 可以避开黑暗的锋芒，到那些有光的地方躲一躲。 这句不知道如何翻译 */}`
-  stands on a line of its own after the block.
+- [128] The note `{/* 可以避开黑暗的锋芒，到那些有光的地方躲一躲。 这句不知道如何翻译 */}` stands on a line of its own after the block.
   D25 (C):
   the archive had it inside the email;
   `withBlockNotes` puts a kept note after the replacement
@@ -676,8 +673,7 @@ Improved:
   有一天 and 你 are back [10 to 11].
 - 也 is back in the library sentence [33].
 - "(dating sims)" is glossed on first use [29] (policy).
-- The letter’s MtF sentence names the speaker [76]
-  ("as a trans woman ... as us ... our future").
+- The letter’s MtF sentence names the speaker [76] ("as a trans woman ... as us ... our future").
 - The close:
   the `U+2014` pair of slice 11 is gone [130 to 135].
 - The local photo read is back to about a second a photo (1.6 s,

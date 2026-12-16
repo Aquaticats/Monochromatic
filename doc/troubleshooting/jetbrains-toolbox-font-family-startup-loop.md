@@ -39,8 +39,7 @@ The existing Fontconfig cache exposed font records without a `family` property f
 - `NotoSansCJK-wght-400-900.ttf.woff2`.
 - `NotoSerifCJK-wght-400-900.ttf.woff2`.
 
-Both files are in
-`$HOME/.local/share/fonts/noto-complete/noto-cjk-main/noto-cjk-main/android`.
+Both files are in `$HOME/.local/share/fonts/noto-complete/noto-cjk-main/noto-cjk-main/android`.
 The full font listing contained 5,737 records,
 including exactly these records with empty family output.
 
@@ -56,16 +55,14 @@ SkFontMgrSkikoDefault
 Java_org_jetbrains_skia_FontMgrKt__1nDefault
 ```
 
-A breakpoint observed `FcPatternGetString` querying `"family"`
-at index `468344066` and returning `1`,
+A breakpoint observed `FcPatternGetString` querying `"family"` at index `468344066` and returning `1`,
 `FcResultNoMatch`.
 The installed binary compared the result with `3`,
 `FcResultNoId`,
 to exit the loop.
 Other nonzero results advanced to another iteration.
 
-The [Skia source at `src/ports/SkFontMgr_fontconfig.cpp:562`][skia-loop]
-matches that disassembly:
+The [Skia source at `src/ports/SkFontMgr_fontconfig.cpp:562`][skia-loop] matches that disassembly:
 
 ```cpp
 // JetBrains/skia, 5e54fca0283d12e0ad303d32aa87c7d13f25eef6
@@ -104,8 +101,7 @@ return FcResultNoId;
 Increasing the index cannot make an absent `family` property appear.
 The Java UI thread therefore stays inside native font initialization,
 before creating its visible window.
-The thread dump recorded 428,488.28 milliseconds of CPU time
-over 431.87 seconds in this path.
+The thread dump recorded 428,488.28 milliseconds of CPU time over 431.87 seconds in this path.
 
 The cache's creation history was not established.
 A fresh cache omitted these records,
@@ -174,8 +170,7 @@ Diagnostics used `systemd-run --user --scope` with `CPUQuota=100%`,
 and `IOWeight=10`.
 Font-cache rebuilding used `MemoryMax=1G`.
 GDB used `MemoryMax=2G` and `TasksMax=96`.
-The recovered application was left running in `toolbox-normal-recovery.scope`
-with `CPUQuota=200%`,
+The recovered application was left running in `toolbox-normal-recovery.scope` with `CPUQuota=200%`,
 `MemoryMax=1G`,
 `TasksMax=256`,
 and `IOWeight=10`.
@@ -184,8 +179,7 @@ and `IOWeight=10`.
 
 ### Rebuild the affected directory's cache and restart Toolbox
 
-The current cache was backed up to
-`$HOME/temp/agent/toolbox-fontconfig-before-repair-20261102`.
+The current cache was backed up to `$HOME/temp/agent/toolbox-fontconfig-before-repair-20261102`.
 This targeted rebuild succeeded:
 
 ```bash
@@ -215,8 +209,7 @@ A fully isolated future fixture must provide an explicit configuration containin
 
 ### Exclude the affected records for one process
 
-The temporary configuration at `$HOME/temp/agent/toolbox-font-filter.conf`
-included `/etc/fonts/fonts.conf`
+The temporary configuration at `$HOME/temp/agent/toolbox-font-filter.conf` included `/etc/fonts/fonts.conf`
 and rejected exact `file` patterns for the affected WOFF2 records.
 Launching with `FONTCONFIG_FILE` pointing to it also restored the window.
 
@@ -266,8 +259,7 @@ These searches do not exhaust the general Skia or JetBrains YouTrack trackers.
 - Supported use case:
   the installed Linux Toolbox invokes this Fontconfig backend during ordinary startup.
 - Contribution acceptance:
-  [JetBrains/skia `CONTRIBUTING:1`][skia-contributing] says
-  `Only Skiko specific changes are accepted here`
+  [JetBrains/skia `CONTRIBUTING:1`][skia-contributing] says `Only Skiko specific changes are accepted here`
   and routes general improvements upstream.
   This generic Fontconfig loop is therefore not an accepted change target in that fork.
   General Skia intake was not audited.

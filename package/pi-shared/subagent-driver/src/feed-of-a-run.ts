@@ -22,6 +22,10 @@ import type {
 export type Feed = {
   /**
    Writes one feed line, with how long the run has lasted.
+
+   The line goes to a write stream, so this returns before the line is in the file: a reader of the file sees it once the
+   stream has written it, and `close` is what waits for the last one. A reader that has to see every line of a run that is
+   still writing closes the feed first, as this package's own end of a run does.
    */
   readonly note: (entry: PiRecord,) => void;
 
@@ -87,7 +91,7 @@ export function startFeed({
   }
 
   return {
-    note: function note(entry: PiRecord,) {
+    note: function note(entry: PiRecord,): void {
       if (state.problem === undefined) {
         feed.write(`${JSON.stringify({
           t: now() - startedAt,
@@ -95,13 +99,13 @@ export function startFeed({
         },)}\n`,);
       }
     },
-    problem: function problem() {
+    problem: function problem(): RunFailure {
       return (state.problem === undefined) ? NO_RUN_FAILURE : {
         failed: true,
         problem: state.problem,
       };
     },
-    close: async function close() {
+    close: async function close(): Promise<void> {
       feed.end();
       /**
        The feed's last write, whose failure is the feed's problem wherever it shows.

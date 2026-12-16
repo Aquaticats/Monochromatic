@@ -14,6 +14,7 @@ import {
   InvalidBackpressureError,
   InvalidConcurrencyError,
   InvalidInputError,
+  InvalidKeyedInputError,
   MapperRequiredError,
   pMap,
   pMapIterable,
@@ -24,7 +25,7 @@ await describe({
   name: '',
   children: [
     it({
-      name: 'exports both mapper factories, the skip sentinel, and all four error classes',
+      name: 'exports both mapper factories, the skip sentinel, and every error class',
       fn: async () => {
         expect(typeof pMap,).toBe('function',);
         expect(typeof pMapIterable,).toBe('function',);
@@ -32,6 +33,7 @@ await describe({
         expect(typeof InvalidBackpressureError,).toBe('function',);
         expect(typeof InvalidConcurrencyError,).toBe('function',);
         expect(typeof InvalidInputError,).toBe('function',);
+        expect(typeof InvalidKeyedInputError,).toBe('function',);
         expect(typeof MapperRequiredError,).toBe('function',);
       },
     },),

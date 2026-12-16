@@ -20,8 +20,7 @@ The wrapper issue is [GitHub issue 6286](https://github.com/Aquaticats/Monochrom
 
 The wrapper asks the shared user manager for one global reload inside the commit path.
 A reload re-reads every unit of the user manager,
-and on this host it routinely outlasts the three-second subscription deadline the wrapper
-itself uses:
+and on this host it routinely outlasts the three-second subscription deadline the wrapper itself uses:
 
 - The retained journal holds 208 reloads.
 - Their median duration is 1635 ms.
@@ -58,8 +57,7 @@ With it,
 the delayed arm keeps the service and target,
 the control keeps them,
 and a unit whose bus really goes away still ends.
-Upstream `main` (`4c213bab55c53682e6e3af6353bd201a4b27ac2a`) and released `v262.2`
-carry the unmodified callbacks.
+Upstream `main` (`4c213bab55c53682e6e3af6353bd201a4b27ac2a`) and released `v262.2` carry the unmodified callbacks.
 Nothing is deployed in the host or the repository.
 
 ## Open work
@@ -142,8 +140,7 @@ The original agent run folder is
 `${HOME}/temp/agent/pi-runs/subagent-driver-a-real-batch-start-works-and-the-remaining-commands-are-usable-1`.
 Its `summary.json` names the full session file;
 its `feed.jsonl` truncates tool results.
-The session filename is
-`2026-11-12T05-58-16-907Z_01a1ce55-e049-76d8-9fc0-fe8eb6f98f8e.jsonl`.
+The session filename is `2026-11-12T05-58-16-907Z_01a1ce55-e049-76d8-9fc0-fe8eb6f98f8e.jsonl`.
 Relevant results are between `2026-11-12T06:19:00Z` and `2026-11-12T06:27:00Z`.
 The original command began at `2026-11-12T06:21:10.236Z` through the `process` tool,
 not the `bash` tool.

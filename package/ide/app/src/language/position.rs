@@ -15,28 +15,28 @@ use helix_core::Rope;
 /// What:
 ///  `OffsetEncoding` names the column unit one server negotiated (bytes,
 ///  UTF-16 units,
-///  or
-///       characters);
+///  or characters);
 ///  `lsp` holds the protocol's data types;
-///  the two `util` functions are Helix's
-///       own converters.
+///  the two `util` functions are Helix's own converters.
 /// Why:
-///  Reusing Helix's converters keeps the column arithmetic identical to the client that
-///      sends the document text.
+///  Reusing Helix's converters keeps the column arithmetic identical to the client that sends the document text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { type OffsetEncoding, lsp, lspPosToPos, posToLspPos } from 'helix-lsp';
 /// ```
 use helix_lsp::{
-    OffsetEncoding, lsp,
-    util::{lsp_pos_to_pos, pos_to_lsp_pos},
+    OffsetEncoding,
+    lsp,
+    util::{
+        lsp_pos_to_pos,
+        pos_to_lsp_pos,
+    },
 };
 
 /// What:
 ///  Convert a character offset into the line and column a server expects.
-///  `&Rope` lends the
-///       text read-only;
+///  `&Rope` lends the text read-only;
 ///  `usize` is the address-sized unsigned index Helix uses (siblings:
 ///  `u32`,
 ///       `u64`);
@@ -44,8 +44,7 @@ use helix_lsp::{
 ///  Rust's replacement for `T | undefined`.
 /// Why:
 ///  Helix's converter panics for an offset past the end of the text,
-///  so the bound is checked
-///      here and reported as "no position" instead.
+///  so the bound is checked here and reported as "no position" instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,14 +107,11 @@ pub fn to_lsp_range(
 
 /// What:
 ///  Convert a server position into a character offset of `text`,
-///  or nothing when the
-///       position names a line the text does not have.
+///  or nothing when the position names a line the text does not have.
 /// Why:
 ///  Helix's converter maps a line past the end to the end of the text;
-///  anything the
-///      application draws or navigates to must instead be rejected,
-///  because such a position
-///      belongs to another revision of the file.
+///  anything the application draws or navigates to must instead be rejected,
+///  because such a position belongs to another revision of the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,13 +142,11 @@ pub fn from_lsp_position(
 
 /// What:
 ///  Convert a server range into character offsets `(start, end)`.
-///  The parentheses form a
-///       tuple,
+///  The parentheses form a tuple,
 ///  a fixed pair of values.
 /// Why:
 ///  The start must be on an existing line;
-///  an end past the last line means "through the end
-///      of the text",
+///  an end past the last line means "through the end of the text",
 ///  which the protocol uses to include a final line break.
 ///
 /// In TS you'd write (pseudocode):

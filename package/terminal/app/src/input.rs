@@ -1,21 +1,16 @@
 //! Keyboard input encoding for terminal PTY writes.
 
 /// What:
-///      `const ...: &str` declares borrowed string constants for Slint-sent
-///           special-key names.
+///      `const ...: &str` declares borrowed string constants for Slint-sent special-key names.
 ///  Sibling `String` would allocate at runtime.
 /// Why:
-///       Keeping names in one place prevents the Slint callback and tests from
-///           disagreeing about non-printable keys.
+///       Keeping names in one place prevents the Slint callback and tests from disagreeing about non-printable keys.
 const KEY_BACKSPACE: &str = "Backspace";
 /// What:
 ///      `const KEY_TAB: &str = "Tab"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the Tab key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Tab key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the Tab byte (`\t`) for the PTY;
@@ -28,15 +23,13 @@ const KEY_BACKSPACE: &str = "Backspace";
 const KEY_TAB: &str = "Tab";
 /// What:
 ///      `const KEY_RETURN: &str = "Return"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
 ///           the sibling `String` would heap-allocate at runtime) holding
 ///           Slint's event name for the Return (Enter) key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the carriage-return byte (`\r`) for
-///           the PTY;
+///           against this constant to emit the carriage-return byte (`\r`) for the PTY;
 ///  one named literal keeps the callback and tests aligned.
 ///
 /// In TS you'd write (pseudocode):
@@ -46,11 +39,9 @@ const KEY_TAB: &str = "Tab";
 const KEY_RETURN: &str = "Return";
 /// What:
 ///      `const KEY_ESCAPE: &str = "Escape"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///           the sibling `String` would heap-allocate at runtime) holding
-///           Slint's event name for the Escape key.
+///           the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Escape key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the ESC byte (`\x1b`) for the PTY;
@@ -63,17 +54,14 @@ const KEY_RETURN: &str = "Return";
 const KEY_ESCAPE: &str = "Escape";
 /// What:
 ///      `const KEY_BACKTAB: &str = "Backtab"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///           the sibling `String` would heap-allocate at runtime) holding
-///           Slint's event name for Backtab (Shift+Tab).
+///           the sibling `String` would heap-allocate at runtime) holding Slint's event name for Backtab (Shift+Tab).
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the Backtab escape sequence
 ///           (`\x1b[Z`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,8 +70,7 @@ const KEY_ESCAPE: &str = "Escape";
 const KEY_BACKTAB: &str = "Backtab";
 /// What:
 ///      `const KEY_DELETE: &str = "Delete"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
 ///           the sibling `String` would heap-allocate at runtime) holding
 ///           Slint's event name for the forward-Delete key.
@@ -91,8 +78,7 @@ const KEY_BACKTAB: &str = "Backtab";
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the Delete escape sequence
 ///           (`\x1b[3~`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,17 +87,14 @@ const KEY_BACKTAB: &str = "Backtab";
 const KEY_DELETE: &str = "Delete";
 /// What:
 ///      `const KEY_INSERT: &str = "Insert"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///           the sibling `String` would heap-allocate at runtime) holding
-///           Slint's event name for the Insert key.
+///           the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Insert key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the Insert escape sequence
 ///           (`\x1b[2~`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,17 +103,14 @@ const KEY_DELETE: &str = "Delete";
 const KEY_INSERT: &str = "Insert";
 /// What:
 ///      `const KEY_UP_ARROW: &str = "UpArrow"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///           the sibling `String` would heap-allocate at runtime) holding
-///           Slint's event name for the Up-arrow key.
+///           the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Up-arrow key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the cursor-up escape sequence
 ///           (`\x1b[A`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,18 +119,14 @@ const KEY_INSERT: &str = "Insert";
 const KEY_UP_ARROW: &str = "UpArrow";
 /// What:
 ///      `const KEY_DOWN_ARROW: &str = "DownArrow"`.
-///  A borrowed
-///           compile-time string constant (`&str`,
-///  a view into bytes baked into
-///           the binary;
-///  the sibling `String` would heap-allocate at runtime)
-///           holding Slint's event name for the Down-arrow key.
+///  A borrowed compile-time string constant (`&str`,
+///  a view into bytes baked into the binary;
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Down-arrow key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the cursor-down escape sequence
 ///           (`\x1b[B`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,18 +135,14 @@ const KEY_UP_ARROW: &str = "UpArrow";
 const KEY_DOWN_ARROW: &str = "DownArrow";
 /// What:
 ///      `const KEY_LEFT_ARROW: &str = "LeftArrow"`.
-///  A borrowed
-///           compile-time string constant (`&str`,
-///  a view into bytes baked into
-///           the binary;
-///  the sibling `String` would heap-allocate at runtime)
-///           holding Slint's event name for the Left-arrow key.
+///  A borrowed compile-time string constant (`&str`,
+///  a view into bytes baked into the binary;
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Left-arrow key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the cursor-left escape sequence
 ///           (`\x1b[D`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,18 +151,14 @@ const KEY_DOWN_ARROW: &str = "DownArrow";
 const KEY_LEFT_ARROW: &str = "LeftArrow";
 /// What:
 ///      `const KEY_RIGHT_ARROW: &str = "RightArrow"`.
-///  A borrowed
-///           compile-time string constant (`&str`,
-///  a view into bytes baked into
-///           the binary;
-///  the sibling `String` would heap-allocate at runtime)
-///           holding Slint's event name for the Right-arrow key.
+///  A borrowed compile-time string constant (`&str`,
+///  a view into bytes baked into the binary;
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Right-arrow key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the cursor-right escape sequence
 ///           (`\x1b[C`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,18 +167,14 @@ const KEY_LEFT_ARROW: &str = "LeftArrow";
 const KEY_RIGHT_ARROW: &str = "RightArrow";
 /// What:
 ///      `const KEY_HOME: &str = "Home"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the Home key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Home key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the cursor-home escape sequence
 ///           (`\x1b[H`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,18 +183,14 @@ const KEY_RIGHT_ARROW: &str = "RightArrow";
 const KEY_HOME: &str = "Home";
 /// What:
 ///      `const KEY_END: &str = "End"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the End key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the End key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the cursor-end escape sequence
 ///           (`\x1b[F`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,17 +199,14 @@ const KEY_HOME: &str = "Home";
 const KEY_END: &str = "End";
 /// What:
 ///      `const KEY_PAGE_UP: &str = "PageUp"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///           the sibling `String` would heap-allocate at runtime) holding
-///           Slint's event name for the Page Up key.
+///           the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Page Up key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the Page Up escape sequence
 ///           (`\x1b[5~`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,17 +215,14 @@ const KEY_END: &str = "End";
 const KEY_PAGE_UP: &str = "PageUp";
 /// What:
 ///      `const KEY_PAGE_DOWN: &str = "PageDown"`.
-///  A borrowed compile-time
-///           string constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///           the sibling `String` would heap-allocate at runtime) holding
-///           Slint's event name for the Page Down key.
+///           the sibling `String` would heap-allocate at runtime) holding Slint's event name for the Page Down key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
 ///           against this constant to emit the Page Down escape sequence
 ///           (`\x1b[6~`) for the PTY;
-///  one named literal keeps the callback and
-///           tests in agreement.
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,18 +231,13 @@ const KEY_PAGE_UP: &str = "PageUp";
 const KEY_PAGE_DOWN: &str = "PageDown";
 /// What:
 ///      `const KEY_F1: &str = "F1"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F1 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F1 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F1 escape sequence (`\x1bOP`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F1 escape sequence (`\x1bOP`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,18 +246,13 @@ const KEY_PAGE_DOWN: &str = "PageDown";
 const KEY_F1: &str = "F1";
 /// What:
 ///      `const KEY_F2: &str = "F2"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F2 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F2 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F2 escape sequence (`\x1bOQ`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F2 escape sequence (`\x1bOQ`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,18 +261,13 @@ const KEY_F1: &str = "F1";
 const KEY_F2: &str = "F2";
 /// What:
 ///      `const KEY_F3: &str = "F3"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F3 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F3 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F3 escape sequence (`\x1bOR`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F3 escape sequence (`\x1bOR`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -337,18 +276,13 @@ const KEY_F2: &str = "F2";
 const KEY_F3: &str = "F3";
 /// What:
 ///      `const KEY_F4: &str = "F4"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F4 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F4 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F4 escape sequence (`\x1bOS`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F4 escape sequence (`\x1bOS`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,18 +291,13 @@ const KEY_F3: &str = "F3";
 const KEY_F4: &str = "F4";
 /// What:
 ///      `const KEY_F5: &str = "F5"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F5 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F5 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F5 escape sequence (`\x1b[15~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F5 escape sequence (`\x1b[15~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -377,18 +306,13 @@ const KEY_F4: &str = "F4";
 const KEY_F5: &str = "F5";
 /// What:
 ///      `const KEY_F6: &str = "F6"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F6 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F6 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F6 escape sequence (`\x1b[17~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F6 escape sequence (`\x1b[17~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -397,18 +321,13 @@ const KEY_F5: &str = "F5";
 const KEY_F6: &str = "F6";
 /// What:
 ///      `const KEY_F7: &str = "F7"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F7 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F7 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F7 escape sequence (`\x1b[18~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F7 escape sequence (`\x1b[18~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -417,18 +336,13 @@ const KEY_F6: &str = "F6";
 const KEY_F7: &str = "F7";
 /// What:
 ///      `const KEY_F8: &str = "F8"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F8 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F8 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F8 escape sequence (`\x1b[19~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F8 escape sequence (`\x1b[19~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -437,18 +351,13 @@ const KEY_F7: &str = "F7";
 const KEY_F8: &str = "F8";
 /// What:
 ///      `const KEY_F9: &str = "F9"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F9 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F9 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F9 escape sequence (`\x1b[20~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F9 escape sequence (`\x1b[20~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -457,18 +366,13 @@ const KEY_F8: &str = "F8";
 const KEY_F9: &str = "F9";
 /// What:
 ///      `const KEY_F10: &str = "F10"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F10 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F10 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F10 escape sequence (`\x1b[21~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F10 escape sequence (`\x1b[21~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -477,18 +381,13 @@ const KEY_F9: &str = "F9";
 const KEY_F10: &str = "F10";
 /// What:
 ///      `const KEY_F11: &str = "F11"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F11 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F11 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F11 escape sequence (`\x1b[23~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F11 escape sequence (`\x1b[23~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -497,18 +396,13 @@ const KEY_F10: &str = "F10";
 const KEY_F11: &str = "F11";
 /// What:
 ///      `const KEY_F12: &str = "F12"`.
-///  A borrowed compile-time string
-///           constant (`&str`,
+///  A borrowed compile-time string constant (`&str`,
 ///  a view into bytes baked into the binary;
-///  the
-///           sibling `String` would heap-allocate at runtime) holding Slint's
-///           event name for the F12 function key.
+///  the sibling `String` would heap-allocate at runtime) holding Slint's event name for the F12 function key.
 /// Why:
 ///       `encode_terminal_key` matches the incoming Slint key-event name
-///           against this constant to emit the F12 escape sequence (`\x1b[24~`)
-///           for the PTY;
-///  one named literal keeps the callback and tests in
-///           agreement.
+///           against this constant to emit the F12 escape sequence (`\x1b[24~`) for the PTY;
+///  one named literal keeps the callback and tests in agreement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -517,14 +411,16 @@ const KEY_F11: &str = "F11";
 const KEY_F12: &str = "F12";
 
 /// What:
-///      `pub fn encode_terminal_key(...) -> Option<Vec<u8>>` converts one
-///           Slint key event into bytes for a PTY.
-///  `Option` is Rust's
-///           `value | null`;
+///      `pub fn encode_terminal_key(...) -> Option<Vec<u8>>` converts one Slint key event into bytes for a PTY.
+///  `Option` is Rust's `value | null`;
 ///  `Vec<u8>` is a growable byte array.
 /// Why:
 ///       The UI should not know terminal escape sequences or control-byte math.
-pub fn encode_terminal_key(key_text: &str, control: bool, alt: bool) -> Option<Vec<u8>> {
+pub fn encode_terminal_key(
+    key_text: &str,
+    control: bool,
+    alt: bool,
+) -> Option<Vec<u8>> {
     // What:     `let encoded = ...?` tries control, named, and printable encoders.
     //           The `?` returns `None` if all encoders reject the key.
     // Why:      Modifier-only or unknown special keys should not write text to the shell.
@@ -545,11 +441,11 @@ pub fn encode_terminal_key(key_text: &str, control: bool, alt: bool) -> Option<V
         prefixed.extend(encoded);
         // What:     `Some(prefixed)` returns the present prefixed byte vector.
         // Why:      The caller should write these bytes to the PTY.
-        return Some(prefixed)
+        return Some(prefixed);
     } else {
         // What:     `Some(encoded)` returns the present unmodified byte vector.
         // Why:      No Alt prefix is needed.
-        return Some(encoded)
+        return Some(encoded);
     }
 }
 
@@ -561,7 +457,10 @@ pub fn encode_terminal_key(key_text: &str, control: bool, alt: bool) -> Option<V
 /// Why:
 ///  A chain of `Option::or_else` closures would capture `key_text` only to call each encoder;
 ///  early returns say the same order without closures.
-fn encode_unprefixed_key(key_text: &str, control: bool) -> Option<Vec<u8>> {
+fn encode_unprefixed_key(
+    key_text: &str,
+    control: bool,
+) -> Option<Vec<u8>> {
     if control && let Some(encoded) = encode_control_key(key_text) {
         return Some(encoded);
     }
@@ -599,12 +498,11 @@ fn encode_control_key(key_text: &str) -> Option<Vec<u8>> {
     let control_byte = first.to_ascii_uppercase() as u8 - b'A' + 1;
     // What:     `Some(vec![control_byte])` returns a one-byte vector.
     // Why:      The caller writes this control byte to the PTY.
-    return Some(vec![control_byte])
+    return Some(vec![control_byte]);
 }
 
 /// What:
-///      `fn encode_named_key(...) -> Option<Vec<u8>>` maps Slint special-key
-///           names to terminal byte sequences.
+///      `fn encode_named_key(...) -> Option<Vec<u8>>` maps Slint special-key names to terminal byte sequences.
 /// Why:
 ///       Arrows and editing keys are escape sequences,
 ///  not printable text.
@@ -670,12 +568,11 @@ fn encode_named_key(key_text: &str) -> Option<Vec<u8>> {
     };
     // What:     `Some(bytes.to_vec())` copies the borrowed byte slice into an owned vector.
     // Why:      The caller owns the returned bytes independently of this static mapping.
-    return Some(bytes.to_vec())
+    return Some(bytes.to_vec());
 }
 
 /// What:
-///      `fn encode_printable_text(...) -> Option<Vec<u8>>` converts ordinary
-///           Slint text into UTF-8 bytes.
+///      `fn encode_printable_text(...) -> Option<Vec<u8>>` converts ordinary Slint text into UTF-8 bytes.
 /// Why:
 ///       Printable input and paste-like key text should reach the shell unchanged.
 fn encode_printable_text(key_text: &str) -> Option<Vec<u8>> {
@@ -686,26 +583,21 @@ fn encode_printable_text(key_text: &str) -> Option<Vec<u8>> {
     }
     // What:     `Some(key_text.as_bytes().to_vec())` copies UTF-8 bytes from the string.
     // Why:      PTYs transport bytes, and terminals interpret UTF-8 text bytes.
-    return Some(key_text.as_bytes().to_vec())
+    return Some(key_text.as_bytes().to_vec());
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "input_tests.rs"] mod tests;`
-///           declares a test-only submodule whose code lives in the sibling
-///           file `input_tests.rs`.
-///  `#[cfg(test)]` gates it to test
-///           builds only;
-///  `#[path = "..."]` aims the module at a flat sibling
-///           file instead of the default `input/tests.rs`
+///           declares a test-only submodule whose code lives in the sibling file `input_tests.rs`.
+///  `#[cfg(test)]` gates it to test builds only;
+///  `#[path = "..."]` aims the module at a flat sibling file instead of the default `input/tests.rs`
 ///           subdirectory lookup.
-///  The file stays the `tests` CHILD of
-///           input,
+///  The file stays the `tests` CHILD of input,
 ///  so its `use super::*` reaches the module items
 ///           (including private ones) unchanged.
 /// Why:
 ///       Keep `input.rs` to production code;
-///  the tests live
-///           beside it without inflating this file or its max-lines budget
+///  the tests live beside it without inflating this file or its max-lines budget
 ///           (sibling `*_tests.rs` files are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):

@@ -31,13 +31,11 @@ configuration,
 assets and source-only helpers.
 That is not evidence of 55 untested products.
 
-The existing 1818-command semantic projection records builds or lints for
-`package/hall-monitor/daemon`,
+The existing 1818-command semantic projection records builds or lints for `package/hall-monitor/daemon`,
 `package/page-weight/cli`,
 `package/figma/kiwi`,
 `package/figma/to-penpot`,
-`package/hyperscript/core` and
-`package/rolldown-plugin/import-attributes`.
+`package/hyperscript/core` and `package/rolldown-plugin/import-attributes`.
 These roots contain 11 authored unit files;
 no owning test execution is joined for them in that projection.
 The import-attributes packed namespace import remains qualified separately from its transformation assertions.
@@ -78,8 +76,7 @@ Source-import tests do not establish compiled product-artifact coverage.
 A final [corrected capture](../audit/depot-local-node-capture-correction-2026-10-18.evidence.json)
 first proves it can retain both streams with explicit stdout and stderr markers.
 It reruns the same twelve files on the already-admitted derived fixture topology.
-All 179 product source-case labels and the nine separate harness-control labels
-join named debug `PASS` records.
+All 179 product source-case labels and the nine separate harness-control labels join named debug `PASS` records.
 The archive retains 24 exact streams:
 9990 stdout bytes and 92794 stderr bytes.
 No logger-internal diagnostic occurs in those captured streams.
@@ -297,8 +294,7 @@ The remaining outcomes are deliberately separated:
 
 - Source lint failures:
   `array-at` emitted denied `typescript/no-unsafe-assignment` warnings;
-  `const` and `numeric-format` emitted `test-import/require-eventual-artifact`
-  on their test aggregation imports;
+  `const` and `numeric-format` emitted `test-import/require-eventual-artifact` on their test aggregation imports;
   `zip-writer` emitted the same artifact rule plus unused-disable warnings.
   The source was not changed.
 - Experiment selector failures:
@@ -359,8 +355,7 @@ The failed default suites require separate investigation:
 - `conf-fork`:
   its cache-watch case did not meet a condition within 25,000 milliseconds.
 - `logger`:
-  its file-batch suite reports shared-Promise identity and malformed JSON assertions
-  during reentrant writes.
+  its file-batch suite reports shared-Promise identity and malformed JSON assertions during reentrant writes.
   A later sink verification timeout is a separate logged event,
   not the identified failing suite boundary.
 - `p-map-fork.fuzz`:
@@ -446,8 +441,7 @@ It starts with the cache lane's already exercised `tools-r1` snapshot,
 but verifies the current registry digest,
 binary hashes,
 and frozen dependency identities before use.
-Its expected snapshot digest is
-`sha256:9fb974fd32185c8afd5711370869d03e0f28e5b560c928eae324c20151ddeee8`.
+Its expected snapshot digest is `sha256:9fb974fd32185c8afd5711370869d03e0f28e5b560c928eae324c20151ddeee8`.
 Java/Rust preparation is shared;
 Android dependency warmth is not assumed.
 
@@ -490,13 +484,11 @@ command log,
 and APK hash was checked after downloading the artifact.
 The tracked source remained unchanged.
 
-The first collector failed its RELRO-end assertion on
-`lib/arm64-v8a/libandroidx.graphics.path.so`.
+The first collector failed its RELRO-end assertion on `lib/arm64-v8a/libandroidx.graphics.path.so`.
 That assertion was too broad:
 the same Android guidance explicitly permits an unaligned RELRO end in a dedicated LOAD
 with no subsequent writable data on the protected page.
-Actual `readelf --program-headers --wide` output shows RELRO
-`0x5c40 + 0x3c0 = 0x6000`,
+Actual `readelf --program-headers --wide` output shows RELRO `0x5c40 + 0x3c0 = 0x6000`,
 covering the complete writable LOAD at `0x5c40 + 0x390`;
 the next writable LOAD starts at `0x9fd0`,
 beyond the protected page ending at `0x8000`.
@@ -537,8 +529,7 @@ the successful assembly task alone does not close that artifact-consumer gap.
 
 The registry manifest digest matched the prepared snapshot.
 The helper's separate config-blob inspection exceeded its arbitrary 1 MiB limit:
-the actual descriptor is 6,502,729 bytes with media type
-`application/vnd.depot.thin.snapshot.config.v2+json`.
+the actual descriptor is 6,502,729 bytes with media type `application/vnd.depot.thin.snapshot.config.v2+json`.
 This is a thin block-map configuration,
 not an ordinary OCI `config.Env` array.
 Absence of an OCI field cannot establish environment or secret exclusion.
@@ -734,8 +725,7 @@ The profile is dispatched as run `39112145763`,
 with the API-confirmed workflow head `588275a55c7efefef93dbbc529078d31fdcfafd8`.
 It is now terminal:
 126 of 127 invocations passed.
-The `unused-export` default task fails 2 real consumer cases with
-`TypeError: analyzer.addFile is not a function`.
+The `unused-export` default task fails 2 real consumer cases with `TypeError: analyzer.addFile is not a function`.
 Its frozen type-check also reports `TS2339` for `addFile`,
 `referencesOf`,
 and the diagnostic's `module` property.
@@ -933,8 +923,7 @@ An intermediate ordering hypothesis was wrong:
 the actual pnpm dependency install had already completed.
 The incumbent coding-agent realpath/sibling lookup resolves the transitive SDK packages.
 
-Corrected immutable harness `47aef8d403e4151593725943456fa3b0a8bce626`
-ran as `39119985290`:
+Corrected immutable harness `47aef8d403e4151593725943456fa3b0a8bce626` ran as `39119985290`:
 78 of 79 owning invocations passed.
 The actual native build,
 subsequent type check,
@@ -1028,8 +1017,7 @@ The failed boundaries are:
   inputs,
   and nested assertions are retained.
 
-The original ZIP and source-bound logs are recorded in
-`depot-complete-coverage-typescript-fuzz-receipts.json.gz`.
+The original ZIP and source-bound logs are recorded in `depot-complete-coverage-typescript-fuzz-receipts.json.gz`.
 No gate was waived or refrozen.
 `depot-complete-coverage-typescript-fuzz-receipts.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
@@ -1048,8 +1036,7 @@ The complete-coverage and execution-complete flags remain false.
 Run `39123458425`,
 immutable harness `6328647d8b7113a920d777044944612f3bc47a58`,
 keeps the same frozen application source and original Playwright recipe.
-Its 45 owning invocations comprise 42 shared builds plus the neutral module-test browser owner
-separately for Chromium,
+Its 45 owning invocations comprise 42 shared builds plus the neutral module-test browser owner separately for Chromium,
 Firefox,
 and WebKit.
 That owner caps each actual Podman test container at 2 GiB and 2 CPUs with one worker.
@@ -1160,8 +1147,7 @@ The property owner requests 25 runs per browser property;
 its per-backend report remains in the exact task log.
 Both product page color-scheme screenshot assertions pass in every engine.
 
-The original root E2E discovery also imports the inactive
-`package-paused/webapp-edu/paper2vn/src/paper2vn.e2e.test.ts`
+The original root E2E discovery also imports the inactive `package-paused/webapp-edu/paper2vn/src/paper2vn.e2e.test.ts`
 and fails its missing `@monochromatic-dev/or-throw-core` import before any E2E body.
 The four active DOM specifications require explicit source-owner selectors;
 the terminal selector control is recorded in the active E2E section.
@@ -1169,8 +1155,7 @@ This discovery failure is retained rather than silently excluding the inactive r
 All terminal logs,
 original archive member hashes,
 native topology controls,
-and parsed browser cases are retained in
-`depot-complete-coverage-artifact-browser-receipts.json.gz`.
+and parsed browser cases are retained in `depot-complete-coverage-artifact-browser-receipts.json.gz`.
 `depot-complete-coverage-artifact-browser-receipts.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
@@ -1244,8 +1229,7 @@ workflow bytes,
 parsed E2E reports,
 compiler-generated cases,
 mutation report,
-and cleanup receipt are retained in
-`depot-complete-coverage-finite-owner-receipts.json.gz`.
+and cleanup receipt are retained in `depot-complete-coverage-finite-owner-receipts.json.gz`.
 Its 391550 bytes have SHA-256 `e93b3f330656a5f7c7c7c629d915cc70e0dda8a1bfdc8fb6ad826556bba264c7`.
 The desktop prerequisite,
 packed-install,
@@ -1350,8 +1334,7 @@ containing a five-minute signed GET URL and removed after the attempt.
 No branch or workflow secret isolation is claimed.
 The API's measured URL lifetime is 299 seconds at receipt time.
 
-The refreshed ledger records 37 completed job rows and USD3.9600
-committed and reserved compute against USD5,
+The refreshed ledger records 37 completed job rows and USD3.9600 committed and reserved compute against USD5,
 including the USD0.36 next reservation.
 The independent remaining queue retains proper installed consumers,
 actual current-source Mac/Windows desktop and logger host contexts,
@@ -1390,8 +1373,7 @@ containing a five-minute signed GET URL and removed after the attempt.
 No branch or workflow secret isolation is claimed.
 The API's measured URL lifetime is 299 seconds at receipt time.
 
-The refreshed ledger records 38 completed job rows and USD4.3200
-committed and reserved compute against USD5,
+The refreshed ledger records 38 completed job rows and USD4.3200 committed and reserved compute against USD5,
 including the USD0.36 next reservation.
 The independent remaining queue retains proper installed consumers,
 actual current-source Mac/Windows desktop and logger host contexts,
@@ -1433,8 +1415,7 @@ and no network.
 
 The corrected `.cjs` forwarder in native run `3125s62dwd`
 (job `nzkhw0wsbp`,
-attempt `htd1mcqk6t`)
-restores the immutable current-source compositor and desktop executables without rebuilding.
+attempt `htd1mcqk6t`) restores the immutable current-source compositor and desktop executables without rebuilding.
 The actual unchanged E2E owner emits 69 `PASS` outcomes,
 one authored Wayland modifier-repeat skip,
 and 20 PNG captures,
@@ -1442,8 +1423,7 @@ then throws `CheckFailureError` waiting for the thirty-track folder at `wide-int
 This is a source wait boundary,
 not a passed complete desktop suite.
 The same invocation does not execute the six sessions after `wide`.
-Artifact `01a14f43-320d-7a25-8de3-1d00d38d4552`
-is 1274818 bytes with SHA-256
+Artifact `01a14f43-320d-7a25-8de3-1d00d38d4552` is 1274818 bytes with SHA-256
 `027bfe42ff2cbcba19dd705b5675867e0355d91a307f009a029b7d50adf586a4`;
 96 members expand to 26811016 bytes with recorded log hashes verified.
 The consumer records 635 actual working input files and 8201667 working bytes
@@ -1723,8 +1703,7 @@ Windows is a Developer capability;
 macOS requires the existing Startup trial availability.
 No subscription change is performed or implied.
 Source test assertions remain unchanged.
-The explicit nextest scheduler adapter adds only
-`--no-fail-fast`,
+The explicit nextest scheduler adapter adds only `--no-fail-fast`,
 preserving default build/test concurrency and retaining original/adapted hashes.
 Actual compiler host and emitted binary architecture are checked before native-consumer credit.
 
@@ -1760,8 +1739,7 @@ The frozen application is not executed by these disposable local harness control
 No cloud allocation occurred for the superseded preparation.
 The public reservation remains USD0 and the separate Depot reservation remains USD1.92.
 The updated admission gzip is 25554 bytes,
-SHA-256
-`c25fc9c62a39f31922736e61ba53fe71217c96e0c77497a613543962331a5ef3`.
+SHA-256 `c25fc9c62a39f31922736e61ba53fe71217c96e0c77497a613543962331a5ef3`.
 
 ## Current-source public host handoff and finite recovery
 
@@ -1800,8 +1778,7 @@ Application assertions and frozen owners are unchanged.
 
 The same five public contexts are admitted for one bounded recovery matrix,
 maximum one parallel job and 30 minutes per job.
-The ledger has 48 completed owned rows and USD4.7280 committed and reserved
-under the original USD5 guard;
+The ledger has 48 completed owned rows and USD4.7280 committed and reserved under the original USD5 guard;
 the USD6 fallback is unused.
 The separately admitted Depot OS profile remains unallocated with USD1.92 reserved under its USD2 guard.
 The immutable first-handoff evidence is `depot-current-host-first-handoff-2026-10-18.evidence.json.gz`,
@@ -2139,8 +2116,7 @@ The public GNU terminal evidence (`../audit/depot-current-host-gnu-owner-2026-10
 1,494 unique binary/case identities ran,
 with 1,492 passed,
 two failed and one summary-only skip.
-The failures are the unreadable-session-path/logging case and
-`watch::tests::a_burst_of_changes_requests_one_rescan`.
+The failures are the unreadable-session-path/logging case and `watch::tests::a_burst_of_changes_requests_one_rescan`.
 No cause,
 provider attribution or flake rate is established.
 The original source assertions remain unchanged.

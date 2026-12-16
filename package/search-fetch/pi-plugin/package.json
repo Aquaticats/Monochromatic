@@ -1,12 +1,13 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/search-fetch-pi-plugin",
-  "description": "Exa-first search and Linkup-first fetch extension for pi with global host blocklist enforcement",
+  "description": "DeepSeek-first search and fetch extension for pi with global host blocklist enforcement",
   "type": "module",
   "private": true,
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/search-fetch/pi-plugin"
   },
   "exports": {
@@ -27,6 +28,7 @@
   "keywords": [
     "pi-package",
     "pi-extension",
+    "deepseek",
     "exa",
     "linkup",
     "search"
@@ -38,6 +40,7 @@
   "dependencies": {
     "@monochromatic-dev/search-fetch-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
     "valibot": "catalog:"
   },
   "devDependencies": {
@@ -49,5 +52,6 @@
     "@types/node": "catalog:",
     "typebox": "catalog:",
     "typescript": "catalog:"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/search-fetch/pi-plugin"
 }

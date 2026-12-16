@@ -15,6 +15,11 @@
 //!  a folder that uses nothing needs no `uses` folder because Git cannot store an empty one;
 //!  a glob re-export (`pub use folder::*`) is a finding of its own,
 //!  because it hides which folder an item comes from.
+//!  Where each part of the rule lives:
+//!  `layout_folder_links_entries` holds the findings about one folder's links,
+//!  `layout_folder_links_loops` holds the loops each folder and each entry sits in,
+//!  `layout_folder_links_own_file_loops` holds the loop a group's own file closes,
+//!  and `layout_folder_links_tolerated_uses` holds what the allow list tolerates.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,209 +27,104 @@
 //! ```
 
 /// Import the finding shape,
-///  the link reader,
+///  the list that tolerates findings,
+///  the folder uses,
 ///  the group checks,
-///  the folder uses and loops,
-///  the tree and the resolver.
+///  the tree and the uses.
 use crate::{
-    layout_finding::{LayoutFinding, shown},
-    layout_folder_uses::{FolderUses, Proof, group_by_folder, use_loops},
+    layout_allow_list::{
+        AllowList,
+        dead_entry_findings,
+        tolerated,
+    },
+    layout_finding::{
+        LayoutFinding,
+        unique_keys,
+    },
+    layout_folder_uses::{
+        FolderUses,
+        group_by_folder,
+        loop_membership,
+        use_loops,
+    },
     layout_group_entries::find_groups,
-    layout_group_folders::{group_findings, group_loops, links_group},
-    layout_link_entries::{USES_FOLDER, link_command, read_links},
+    layout_group_folders::{
+        group_findings,
+        group_loops,
+    },
     layout_module_tree::ModuleTree,
-    layout_module_uses::{ModuleUse, folder_of},
-    layout_path_resolution::resolve_path,
+    layout_module_uses::{
+        ModuleUse,
+        folder_of,
+    },
+};
+/// Import the findings about one folder's links,
+///  the loops each folder sits in,
+///  the loop a group's own file closes,
+///  and what the allow list tolerates.
+use crate::{
+    layout_folder_links_entries::{
+        check_one_folder,
+        folder_below_uses,
+        glob_reexports,
+    },
+    layout_folder_links_loops::{
+        FolderLoops,
+        LoopGraph,
+        loops_of_each_folder,
+        own_loop_search,
+    },
+    layout_folder_links_own_file_loops::{
+        OwnFileLoop,
+        group_own_loop_uses,
+        held_own_file_loops,
+        uses_inside_a_reported_own_file_loop,
+        uses_joining_a_tolerated_own_file_loop,
+    },
+    layout_folder_links_tolerated_uses::{
+        live_use_entries,
+        new_loop_uses,
+        tolerated_loops,
+        without_tolerated,
+    },
 };
 /// Import ordered collections and native paths.
 use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::{Path, PathBuf},
+    collections::{
+        BTreeMap,
+        BTreeSet,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
-/// What:
-///  The finding for a folder that uses another with no link.
-/// Why:
-///  It is anchored on the reference that proves the use and says how to add the link.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function missingLink(from: Path, to: Path, proof: Proof, base: Path): LayoutFinding;
-/// ```
-fn missing_link(from: &Path, to: &Path, proof: &Proof, base: &Path) -> LayoutFinding {
-    return LayoutFinding {
-        file: proof.file.clone(),
-        line: proof.line,
-        message: format!(
-            "{} uses the folder {} (`{}`) but {}/{USES_FOLDER} has no link to it.",
-            shown(from, base),
-            shown(to, base),
-            proof.text,
-            shown(from, base)
-        ),
-        help: Some(format!("Create the link: {}", link_command(from, to, base))),
-    };
-}
-
-/// What:
-///  The findings for the links of one folder:
-///  the bad entries,
-///  the links to folders the code does not use,
-///  and the used folders without a link.
-/// Why:
-///  A link is right exactly when the code uses its target.
-///  A group is never a target:
-///  a link to one is a finding of the group checks' kind,
-///  and a group the code names is reported by the group checks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkOneFolder(folder: Path, used: Map<Path, Proof>, links: LinkRead, groups: Set<Path>, base: Path): LayoutFinding[];
-/// ```
-fn check_one_folder(
-    folder: &Path,
-    used: Option<&BTreeMap<PathBuf, Proof>>,
-    sources: &BTreeMap<PathBuf, PathBuf>,
-    groups: &BTreeSet<PathBuf>,
-    base: &Path,
-) -> Vec<LayoutFinding> {
-    let read = read_links(folder, sources, base);
-    let mut findings: Vec<LayoutFinding> = read.findings;
-    let mut linked: BTreeSet<&PathBuf> = BTreeSet::<&PathBuf>::new();
-    for link in &read.links {
-        linked.insert(&link.target);
-    }
-    let empty: BTreeMap<PathBuf, Proof> = BTreeMap::<PathBuf, Proof>::new();
-    let needed: &BTreeMap<PathBuf, Proof> = used.unwrap_or(&empty);
-    for link in &read.links {
-        if needed.contains_key(&link.target) {
-            continue;
-        }
-        if groups.contains(&link.target) {
-            findings.push(links_group(link, base));
-            continue;
-        }
-        findings.push(LayoutFinding {
-            file: link.entry.clone(),
-            line: 0,
-            message: format!(
-                "{} links to the folder {}, but no code in {} uses it.",
-                shown(&link.entry, base),
-                shown(&link.target, base),
-                shown(folder, base)
-            ),
-            help: Some(String::from(
-                "Remove the link, or use the folder it points to.",
-            )),
-        });
-    }
-    for (target, proof) in needed {
-        // A group the code names is reported by the group checks.
-        if groups.contains(target) {
-            continue;
-        }
-        if !linked.contains(target) {
-            findings.push(missing_link(folder, target, proof, base));
-        }
-    }
-    return findings;
-}
-
-/// What:
-///  The findings for glob re-exports that name a module of this package.
-/// Why:
-///  After `pub use folder::*;` a path through the re-exporting module names the re-exporter,
-///  while the item lives in `folder`;
-///  the folders' links then cannot show who really depends on whom.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function globReexports(tree: ModuleTree, base: Path): LayoutFinding[];
-/// ```
-fn glob_reexports(tree: &ModuleTree, base: &Path) -> Vec<LayoutFinding> {
-    let mut seen: BTreeSet<(PathBuf, usize)> = BTreeSet::<(PathBuf, usize)>::new();
-    let mut findings: Vec<LayoutFinding> = Vec::<LayoutFinding>::new();
-    for (index, module) in tree.modules.iter().enumerate() {
-        for reference in &module.references {
-            if !(reference.raw.glob && reference.raw.reexport) {
-                continue;
-            }
-            let Some(target) = resolve_path(tree, index, reference.raw.segments.as_slice(), false)
-            else {
-                continue;
-            };
-            if target == index || !seen.insert((module.file.clone(), reference.line)) {
-                continue;
-            }
-            findings.push(LayoutFinding {
-                file: module.file.clone(),
-                line: reference.line,
-                message: format!(
-                    "`pub use {}::*` re-exports every item of the module in {}, so a path through {} no longer shows which folder defines an item.",
-                    reference.raw.segments.join("::"),
-                    shown(&folder_of(tree, target), base),
-                    shown(&module.file, base)
-                ),
-                help: Some(String::from(
-                    "Name the items (`pub use path::{A, B};`), or let callers use the defining folder's path.",
-                )),
-            });
-        }
-    }
-    return findings;
-}
-
-/// What:
-///  The findings for source folders that sit below a folder named `uses`.
-/// Why:
-///  `uses` holds links only;
-///  a module file below it means the tree was reached through a link or the layout is confused.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function folderBelowUses(folders: Path[], base: Path): LayoutFinding[];
-/// ```
-fn folder_below_uses(folders: &[PathBuf], base: &Path) -> Vec<LayoutFinding> {
-    let mut findings: Vec<LayoutFinding> = Vec::<LayoutFinding>::new();
-    for folder in folders {
-        let Ok(below) = folder.strip_prefix(base) else {
-            continue;
-        };
-        let mut named_uses: bool = false;
-        for part in below.components() {
-            if part.as_os_str() == USES_FOLDER {
-                named_uses = true;
-            }
-        }
-        if named_uses {
-            findings.push(LayoutFinding {
-                file: folder.clone(),
-                line: 0,
-                message: format!(
-                    "{} holds module files but is below a folder named {USES_FOLDER}, which may hold links only.",
-                    shown(folder, base)
-                ),
-                help: None,
-            });
-        }
-    }
-    return findings;
-}
+/// Counters of the walks one folder rule run did,
+///  for the cost controls;
+///  the full block is the top doc of `layout_folder_links_counted_work.rs`.
+#[cfg(test)]
+#[path = "layout_folder_links_counted_work.rs"]
+pub(crate) mod counted_work;
 
 /// What:
 ///  Check the folder rule over a package.
 /// Why:
 ///  `base` is the package folder;
 ///  folders are the folders of the production module files in the tree.
+///  `allow` is the list the rule's `allow` option names,
+///  and the links are always checked against every use,
+///  because a `uses` folder shows who depends on whom however the list reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkFolderLinks(tree: ModuleTree, uses: ModuleUse[], base: Path): LayoutFinding[];
+/// function checkFolderLinks(tree: ModuleTree, uses: ModuleUse[], base: Path, allow?: AllowList): LayoutFinding[];
 /// ```
 pub fn check_folder_links(
     tree: &ModuleTree,
     uses: &[ModuleUse],
     base: &Path,
+    allow: Option<&AllowList>,
 ) -> Vec<LayoutFinding> {
     let mut folders: BTreeSet<PathBuf> = BTreeSet::<PathBuf>::new();
     for index in 0..tree.modules.len() {
@@ -253,18 +153,85 @@ pub fn check_folder_links(
             base,
         ));
     }
+    // What: the list as this package's rule asks it, already in the one spelling a key writes.
+    // Why: the reader read every listed path back against this package folder,
+    // so one spelling decides tolerance, death and a repeat, in both rules alike.
+    let listed: Option<&AllowList> = allow;
+    let untolerated: FolderUses = match listed {
+        Some(list) => without_tolerated(&grouped, list, base),
+        None => grouped.clone(),
+    };
     findings.extend(use_loops(
         folder_list.as_slice(),
-        &grouped,
+        &untolerated,
         base,
         "folders",
         None,
     ));
     findings.extend(group_findings(tree, &groups, &grouped, &sources, base));
-    findings.extend(group_loops(&groups, &grouped, base));
+    findings.extend(group_loops(&groups, &untolerated, base));
     findings.extend(glob_reexports(tree, base));
     findings.extend(folder_below_uses(folder_list.as_slice(), base));
-    return findings;
+    let loops: FolderLoops = loops_of_each_folder(&folder_list, &grouped, &groups);
+    // A group's own file makes no entry edge, so only this check sees a loop it closes;
+    // the searched graph holds those uses as edges, so a loop that two own-file uses close is seen too.
+    let (search_nodes, search): (Vec<PathBuf>, FolderUses) = own_loop_search(&groups, &grouped);
+    // What: the loop each entry of the searched graph is in.
+    // Why: two entries close a loop exactly when they share one, so one pass over the graph answers every use.
+    let own_loops: BTreeMap<PathBuf, usize> = loop_membership(search_nodes.as_slice(), &search);
+    let own_file_loops: Vec<OwnFileLoop> =
+        group_own_loop_uses(&grouped, &search, &own_loops, &loops, &groups, base);
+    findings.extend(
+        own_file_loops
+            .iter()
+            .map(|item| return item.finding.clone()),
+    );
+    // Every key names one finding before a line can tolerate it, so a second finding of one shape is reported.
+    unique_keys(&mut findings);
+    let Some(list) = listed else {
+        return findings;
+    };
+    let reported_loops: FolderLoops = loops_of_each_folder(&folder_list, &untolerated, &groups);
+    let tolerated_loops: BTreeSet<(LoopGraph, usize)> =
+        tolerated_loops(&grouped, &loops, list, &groups, base);
+    findings.extend(new_loop_uses(
+        &grouped,
+        &loops,
+        &reported_loops,
+        &tolerated_loops,
+        list,
+        &groups,
+        base,
+    ));
+    // A line for an own-file use holds the loop the entries make,
+    // so a use that joins that loop is a finding too, and every other use of the loop is recorded by a `uses` line.
+    let (held, reported): (BTreeSet<usize>, BTreeSet<usize>) =
+        held_own_file_loops(&own_file_loops, &own_loops, list);
+    findings.extend(uses_inside_a_reported_own_file_loop(
+        &grouped, &own_loops, &reported, &loops, list, &groups, base,
+    ));
+    findings.extend(uses_joining_a_tolerated_own_file_loop(
+        &grouped, &own_loops, &held, &loops, list, &groups, base,
+    ));
+    let (mut kept, mut used): (Vec<LayoutFinding>, BTreeSet<usize>) = tolerated(findings, list);
+    used.extend(live_use_entries(
+        &grouped, &loops, &own_loops, list, &groups, base,
+    ));
+    // What: every module file of the package, so a dead line can tell a file name its folder holds from one it does not.
+    // Why: a line that spells a real module file's own name is dead for another reason than a mistyped name.
+    let module_files: BTreeSet<PathBuf> = tree
+        .modules
+        .iter()
+        .map(|module| return module.file.clone())
+        .collect::<BTreeSet<PathBuf>>();
+    kept.extend(dead_entry_findings(
+        list,
+        &used,
+        &folders,
+        &module_files,
+        base,
+    ));
+    return kept;
 }
 
 /// Controls of the folder rule stay outside release artifacts.

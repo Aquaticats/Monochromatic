@@ -1,7 +1,16 @@
 //! The notice text and the lookup facts of every state.
 
-use super::{Failed, Provided, ToolchainState};
-use std::path::{Path, PathBuf};
+use super::{
+    COMMAND_LINE,
+    Failed,
+    INSTALL_TASK,
+    Provided,
+    ToolchainState,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 fn provided() -> ToolchainState {
     return ToolchainState::Provided(Provided {
@@ -42,7 +51,7 @@ fn directories_and_warnings_exist_only_when_the_toolchain_provided_them() {
 #[test]
 fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
     let state = ToolchainState::Failed(Failed {
-        message: "Error: toolchain.lock.json is unreadable".to_string(),
+        message: "Error: chromapm.lock.json is unreadable".to_string(),
     });
     let paragraphs = state.advisory(Path::new("/work/project one"));
     assert_eq!(paragraphs.len(), 3);
@@ -54,8 +63,9 @@ fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
         paragraphs[0].contains("looked up on PATH only"),
         "{paragraphs:?}"
     );
+    assert!(paragraphs[1].contains(COMMAND_LINE), "{paragraphs:?}");
     assert!(
-        paragraphs[1].contains("mpm-shadow bin --json"),
+        paragraphs[1].contains(&format!("mise run {INSTALL_TASK}")),
         "{paragraphs:?}"
     );
     assert!(
@@ -68,15 +78,14 @@ fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
     );
     assert_eq!(
         paragraphs[2],
-        "the toolchain lookup said: Error: toolchain.lock.json is unreadable"
+        "the toolchain lookup said: Error: chromapm.lock.json is unreadable"
     );
 }
 
 #[test]
 fn a_failure_that_stopped_the_run_points_at_the_run() {
     let state = ToolchainState::Failed(Failed {
-        message: "`mpm-shadow bin --json` did not finish within 10 s and was stopped"
-            .to_string(),
+        message: "`chromapm bin --json` did not finish within 10 s and was stopped".to_string(),
     });
     let paragraphs = state.advisory(Path::new("/work/project"));
     assert_eq!(paragraphs.len(), 3);
@@ -132,7 +141,7 @@ fn only_a_message_that_begins_with_bubblewraps_prefix_is_the_sandbox() {
             false,
         ),
         (
-            "`mpm-shadow bin --json` did not finish within 10 s and was stopped",
+            "`chromapm bin --json` did not finish within 10 s and was stopped",
             false,
         ),
         ("node: the word bwrap: appears later", false),

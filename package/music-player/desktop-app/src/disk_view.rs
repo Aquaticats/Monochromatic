@@ -4,13 +4,11 @@
 //! What:
 //! `Disk` answers what one path is,
 //! what a folder holds directly,
-//! and which tracks a whole subtree holds in
-//! queue order;
+//! and which tracks a whole subtree holds in queue order;
 //! `RealDisk` answers from the file system with the same rules as the folder walk.
 //! Why:
 //! the planner must be tested with a million tracks,
-//! and a million files on disk are too slow to create in the
-//! normal suite;
+//! and a million files on disk are too slow to create in the normal suite;
 //! the trait lets the large test answer from memory while the small tests use real files.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,13 +20,11 @@
 /// `use std::path::{Path, PathBuf};` imports two path types:
 /// `Path`,
 /// a borrowed read-only view of a path,
-/// and
-/// `PathBuf`,
+/// and `PathBuf`,
 /// an owned and growable path.
 /// Siblings:
 /// `&str` and `String` are the text-only counterparts,
-/// which cannot
-/// hold file names that are not valid UTF-8.
+/// which cannot hold file names that are not valid UTF-8.
 /// Why:
 /// the trait methods look at paths they are given (`&Path`) and hand back paths they found (`PathBuf`).
 ///
@@ -36,12 +32,14 @@
 /// ```ts
 /// // Paths are plain strings in TypeScript; there is no Path or PathBuf to import.
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// `use crate::playback::is_audio_file;` imports the audio-extension test from `src/playback.rs`.
-/// `crate::` means
-/// "from the root of this crate".
+/// `crate::` means "from the root of this crate".
 /// Why:
 /// a file is a track only if its extension is in the audio allowlist,
 /// which the folder walk also uses,
@@ -58,11 +56,9 @@ use crate::playback::is_audio_file;
 /// a tagged union
 /// whose cases carry no data.
 /// `pub(crate)` makes it visible inside this crate only (siblings:
-/// plain `pub` reaches other
-/// crates;
+/// plain `pub` reaches other crates;
 /// no keyword is private to the file).
-/// `#[derive(Clone, Copy, Debug, PartialEq, Eq)]` asks the compiler to write
-/// five standard abilities:
+/// `#[derive(Clone, Copy, Debug, PartialEq, Eq)]` asks the compiler to write five standard abilities:
 /// `Clone` and `Copy` (a value is duplicated by copying bits,
 /// so passing it never uses it up),
 /// `Debug` (printing with `{:?}`),
@@ -72,8 +68,7 @@ use crate::playback::is_audio_file;
 /// a folder leads to more of them,
 /// and anything else (a missing path,
 /// a text file,
-/// a
-/// sidecar) is not listed.
+/// a sidecar) is not listed.
 /// Deriving `Copy` makes the value behave like a number:
 /// the callers compare and pass it freely.
 /// Gotcha:
@@ -135,11 +130,9 @@ pub(crate) enum EntryKind {
 
 /// What:
 /// `pub(crate) trait Disk { kind, entries, walk }` declares an interface:
-/// a list of method signatures that any type
-/// may implement.
+/// a list of method signatures that any type may implement.
 /// A `trait` is the closest thing Rust has to a TypeScript `interface`,
-/// and a type opts in with a separate
-/// `impl Trait for Type` block.
+/// and a type opts in with a separate `impl Trait for Type` block.
 /// Why:
 /// see the module description;
 /// the planner takes any `Disk`,
@@ -152,11 +145,9 @@ pub(crate) enum EntryKind {
 pub(crate) trait Disk {
     /// What:
     /// `fn kind(&self, path: &Path) -> EntryKind;` is a method signature with no body (the `;` ends it).
-    /// `&self` is a
-    /// read-only borrow of the object the method is called on;
+    /// `&self` is a read-only borrow of the object the method is called on;
     /// `&Path` is a read-only borrow of the argument;
-    /// `-> EntryKind`
-    /// is the return type.
+    /// `-> EntryKind` is the return type.
     /// Why:
     /// what a path is right now decides whether the queue removes,
     /// adds or looks at it again.
@@ -165,29 +156,33 @@ pub(crate) trait Disk {
     /// ```ts
     /// kind(path: string): EntryKind;
     /// ```
-    fn kind(&self, path: &Path) -> EntryKind;
+    fn kind(
+        &self,
+        path: &Path,
+    ) -> EntryKind;
     /// What:
     /// `fn entries(&self, folder: &Path) -> Vec<(PathBuf, EntryKind)>;` is a signature that answers a growable list of
     /// pairs.
     /// `Vec<T>` is an owned,
     /// growable list (siblings:
     /// `&[T]` is a borrowed view of one,
-    /// and `[T; N]` is a fixed-size
-    /// array);
+    /// and `[T; N]` is a fixed-size array);
     /// `(PathBuf, EntryKind)` is a tuple,
     /// a fixed pair like TypeScript's `[string, EntryKind]`.
     /// Why:
     /// a folder event is answered by the folder's own entries;
     /// a `Vec` is returned,
     /// not a slice,
-    /// because the list is
-    /// built here and the caller keeps it.
+    /// because the list is built here and the caller keeps it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// entries(folder: string): [string, EntryKind][];
     /// ```
-    fn entries(&self, folder: &Path) -> Vec<(PathBuf, EntryKind)>;
+    fn entries(
+        &self,
+        folder: &Path,
+    ) -> Vec<(PathBuf, EntryKind)>;
     /// What:
     /// `fn walk(&self, folder: &Path) -> Vec<PathBuf>;` is a signature that answers an owned list of paths.
     /// Why:
@@ -199,14 +194,16 @@ pub(crate) trait Disk {
     /// ```ts
     /// walk(folder: string): string[];
     /// ```
-    fn walk(&self, folder: &Path) -> Vec<PathBuf>;
+    fn walk(
+        &self,
+        folder: &Path,
+    ) -> Vec<PathBuf>;
 }
 
 /// What:
 /// `pub(crate) struct RealDisk;` declares a struct with no fields (a unit struct).
 /// It holds no data;
-/// it exists only
-/// to carry the `Disk` methods for the real file system.
+/// it exists only to carry the `Disk` methods for the real file system.
 /// Why:
 /// the running player asks the real disk,
 /// with the folder walk's own rules.
@@ -219,26 +216,26 @@ pub(crate) struct RealDisk;
 
 /// What:
 /// `fn kind_of(path: &Path, file_type: std::fs::FileType) -> EntryKind` classifies one entry by its type,
-/// the way
-/// the folder walk does.
+/// the way the folder walk does.
 /// `std::fs::FileType` is the standard library's answer to "folder,
 /// file or symlink",
-/// spelled with
-/// its full path because it was not imported.
+/// spelled with its full path because it was not imported.
 /// It is taken by value;
 /// it is a small value that the library lets you copy.
 /// Why:
 /// a folder entry says whether it is a folder;
 /// a symlink needs one more look to see whether it leads to a file,
-/// and a
-/// symlink to a folder is not followed,
+/// and a symlink to a folder is not followed,
 /// so the planner and the walk list the same tracks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const kindOf = (path: string, type: FileType): EntryKind => type.isDir() ? "Folder" : isAudio(path) && ... ? "Track" : "Other";
 /// ```
-fn kind_of(path: &Path, file_type: std::fs::FileType) -> EntryKind {
+fn kind_of(
+    path: &Path,
+    file_type: std::fs::FileType,
+) -> EntryKind {
     // What:     `if file_type.is_dir() { return EntryKind::Folder; }` checks the type and leaves early. `EntryKind::Folder`
     //           names one case of the enum; `::` joins the enum's name and the case.
     // Why:      A directory is a folder whatever its name looks like.
@@ -295,7 +292,10 @@ impl Disk for RealDisk {
     /// ```ts
     /// kind(path: string): EntryKind { try { return kindOf(path, lstatSync(path)); } catch (e) { return "Missing"; } }
     /// ```
-    fn kind(&self, path: &Path) -> EntryKind {
+    fn kind(
+        &self,
+        path: &Path,
+    ) -> EntryKind {
         // What:     `return match std::fs::symlink_metadata(path) { ... };` asks the file system for the path's metadata and
         //           takes the answer apart. `symlink_metadata` answers a `Result`: `Ok(metadata)` on success and `Err(error)`
         //           on failure, Rust's stand-in for a call that may throw. `match` has one arm per case. The `;` after the
@@ -374,7 +374,10 @@ impl Disk for RealDisk {
     /// ```ts
     /// entries(folder: string): [string, EntryKind][] { return readdirSync(folder).map(...).filter(...); }
     /// ```
-    fn entries(&self, folder: &Path) -> Vec<(PathBuf, EntryKind)> {
+    fn entries(
+        &self,
+        folder: &Path,
+    ) -> Vec<(PathBuf, EntryKind)> {
         // What:     `let listing = match std::fs::read_dir(folder) { Ok(listing) => listing, Err(error) => { ...; return Vec::new(); } };`
         //           opens the folder for reading. `read_dir` answers a `Result`; the success arm hands the listing out (it
         //           becomes the value of the `match` and so of `listing`), and the failure arm logs and leaves the method
@@ -442,7 +445,10 @@ impl Disk for RealDisk {
     /// ```ts
     /// walk(folder: string): string[] { return scanStreaming(folder, Infinity, () => {}); }
     /// ```
-    fn walk(&self, folder: &Path) -> Vec<PathBuf> {
+    fn walk(
+        &self,
+        folder: &Path,
+    ) -> Vec<PathBuf> {
         // What:     `return crate::scan_stream::scan_streaming(folder, usize::MAX, &mut
         //           crate::scan_stream::ignore_batch);` runs the same walk the first scan uses. `usize::MAX` is a
         //           batch size so large that no batch is ever reported, and `ignore_batch` is the named function
@@ -454,6 +460,10 @@ impl Disk for RealDisk {
         // ```ts
         // return scanStreaming(folder, Number.MAX_SAFE_INTEGER, () => {});
         // ```
-        return crate::scan_stream::scan_streaming(folder, usize::MAX, &mut crate::scan_stream::ignore_batch);
+        return crate::scan_stream::scan_streaming(
+            folder,
+            usize::MAX,
+            &mut crate::scan_stream::ignore_batch,
+        );
     }
 }

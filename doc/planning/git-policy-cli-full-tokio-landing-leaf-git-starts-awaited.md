@@ -12,8 +12,7 @@
 - What this run was asked to do,
   in the plan's own order:
   the next leaf-first piece of step T12,
-  which the section
-  "the landing's own state and its side-reference questions are awaited faces" leaves as
+  which the section "the landing's own state and its side-reference questions are awaited faces" leaves as
   "the landing's body (`landing/service_land_batch_body.rs`) and everything it calls,
   then the loop that lands (`serve_in_a_landing`),
   then the commit path".
@@ -27,19 +26,16 @@
   `service_replay_capture_order.rs`,
   `service_route.rs`,
   `service_land_follow.rs`,
-  `service_land_finish.rs` and
-  `service_land_git_steps_and_import_stream.rs`.
+  `service_land_finish.rs` and `service_land_git_steps_and_import_stream.rs`.
   Every synchronous face keeps its name,
   its signature and its behaviour,
   because the landing's body,
   the loop and the commit path still call them;
   what this run adds is the awaited face beside each,
   so the slice that makes the landing a task can await the same step.
-- The owner's decision this follows is
-  "Full on tokio.
+- The owner's decision this follows is "Full on tokio.
   Multi-thread.",
-  and the binding bound is
-  `doc/decision/cli-git-concurrent-commits.md` lines 220 to 222:
+  and the binding bound is `doc/decision/cli-git-concurrent-commits.md` lines 220 to 222:
   neither wait is unbounded any more,
   and the bounds are the ones the "Locks" list names,
   quoting the owner's "nothing should ever wait forever or indefinitely".
@@ -54,8 +50,7 @@ and 50 of them:
 The count is the same before and after this run,
 because every synchronous face stays for its callers outside the landing;
 what the run adds is 9 calls of the awaited seam
-(`run_git_awaiting` and `run_git_checked_awaiting`)
-and one awaited face beside each synchronous step that starts Git.
+(`run_git_awaiting` and `run_git_checked_awaiting`) and one awaited face beside each synchronous step that starts Git.
 
 - `landing/landed_summary.rs`:
   `short_name` and its Git fallback had one face.
@@ -63,8 +58,7 @@ and one awaited face beside each synchronous step that starts Git.
   and it reads the object store as a job of the blocking pool
   (`abbreviate`,
   `abbreviation_within`,
-  `abbreviated_from_the_files`)
-  awaited no longer than `LANDING_STATE_CEILING`,
+  `abbreviated_from_the_files`) awaited no longer than `LANDING_STATE_CEILING`,
   then awaits Git's own answer through `asked_of_git_awaiting`.
   Both faces ask one request (`asked_request`),
   read one answer (`asked_name`) and take the setting from one function (`setting_for`),
@@ -76,8 +70,7 @@ and one awaited face beside each synchronous step that starts Git.
   `what_the_branch_shows` and `the_silent_service_after_a_prepare` gained
   `what_the_branch_shows_awaiting` and `the_silent_service_after_a_prepare_awaiting`.
   Both faces ask one question (`branch_shows_request`),
-  read it through one function (`shows_answered_by`)
-  and word a silence once (`the_silence_means`),
+  read it through one function (`shows_answered_by`) and word a silence once (`the_silence_means`),
   so "made",
   "not made" and "not known" stay three answers on both.
 - `landing/service_amend.rs`:
@@ -91,16 +84,14 @@ and one awaited face beside each synchronous step that starts Git.
   The plan both faces walk comes from one function (`plan_of`),
   and the answer Git gave it is folded by the unchanged `note_history` through one reading
   (`walk_answered`),
-  so neither face can ask about another range than the other or turn an unreadable
-  commit name into another failure.
+  so neither face can ask about another range than the other or turn an unreadable commit name into another failure.
 - `landing/service_route.rs`:
   `worktree_git_dir` gained `worktree_git_dir_awaiting`,
   which reads the repository's layout as a job of the blocking pool
   (`layout_within`,
   over `read_layout_in`) awaited no longer than `ROUTE_STATE_CEILING`,
   and asks Git otherwise.
-  Both faces ask one question (`git_directory_request`)
-  and read one answer (`git_directory_answered`),
+  Both faces ask one question (`git_directory_request`) and read one answer (`git_directory_answered`),
   so the pathname Git printed keeps its bytes on both faces.
   A reading that gives no answer is not "outside a repository":
   it falls through to Git,
@@ -120,33 +111,27 @@ and one awaited face beside each synchronous step that starts Git.
   `decision_for` gained `decision_for_awaiting`,
   over `current_value_awaiting` and `landed_below_awaiting`.
   Each question has one request (`current_value_request`,
-  `landed_below_request`)
-  and one reading of Git's answer (`value_answered`,
+  `landed_below_request`) and one reading of Git's answer (`value_answered`,
   `below_answered`),
   so "a reference that is not there",
-  "a reference Git could not read" and "a Git that could not be started"
-  stay three answers for both faces,
+  "a reference Git could not read" and "a Git that could not be started" stay three answers for both faces,
   and a batch is not dropped on an answer Git never gave.
 - `landing/service_land_git_steps_and_import_stream.rs`,
   with the batch's text in the file of its own the next bullet names:
   `run`,
   `run_words`,
   `checked`,
-  `checked_bytes` and `requests_that_land` gained
-  `run_awaiting`,
+  `checked_bytes` and `requests_that_land` gained `run_awaiting`,
   `run_words_awaiting`,
   `checked_awaiting`,
-  `checked_bytes_awaiting` and
-  `requests_that_land_awaiting`,
-  and the writes of the wrapper's own side references gained
-  `write_until_the_reference_names_awaiting`,
+  `checked_bytes_awaiting` and `requests_that_land_awaiting`,
+  and the writes of the wrapper's own side references gained `write_until_the_reference_names_awaiting`,
   `keep_on_the_scratch_reference_awaiting`,
   `keep_on_a_side_ref_awaiting` and `keep_unlanded_awaiting`.
   One request builder (`words_request`),
   one reading of a run (`run_words_answered`),
   one failure (`failure_of`,
-  which keeps a step's ceiling sentence)
-  and one reading of a listing (`checked_text`,
+  which keeps a step's ceiling sentence) and one reading of a listing (`checked_text`,
   `checked_stdout`) serve both faces.
   The fold that decides which requests of a batch land is one function (`landing_of`) over the paths
   each base changed (`names_of`),
@@ -192,16 +177,13 @@ which was the awaited face delegating to the synchronous one:
 20 of the 20 failed against that shape or against a later plant of their own,
 and the eight that stayed green under the first plant are listed with the plant that moved them.
 The reason some stayed green is itself worth keeping:
-a step the wrapper never ends (`update-ref`)
-runs on a task through the synchronous runner with no runtime entry,
+a step the wrapper never ends (`update-ref`) runs on a task through the synchronous runner with no runtime entry,
 and a command line an in-process reader answers
-(`diff-tree` of a batch's paths)
-starts no child at all,
+(`diff-tree` of a batch's paths) starts no child at all,
 so only a bounded child tells the two runners apart.
 
 - `the_awaited_branch_read_answers_what_the_synchronous_one_answers`
-  (`landing/service_branch_shows_awaiting_tests.rs`)
-  requires one answer about a commit the branch holds,
+  (`landing/service_branch_shows_awaiting_tests.rs`) requires one answer about a commit the branch holds,
   one it does not hold and one no object store has,
   from both faces.
   Planted,
@@ -216,8 +198,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `the_awaited_silence_reports_what_the_synchronous_one_reports`
-  (`landing/service_branch_shows_awaiting_tests.rs`)
-  requires the failure a silent service is reported with,
+  (`landing/service_branch_shows_awaiting_tests.rs`) requires the failure a silent service is reported with,
   for the same three states.
   Planted,
   by delegating,
@@ -230,8 +211,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `the_awaited_amend_source_is_what_the_synchronous_one_reads`
-  (`landing/service_amend_awaiting_tests.rs`)
-  requires the same reading for a merge,
+  (`landing/service_amend_awaiting_tests.rs`) requires the same reading for a merge,
   a commit with a parent and a root commit.
   Planted,
   by delegating,
@@ -244,8 +224,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `a_git_that_cannot_run_is_refused_in_the_words_of_the_synchronous_face`
-  (`landing/service_amend_awaiting_tests.rs`)
-  requires one sentence for a Git that cannot be started.
+  (`landing/service_amend_awaiting_tests.rs`) requires one sentence for a Git that cannot be started.
   Planted,
   by delegating,
   it failed:
@@ -257,8 +236,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `the_awaited_name_answers_what_the_synchronous_one_answers_inside_the_runtime`
-  (`landing/landed_summary_awaiting_tests.rs`)
-  requires one name with the files answering and with Git answering.
+  (`landing/landed_summary_awaiting_tests.rs`) requires one name with the files answering and with Git answering.
   Planted,
   by delegating,
   it failed on the arm Git answers:
@@ -270,8 +248,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `a_reading_of_the_object_store_that_gives_no_answer_asks_git`
-  (`landing/landed_summary_awaiting_tests.rs`)
-  requires the no-answer arm of the blocking job to ask Git,
+  (`landing/landed_summary_awaiting_tests.rs`) requires the no-answer arm of the blocking job to ask Git,
   holding the snapshot the files would have answered from at twelve characters while Git's own
   `core.abbrev` says thirteen.
   Planted,
@@ -285,8 +262,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `the_awaited_walk_decides_what_the_synchronous_one_decides`
-  (`landing/service_replay_capture_order_awaiting_tests.rs`)
-  requires the four decisions of the walk (prepared,
+  (`landing/service_replay_capture_order_awaiting_tests.rs`) requires the four decisions of the walk (prepared,
   landed,
   unordered by an unknown commit,
   unordered for a path history never changed) from both faces.
@@ -366,8 +342,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `a_refused_reset_is_classified_as_the_synchronous_face_classifies_it`
-  (`landing/service_land_follow_awaiting_tests.rs`)
-  requires one failure code for a step that could not run.
+  (`landing/service_land_follow_awaiting_tests.rs`) requires one failure code for a step that could not run.
   It stayed green under the delegate plant,
   because both faces answered `Unavailable`;
   planted with the awaited face answering the index lock's code,
@@ -380,8 +355,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `the_awaited_decision_is_the_one_the_synchronous_face_makes`
-  (`landing/service_land_finish_awaiting_tests.rs`)
-  requires one decision for a branch at the batch's commit,
+  (`landing/service_land_finish_awaiting_tests.rs`) requires one decision for a branch at the batch's commit,
   past it,
   at the old value,
   gone and elsewhere.
@@ -396,8 +370,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `a_git_that_gives_no_answer_decides_nothing_through_either_face`
-  (`landing/service_land_finish_awaiting_tests.rs`)
-  requires no decision when Git cannot be asked.
+  (`landing/service_land_finish_awaiting_tests.rs`) requires no decision when Git cannot be asked.
   It stayed green under the delegate plant,
   because both faces answered nothing;
   planted with the awaited face reading no answer as a branch that never moved,
@@ -410,8 +383,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `the_awaited_steps_run_what_the_synchronous_ones_run`
-  (`landing/service_land_git_steps_awaiting_tests.rs`)
-  requires one output,
+  (`landing/service_land_git_steps_awaiting_tests.rs`) requires one output,
   one text and one listing from both faces.
   Planted,
   by delegating,
@@ -422,8 +394,7 @@ so only a bounded child tells the two runners apart.
   ```
 
 - `a_step_git_cannot_run_is_the_answer_both_faces_give`
-  (`landing/service_land_git_steps_awaiting_tests.rs`)
-  requires one failure code for a step that could not run.
+  (`landing/service_land_git_steps_awaiting_tests.rs`) requires one failure code for a step that could not run.
   It stayed green under the delegate plant;
   planted with the awaited face answering a step that was ended at its ceiling,
   it failed:
@@ -452,11 +423,9 @@ so only a bounded child tells the two runners apart.
 - `the_awaited_side_reference_write_keeps_what_the_synchronous_one_keeps`
   (`landing/service_land_git_steps_awaiting_tests.rs`)
   requires the write of `refs/worktree/cli-git-service/<batch>` to name the batch's commit,
-  with the reference removed between the two faces so the awaited write cannot read the one the
-  synchronous face made.
+  with the reference removed between the two faces so the awaited write cannot read the one the synchronous face made.
   It stayed green under the delegate plant,
-  because `update-ref` is a step the wrapper never ends and runs on a task through the synchronous
-  runner;
+  because `update-ref` is a step the wrapper never ends and runs on a task through the synchronous runner;
   planted with the awaited face answering the write made and writing nothing,
   it failed:
 
@@ -504,8 +473,7 @@ so only a bounded child tells the two runners apart.
   `landing::service_replay_capture_order`,
   `landing::service_route`,
   `landing::service_land_follow`,
-  `landing::service_land_finish` and
-  `landing::service_land_git_steps_and_import_stream`:
+  `landing::service_land_finish` and `landing::service_land_git_steps_and_import_stream`:
   `80 tests run: 80 passed, 6884 skipped` in 30.938 s.
 - The same eight modules at the tip,
   with the restart's own controls under `landing::service_land::`,
@@ -524,8 +492,7 @@ so only a bounded child tells the two runners apart.
   `Finished in 23.80s`.
   It first refused one line of `service_branch_shows_awaiting_tests.rs`
   (`markdown/semantic-line-breaks`,
-  a break after `"made",`)
-  and the three split files for being over 300 code lines,
+  a break after `"made",`) and the three split files for being over 300 code lines,
   and `//:format:monochromatic-lint` made the break;
   the splits are this run's own change,
   not a formatting fix.
@@ -552,8 +519,7 @@ so only a bounded child tells the two runners apart.
   - `landing/service_land_batch_body.rs`:
     `checked_awaiting`,
     `requests_that_land_awaiting`,
-    `run_awaiting` and `run_words_awaiting`
-    replace `checked`,
+    `run_awaiting` and `run_words_awaiting` replace `checked`,
     `requests_that_land`,
     `run` and `run_words`.
   - `landing/service_land_objects_of_batch.rs`:
@@ -569,13 +535,10 @@ so only a bounded child tells the two runners apart.
   - `landing/service_commit_requests_and_landing_report.rs`,
     `landing/service_landed_aftermath.rs` and `landing/service_land_hold_a_batch.rs`:
     `short_name_awaiting` replaces `short_name`.
-  - `landing/service_commit_looking_for_what_landed.rs` and
-    `landing/service_landed_aftermath.rs`:
-    `what_the_branch_shows_awaiting` and `the_silent_service_after_a_prepare_awaiting`
-    replace their synchronous faces.
+  - `landing/service_commit_looking_for_what_landed.rs` and `landing/service_landed_aftermath.rs`:
+    `what_the_branch_shows_awaiting` and `the_silent_service_after_a_prepare_awaiting` replace their synchronous faces.
   - `landing/service_commit_input_notes_and_embedded_commit.rs`:
-    `read_amend_source_awaiting` and `worktree_git_dir_awaiting` replace
-    `read_amend_source` and `worktree_git_dir`.
+    `read_amend_source_awaiting` and `worktree_git_dir_awaiting` replace `read_amend_source` and `worktree_git_dir`.
   - `landing/service_replay.rs`:
     `capture_order_of_each_awaiting` replaces `capture_order_of_each`.
   - `landing/service_land_finish.rs` itself,
@@ -584,8 +547,7 @@ so only a bounded child tells the two runners apart.
     and the faces of `follow_up`,
     `settle`,
     `recover_selected`,
-    `cleanup_done` and `build_index`
-    are still to be written.
+    `cleanup_done` and `build_index` are still to be written.
 - What those faces wait for,
   in files this slice does not own:
   - `landing/service_land_follow.rs`:
@@ -598,12 +560,10 @@ so only a bounded child tells the two runners apart.
     (`lock/index_holder_wait.rs`) on the runtime's timer,
     so its pause and its poll leave the worker.
   - `landing/service_land_finish.rs`:
-    `follow_up` and `settle` need
-    `carry_stages` (`conflict/autostash_carry.rs`) awaited,
+    `follow_up` and `settle` need `carry_stages` (`conflict/autostash_carry.rs`) awaited,
     and `service_land_kept_commit.rs` and `held_commit_settle.rs` need their Git awaited.
   - `landing/service_land_git_steps_and_import_stream.rs`:
-    `keep_what_an_ended_step_built` needs its announce and its Git awaited in
-    `landing/service_land.rs`.
+    `keep_what_an_ended_step_built` needs its announce and its Git awaited in `landing/service_land.rs`.
 - The synchronous `run_git(` and `run_git_checked(` starts left in `landing/` are 50 in 24 files,
   the same as before this run,
   because every caller of these eight files still calls the synchronous face.

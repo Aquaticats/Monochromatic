@@ -73,7 +73,6 @@ and external-consumer probe to pass on that host.
 5.  **Will they likely fix it?
     ** No upstream change is needed.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** The workflow label replacement is the minimal
-    fix and started a standard runner job.
+    ** The workflow label replacement is the minimal fix and started a standard runner job.
 
 Nothing should be filed upstream.

@@ -1,7 +1,6 @@
 # @monochromatic-dev/upstream-fork-deepmerge-ts.fuzz
 
-Consumer-side verification of the third-party
-[`deepmerge-ts`](https://github.com/RebeccaStevens/deepmerge-ts) package:
+Consumer-side verification of the third-party [`deepmerge-ts`](https://github.com/RebeccaStevens/deepmerge-ts) package:
 a fast-check property campaign,
 a reference model of its documented semantics,
 a known-defect registry,

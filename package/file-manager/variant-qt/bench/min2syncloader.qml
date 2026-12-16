@@ -1,5 +1,6 @@
-// 2 levels, but the inner ListView is wrapped in an async Loader. Isolates whether the
-// async Loader (not the 3rd level) is the crash trigger.
+// 2 levels, with the inner ListView wrapped in a synchronous Loader (asynchronous: false).
+// Control arm for min2loader.qml, whose only difference is asynchronous: true; isolates
+// whether the async Loader (not the 3rd level) is the crash trigger.
 import QtQuick
 import QtQuick.Window
 

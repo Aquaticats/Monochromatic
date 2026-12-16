@@ -18,99 +18,73 @@ Issue #153,
 landed in `0cf2f759b` and `393ee5486`,
 GFP-proven.
 
-`validateTranslatedSlice` turned a page the strict grammar refused into no page
-at all,
-so the floor had no block list and fell back to comparing the candidate
-against the original alone.
+`validateTranslatedSlice` turned a page the strict grammar refused into no page at all,
+so the floor had no block list and fell back to comparing the candidate against the original alone.
 A check that could not run answered yes.
 
 The page side now downgrades to plain markdown;
 the candidate side stays strict.
-That split is what the two decisions already in the code imply rather than a
-reversal of either:
+That split is what the two decisions already in the code imply rather than a reversal of either:
 `inspect-paragraph.ts` refuses the fallback for a CANDIDATE,
 which this pipeline asked for and may refuse,
-while `parse-document.ts`
-downgrades a whole PAGE,
+while `parse-document.ts` downgrades a whole PAGE,
 which is archive text nobody here wrote.
 
 The relaxed reading deliberately claims no atoms.
-Plain markdown collapses an
-html region into one opaque node,
-so the references and code inside it are
-invisible,
-and reporting an empty atom list as complete would make the atom
-check pass by ignorance.
+Plain markdown collapses an html region into one opaque node,
+so the references and code inside it are invisible,
+and reporting an empty atom list as complete would make the atom check pass by ignorance.
 Only the block sequence is claimed.
 
 ### What the regression diff showed
 
-The floor section was rerun over all thirteen bed slices with the patched
-validator.
+The floor section was rerun over all thirteen bed slices with the patched validator.
 `Zha_Ke#1` shipped flips from valid to invalid,
-with the finding
-naming a page of two blocks against a candidate of one.
-No other verdict
-anywhere in the scorecard moved.
+with the finding naming a page of two blocks against a candidate of one.
+No other verdict anywhere in the scorecard moved.
 
 ### Nothing ships at a slice cut through an element, and that is correct
 
 Two guard cases pin this,
-because it is a consequence worth knowing rather than
-an oversight.
-A candidate reproducing the cut page exactly is refused at the
-CANDIDATE parse,
+because it is a consequence worth knowing rather than an oversight.
+A candidate reproducing the cut page exactly is refused at the CANDIDATE parse,
 which stays strict.
-A candidate that writes the element
-correctly is refused at the FLOOR,
-because the two grammars disagree about what
-the same element is:
+A candidate that writes the element correctly is refused at the FLOOR,
+because the two grammars disagree about what the same element is:
 the page read loosely calls it an html block,
-a candidate
-read strictly calls it an `mdxJsxFlowElement`,
+a candidate read strictly calls it an `mdxJsxFlowElement`,
 and the kinds never match.
 
-Fail-closed both ways is the safe answer for a span that is not a well-formed
-fragment.
+Fail-closed both ways is the safe answer for a span that is not a well-formed fragment.
 Every candidate is refused,
 the incumbent stays,
-and the content
-survives.
+and the content survives.
 It is not shipping,
-and making such slices shippable belongs to the
-slicer,
+and making such slices shippable belongs to the slicer,
 which is #154.
 
 ### The downgrade is recorded, and the source-side twin is not a live problem
 
 The fallback was itself silent at first,
-which the repo's own parser policy
-forbids.
+which the repo's own parser policy forbids.
 A refusal already shows which reading produced it,
-since the finding
-names the blocks compared,
+since the finding names the blocks compared,
 but a pass carried no evidence at all.
-The verdict
-now carries the grammar that read the page,
-and `translate-repair.ts` records
-`translate-page-downgraded` beside the existing `translate-unvalidated`.
+The verdict now carries the grammar that read the page,
+and `translate-repair.ts` records `translate-page-downgraded` beside the existing `translate-unvalidated`.
 
 The source arm of the same check was probed and left alone.
-It returns `unknown`
-on a strict refusal,
-`translate-repair.ts` already records that as
-`translate-unvalidated`,
+It returns `unknown` on a strict refusal,
+`translate-repair.ts` already records that as `translate-unvalidated`,
 and zero of the thirteen bed slices reach it.
-A
-recorded fail-open with no live case is not worth changing without one.
+A recorded fail-open with no live case is not worth changing without one.
 
 ## How much of the corpus the mid-element cut puts at risk
 
 Measured while run 7 was in flight,
 since it needs no quota.
 Counts only:
-no
-passage is reproduced.
+no passage is reproduced.
 
     -   18 of 92 English pages carry block-level HTML.
     -   12 of 92 entries use `<details>` specifically, which is the multi-line
@@ -118,33 +92,24 @@ passage is reproduced.
     -   Of the sixth bed's thirteen slices, exactly one page needed the relaxed
         grammar, and it is `Zha_Ke#1`.
 
-The probe that produced the first two numbers was validated against a positive
-control before it was believed:
-an earlier version asked
-`validateTranslatedSlice` for the grammar behind a pass,
+The probe that produced the first two numbers was validated against a positive control before it was believed:
+an earlier version asked `validateTranslatedSlice` for the grammar behind a pass,
 which cannot work,
 because the floor refuses such a page before any verdict carries a grammar.
-It
-reported zero,
+It reported zero,
 including for `Zha_Ke#1`,
-whose page is known to refuse the
-strict grammar.
-Reading `readPageSkeleton` directly reports `Zha_Ke#1` and one
-other nothing,
+whose page is known to refuse the strict grammar.
+Reading `readPageSkeleton` directly reports `Zha_Ke#1` and one other nothing,
 which is the answer.
 
 So `Zha_Ke#1` is not a one-off.
-Roughly one entry in eight carries an element a
-slice boundary can cut,
+Roughly one entry in eight carries an element a slice boundary can cut,
 several of those pages run to hundreds of lines,
 and
 after the floor fix a slice cut through one ships nothing at all.
-That makes
-#154 a shipping blocker for that fraction of the corpus rather than a tidiness
-issue,
+That makes #154 a shipping blocker for that fraction of the corpus rather than a tidiness issue,
 and it should be read alongside #71,
-which found a different defect on
-the same `XingZ60` entry.
+which found a different defect on the same `XingZ60` entry.
 
 ## The slice boundary that cut a page element: the lost will, the census and the container tags
 
@@ -152,11 +117,9 @@ the same `XingZ60` entry.
 
 Two questions were open on #154:
 where the boundary came from,
-and whether the
-assembly recovers what a slice drops.
+and whether the assembly recovers what a slice drops.
 Both are answered from archived state,
-at
-no quota cost.
+at no quota cost.
 
 The boundary came from a fallback,
 and the pairing had already refused the job.
@@ -170,31 +133,23 @@ block-pairing unusable (hf:nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4: pairi
 ```
 
 So the LLM-assisted pairing of #131 was asked,
-both answers were rejected as
-non-monotone,
-and the run then fell back to assigning boundaries by character
-fraction.
-The entry carries 303 source characters against 4388 target
-characters,
-because the page holds a long `<details>` block the Chinese never
-transcribes.
+both answers were rejected as non-monotone,
+and the run then fell back to assigning boundaries by character fraction.
+The entry carries 303 source characters against 4388 target characters,
+because the page holds a long `<details>` block the Chinese never transcribes.
 Splitting a 14-to-1 asymmetry proportionally hands a 41-character
 Chinese content warning a 3875-character English region.
 
 That region is mid-element.
 It contains `<details>`,
-`<summary>` and
-`</summary>`,
+`<summary>` and `</summary>`,
 and it stops before `</details>`.
-This is why the page fails the
-strict grammar,
+This is why the page fails the strict grammar,
 and why #153 mattered:
-the floor used to read the refusal as
-"no page" and skip the check entirely.
+the floor used to read the refusal as "no page" and skip the check entirely.
 
 Assembly does not recover it.
-Splicing the run-6 slices back over the archive
-text gives a page of 680 characters where the archive had 4388,
+Splicing the run-6 slices back over the archive text gives a page of 680 characters where the archive had 4388,
 losing 3708.
 The tag counts show the shape of the damage:
 
@@ -204,28 +159,21 @@ The tag counts show the shape of the damage:
 <summary>   archive x1   assembled x0
 ```
 
-The opening tag and the whole body are gone and the closing tag survives with
-nothing to close.
-So the assembled document both deletes the will and emits
-unbalanced markup.
-This settles #154 as urgent before release rather than
-urgent eventually.
+The opening tag and the whole body are gone and the closing tag survives with nothing to close.
+So the assembled document both deletes the will and emits unbalanced markup.
+This settles #154 as urgent before release rather than urgent eventually.
 
 It also names three separate fixes rather than one.
 
 The first is the fallback itself,
 which is #71's unfinished half:
-a pairing the
-roster declared unusable must not be replaced by a confident wrong answer.
-The
-signal is recorded in the artifact and nothing reads it,
-which is now the third
-time that pattern has been found.
+a pairing the roster declared unusable must not be replaced by a confident wrong answer.
+The signal is recorded in the artifact and nothing reads it,
+which is now the third time that pattern has been found.
 
 The second is that a slice boundary must never fall inside an element,
 whoever chose it.
-That is a structural invariant the assembler can enforce
-regardless of pairing quality.
+That is a structural invariant the assembler can enforce regardless of pairing quality.
 
 The third is #90 and #100:
 a page region with no counterpart in the original,
@@ -233,47 +181,34 @@ such as this `<details>` block,
 is one-sided content.
 It should be recognised
 and held out of pairing,
-not handed proportionally to whichever source chunk
-happens to sit nearby.
+not handed proportionally to whichever source chunk happens to sit nearby.
 
 ### The census: mid-element boundaries are not a fallback problem
 
-Sizing #154's structural invariant meant asking how often a real slice boundary
-lands inside an element.
-Every settled artifact carrying slice regions was
-scanned,
+Sizing #154's structural invariant meant asking how often a real slice boundary lands inside an element.
+Every settled artifact carrying slice regions was scanned,
 which is 18 unique entries and 124 slices,
-by walking each region's
-tags and asking whether every opener it holds is closed inside it and every
+by walking each region's tags and asking whether every opener it holds is closed inside it and every
 closer it holds was opened inside it.
 
 Three slices of 124 cut an element,
 across two entries of 18.
-That eighth-of-
-the-corpus figure matches the earlier page-level count,
-where 12 of 92 English
-pages use `<details>` and 18 of 92 carry block HTML.
+That eighth-of- the-corpus figure matches the earlier page-level count,
+where 12 of 92 English pages use `<details>` and 18 of 92 carry block HTML.
 
 The important result is the second entry.
-`AkiraComplex` splits a `<BlurBlock>`
-across its two slices,
+`AkiraComplex` splits a `<BlurBlock>` across its two slices,
 with the opener in one and the closer in the other,
-and
-its `alignmentFindings` is empty.
+and its `alignmentFindings` is empty.
 No pairing was declared unusable,
-no fallback
-ran,
-and the asymmetry is a mild 451 source characters against 714 target
-characters.
+no fallback ran,
+and the asymmetry is a mild 451 source characters against 714 target characters.
 The accepted pairing placed that boundary itself.
 
 So the fallback is not the cause of mid-element boundaries,
-only the cause of
-the `Zha_Ke` one.
-Fixing the fallback would have left `AkiraComplex` exactly as
-it is.
-The structural invariant is required on its own account rather than as
-a second line behind the pairing fix,
+only the cause of the `Zha_Ke` one.
+Fixing the fallback would have left `AkiraComplex` exactly as it is.
+The structural invariant is required on its own account rather than as a second line behind the pairing fix,
 and it is the only one of the three fixes
 that catches both cases.
 
@@ -281,50 +216,36 @@ Damage did not land on `AkiraComplex`,
 but not because anything prevented it.
 Both lanes reproduced the tag they were handed,
 so the element survived.
-Nothing
-required them to.
+Nothing required them to.
 Each slice on its own carries unbalanced markup,
-so the page
-grammar refuses it exactly as it refuses the `Zha_Ke` region,
+so the page grammar refuses it exactly as it refuses the `Zha_Ke` region,
 and a candidate
-that simply translates the prose it was given drops the tag without being wrong
-about anything it was asked.
+that simply translates the prose it was given drops the tag without being wrong about anything it was asked.
 
 That failure mode is worse than markup corruption here.
-`BlurBlock` is the
-content-blurring component from #49,
-so an opener dropped while its closer
-survives renders as sensitive content with the blur removed.
+`BlurBlock` is the content-blurring component from #49,
+so an opener dropped while its closer survives renders as sensitive content with the blur removed.
 It is latent rather
 than realised,
-and it is a reader-protection failure rather than a rendering
-one.
+and it is a reader-protection failure rather than a rendering one.
 
 One limit on the census:
 it reads regions that were assigned to a slice,
-so a
-page region no slice covers cannot appear in it.
-It therefore undercounts
-exposure rather than overcounting it.
+so a page region no slice covers cannot appear in it.
+It therefore undercounts exposure rather than overcounting it.
 
 ### The real cause: container tags are in no block at all
 
 The census said the invariant should have caught this,
-because
-`assertSpanContiguity` already refuses a slice that cuts through a block and it
-runs at preparation,
+because `assertSpanContiguity` already refuses a slice that cuts through a block and it runs at preparation,
 at `document-preparation.ts:293`.
-Running the real
-preparation over the real `Zha_Ke` pair explains why it did not.
+Running the real preparation over the real `Zha_Ke` pair explains why it did not.
 
 `parseDocument` returns six nodes for that page,
-and none of them is the
-`<details>` element.
+and none of them is the `<details>` element.
 The nodes run to the element's contents directly,
-as a
-paragraph for the summary and a blockquote for the will,
-and the tags
-themselves land in the gaps between nodes:
+as a paragraph for the summary and a blockquote for the will,
+and the tags themselves land in the gaps between nodes:
 
 ```text
   block/1   [  159,  370) paragraph
@@ -336,72 +257,49 @@ themselves land in the gaps between nodes:
 ```
 
 `AkiraComplex` is the same shape,
-with `<BlurBlock>` at `[264, 278)` and
-`</BlurBlock>` at `[669, 684)`,
+with `<BlurBlock>` at `[264, 278)` and `</BlurBlock>` at `[669, 684)`,
 both in no node.
 
-So the slice at chunk 1 covers `[159, 4034)` and carries exactly three whole
-nodes.
+So the slice at chunk 1 covers `[159, 4034)` and carries exactly three whole nodes.
 No block is cut,
 every block inside the range is one the slice holds,
-and
-the invariant is satisfied on its own terms.
-The opening tag sits in a gap
-inside the range and the closing tag sits in a gap outside it.
-Assembly replaces
-the range,
+and the invariant is satisfied on its own terms.
+The opening tag sits in a gap inside the range and the closing tag sits in a gap outside it.
+Assembly replaces the range,
 which deletes the opener,
 and copies the untouched remainder,
-which
-preserves the closer.
+which preserves the closer.
 
-That is the whole mechanism behind the assembled page carrying `<details>` zero
-times and `</details>` once.
+That is the whole mechanism behind the assembled page carrying `<details>` zero times and `</details>` once.
 
 The defect is therefore not that the slicer cuts elements.
-It is that the
-document node model has no representation for a container's tags,
-so a class of
-page content exists only as text between nodes.
-Every invariant reasons over
-nodes,
+It is that the document node model has no representation for a container's tags,
+so a class of page content exists only as text between nodes.
+Every invariant reasons over nodes,
 so none of them can see it,
-and any slice whose range happens to span
-such a gap deletes what is in it.
-`assertSliceCoverage` is blind for the same
-reason,
+and any slice whose range happens to span such a gap deletes what is in it.
+`assertSliceCoverage` is blind for the same reason,
 since it asks whether every block reached a slice.
 
-This also explains why `AkiraComplex` needed no fallback to reach the same
-state.
+This also explains why `AkiraComplex` needed no fallback to reach the same state.
 Nothing about a bad pairing is required.
-An ordinary boundary between two
-ordinary blocks does it,
+An ordinary boundary between two ordinary blocks does it,
 whenever a container happens to open between them.
 
 ### The guard, and what it finds across the whole corpus
 
 The parse now reports what it dissolves.
-`flattenContainers` returns the
-container spans beside the blocks,
-`parseDocument` shifts them to absolute
-offsets and carries them on `RepairDocument`,
-and a new
-`assertContainerIntegrity` runs at preparation beside the checks that already
-guard blocks.
+`flattenContainers` returns the container spans beside the blocks,
+`parseDocument` shifts them to absolute offsets and carries them on `RepairDocument`,
+and a new `assertContainerIntegrity` runs at preparation beside the checks that already guard blocks.
 
 The rule is both tags or neither,
 rather than no tag inside a range.
-An element
-wholly inside one slice puts both of its tags in that range,
-which is the
-ordinary healthy case:
-the slice text carries them and a candidate that drops
-them is caught downstream where the page grammar refuses it.
-A rule against any
-tag in a range would refuse those pages too,
-and they are the majority of the
-pages that use containers at all.
+An element wholly inside one slice puts both of its tags in that range,
+which is the ordinary healthy case:
+the slice text carries them and a candidate that drops them is caught downstream where the page grammar refuses it.
+A rule against any tag in a range would refuse those pages too,
+and they are the majority of the pages that use containers at all.
 
 Running preparation over all 92 pairs,
 with no pairings supplied:
@@ -413,44 +311,31 @@ ContainerIntegrityError fired on 11
 other preparation failures: 0
 ```
 
-So 11 entries of 92 currently produce a page that loses an element and emits
-markup closing nothing.
+So 11 entries of 92 currently produce a page that loses an element and emits markup closing nothing.
 Five of the 16 container-carrying pages are clean,
-which
-is the measurement that says the predicate discriminates rather than simply
-refusing everything it sees.
+which is the measurement that says the predicate discriminates rather than simply refusing everything it sees.
 
 The elements involved are `<details>` on seven entries,
-and one each of
-`<BlurBlock>`,
+and one each of `<BlurBlock>`,
 `<div>`,
 `<Hexagon>` and `<p>`.
-`XingZ60` carries nine containers
-by itself.
+`XingZ60` carries nine containers by itself.
 Two entries,
 `hulicaijia` and `lin10104`,
 fire the mirror case,
-where
-a range holds the closing tag without the opening one.
+where a range holds the closing tag without the opening one.
 
-Zero other preparation failures means the change refuses nothing it did not aim
-at.
+Zero other preparation failures means the change refuses nothing it did not aim at.
 
 Two honest limits.
 The dry run supplies no block pairings,
-so production
-subdivides differently and the slice indices above will not match it;
-what
-carries over is the exposure and the fact that the invariant runs in production
-too.
-And the guard converts silent loss into a loud refusal rather than into a
-shipped page,
+so production subdivides differently and the slice indices above will not match it;
+what carries over is the exposure and the fact that the invariant runs in production too.
+And the guard converts silent loss into a loud refusal rather than into a shipped page,
 so those 11 entries now stop at preparation.
-That is the right
-trade against deleting a will,
+That is the right trade against deleting a will,
 and it is why the slicer still owes a treatment:
-binding a container's blocks into one slice where its interior is paired
-content,
+binding a container's blocks into one slice where its interior is paired content,
 and holding the region out where it is not.
 
 ### The guard fails when removed, per GFP
@@ -458,15 +343,11 @@ and holding the region out where it is not.
 The invariant was neutered with an early return,
 rebuilt,
 and the suite run.
-Exactly the three refusal cases failed and the four acceptance cases still
-passed,
+Exactly the three refusal cases failed and the four acceptance cases still passed,
 which is the expected shape:
-an acceptance case passes vacuously against
-a check that does nothing,
+an acceptance case passes vacuously against a check that does nothing,
 so only the refusals carry the proof.
-The invariant
-was then restored from the commit and the suite is green again at `exit=0` with
-no failing lines.
+The invariant was then restored from the commit and the suite is green again at `exit=0` with no failing lines.
 
 ## Container tags: the defect has one origin and two consumers
 
@@ -500,8 +381,7 @@ Eight of the 11 hold a container wholly inside one paired chunk,
 and the cut happens when subdivision splits that container's blocks across two slices.
 Three do not:
 `SevenBird`,
-`mikaela_khara` and `XingZ60` hold a container whose closing tag
-falls outside the chunk that holds its own children.
+`mikaela_khara` and `XingZ60` hold a container whose closing tag falls outside the chunk that holds its own children.
 On `mikaela_khara` the chunk ends at 8581,
 the closer occupies 8581 to 8593,
 and the next chunk begins at 8595,
@@ -594,8 +474,7 @@ the floor reads a page the strict grammar refuses,
 and a deleted region is a named fault bounded to a silent original.
 Expected steady state,
 committed in advance:
-a container defect that used to stop preparation
-now appears as a contest-visible fault on one candidate,
+a container defect that used to stop preparation now appears as a contest-visible fault on one candidate,
 and a different candidate ships.
 No new machinery is to be built for it in this task.
 
@@ -616,8 +495,7 @@ Measuring both sides,
 75 entries carry no container anywhere and 17 carry one on some side.
 All 75 are byte-identical.
 The entry that exposed the miscount is `interrgned`,
-which carries a `<blockquote>` container
-on its Chinese side and none on its English side,
+which carries a `<blockquote>` container on its Chinese side and none on its English side,
 so widening correctly changed its source-side slices
 while its English side has no container at all.
 There is no unexplained drift.
@@ -695,8 +573,7 @@ That result is worthless,
 and the positive control is what showed it:
 neutering both the widening and the guard and running the same probe returns the same clean answer.
 Identity replacement writes back the slice text it was given,
-and a tag inside a slice range
-is inside that slice's text,
+and a tag inside a slice range is inside that slice's text,
 so the probe round-trips whatever it is handed.
 It cannot distinguish a fixed pipeline from a broken one.
 
@@ -758,8 +635,7 @@ and the five container entries that previously settled clean
 `Chinatsu_Suzuki`,
 `LCG_Akiball`,
 `NIGHT81473140`,
-`hakureico`)
-re-buy against new content hashes.
+`hakureico`) re-buy against new content hashes.
 Cache misses on those 17 are invalidation,
 because the slice text genuinely changed.
 

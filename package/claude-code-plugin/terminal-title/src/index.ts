@@ -7,7 +7,7 @@
  
  Thin shim; handler logic, parser, writer, and the tool-title registry live in
  `@monochromatic-dev/claude-code-plugin-source/handler/terminal-title`.
- This file exists so the standard tsdown build produces an installable plugin
+ This file exists so the standard rolldown build produces an installable plugin
  entry at `bundle/node/index.mjs` for Claude Code's marketplace install.
  
  @module

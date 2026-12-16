@@ -131,8 +131,7 @@ so the next runs verify no regression only.
 
 `shi_Yumiaoya18` (frozen `21ea25993`,
 pid 91959,
-overlap 8)
-launched 03:23 UTC on Bedrock and OpenRouter
+overlap 8) launched 03:23 UTC on Bedrock and OpenRouter
 (meters 48.28 USD Bedrock,
 95.47 OpenRouter at launch;
 Synthetic dry for the week,
@@ -226,8 +225,7 @@ No class.
 `zheermao9` (entry `zheermao101`,
 frozen `85ed2881f`,
 pid 4089371,
-overlap 8)
-launched 02:44 UTC on Synthetic,
+overlap 8) launched 02:44 UTC on Synthetic,
 Bedrock and OpenRouter
 (meters 48.41 USD Bedrock,
 95.71 OpenRouter at launch),
@@ -336,8 +334,7 @@ Not exercised live yet.
 
 `CuspariaKLSY12` (frozen `85ed2881f`,
 pid 3947732,
-overlap 8)
-launched 02:17 UTC on Bedrock and OpenRouter
+overlap 8) launched 02:17 UTC on Bedrock and OpenRouter
 (meters 48.46 USD Bedrock,
 95.80 OpenRouter at launch),
 waiter buax5c511,
@@ -574,8 +571,7 @@ so it is not built.
 
 `yingying8` (frozen `d2e39e095`,
 pid 3077650,
-overlap 8)
-launched 00:26 UTC on Bedrock and OpenRouter
+overlap 8) launched 00:26 UTC on Bedrock and OpenRouter
 (meters 48.57 USD Bedrock,
 95.93 OpenRouter at launch),
 waiter bm2t3byvd.
@@ -678,8 +674,7 @@ the bench's call.
 `zheermao8` (frozen `d2e39e095`,
 pid 3041616,
 entry `zheermao101`,
-overlap 8)
-launched 00:09 UTC on Bedrock and OpenRouter
+overlap 8) launched 00:09 UTC on Bedrock and OpenRouter
 (meters 48.84 USD Bedrock,
 96.19 OpenRouter at launch),
 waiter binlnnzie.

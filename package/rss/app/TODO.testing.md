@@ -1,13 +1,13 @@
 # Testing Infrastructure
 
 **Priority**:
- Critical
+Critical
 
 ## 1. Objectives
 
 Establish comprehensive test coverage for the RSS reader application to ensure reliability,
- catch regressions,
- and enable confident refactoring.
+catch regressions,
+and enable confident refactoring.
 
 ## 2. Tasks
 

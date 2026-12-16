@@ -1,22 +1,33 @@
 #!/usr/bin/env node
 /**
- Wait, bounded, for a gate log's verdict and print it with the run's summary and failures.
+ Wait, bounded, for a gate log's verdict and print it with the run's summary, the failures, and the answer of the
+ TypeScript checks that were started beside the gate.
 
  This is what `native:gate:verdict` runs, and it is how a coordinator learns how a gate ended: the log's last line is the
- exit status the unit wrote, nextest prints its summary and the failed tests last, and the printed lines are those. The exit
- status of this command says whether a verdict arrived at all, never whether the gate passed: the printed exit-status line
- carries the gate's own status, and a run that passed and a run that failed both earn a zero here.
+ exit status the unit wrote, nextest prints its summary and the failed tests last, and the printed lines are those. The
+ printed exit-status line carries the gate's own status, so the gate's own answer is read the same whether it passed or
+ failed.
+
+ Since the owner's answer of 2026-11-30 the checks started beside a gate are part of the answer this command gives: their
+ lines follow the gate's, and this command's status is zero only when every one of them answered passed
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "Where the
+ wrapper package's TypeScript checks start"). A gate nothing started checks beside, which is every gate started by hand or
+ by an older command, is named as that and never read as green.
 
  Wider than the gate it replaces, it names what ends a wait and what a wait that ends without a verdict prints: `--marker`
  for a log that says something else, `--unit` so a run that died is reported at once instead of at the end of the deadline,
  and `--tail-lines` for how much of the log a person sees then.
  */
 import {
+  checkFailedExitCode,
+} from './native-capped-scope-command.ts';
+import {
   gateOptions,
   numberOption,
   textOption,
   wholeNumber,
 } from './native-gate-arguments.ts';
+import { checkVerdictLinesOf, } from './native-gate-check-lines.ts';
 import { NativeGateError } from './native-gate-error.ts';
 import {
   gateRefusalExitCode,
@@ -57,9 +68,11 @@ const tailLinesOption = '--tail-lines';
 const usage = 'usage: native:gate:verdict [--poll-milliseconds <count>] [--marker <text>] [--unit <name>] [--tail-lines <count>] <log path> <deadline seconds>';
 
 /**
- Wait for one gate's verdict and print it.
+ Wait for one gate's verdict, print it with the answer of the checks beside it, and say whether both are green.
 
- @returns zero when a verdict arrived, and {@link gateRefusalExitCode} when it did not
+ @returns zero when a verdict arrived and every check beside the gate answered passed,
+   {@link checkFailedExitCode} when a verdict arrived but a check is red or has no answer,
+   and {@link gateRefusalExitCode} when no verdict arrived
 
  @throws NativeGateError when the command line, or a log that is there and cannot be read, is the answer
 
@@ -120,14 +133,24 @@ async function main(): Promise<number> {
       },
     }),
   });
+  /**
+   What the TypeScript checks beside this gate answered, which is read whatever became of the gate's own verdict: a
+   person asking early sees that the checks are still running, and one asking about a gate started by hand sees that no
+   checks were started beside it.
+   */
+  const checks = await checkVerdictLinesOf({ logPath, });
   if (outcome.kind === 'verdict') {
     console.log(outcome.lines
       .join('\n'));
-    return 0;
+    for (const line of checks.lines)
+      console.log(line);
+    return checks.everyCheckPassed ? 0 : checkFailedExitCode;
   }
   console.log(outcome.reason === 'unit-ended'
     ? `unit ${unit ?? ''} stopped without a verdict in ${logPath}`
     : `no verdict in ${logPath} within ${deadlineText} s`);
+  for (const line of checks.lines)
+    console.log(line);
   /**
    How many of the log's last lines to print, which is none when the caller asks for none.
    */

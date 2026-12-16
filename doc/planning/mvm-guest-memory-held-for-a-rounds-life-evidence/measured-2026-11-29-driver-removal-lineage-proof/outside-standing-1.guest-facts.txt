@@ -1,0 +1,5 @@
+release=Ubuntu 24.04.4 LTS
+kernel=6.8.0-136-generic
+vcpus=2
+memtotal_kib=7937936
+/dev/sda1        48G  1.9G   46G   4% /

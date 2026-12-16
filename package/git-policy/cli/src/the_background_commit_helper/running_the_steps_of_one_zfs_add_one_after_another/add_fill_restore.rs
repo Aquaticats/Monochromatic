@@ -1,0 +1,149 @@
+//! What:
+//!  The fill's restore:
+//!  whether it still has to run,
+//!  the reset of the clone to the commit the caller asked for,
+//!  the write of the paths a conversion rule reaches,
+//!  and the check of every path those runs wrote.
+//! Why:
+//!  The clone is a snapshot of a checkout that may hold uncommitted edits and
+//!  whose `HEAD` may not be the commit this add checks out,
+//!  so the tree must be made equal to Git's own checkout of that commit before any name is published
+//!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
+//!  "The restore" steps 6 to 8).
+//!  A resume must not run it twice:
+//!  the publication takes the private index's name away,
+//!  so a Git run pointed at the gone private name would read an empty index
+//!  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
+//!  "What a resume finds").
+//!  `add_fill.rs` runs the fill in order and would go over the file-size limit carrying the restore,
+//!  and the reset runs through the btrfs rung's own `restore_dirty`,
+//!  so nothing here re-implements a reset.
+//!  The conversion write is `add_fill_conversion_write.rs`'s,
+//!  because Git owns what a rule makes of a file,
+//!  and the check is `add_fill_post_restore_check.rs`'s,
+//!  because a command another session runs in the slot writes the same tree.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! if (theRestoreStillRuns(adminPath, cloneRoot, alreadyExchanged)) restoreTheClone(input);
+//! ```
+
+use super::add_route_report::end_step_with;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
+    PENDING_INDEX_NAME,
+    pending_stands,
+    published_stands,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_git::RouteGit;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::restore_dirty;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use super::add_fill_conversion_write::write_the_conversion_paths;
+use super::add_fill_post_restore_check::check_the_written_paths;
+use std::path::Path;
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "addFillRestore";
+
+/// What:
+///  Whether the fill's restore still has to run.
+/// Why:
+///  The restore edits the private index and the tree,
+///  and the publication takes that index's name away,
+///  so a resume that finds the worktree's own index already standing was past the restore and must not run it again:
+///  a restored tree needs no second restore,
+///  and a Git run pointed at the gone private name would read an empty index
+///  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
+///  "What a resume finds",
+///  the rows for a mounted clone with the real-name index and for the saved pointer).
+///  A run resumed after the exchange is past the restore for the same reason.
+pub(super) fn the_restore_still_runs(
+    admin_path: &Path,
+    clone_root: &Path,
+    already_exchanged: bool,
+) -> bool {
+    if already_exchanged || published_stands(admin_path) {
+        return false;
+    }
+    // The restore only runs against a private name that stands.
+    return pending_stands(admin_path) || clone_root.join(".git").is_dir();
+}
+
+/// What:
+///  Reset the clone to the commit the caller asked for,
+///  through the btrfs rung's own restore against the private index,
+///  write the paths a conversion rule reaches through Git,
+///  and check every path those runs wrote.
+/// Why:
+///  The clone is a snapshot of a checkout that may hold uncommitted edits and
+///  whose `HEAD` may not be the commit this add checks out,
+///  so the tree must be made equal to Git's own checkout of that commit before any name is published
+///  (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
+///  "The restore" steps 6 to 8).
+///  The restore runs only once the private index stands,
+///  and it reads and writes
+///  that file rather than the worktree's own,
+///  so no run touches a name the worktree does not hold yet.
+///  The reset leaves a path whose file still matches its entry,
+///  so the paths a conversion rule reaches are written through Git after it,
+///  and the check that follows refuses a path another session wrote there,
+///  while these steps ran.
+///
+/// # Errors
+/// The restore refused:
+/// the clean,
+/// the reset or its own proof;
+/// or the conversion write or the post-restore check refused.
+pub(super) fn restore_the_clone(input: &FillInput<'_>) -> Result<(), String> {
+    let target: Target = Target {
+        admin: input.admin_path.to_path_buf(),
+        index: Some(input.admin_path.join(PENDING_INDEX_NAME)),
+        pointer: input.pointer.to_vec(),
+        commit: input.capture.head.clone(),
+        differs: false,
+        line: String::new(),
+    };
+    let conversion: ConversionEnvironment = for_context(input.context);
+    let mut runner: RouteGit<'_> = RouteGit {
+        real_git: input.real_git,
+        overlay: input.overlay,
+    };
+    end_step_with(
+        begin_step("zfsRestore"),
+        restore_dirty(
+            input.source,
+            &target,
+            input.clone_root,
+            &mut runner,
+            input.context,
+            &conversion,
+        ),
+    )?;
+    let written: usize = end_step_with(
+        begin_step("zfsConversions"),
+        write_the_conversion_paths(
+            input.source,
+            input.context,
+            (input.admin_path, input.clone_root),
+            input.hash_length,
+        ),
+    )?;
+    let checked: usize = end_step_with(
+        begin_step("zfsCheckWrites"),
+        check_the_written_paths((input.admin_path, input.clone_root), input.hash_length),
+    )?;
+    debug(
+        TAG,
+        format!(
+            "restored {} to {}: wrote {written} converted paths through Git and checked {checked} written paths",
+            input.clone_root.display(),
+            input.capture.head
+        )
+        .as_str(),
+    );
+    return Ok(());
+}

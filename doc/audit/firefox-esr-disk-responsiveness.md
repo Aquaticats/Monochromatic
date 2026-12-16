@@ -265,8 +265,7 @@ when running in the parent process and the transfer is not private.
 and `PR_Write()` at `138`.
 `ReadCache()` performs `PR_GetOpenFileInfo`,
 `PR_Seek64`,
-and `PR_Read`
-at lines `155-168` when the data is requested again.
+and `PR_Read` at lines `155-168` when the data is requested again.
 There is no worker dispatch in these operations.
 
 The browser clipboard helper calls `SetTransferData()` directly
@@ -342,13 +341,11 @@ at [`toolkit/mozapps/extensions/content/aboutaddons-utils.mjs:340-358`](https://
 constructs `LocalAddonInstall` for a local XPI and calls `init()`.
 `init()` at `2291-2325` checks existence and file size,
 then calls `getHashForFile()` before its first `await` at `2336`.
-`getHashForFile()` at `836-844`
-opens `FileInputStream` and calls `crypto.updateFromStream(fis, file.fileSize)`.
+`getHashForFile()` at `836-844` opens `FileInputStream` and calls `crypto.updateFromStream(fis, file.fileSize)`.
 That is a synchronous whole-file read/hash for local installation.
 The helper is also called on the staged add-on at line `2079`.
 
-The final on-disk install path at `1958` awaits
-`this.location.installer.installAddon(...)`,
+The final on-disk install path at `1958` awaits `this.location.installer.installAddon(...)`,
 but the directory installer's `installAddon()` at `3582-3645` is synchronous.
 It moves/copies files through `SafeInstallOperation`,
 sets modification time,
@@ -367,8 +364,7 @@ with an additional explicit rescan entry point.
 
 [`toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs:3344`](https://github.com/mozilla-firefox/firefox/blob/a34c4160e3f75ab9918fbe4669ff7ae56f1977c8/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs#L3344)
 calls `XPIStates.scanForChanges()` during `checkForChanges()`.
-The scan at `1529-1530` loads extension state via
-`loadExtensionState():1494 -> aomStartup.readStartupData()`.
+The scan at `1529-1530` loads extension state via `loadExtensionState():1494 -> aomStartup.readStartupData()`.
 [`toolkit/mozapps/extensions/AddonManagerStartup.cpp:488-496`](https://github.com/mozilla-firefox/firefox/blob/a34c4160e3f75ab9918fbe4669ff7ae56f1977c8/toolkit/mozapps/extensions/AddonManagerStartup.cpp#L488-L496)
 reads `addonStartup.json.lz4` through `ReadFileLZ4()`;
 that helper reaches `URLPreloader::ReadFile()` at `207-210`.
@@ -417,8 +413,7 @@ at [`Preferences.cpp:4771-4774`](https://github.com/mozilla-firefox/firefox/blob
 disabling off-main-thread saving writes directly at `4888-4898`.
 Actual write operations use safe output streams and `Finish()` at `3414-3464`.
 Shutdown/suspend force a blocking save at `4238` and `4246`.
-An already-clean forced save can instead spin the event loop while outstanding writes complete
-at `3473-3488`;
+An already-clean forced save can instead spin the event loop while outstanding writes complete at `3473-3488`;
 this is a completion dependency,
 not proof of a totally unresponsive event loop.
 
@@ -681,10 +676,8 @@ The module's own comment acknowledges startup I/O for this cleanup.
   then constructs `SecurityStateTask`.
   Remote settings calls that API in [`security/manager/ssl/RemoteSecuritySettings.sys.mjs:119-129`](https://github.com/mozilla-firefox/firefox/blob/a34c4160e3f75ab9918fbe4669ff7ae56f1977c8/security/manager/ssl/RemoteSecuritySettings.sys.mjs#L119-L129).
 - Chain:
-  `SecurityStateTask::new` takes `security_state.write()` at
-  `security/manager/ssl/cert_storage/src/lib.rs:1200`.
-  Worker `run` takes the same write lock at `:1216` and keeps it through `open_db` and `task_action`
-  at `:1221-1229`.
+  `SecurityStateTask::new` takes `security_state.write()` at `security/manager/ssl/cert_storage/src/lib.rs:1200`.
+  Worker `run` takes the same write lock at `:1216` and keeps it through `open_db` and `task_action` at `:1221-1229`.
   `SecurityState::open_db` at `:216-239` opens/migrates the store.
   Persisting tasks call `writer.commit()` (for example `:380-401`).
   The selected backend is `rkv::SafeMode` at `:43`,
@@ -1167,8 +1160,7 @@ config directories,
 font directories,
 and application fonts.
 Thus periodic metadata work can occur even without a visible font picker.
-`rpm --query fontconfig gtk3 freetype` reports installed x86_64 and i686 packages
-`fontconfig-2.18.3-2.fc45`,
+`rpm --query fontconfig gtk3 freetype` reports installed x86_64 and i686 packages `fontconfig-2.18.3-2.fc45`,
 `gtk3-3.24.52-6.fc45`,
 and `freetype-2.14.3-3.fc45`.
 This is package inventory,
@@ -1186,8 +1178,7 @@ Confirmed Firefox main-thread GTK calls,
 conditional upstream GTK file I/O.
 [`widget/gtk/nsLookAndFeel.cpp:1753-1784`](https://github.com/mozilla-firefox/firefox/blob/a34c4160e3f75ab9918fbe4669ff7ae56f1977c8/widget/gtk/nsLookAndFeel.cpp#L1753-L1784)
 asserts main-thread initialization and invokes theme restoration and alternate-theme configuration.
-Lines 1413 to 1415 and 1454 to 1477
-synchronously set `gtk-theme-name` and/or `gtk-application-prefer-dark-theme`.
+Lines 1413 to 1415 and 1454 to 1477 synchronously set `gtk-theme-name` and/or `gtk-application-prefer-dark-theme`.
 
 Current GTK `gtk-3-24` source confirms the external boundary:
 <https://github.com/GNOME/gtk/blob/bac4a949b151eedada8bc60a97429d2176b0b28b/gtk/gtksettings.c#L2154>
@@ -1268,8 +1259,7 @@ which blocks on the same global mutex
 Trigger:
 memory reporting,
 such as measuring memory,
-overlaps Glean persistence or other disk work
-inside a Glean-dispatcher closure.
+overlaps Glean persistence or other disk work inside a Glean-dispatcher closure.
 This establishes a lock chain,
 not a reproduced hang or a claim that each metric update writes on the UI thread.
 It is not a Chromium `BrowserMetrics` writable-mapping equivalent.

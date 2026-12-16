@@ -1,0 +1,9 @@
+OK   doc/planning/repository-linter-stays-at-zero.md: Two linter behaviors that make a clean run harder
+OK   doc/planning/repository-linter-stays-at-zero.md: breaks `///` doc comments inside fenced Rust listings
+OK   doc/planning/repository-linter-stays-at-zero.md: form-only prose fixes, and moved-path notes only
+OK   doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md: today's findings become work again at `error`
+OK   doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md: The hold on the semantic line break findings is lifted
+
+Every quotation above was compared with its file after normalising whitespace,
+because a quotation may be broken across lines by rule MD1 and renders as one span.
+all quotations verified

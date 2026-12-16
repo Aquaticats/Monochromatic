@@ -1,0 +1,8 @@
+{
+  "native/worktree_clone_mount_protocol/a_retry_the_commit_server_receives.rs": {
+    "crate": "cli",
+    "folder": "writing_the_requests_a_clone_mount_handler_reads",
+    "file": "a_retry_the_commit_server_receives",
+    "why": "The commit server checks the retry claim and writes the property the clone mount handler reads."
+  }
+}

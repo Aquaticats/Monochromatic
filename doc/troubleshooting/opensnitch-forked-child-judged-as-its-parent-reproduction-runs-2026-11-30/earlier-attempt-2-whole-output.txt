@@ -1,0 +1,13 @@
+Running as unit: run-p2249603-i23241467.scope; invocation ID: 9b15f4564cbb49bea6ea657d6755de8d
+pushed <local path> -> /home/ubuntu/reproduction.tar in VM <machine>
+pushed <local path> -> /home/ubuntu/guest-step.sh in VM <machine>
+pushed <local path> -> /home/ubuntu/machine-setup.sh in VM <machine>
+total 40
+drwxr-xr-x 7 runner runner  4096 Nov 30 23:04 .
+drwxr-x--- 3 runner runner  4096 Nov 30 23:07 ..
+drwxr-xr-x 3 runner runner  4096 Nov 30 23:01 .github
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 LICENSES
+-rw-r--r-- 1 runner runner 11825 Nov 30 23:04 README.md
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 patches
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:02 scripts
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 sources##[machine] <machine>, image and kernel:

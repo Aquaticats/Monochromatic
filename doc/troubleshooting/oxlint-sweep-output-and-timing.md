@@ -2,15 +2,13 @@
 
 Five behaviours met while measuring `mise run lint:oxlint` across the repository.
 Each one produced a plausible wrong answer rather than an error,
- which is what makes them worth writing down.
+which is what makes them worth writing down.
 Four are about reading the output;
- the fifth is about comparing two runs.
+the fifth is about comparing two runs.
 
 The rule under measurement was `prefer-readonly-parameter-type`,
- whose guarded failure mode is
-minting a wrong read-only offer,
- so "the sweep looks clean" and "the sweep produced nothing
-readable" must never be confusable.
+whose guarded failure mode is minting a wrong read-only offer,
+so "the sweep looks clean" and "the sweep produced nothing readable" must never be confusable.
 Three of these five make exactly that confusion available.
 
 ## Bug 1: a NUL byte in the captured output makes `rg` skip the entire file
@@ -31,18 +29,17 @@ which reads exactly like a catastrophic regression in the rule.
 ### Root cause
 
 The captured stream contained a NUL byte,
- in the observed case around offset 83,
- introduced when
-the run was wrapped in `/usr/bin/time`.
+in the observed case around offset 83,
+introduced when the run was wrapped in `/usr/bin/time`.
 `rg` classifies a file containing NUL as binary and refuses to print matches,
- emitting only:
+emitting only:
 
 ```text
 binary file matches (found "\0" byte around offset 83)
 ```
 
 That notice goes to the same stream being piped,
- so a pipeline that counts lines counts the notice.
+so a pipeline that counts lines counts the notice.
 
 ### Verification
 
@@ -58,7 +55,7 @@ Do not rely on the absence of matches meaning the absence of diagnostics.
 
 Prefer capturing the sweep without a wrapper.
 Timing is available from oxlint's own trailer,
- which is more precise than wall time anyway:
+which is more precise than wall time anyway:
 
 ```text
 Finished in 58.3s on 2880 files with 480 rules using 16 threads.
@@ -68,8 +65,8 @@ Finished in 58.3s on 2880 files with 480 rules using 16 threads.
 
 Checking `wc -l` on the captured file.
 It counts fine,
- because `wc` has no opinion about NUL;
- only the search step silently empties.
+because `wc` has no opinion about NUL;
+only the search step silently empties.
 
 ## Bug 2: counting read-only offers by a single-line search undercounts by eight
 
@@ -77,7 +74,7 @@ It counts fine,
 
 The recorded invariant for this repository is 35 offers.
 A direct search answered 27,
- which looks like eight offers disappeared:
+which looks like eight offers disappeared:
 
 ```sh
 rg --count 'should be readonly' sweep.txt
@@ -90,9 +87,8 @@ Nothing had changed.
 ### Root cause
 
 The diagnostic embeds the parameter name,
- and a destructured parameter's name is its whole
-binding pattern,
- which spans lines:
+and a destructured parameter's name is its whole binding pattern,
+which spans lines:
 
 ```text
 Parameter "{
@@ -102,8 +98,7 @@ Parameter "{
 ```
 
 A line-oriented search never sees `should be readonly` on the same line as `Parameter "`,
- so those
-findings are invisible to it.
+so those findings are invisible to it.
 Eight of the 35 are shaped this way.
 
 ### Verified workaround
@@ -119,7 +114,7 @@ rg --text --multiline --count 'Parameter "(\{[^"]*)?[^"]*" should be readonly' s
 
 Counting lines that merely mention `readonly`.
 That answers 1555,
- because every finding of every kind names the rule.
+because every finding of every kind names the rule.
 
 ## Bug 3: exit status 1 means findings, not failure
 
@@ -135,16 +130,14 @@ mise run lint:oxlint > sweep.txt 2>&1 && rg --text '^\s+[x!]\s' sweep.txt | sort
 ### Root cause
 
 The sweep exits non-zero whenever it reports errors,
- and this repository's sweep always reports
-errors,
- currently 2893.
+and this repository's sweep always reports errors,
+currently 2893.
 `&&` therefore never fires.
 
 ### Verified workaround
 
 Sequence with `;` rather than `&&` after any step whose non-zero status is expected,
- and assert
-on the output instead:
+and assert on the output instead:
 
 ```sh
 mise run lint:oxlint > sweep.txt 2>&1; rg --text --count 'Finished in' sweep.txt
@@ -162,25 +155,24 @@ A captured sweep contained the oxlint configuration build and then stopped:
 ```
 
 No diagnostics,
- no trailer,
- no error.
+no trailer,
+no error.
 `pgrep` found no oxlint or `tsc --api` process,
- and the journal recorded no out-of-memory kill.
+and the journal recorded no out-of-memory kill.
 
 ### Root cause
 
 Not established.
 Observed once and not reproduced;
- an identical rerun completed normally.
-Recorded because the failure is silent and its output is indistinguishable from a sweep still
-running,
- which is what makes a blind rerun tempting.
+an identical rerun completed normally.
+Recorded because the failure is silent and its output is indistinguishable from a sweep still running,
+which is what makes a blind rerun tempting.
 
 ### Verified workaround
 
 Before rerunning,
- establish that nothing survived,
- rather than assuming it:
+establish that nothing survived,
+rather than assuming it:
 
 ```sh
 ps -eo pid,etimes,args --sort=etimes | rg --text 'oxlint|tsc --api'
@@ -190,15 +182,14 @@ free -g
 
 Only then rerun.
 A blind rerun while a child is still alive competes for the same cache and the same cores,
- and
-corrupts whatever it was meant to measure.
+and corrupts whatever it was meant to measure.
 
 ## Bug 5: single runs cannot resolve a difference smaller than about five seconds
 
 ### Symptom
 
 Five separate changes were each credited with a three to six second effect,
- measured as one run
+measured as one run
 before against one run after.
 None of those attributions survived.
 
@@ -212,34 +203,29 @@ Four warm sweeps of one unchanged build:
 ```
 
 The band is 4.6s,
- so every one of those attributions sat inside the noise.
+so every one of those attributions sat inside the noise.
 
 ### Verified workaround
 
 Measure the band on an unchanged build first,
- then compare repeated runs of each configuration
-rather than one of each.
+then compare repeated runs of each configuration rather than one of each.
 Where a mechanism can be measured directly,
- prefer that over the sweep:
- the decoded-source cache
-change was settled by a probe showing a project revisit at 98.6ms against 0.5ms,
- with a control,
+prefer that over the sweep:
+the decoded-source cache change was settled by a probe showing a project revisit at 98.6ms against 0.5ms,
+with a control,
 which is evidence a wall-clock difference of nine seconds could not have supplied on its own.
 
 This is recorded as `QNB` in `AGENTS.md`.
 Note that `QJ1`,
- which forbids a quantitative claim without a measurement,
- does not catch it:
- the
-measurement was taken,
- and the comparison was still meaningless.
+which forbids a quantitative claim without a measurement,
+does not catch it:
+the measurement was taken,
+and the comparison was still meaningless.
 
 ## Related
 
 - `doc/planning/oxlint-warm-sweep-attribution.md` holds the full measurement record,
- the pinned
-diagnostic digests,
+ the pinned diagnostic digests,
    and six withdrawn claims.
-- `doc/troubleshooting/oxlint.md` covers type-aware mode resolving the wrong configuration from
-the monorepo root,
+- `doc/troubleshooting/oxlint.md` covers type-aware mode resolving the wrong configuration from the monorepo root,
    which is a different way for a sweep to look clean while checking nothing.

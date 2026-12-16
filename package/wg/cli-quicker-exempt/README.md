@@ -6,15 +6,15 @@ Marks sockets from selected cgroups so policy routing can keep application traff
 
 `wg-quicker` installs a dedicated bypass table and an `ip rule` matching an exemption mark.
 This loader applies that mark to sockets created in Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox release,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- Qure,
- and OdyTTY cgroups without enumerating their destination IPs.
+Steam,
+Helium,
+Pale Moon,
+Firefox release,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+Qure,
+and OdyTTY cgroups without enumerating their destination IPs.
 
 It also moves update traffic out of the tunnel by process,
 and covers Pi,
@@ -25,7 +25,7 @@ See [Update traffic policy](#update-traffic-policy).
 ## How it works
 
 For each cgroup,
- the Rust loader:
+the Rust loader:
 
 1. creates a one-entry `BPF_MAP_TYPE_ARRAY` containing the socket mark;
 2. loads `BPF_PROG_TYPE_CGROUP_SOCK_ADDR` programs for TCP connect and UDP sendmsg,
@@ -54,16 +54,16 @@ wg-quicker-exempt detach <cgroup-dir>...
 ```
 
 List Ghostty,
- Steam,
- Helium,
- Pale Moon,
- Firefox release,
- Firefox Nightly,
- ChatGPT,
- Interpreter,
- Qure,
- OdyTTY
- and `pi-<name>.service` targets without attaching:
+Steam,
+Helium,
+Pale Moon,
+Firefox release,
+Firefox Nightly,
+ChatGPT,
+Interpreter,
+Qure,
+OdyTTY
+and `pi-<name>.service` targets without attaching:
 
 ```sh
 wg-quicker-exempt list-targets <uid>
@@ -85,8 +85,8 @@ wg-quicker-exempt attach 100 \
 ```
 
 Root or equivalent BPF,
- network-administration,
- and cgroup attach capabilities are required.
+network-administration,
+and cgroup attach capabilities are required.
 
 ## Update traffic policy
 
@@ -94,9 +94,6 @@ The wg packages decide alone that update traffic leaves outside the tunnel;
 the toolchain places nothing and knows nothing about it.
 The user's words,
 verbatim:
-
-> mpm-shadow should never determine itself goes through clearnet.
-> Our wg set of pkgs should determine that!
 
 > Anyone using our wg set of tools should be warned on start and the behavior shouldn't have a toggle.
 > It should always enforce our policies,
@@ -118,33 +115,28 @@ the update-host list is enforced by `wg-quicker`'s route watcher
 - The process watch:
   A process that is an update entry point is moved into `app-monochromatic\x2dupdates.slice`.
   The list lives in `src/update_entry_points.rs`:
-  `mise run` of the fetching tasks (`toolchain:install`,
+  `mise run` of the fetching tasks (`chromapm:install`,
   `update`,
   `outdated`,
   their `:global` forms,
   and the aliases `bootstrap` and `prepare:android`),
-  `mpm-shadow install`,
-  `i`,
+  `chromapm add`,
+  `install` and `i`,
   `update` with or without `-g`,
   pnpm's own aliases `up` and `upgrade` of `update`,
   `outdated`,
-  the `mpm` shadow,
-  `node` running the TypeScript `mpm-shadow` launcher,
-  `package/monorepo-task/core-exec/src/mpm-shadow.ts` or its built entry,
-  which every root `toolchain:*` task runs and which downloads the locked archive when no installed copy is new enough.
+  `node` running the TypeScript `chromapm` launcher,
+  `package/monorepo-task/core-exec/src/chromapm.ts` or its built entry,
+  which every root `chromapm:*` task runs and which downloads the locked archive when no installed copy is new enough.
   The launcher entry is a proposal open to the owner's veto:
   under `mise` the matched task already carries it,
   and only a direct run outside `mise` needs the entry.
-  The offline tasks `toolchain:list`,
-  `toolchain:list:global` and `toolchain:lock:check` stay off the list.
+  The offline tasks `chromapm:list`,
+  `chromapm:list:global` and `chromapm:lock:check` stay off the list.
   A process matches by the file name of its resolved executable (`mise`,
-  `mpm-shadow`,
-  `mpm`,
-  `node`)
-  together with its command-line words.
-  The first command-line word alone never matches,
-  because `exec -a mpm /usr/bin/curl` sets it freely;
-  it counts only for `mpm-shadow` started as `mpm`.
+  `chromapm`,
+  `node`) together with its command-line words.
+  The first command-line word alone never matches.
   Pi is an entry point of its own:
   `node` whose first command-line word is `pi`,
   the single word Pi leaves after it rewrites its process title,
@@ -154,7 +146,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   so `exec -a pi /usr/bin/curl` does not match,
   and a checkout of that package runs the same entry and matches too.
   Tests read the root and package `mise.toml` files,
-  the verb grammar in `package/mpm-shadow/cli/src/toolchain/verb_grammar.rs` and `cli.rs`,
+  the verb grammar in `package/chromapm/cli/src/toolchain/verb_grammar.rs` and `cli.rs`,
   and the launcher script.
   They fail when a fetching task or verb is missing from the list,
   when a listed name no longer exists,
@@ -258,8 +250,7 @@ The watcher creates the slice itself before it first scans.
 The watcher subscribes to the kernel's process-event connector
 (netlink `NETLINK_CONNECTOR`,
 `CN_IDX_PROC`,
-`PROC_CN_MCAST_LISTEN`)
-and reacts to `PROC_EVENT_EXEC`,
+`PROC_CN_MCAST_LISTEN`) and reacts to `PROC_EVENT_EXEC`,
 which arrives with the exec itself.
 Alternatives were weaker:
 polling `/proc` alone misses short processes and reacts late;
@@ -482,12 +473,10 @@ The name ends in exactly one `.scope`:
 the dot of a trailing unit suffix of the origin
 (`run-p1-i2.scope`,
 `x.service`) is escaped as `\x2e`,
-so `app.slice/foo` and `app.slice/foo.scope` keep distinct scopes
-instead of one scope with the other origin's cap,
+so `app.slice/foo` and `app.slice/foo.scope` keep distinct scopes instead of one scope with the other origin's cap,
 and `app.slice/run-p1-i2.scope` is `wg-quicker-update-app.slice-run\x2dp1\x2di2\x2escope.scope`.
 The spelling earlier builds wrote is still found before a new scope is made,
-so an origin whose scope is already running under
-`wg-quicker-update-app.slice-run\x2dp1\x2di2.scope.scope`
+so an origin whose scope is already running under `wg-quicker-update-app.slice-run\x2dp1\x2di2.scope.scope`
 receives its later processes there instead of in a second scope with a copy of the cap.
 
 The description `systemctl status` shows names the origin cgroup and the method that moved the process,
@@ -521,8 +510,7 @@ The limits are `cpu.max` as `CPUQuotaPerSecUSec`,
 the `default` line of `io.weight` as `IOWeight`,
 and the per-device limits of `io.max` (`rbps`,
 `wbps`,
-`riops` and `wiops`)
-as `IOReadBandwidthMax`,
+`riops` and `wiops`) as `IOReadBandwidthMax`,
 `IOWriteBandwidthMax`,
 `IOReadIOPSMax` and `IOWriteIOPSMax`,
 keyed by device.
@@ -611,8 +599,7 @@ The periodic scan and the scan after dropped events still read every process.
 
 ### One process may not answer for the manager
 
-On 2026-11-11T03:51:27-05:00 an agent's probe started a second
-`/usr/lib/systemd/systemd --user` on this machine.
+On 2026-11-11T03:51:27-05:00 an agent's probe started a second `/usr/lib/systemd/systemd --user` on this machine.
 systemd asks for `org.freedesktop.systemd1` on the session bus with replacement allowed,
 and the real manager never asks for it back,
 so the impostor owned the name until it was killed hours later.
@@ -949,8 +936,7 @@ A shutdown or a reboot is not a policy failure:
 it ends the watcher with everything else,
 and the state in `/run` and the tunnel go with it.
 When the verdict would be a report (the state still names the dead watcher,
-or cannot be read)
-the sentinel first asks whether the whole system is stopping,
+or cannot be read) the sentinel first asks whether the whole system is stopping,
 and if it is,
 it logs one line and reports nothing.
 The system counts as stopping only when `systemctl show --property=ActiveState --value shutdown.target` prints `active` or `activating`.
@@ -1005,8 +991,7 @@ lose their mark at the next reconciliation:
 the links are dropped,
 which is what the kernel unregisters the hooks with,
 and the cgroup's traffic belongs in the tunnel like every other cgroup's.
-Keeping the mark while the cgroup directory still existed
-left the bypass on after the application had exited,
+Keeping the mark while the cgroup directory still existed left the bypass on after the application had exited,
 and the report that said the mark was not attached described the opposite of what was in force.
 A cgroup is reported once when its name claims an application it does not hold,
 and reported again after it regains the application and loses it later.
@@ -1060,13 +1045,13 @@ because dropping to another user needs root.
 
 Canonical cgroup path bytes are encoded as chunked hexadecimal path components.
 This mapping is injective and avoids dots,
- which bpffs reserves for future extensions.
+which bpffs reserves for future extensions.
 It also avoids collisions from replacing slashes with a delimiter.
 
 A new four-link set is created under the tool's staging directory.
 First attach renames the completed staging directory into place.
 Replacement uses `renameat2(RENAME_EXCHANGE)`,
- then removes only the four old link pins.
+then removes only the four old link pins.
 A failed attach removes partial new pins and leaves the prior complete set active.
 
 Attach and detach hold `/run/wg-quicker-exempt.lock` through the full lifecycle mutation.
@@ -1093,8 +1078,8 @@ so a stream that never sends a newline cannot fill memory either.
 because a child that speaks in time proves nothing about the one that never speaks.
 A candidate creates all links before the parent writes transition state and sends `COMMIT`.
 The child records a commit marker,
- the parent validates and stops the prior holder,
- then finalizes active state.
+the parent validates and stops the prior holder,
+then finalizes active state.
 Recovery retains the prior holder if an uncommitted candidate died
 and adopts a live committed candidate after interruption.
 
@@ -1110,10 +1095,10 @@ and the bounded wait that follows covers the group as well.
 `keeper_process_tests.rs` runs a session leader with a child of its own and proves the group is empty afterwards,
 which fails when only the leader is signalled.
 Detach checks PID,
- process start time,
- full command,
- mark,
- and canonical cgroup before sending `SIGTERM`.
+process start time,
+full command,
+mark,
+and canonical cgroup before sending `SIGTERM`.
 
 ## Platform support
 
@@ -1122,33 +1107,31 @@ A compile-time error rejects big-endian targets rather than producing incorrectl
 
 The raw ABI has compile-time size and offset assertions for every `bpf_attr` arm used by the loader.
 The instruction tests verify stack-store width and offset,
- null lookup control flow,
- helper ID,
- and helper-result verdicts.
+null lookup control flow,
+helper ID,
+and helper-result verdicts.
 
 ## Linux 7.1 SELinux regression
 
 Kernel `7.1.3-ogc5.1.fc44.x86_64` was observed returning `EINVAL` from `BPF_OBJ_PIN` after map creation,
- program load,
- and link
-creation all succeeded.
+program load,
+and link creation all succeeded.
 The same failure affected maps,
- programs,
- and links at root and nested bpffs paths.
+programs,
+and links at root and nested bpffs paths.
 
 Upstream commit `28254722a459938d97150d3b0712b81e06d0645e` moves the SELinux `SBLABEL_MNT` check before
 inode security-state initialization.
 Kernel `7.2.0-ogc6.1.fc44.x86_64` was observed pinning all four links successfully.
 The loader reports the affected regression commit when `BPF_OBJ_PIN` returns `EINVAL`,
- then automatically uses its
-crash-recoverable descriptor keeper.
+then automatically uses its crash-recoverable descriptor keeper.
 See [`doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md`](../../../doc/troubleshooting/linux-bpffs-selinux-object-pin-einval.md).
 
 ## Verification
 
 Run unprivileged unit,
- build,
- and lint checks:
+build,
+and lint checks:
 
 ```sh
 mise run //package/wg/cli-quicker-exempt:buildAndTest
@@ -1156,16 +1139,15 @@ mise run //package/wg/cli-quicker-exempt:buildAndTest
 
 Privileged ignored tests use disposable cgroups.
 They cover all four protocols,
- process-exit persistence,
- repeated attach,
- exact detach,
- partial-link rollback,
- failed
-candidate replacement,
- pre-transition parent death,
- committed and uncommitted transition recovery,
- removed cgroups,
- and wrong-owner cleanup retention.
+process-exit persistence,
+repeated attach,
+exact detach,
+partial-link rollback,
+failed candidate replacement,
+pre-transition parent death,
+committed and uncommitted transition recovery,
+removed cgroups,
+and wrong-owner cleanup retention.
 Fallback-specific debug functional tests inject same typed `BPF_OBJ_PIN EINVAL` boundary,
 so every kernel exercises descriptor-keeper behavior deterministically.
 Separate public-CLI lifecycle coverage uses current kernel's native pin path.
@@ -1236,5 +1218,4 @@ Release builds omit injection seam.
 - On affected kernels,
    persistence depends on the validated holder process.
    A holder crash safely detaches its links,
-   and the
-  next lifecycle command recovers its transition state.
+   and the next lifecycle command recovers its transition state.

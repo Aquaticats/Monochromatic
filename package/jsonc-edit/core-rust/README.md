@@ -3,16 +3,15 @@
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Comment-preserving JSONC parse,
- immutable edit and canonical emit for Rust.
+immutable edit and canonical emit for Rust.
 
-This crate is the native sibling of the TypeScript package
-`@monochromatic-dev/jsonc-edit-core-ts`.
- Both implement the same supported behavior:
- a JSONC document is an object or array root,
- `//` and `/* */` comments are data rather than discarded trivia,
- trailing commas are accepted,
- JSON5-only forms are rejected,
- and output is canonical rather than byte-preserving.
+This crate is the native sibling of the TypeScript package `@monochromatic-dev/jsonc-edit-core-ts`.
+Both implement the same supported behavior:
+a JSONC document is an object or array root,
+`//` and `/* */` comments are data rather than discarded trivia,
+trailing commas are accepted,
+JSON5-only forms are rejected,
+and output is canonical rather than byte-preserving.
 
 ## Model
 
@@ -66,25 +65,25 @@ their equality and every caller that builds them by hand are unchanged.
 ## Dependencies
 
 None.
- The standard library is the only dependency,
- and the crate contains no `unsafe` block.
- `doc/decision/jsonc-edit-rust-foundation.md` records why the parser,
- emitter and exact-number identity are owned here rather than delegated to a published crate,
- and
- `doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24-63342231.md` plus
- `doc/audit/tech-jsonc-edit-rust-exact-number-foundation-vet-2026-09-24-e8e0034a.md`
- hold the selection evidence.
+The standard library is the only dependency,
+and the crate contains no `unsafe` block.
+`doc/decision/jsonc-edit-rust-foundation.md` records why the parser,
+emitter and exact-number identity are owned here rather than delegated to a published crate,
+and `doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24-63342231.md` plus
+`doc/audit/tech-jsonc-edit-rust-exact-number-foundation-vet-2026-09-24-e8e0034a.md` hold the selection evidence.
 
 ## Status
 
-Version 0.1.1 is being built out in this package.
- It differs from 0.1.0 in two fixes found by fuzzing:
- a comment body carrying a bare CR is emitted in block form instead of as a `//` line it would end early,
- and replacing a scalar document root is refused.
- The public API and its usage examples land with the ported modules;
- this README grows as each surface is added rather than documenting items that do not exist yet.
+Version 0.1.3 is being built out in this package.
+Since 0.1.0 it has gained the source spans API added in 0.1.2
+(`parse_jsonc_with_spans` and `jsonc_position_at`),
+and two fixes found by fuzzing:
+a comment body carrying a bare CR is emitted in block form instead of as a `//` line it would end early,
+and replacing a scalar document root is refused.
+The public API and its usage examples land with the ported modules;
+this README grows as each surface is added rather than documenting items that do not exist yet.
 
 ## License
 
 LGPL-3.0-or-later.
- The license texts are in `LICENSES/`.
+The license texts are in `LICENSES/`.

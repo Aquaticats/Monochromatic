@@ -1,0 +1,13 @@
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<an-identifier-withheld>
+STEP19-BUILD jobs=1 release-start=2026-11-30T10:22:02+00:00
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-step19/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 12m 02s
+STEP19-BUILD release-end=2026-11-30T10:34:05+00:00
+STEP19-BUILD test-start=2026-11-30T10:34:05+00:00
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-step19/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 11m 55s
+  Executable unittests src/native/lib.rs (target/release/build/monochromatic-git-policy-cli/d438576194b65cbf/out/git_policy_cli-d438576194b65cbf)
+STEP19-BUILD test-end=2026-11-30T10:46:00+00:00
+DONE=0

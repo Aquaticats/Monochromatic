@@ -176,7 +176,7 @@ export class ZipWriter {
    @returns Newly allocated `Uint8Array` containing the archive
    
    @throws When the resulting archive would exceed legacy ZIP limits
-     (≥ 65 535 entries or ≥ 4 GiB total) since Zip64 is not implemented
+     (over 65 535 entries or ≥ 4 GiB total) since Zip64 is not implemented
    */
   build(): Uint8Array {
     return serializeEntries(this.#entries,);

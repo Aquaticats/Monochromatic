@@ -30,6 +30,12 @@ pub mod cli;
 /// The line and section a shadowed tool adds after its own `--version` and `--help` output.
 pub mod announce;
 
+/// The shell's exit code for a child process that ended:
+/// its own code,
+/// or `128 + signal` when a signal ended it.
+/// Both features that run the real tool as a child report through it.
+pub mod child_exit;
+
 /// The fixed values:
 /// the escape-hatch variable,
 /// the exit codes and the shadowed names.
@@ -46,8 +52,83 @@ pub mod launch;
 /// creating the symlinks named `rg` / `grep` / `find` and so on.
 pub mod link;
 
-/// The rules that refuse `rg -r` and repository-wide unrestricted ripgrep walks.
+/// What:
+/// The question the shadow asks before it replaces itself with the real tool:
+/// the record every refusal rule reads (`Invocation`),
+/// and the rule that picks which tool's policy answers it (`refusal_for`).
+/// Why:
+/// The rules themselves are one file each,
+/// and this one chooses between them,
+/// so no caller picks a tool family on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './policy.ts';
+/// ```
 pub mod policy;
+
+/// What:
+/// The reader of one ripgrep invocation:
+/// which words ripgrep parses at all,
+/// and what those words say about the walk.
+/// Why:
+/// Three refusals decide on that one reading,
+/// so none of them can disagree with another about what a command line says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './walk-reader.ts';
+/// ```
+pub mod walk_reader;
+
+/// What:
+/// The three ripgrep invocations this crate refuses,
+/// and the line each one prints.
+/// Why:
+/// `rg -r` rewrites every match instead of listing files,
+/// a pipe beside a search path is dropped,
+/// and a repository-wide unrestricted walk stalls the disk for every session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './rg-refusal.ts';
+/// ```
+pub mod rg_refusal;
+
+/// What:
+/// The parts of a ripgrep walk that a flag can widen,
+/// and the reading that turns the walk reader's switches into the list of them.
+/// Why:
+/// `walk_reader.rs` writes one switch per part,
+/// and this file says what those switches mean,
+/// which is the reading the table under `tests/widening_flag_pairs/` holds against the real tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './walk-part.ts';
+/// ```
+pub mod walk_part;
+
+/// What:
+/// `pub mod rg_flags;` declares the module holding ripgrep's own flag vocabulary:
+/// which long flags and which one-letter flags exist,
+/// which take a value,
+/// and which widen a walk.
+/// Why:
+/// The refusals read an argument list,
+/// and a word they cannot place makes the count of search paths a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './rg-flags.ts';
+/// ```
+pub mod rg_flags;
+
+/// The ripgrep configuration file a `RIPGREP_CONFIG_PATH` value names:
+/// whether ripgrep reads one,
+/// the words it prepends when the shadow can read it too,
+/// and the case the shadow cannot read.
+pub mod rg_config;
 
 /// The refusal rule for a recursive `grep` from a repository root,
 /// the home directory or `/`.
@@ -56,7 +137,12 @@ pub mod policy_grep;
 /// The refusal rule for a `find` or `bfs` walk from those places without a small `-maxdepth`.
 pub mod policy_find;
 
-/// The one `unsafe` call:
+/// The cap on how much of each of the real tool's two streams the shadow passes on:
+/// it stops a tool whose standard output or standard error prints past the cap,
+/// and says which stream it was.
+pub mod output_cap;
+
+/// One of the crate's `unsafe` calls:
 /// lowering the process's disk priority.
 pub mod priority;
 
@@ -74,6 +160,23 @@ pub mod walk_target;
 
 /// The PATH lookup that finds the real tool while skipping the shadow itself.
 pub mod real_binary;
+
+/// The system call that replaces this process with the real tool,
+/// with no shell in between.
+pub mod exec_directly;
+
+/// The interpreter a program's own file names:
+/// a script's `#!` program,
+/// or a compiled program's dynamic linker.
+pub mod named_interpreter;
+
+/// Writing a path so that a byte which is not valid text still appears in the parts.
+pub mod readable_path;
+
+/// What a refused start gives its callers:
+/// the parts the shadow prints,
+/// and the reason they describe.
+pub mod refused_start;
 
 /// The rule that a shadow never starts a shadow:
 /// the identity every shadow carries,
@@ -116,6 +219,24 @@ mod invoked_name_tests;
 #[cfg(test)]
 mod policy_tests;
 
+/// What:
+/// The test that holds the walk reader against what the real ripgrep walked for every widening flag alone and for
+/// every ordered pair of two of them.
+/// Why:
+/// The table it reads was measured by another program,
+/// so the reading is checked against ripgrep rather than against a second copy of the same understanding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './widening-flag-pair.test.ts';
+/// ```
+#[cfg(test)]
+mod widening_flag_pair_tests;
+
+/// The unit tests of the writer of a path that holds a byte which is not valid text.
+#[cfg(test)]
+mod readable_path_tests;
+
 /// The unit tests of the link module.
 #[cfg(test)]
 mod link_tests;
@@ -132,6 +253,10 @@ mod policy_walk_tests;
 /// the launcher-record follow and the arrival marker.
 #[cfg(test)]
 mod shadow_identity_tests;
+
+/// The unit tests of what a refused start prints and hands on.
+#[cfg(test)]
+mod refused_start_tests;
 
 /// Scratch directories for the unit tests,
 /// placed beside the build output.

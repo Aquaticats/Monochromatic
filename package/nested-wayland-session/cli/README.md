@@ -5,14 +5,13 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 A minimal single-app nested Wayland compositor for GUI testing.
 It hosts exactly one Wayland client fullscreen on the real GPU (dmabuf) path,
 photographs the framebuffer as a PNG,
- injects synthetic pointer and keyboard input,
+injects synthetic pointer and keyboard input,
 and takes all of this over a small Unix-socket control API.
 
 It is built on [Smithay][] and installs through `cargo`,
- so an automated test can give a
-GUI app a private,
- deterministic screen on any machine,
- with no distro package manager
+so an automated test can give a GUI app a private,
+deterministic screen on any machine,
+with no distro package manager
 and no system-wide changes.
 
 By default the tool opens a nested window inside the session you are running in,
@@ -23,12 +22,10 @@ so it also runs on a bare CI machine or over SSH.
 Headless is opt-in only (see [Headless mode](#headless-mode)).
 
 The full rationale,
- the on-hardware measurements,
- and the source review of every
-alternative considered are recorded in
-[`doc/decision/nested-wayland-session.md`](../../../doc/decision/nested-wayland-session.md)
-(issue #272).
- A plain-language overview is in
+the on-hardware measurements,
+and the source review of every alternative considered are recorded in
+[`doc/decision/nested-wayland-session.md`](../../../doc/decision/nested-wayland-session.md) (issue #272).
+A plain-language overview is in
 [`doc/planning/nested-wayland-session.md`](../../../doc/planning/nested-wayland-session.md).
 
 ## What it does
@@ -38,8 +35,7 @@ alternative considered are recorded in
    it imports the client's `zwp_linux_dmabuf_v1` buffers
   (v4 modifier feedback,
    v3 fallback) into a GLES renderer,
-   the same path a real user
-  gets,
+   the same path a real user gets,
    so the app is checked the way it actually draws.
 - Shuts down cleanly when the hosted app exits,
    propagating the app's exit code.
@@ -107,36 +103,33 @@ alternative considered are recorded in
 ## Requirements
 
 At build time (supplied by the CachyOS build container,
- see [Building](#building-and-testing)):
+see [Building](#building-and-testing)):
 `wayland`,
- `libxkbcommon`,
- `libdrm`
- (on Fedora,
+`libxkbcommon`,
+`libdrm`
+(on Fedora,
 `wayland-devel`,
- `libxkbcommon-devel`,
- and `libdrm-devel`),
- plus a Rust toolchain.
+`libxkbcommon-devel`,
+and `libdrm-devel`),
+plus a Rust toolchain.
 
 At run time (present on virtually every Linux desktop):
- `libwayland-client`,
+`libwayland-client`,
 `libwayland-egl`,
- `libxkbcommon`,
- `libEGL`,
- `libGLESv2`,
- `libdrm`,
- `dbus-daemon` when `--color-scheme`,
- `--accent-color`,
- `--notifications`,
- or `--launcher-log` is used,
- and either a running parent session
-(the default is a nested winit client of an existing compositor)
-or,
+`libxkbcommon`,
+`libEGL`,
+`libGLESv2`,
+`libdrm`,
+`dbus-daemon` when `--color-scheme`,
+`--accent-color`,
+`--notifications`,
+or `--launcher-log` is used,
+and either a running parent session
+(the default is a nested winit client of an existing compositor) or,
 with `--headless`,
 a DRM render node that Mesa's EGL can open
-(a readable `/dev/dri/renderD*`)
-or Mesa's software rasterizer,
-which is `llvmpipe` (the `EGL_MESA_device_software` device)
-and part of the standard Mesa packages.
+(a readable `/dev/dri/renderD*`) or Mesa's software rasterizer,
+which is `llvmpipe` (the `EGL_MESA_device_software` device) and part of the standard Mesa packages.
 With `--headless --gpu software`,
 and with `--gpu auto` on a machine where no GPU can be opened,
 the software rasterizer is the only requirement;
@@ -151,9 +144,8 @@ mise use "cargo:monochromatic-nested-wayland-session"
 ```
 
 A source build compiles the crate.
- To fetch a prebuilt binary instead of building from
-source,
- use [`cargo-binstall`][]:
+To fetch a prebuilt binary instead of building from source,
+use [`cargo-binstall`][]:
 
 ```sh
 cargo binstall monochromatic-nested-wayland-session
@@ -181,8 +173,7 @@ monochromatic-nested-wayland-session --list-gpus
 
 - `--socket PATH` enables the control API on a Unix socket at `PATH`.
    Omitted,
-   the tool
-  just hosts the app with no control channel.
+   the tool just hosts the app with no control channel.
 - `--size WIDTHxHEIGHT` sets the initial nested-screen size in logical pixels (default `1280x720`).
   At the default scale 1 a logical pixel is a physical pixel.
 - `--scale SCALE` sets the initial output scale (default `1`),
@@ -192,8 +183,7 @@ monochromatic-nested-wayland-session --list-gpus
    or `2`.
   The `scale` control command switches it while the client runs;
   see [Change the output scale](#change-the-output-scale).
-- `--color-scheme dark|light` gives the hosted client a private XDG Settings portal
-  with deterministic appearance.
+- `--color-scheme dark|light` gives the hosted client a private XDG Settings portal with deterministic appearance.
   It does not change the host desktop theme.
   The `color-scheme` control command switches it while the client runs.
 - `--accent-color RRGGBB` gives the hosted client a private XDG Settings portal that serves this accent color
@@ -236,13 +226,10 @@ monochromatic-nested-wayland-session --list-gpus
    with a warning,
    when systemd is unavailable.
 - `--app-cpu-quota PCT` overrides the app's CPU cap under `--isolate`,
-   in percent of one
-  core (`800` means eight cores' worth).
+   in percent of one core (`800` means eight cores' worth).
    Default:
-   leave roughly a quarter of the machine
-  free for the compositor.
-- `--app-cpu-weight N` overrides the app's systemd `CPUWeight` (1 to 10000) under
-  `--isolate`.
+   leave roughly a quarter of the machine free for the compositor.
+- `--app-cpu-weight N` overrides the app's systemd `CPUWeight` (1 to 10000) under `--isolate`.
    Default:
    a low weight,
    so the app yields to the compositor under contention.
@@ -280,8 +267,7 @@ monochromatic-nested-wayland-session --list-gpus
 - `--list-gpus` prints the devices `--gpu` accepts and exits,
   with no client command and no display needed.
 - `COMMAND [ARG...]` is the single client to host.
-   Everything after `--` (or the first
-  non-flag token) is the command,
+   Everything after `--` (or the first non-flag token) is the command,
    run with `WAYLAND_DISPLAY` pointed at the nested socket.
 
 Host an app and drive it from a script:
@@ -521,13 +507,20 @@ Slint asks for the accessibility bus `org.a11y.Bus` this way and continues witho
 unless `--accessibility` serves one.
 Use this option for deterministic appearance tests whose client does not need those services.
 Without `--color-scheme`,
- `--accent-color`,
- `--notifications`,
- `--launcher-log`,
- or `--accessibility`,
+`--accent-color`,
+`--notifications`,
+`--launcher-log`,
+or `--accessibility`,
 the hosted client inherits its usual session bus.
 With `--launcher-log` alone the client gets the same private bus but no Settings portal,
 so a toolkit that asks for appearance receives `ServiceUnknown` there.
+
+The Settings service answers the way `xdg-desktop-portal` does,
+because toolkits are written for that:
+`ReadOne` carries the setting inside one variant,
+and the deprecated `Read` inside two,
+which is the pair libadwaita 1.10 unwraps before it applies a color scheme or an accent color.
+A GTK 4 dialog such as `zenity` reads that pair and draws its window in the nested session.
 
 Normal shutdown removes the private socket directory.
 A forced `SIGKILL` bypasses process cleanup and can leave its PID-named temporary directory behind.
@@ -579,14 +572,13 @@ It prints the directory holding its evidence.
 Never change the host desktop theme to produce fixture screenshots.
 Use this option for isolated dark and light scenes.
 See [`doc/troubleshooting/slint-nested-color-scheme-portal.md`](
-../../../doc/troubleshooting/slint-nested-color-scheme-portal.md)
-for Slint's D-Bus lookup and the isolation design.
+../../../doc/troubleshooting/slint-nested-color-scheme-portal.md) for Slint's D-Bus lookup and the isolation design.
 
 ### Set the accent color
 
 `--accent-color RRGGBB` makes the private appearance portal answer `org.freedesktop.appearance` `accent-color`.
 The value is exactly six hexadecimal digits in either case,
- with no `#` and no alpha:
+with no `#` and no alpha:
 
 ```sh
 monochromatic-nested-wayland-session --socket /tmp/nws.sock --accent-color 3584E4 -- my-app
@@ -597,35 +589,35 @@ printf 'accent-color FF7800\n' | nc -U /tmp/nws.sock   # => ok unchanged
 
 The portal serves the setting as the XDG `(ddd)` structure of three doubles between 0 and 1,
 each channel divided by 255,
- so `FF7800` is `(1.0, 0.47058823529411764, 0.0)`.
+so `FF7800` is `(1.0, 0.47058823529411764, 0.0)`.
 This is the shape Slint's winit backend reads (`xdg_desktop_settings.rs`,
- `downcast_ref::<(f64, f64, f64)>()`),
+`downcast_ref::<(f64, f64, f64)>()`),
 through `ReadOne` at startup and `SettingChanged` afterwards.
 A change emits `SettingChanged` with the arguments `org.freedesktop.appearance`,
- `accent-color`,
+`accent-color`,
 and the structure as a variant (wire signature `ssv`).
 Asking for the color already served answers `ok unchanged` and emits nothing.
 
 Each setting is served only when its own option was given.
 A session started with `--accent-color` alone answers the color scheme with `NotSupported`
 and refuses `color-scheme`,
- which names `--color-scheme`.
+which names `--color-scheme`.
 A session started with `--color-scheme` alone does the same for the accent color,
 as it always did,
- and `accent-color` answers `err` naming `--accent-color RRGGBB`.
+and `accent-color` answers `err` naming `--accent-color RRGGBB`.
 Neither verb falls back to the session bus the compositor itself inherited.
 
 Use `mise run //package/nested-wayland-session/cli:inspect:accent-color` to verify the built release binary.
 It requires `gdbus`,
- `dbus-daemon`,
- `dbus-monitor`,
- `dbus-send`,
- and `slint-viewer`.
+`dbus-daemon`,
+`dbus-monitor`,
+`dbus-send`,
+and `slint-viewer`.
 It hosts a Slint scene that reports the hue of `Palette.accent-background`,
 switches the color,
- and checks the setting,
- the bus signal,
- and the toolkit's hue,
+and checks the setting,
+the bus signal,
+and the toolkit's hue,
 with the same decoy session bus as the color-scheme task.
 
 ### Change the output scale
@@ -682,22 +674,18 @@ so the following tick finds none until the client asks again.
 Outside a recording nothing changes:
 the live path already sends them after every presentation.
 Measured with the Slint IDE hosted and a 16 ms `resize` drag (1100 to 600 to 1100 pixels,
-two sweeps) recorded at
-60 fps,
+two sweeps) recorded at 60 fps,
 with no dropped frame and a load below 20 at the start,
 the share of captures whose held buffer was not the width of the output mode fell
 from 88.1 to 92.7 percent (8 runs) to 45.2 to 56.0 percent (7 of 8 runs;
 the eighth stayed at 91.5 percent,
-with a
-median commit delay of 34 ms and 141 frames recorded instead of 143,
+with a median commit delay of 34 ms and 141 frames recorded instead of 143,
 cause not determined).
 In the other runs,
-the median delay from the command to the commit of that width fell
-from 11 to 13 ms to 6 to 7 ms.
+the median delay from the command to the commit of that width fell from 11 to 13 ms to 6 to 7 ms.
 What remains was not analyzed further;
 the application's own work against a 16.7 ms tick is a part of it.
-The runs and the method are in
-[`doc/troubleshooting/nested-wayland-recording-previous-resize-step.md`](
+The runs and the method are in [`doc/troubleshooting/nested-wayland-recording-previous-resize-step.md`](
 ../../../doc/troubleshooting/nested-wayland-recording-previous-resize-step.md).
 
 Scales run from 0.5 to 3 in steps of 1/120,
@@ -734,12 +722,12 @@ for example once two consecutive screenshots are identical.
 
 The nested window on the host is the framebuffer.
 The window is minimized as soon as it exists,
- on every launch,
- so the fixture never covers the desktop.
+on every launch,
+so the fixture never covers the desktop.
 Winit sends `xdg_toplevel.set_minimized` on Wayland and cannot undo it there;
 the parent compositor may ignore the request.
 A minimized window is not presented,
- so captures rely on the pacing described in the Frame pacing section.
+so captures rely on the pacing described in the Frame pacing section.
 A new size or scale asks the parent compositor for a window that covers the physical size,
 counted in the parent's own logical pixels and rounded up,
 then applies the size the window has.
@@ -807,8 +795,8 @@ It prints the directory holding its evidence and the client's protocol log.
 ### Observe taskbar progress
 
 Start the session with `--launcher-log`,
- or with `--color-scheme`,
- to start the private session bus:
+or with `--color-scheme`,
+to start the private session bus:
 
 ```sh
 monochromatic-nested-wayland-session --socket /tmp/nws.sock --launcher-log -- my-app
@@ -824,10 +812,10 @@ Senders may send only the properties that changed.
 A property left out keeps the value that URI last sent,
 and a property of the wrong D-Bus type is ignored with the previous value kept.
 A URI's first update starts from progress `0`,
- hidden,
- count `0`,
- hidden,
- and not urgent.
+hidden,
+count `0`,
+hidden,
+and not urgent.
 
 The worked example below emits the update from the hosted app's own environment,
 which is where the private bus address is valid:
@@ -846,14 +834,14 @@ printf 'launcher-clear\n' | nc -U /tmp/nws.sock  # => ok
 
 The `launcher` answer is `ok none` before any update has arrived.
 Its `uri` field is percent-encoded,
- so a space or `;` in the URI cannot split the line.
+so a space or `;` in the URI cannot split the line.
 The `age-ms` field is the time since that update,
- on the same clock as `t`.
+on the same clock as `t`.
 `t` in a `launcher-log` record is the milliseconds since the compositor started.
 
 The `launcher-log [N]` answer,
- default `N` of 64,
- starts with the number of records on that line,
+default `N` of 64,
+starts with the number of records on that line,
 then lists them oldest first separated by `; `,
 so `ok 2 t=10 progress=0.1000 visible=true; t=20 progress=0.2000 visible=true` lists two updates.
 `ok 0` means the history is empty.
@@ -865,14 +853,14 @@ when the session has no private bus.
 Use `mise run //package/nested-wayland-session/cli:inspect:launcher` to verify the built release binary.
 It hosts a Slint client that emits these updates from inside the session and checks each answer
 against the values it sent,
- in order.
+in order.
 
 ### Observe notifications and Plasma jobs
 
 An app that reports progress or alerts through the desktop talks to `org.freedesktop.Notifications`,
 and on Plasma to the job view server `org.kde.kuiserver`.
 `--notifications` serves recording fakes of them on the private bus,
- so a test can see exactly what the app sent
+so a test can see exactly what the app sent
 and answer with the signals a desktop would send back:
 
 ```sh
@@ -893,19 +881,19 @@ The mode is a three-way switch:
 
 The compositor draws nothing for notifications or jobs.
 It is a recorder:
- nothing appears on the nested screen,
- no timer expires a notification,
+nothing appears on the nested screen,
+no timer expires a notification,
 and no user can press a button.
 A test plays the user with the control commands below.
 The host session bus is never touched,
- and no service directory exists on the private bus,
+and no service directory exists on the private bus,
 so a real notification daemon is never started.
 
 #### Notifications
 
 `org.freedesktop.Notifications` records every `Notify`,
- `CloseNotification`,
- and signal it sends,
+`CloseNotification`,
+and signal it sends,
 and answers the way Plasma 6.7.5's `server_p.cpp` does where the specification leaves room:
 
 - `Notify` allocates ids from `1` upward and never returns `0`.
@@ -918,8 +906,7 @@ and answers the way Plasma 6.7.5's `server_p.cpp` does where the specification l
    and the actions are recorded.
   Nothing ever expires on its own,
    so `NotificationClosed` with reason `1` comes only from `notification-close`.
-- `CloseNotification` removes the notification when it is visible and always answers with
-  `NotificationClosed(id, 3)`,
+- `CloseNotification` removes the notification when it is visible and always answers with `NotificationClosed(id, 3)`,
    even for an id that is not visible,
    with no error,
    as Plasma does.
@@ -946,7 +933,7 @@ and answers the way Plasma 6.7.5's `server_p.cpp` does where the specification l
    and the specification version `1.2` that Plasma reports.
 
 Control commands,
- with the same escape rules as `launcher-log`:
+with the same escape rules as `launcher-log`:
 
 - `notifications` lists the visible notifications,
    oldest first.
@@ -975,42 +962,42 @@ Control commands,
 
 Answers list records the way `launcher-log` does:
 `ok <count>` followed by the records separated by `; `,
- and `ok 0` for none.
+and `ok 0` for none.
 A record is space-separated `key=value` fields,
- and every value an app chose is percent-encoded
+and every value an app chose is percent-encoded
 (everything but ASCII letters,
- digits,
- `-`,
- `.`,
- `_`,
- `~` becomes `%XX`),
+digits,
+`-`,
+`.`,
+`_`,
+`~` becomes `%XX`),
 so a summary with a space,
- `;`,
- `=`,
- or a line break cannot split a record or end the answer.
+`;`,
+`=`,
+or a line break cannot split a record or end the answer.
 An empty value is written `key=`.
 
 A visible notification has the fields `id`,
- `app`,
- `icon`,
- `summary`,
- `body`,
- `actions`,
- `hints`,
- `expire`,
+`app`,
+`icon`,
+`summary`,
+`body`,
+`actions`,
+`hints`,
+`expire`,
 `replaced`,
- and `age-ms`.
+and `age-ms`.
 `actions` is `key=label` items separated by `,`.
 `hints` is `key:signature:value` items separated by `,`,
- sorted by key,
+sorted by key,
 so a test sees the D-Bus type the app sent (`value:i:50` is an `int32`) and not only the number.
 A container hint shows only `array-N`,
- `dict-N`,
- or `struct`,
- never its contents,
- so image pixels stay out of the answer.
+`dict-N`,
+or `struct`,
+never its contents,
+so image pixels stay out of the answer.
 `replaced` counts how many later calls replaced the notification,
- and `age-ms` is the time since it was last set.
+and `age-ms` is the time since it was last set.
 
 A log record starts with `t=<milliseconds since the compositor started>` and a kind:
 
@@ -1039,13 +1026,13 @@ printf 'notification-log\n' | nc -U /tmp/nws.sock
 
 Use `mise run //package/nested-wayland-session/cli:inspect:notifications` to verify the built release binary.
 It requires `busctl`,
- `gdbus`,
- `dbus-daemon`,
- `dbus-monitor`,
- and `dbus-send`.
+`gdbus`,
+`dbus-daemon`,
+`dbus-monitor`,
+and `dbus-send`.
 A hosted Node client calls the service,
- a `gdbus` monitor watches the signals,
- and the task checks every answer above,
+a `gdbus` monitor watches the signals,
+and the task checks every answer above,
 including the ordered log and the refusal of an unoffered action.
 It also requires that a decoy session bus in the compositor's own environment saw only a deliberate sentinel connection.
 
@@ -1053,8 +1040,7 @@ It also requires that a decoy session bus in the compositor's own environment sa
 
 Another package's test can run a real `notify-send`,
 or any client of `org.freedesktop.Notifications`,
-and read back
-what it sent,
+and read back what it sent,
 with no compositor,
 no window and no Wayland display:
 
@@ -1071,8 +1057,7 @@ monochromatic-nested-wayland-session-notification-recorder --log PATH [--notific
   and the recorder exits with the command's own status.
 - `--log` and the command are required;
   `--notifications` defaults to `freedesktop`,
-  and `none` is refused because it
-  serves nothing to record.
+  and `none` is refused because it serves nothing to record.
 - `tests/notification_recorder.rs` runs it with `dbus-send` as the client.
   `package/monorepo-task/core-exec` uses it to run the daily update's real entry point and assert the notifications it
   sent.
@@ -1080,7 +1065,7 @@ monochromatic-nested-wayland-session-notification-recorder --log PATH [--notific
 #### Plasma jobs
 
 In `kde` mode the fake owns `org.kde.kuiserver` and `org.kde.JobViewServer`,
- as Plasma 6.7.5 does,
+as Plasma 6.7.5 does,
 and serves three interfaces at `/JobViewServer`:
 
 - `org.kde.JobViewServerV2.requestView(sia{sv}) -> o`:
@@ -1110,7 +1095,7 @@ and serves three interfaces at `/JobViewServer`:
 
 Each granted view is an `org.kde.JobViewV3` object at `/org/kde/notificationmanager/jobs/JobView_N`,
 the path Plasma uses,
- with `N` counting from `1`:
+with `N` counting from `1`:
 
 - `update(a{sv})` and `terminate(usa{sv})` never reply in Plasma,
    because they are `NoReply` methods.
@@ -1175,8 +1160,7 @@ Control commands:
 - `job-suspend ID`,
    `job-resume ID`,
    `job-cancel ID`,
-   and `job-refresh ID` emit
-  `suspendRequested`,
+   and `job-refresh ID` emit `suspendRequested`,
    `resumeRequested`,
    `cancelRequested`,
    and `updateRequested` for the job.
@@ -1206,7 +1190,7 @@ printf 'job-log\n' | nc -U /tmp/nws.sock
 
 Use `mise run //package/nested-wayland-session/cli:inspect:plasma-jobs` to verify the built release binary.
 It plays a Qt-style client with `busctl` and watches the signals with `gdbus`,
- behind the same decoy session bus.
+behind the same decoy session bus.
 
 #### Contract with Plasma
 
@@ -1214,20 +1198,17 @@ The fake's interfaces are compared with Plasma's own interface XML files in `tes
 The test copies of the files are under `tests/fixtures/plasma-workspace-6.7.5/`,
 each starting with a comment that names its source file and the tag `v6.7.5` of `KDE/plasma-workspace`
 (commit `cc1ab7963f94a9b76836412855caed6b94066188`),
- the version installed on the host.
-The test introspects the running fake and requires that the method names and signatures
-of `org.kde.JobViewServer`,
- `org.kde.JobViewServerV2`,
- `org.kde.kuiserver`,
- and `org.kde.JobViewV3`
-equal the XML exactly,
- signals included.
-For `org.freedesktop.Notifications` the fake serves every method and signal of the XML except
-`Inhibit`,
- `UnInhibit`,
- the `Inhibited` property,
- `NotificationReplied`,
- and `ActivationToken`,
+the version installed on the host.
+The test introspects the running fake and requires that the method names and signatures of `org.kde.JobViewServer`,
+`org.kde.JobViewServerV2`,
+`org.kde.kuiserver`,
+and `org.kde.JobViewV3` equal the XML exactly,
+signals included.
+For `org.freedesktop.Notifications` the fake serves every method and signal of the XML except `Inhibit`,
+`UnInhibit`,
+the `Inhibited` property,
+`NotificationReplied`,
+and `ActivationToken`,
 which belong to capabilities the recorder does not report.
 The XML's `NoReply` annotation on `update` and `terminate` is not part of zbus's introspection output,
 so the test checks that the fixtures carry it and the job tests check the no-reply flag at run time.
@@ -1236,14 +1217,13 @@ The same comparison against a live Plasma session is read-only:
 `mise run //package/nested-wayland-session/cli:inspect:plasma-host-contract` introspects the host's
 `org.kde.kuiserver` at `/JobViewServer` and `org.freedesktop.Notifications` with `busctl --user introspect`,
 introspects the fake the same way,
- and requires every member of the fake to exist on the host with the same
-signature.
+and requires every member of the fake to exist on the host with the same signature.
 It never calls `requestView`,
- `Notify`,
- or any other method that creates a job or a notification on the host,
+`Notify`,
+or any other method that creates a job or a notification on the host,
 and it skips with a message when the host session bus has no `org.kde.kuiserver` owner.
 The host's `busctl --user introspect org.kde.kuiserver /JobViewServer` on 2026-10-11,
- Plasma 6.7.5:
+Plasma 6.7.5:
 
 ```txt
 org.kde.JobViewServer               interface -         -            -
@@ -1260,10 +1240,9 @@ org.kde.kuiserver                   interface -         -            -
 ```
 
 and its `org.freedesktop.Notifications` interface,
- with `GetCapabilities` answering
+with `GetCapabilities` answering
 `body body-hyperlinks body-markup body-images icon-static actions persistence inline-reply sound x-kde-urls
-x-kde-origin-name x-kde-display-appname inhibitions` and `GetServerInformation` answering
-`Plasma KDE 6.7.5 1.2`:
+x-kde-origin-name x-kde-display-appname inhibitions` and `GetServerInformation` answering `Plasma KDE 6.7.5 1.2`:
 
 ```txt
 org.freedesktop.Notifications       interface -             -            -
@@ -1281,12 +1260,11 @@ org.freedesktop.Notifications       interface -             -            -
 ```
 
 The host also serves `org.kde.NotificationManager` on `/org/freedesktop/Notifications`,
- which the fake does not.
+which the fake does not.
 All three names (`org.freedesktop.Notifications`,
- `org.kde.JobViewServer`,
- `org.kde.kuiserver`) have one owner
-on the host,
- `plasmashell`.
+`org.kde.JobViewServer`,
+`org.kde.kuiserver`) have one owner on the host,
+`plasmashell`.
 
 #### Limits
 
@@ -1382,9 +1360,9 @@ on the host,
   not the X11 keycode (which is 8 more).
 
 `menu` is the context-menu key a keyboard sends (`KEY_COMPOSE`,
- evdev 127,
- keysym `Menu`,
- winit `ContextMenu`),
+evdev 127,
+keysym `Menu`,
+winit `ContextMenu`),
 and `menukb` is the kernel's `KEY_MENU` (keysym `XF86MenuKB`).
 `print` is `KEY_SYSRQ`,
 the key a keyboard sends for Print Screen.
@@ -1461,8 +1439,7 @@ any other control character fails the whole command before a key is sent:
 `err type cannot send the control character U+0001 at position 1`.
 
 This delivers key events with text.
-An input method that composes a candidate and commits it through `text-input-v3`
-reaches a toolkit as `Ime::Commit`,
+An input method that composes a candidate and commits it through `text-input-v3` reaches a toolkit as `Ime::Commit`,
 which Slint turns into the same text.
 That protocol is not emulated:
 the compositor would have to serve `zwp_text_input_v3` and play the input method itself,
@@ -1475,8 +1452,7 @@ and the client receives the same string either way.
   default 80,
   at one point),
   `mods=ctrl+shift` holds those keys from before the first press until after the last release.
-- `drag X1 Y1 X2 Y2 [left|right|middle] [mods=CHORD] [steps=N] [step-ms=MS]`
-  presses at the first point,
+- `drag X1 Y1 X2 Y2 [left|right|middle] [mods=CHORD] [steps=N] [step-ms=MS]` presses at the first point,
   moves in `N` equal steps (default 10) `MS` apart (default 16) ending exactly on the second point,
   and releases there.
   Sliders,
@@ -1596,8 +1572,8 @@ Move onto the control first with `move`.
 ### Read the accessibility tree
 
 `--accessibility` serves,
- on the private session bus,
- the three pieces of the AT-SPI accessibility bus that a toolkit needs:
+on the private session bus,
+the three pieces of the AT-SPI accessibility bus that a toolkit needs:
 `org.a11y.Bus.GetAddress` (the private bus itself is the accessibility bus),
 `org.a11y.Status` (`IsEnabled` and `ScreenReaderEnabled` are true),
 and the registry's `org.a11y.atspi.Socket.Embed`.
@@ -1674,12 +1650,11 @@ Root can connect to any socket.
 ### Requests
 
 Requests are newline-delimited text,
- one command per line.
- Each request yields exactly
-one response line:
- `ok`,
- `ok <data>`,
- or `err <message>`.
+one command per line.
+Each request yields exactly one response line:
+`ok`,
+`ok <data>`,
+or `err <message>`.
 
 - `ping` answers `ok` (liveness check).
 - `screenshot PATH` composites the hosted app's latest committed frame and writes it to `PATH` as a PNG.
@@ -1731,16 +1706,15 @@ one response line:
 
 Use `mise run //package/nested-wayland-session/cli:inspect:pointer-title` to verify the built release binary.
 It hosts a Slint client,
- sends `move`,
- `button down`,
- a 600 ms pause,
- and `button up`,
+sends `move`,
+`button down`,
+a 600 ms pause,
+and `button up`,
 and checks each event in the client's Wayland protocol log.
 It also checks that `title` and `app-id` follow the client's own title change.
 - `launcher` answers the newest taskbar progress update,
    or `ok none`;
-   see
-  [Observe taskbar progress](#observe-taskbar-progress).
+   see [Observe taskbar progress](#observe-taskbar-progress).
 - `launcher-log [N]` answers `ok <count>` followed by the newest `N` updates,
    oldest first.
 - `launcher-clear` empties the taskbar progress history and answers `ok`.
@@ -1760,8 +1734,7 @@ It also checks that `title` and `app-id` follow the client's own title change.
    `job-suspend ID`,
    `job-resume ID`,
    `job-cancel ID`,
-   and `job-refresh ID`
-  read and drive the recording Plasma job view server started by `--notifications kde`.
+   and `job-refresh ID` read and drive the recording Plasma job view server started by `--notifications kde`.
   See [Observe notifications and Plasma jobs](#observe-notifications-and-plasma-jobs).
 - `wheel X Y HORIZONTAL VERTICAL [mods=CHORD]` moves the pointer to the logical point
   and delivers real wheel notches there.
@@ -1812,11 +1785,9 @@ It also checks that `title` and `app-id` follow the client's own title change.
 - `record DIR [FPS] [FORMAT]` starts recording a frame sequence into `DIR` at `FPS` frames
   per second (default `60`) in `FORMAT` (`png` default,
    or `bmp`).
-   See
-  [60fps recording](#60fps-recording).
+   See [60fps recording](#60fps-recording).
 - `record stop` stops recording and answers with the measured statistics,
-   for example
-  `ok captured=180 dropped=0 failures=0 seconds=3.004 fps=59.9`.
+   for example `ok captured=180 dropped=0 failures=0 seconds=3.004 fps=59.9`.
 - `color-scheme dark|light` switches the private appearance preference started by `--color-scheme`.
   It answers `ok changed` after notifying subscribed clients,
   `ok unchanged` when that value was already served,
@@ -1839,28 +1810,24 @@ It also checks that `title` and `app-id` follow the client's own title change.
 - `quit` stops the compositor.
 
 Payloads are passed through verbatim:
- `type` text and the `screenshot` path keep their
-spaces and are never interpreted by a shell,
- so no quoting rules apply beyond the single
-newline that terminates each command.
+`type` text and the `screenshot` path keep their spaces and are never interpreted by a shell,
+so no quoting rules apply beyond the single newline that terminates each command.
 Only `drop-file` has a quoting rule,
 for paths with whitespace.
 
 ## How it works
 
 By default the tool is itself a winit client of the parent Wayland session,
- so it inherits the
-parent's GPU device and renders with a GLES2/EGL renderer,
- following Smithay's `anvil`
-winit path.
+so it inherits the parent's GPU device and renders with a GLES2/EGL renderer,
+following Smithay's `anvil` winit path.
 With `--headless` there is no parent to inherit from:
 the same GLES renderer runs on a surfaceless EGL display of the DRM render node,
 and the dmabuf global advertises the format and modifier pairs of that display.
 Both modes build the same output (including its transform) and the same dmabuf global,
 and screenshots render the output into an offscreen texture in both,
 so a capture is the same code path in either mode.
- Because the fixture owns the compositor,
- three testing needs become built-in,
+Because the fixture owns the compositor,
+three testing needs become built-in,
 in-process features rather than external tools:
 
 - Screenshots are a readback (`ExportMem::copy_framebuffer` plus `map_texture`)
@@ -1869,8 +1836,7 @@ in-process features rather than external tools:
   Rendering off screen gives every capture the screen's current size at once;
   the window's own back buffer takes a new size only after its next swap.
 - Input is synthesised directly through the compositor's own seat,
-   so events reach only
-  the hosted client,
+   so events reach only the hosted client,
    never the host session,
    and there is no `/dev/uinput` involvement.
 - The control API is a Unix socket whose blocking-IO thread forwards parsed commands to
@@ -1939,19 +1905,15 @@ not from the host's lock or window state.
 
 The `record` command captures a frame sequence at a steady rate (60fps by default) that
 holds even when the hosted app is laggy or greedy.
- Three design choices make that possible:
+Three design choices make that possible:
 
 - The capture is decoupled from the app.
-   A drift-free timer (scheduled on absolute
-  deadlines) composites whatever the app LAST committed and reads it back,
-   whether or not
-  the app produced a new frame.
+   A drift-free timer (scheduled on absolute deadlines) composites whatever the app LAST committed and reads it back,
+   whether or not the app produced a new frame.
    A slow app simply yields repeated frames;
-   the cadence never
-  stalls.
+   the cadence never stalls.
    Frame callbacks still go out at the capture rate,
-   so an animating app keeps
-  drawing.
+   so an animating app keeps drawing.
    A `resize` or `scale` that changes the screen sends them once more right away,
    so the client can draw the new size before the next capture
   (see [Change the output scale](#change-the-output-scale)).
@@ -1961,57 +1923,45 @@ holds even when the hosted app is laggy or greedy.
 - The render thread's per-tick work is tiny:
    render,
    read back,
-   and copy into a pooled
-  buffer.
+   and copy into a pooled buffer.
    PNG encoding,
    the expensive part,
-   runs on a pool of worker threads sized to the
-  machine,
+   runs on a pool of worker threads sized to the machine,
    so it keeps up in parallel.
    If the encoders ever fall behind,
    frames are dropped
   (and counted) rather than blocking the timer,
-   so the cadence is preserved and the shortfall
-  is reported.
+   so the cadence is preserved and the shortfall is reported.
 - A greedy app is contained with systemd.
-   Under `--isolate` the app runs in a transient
-  systemd scope with a `CPUQuota` (hard cap),
+   Under `--isolate` the app runs in a transient systemd scope with a `CPUQuota` (hard cap),
   a low `CPUWeight`,
    a `MemoryMax`,
   a `TasksMax` and an `IOWeight` of 10,
-   reserving CPU for the
-  capture pipeline and keeping a runaway app from exhausting memory,
+   reserving CPU for the capture pipeline and keeping a runaway app from exhausting memory,
   tasks or disk time.
-   When systemd is unavailable this degrades to a direct launch with a
-  warning;
+   When systemd is unavailable this degrades to a direct launch with a warning;
    isolation is a robustness enhancement,
    never a hard requirement.
 
 Formats:
- `png` (compressed,
- the default) and `bmp` (uncompressed,
- near-zero encode cost)
-are supported.
- BMP is the reliable path for sustained high frame rates when PNG's deflate
-cannot keep up,
- at the cost of large files.
- AVIF is deliberately not offered:
- its AV1 intra
-encode is far too CPU-heavy for real-time capture,
- the opposite of what this mode needs.
+`png` (compressed,
+the default) and `bmp` (uncompressed,
+near-zero encode cost) are supported.
+BMP is the reliable path for sustained high frame rates when PNG's deflate cannot keep up,
+at the cost of large files.
+AVIF is deliberately not offered:
+its AV1 intra encode is far too CPU-heavy for real-time capture,
+the opposite of what this mode needs.
 
 Measured on a 16-core / AMD Radeon RX 7600 host at 1280x720:
- PNG and BMP both sustain 59.9
-captured fps with zero dropped or failed frames over a three-second capture,
- and the rate
-holds while hosting a client that saturates every core.
+PNG and BMP both sustain 59.9 captured fps with zero dropped or failed frames over a three-second capture,
+and the rate holds while hosting a client that saturates every core.
 
 ## Building and testing
 
 The host usually lacks the development headers Smithay links against,
- so cargo work runs
-in a CachyOS build container (see `Containerfile`);
- the resulting binary runs on the host.
+so cargo work runs in a CachyOS build container (see `Containerfile`);
+the resulting binary runs on the host.
 Tasks fall back to the host automatically when the development libraries are present.
 The container runs with 2 GiB,
 2 CPUs,
@@ -2022,8 +1972,7 @@ so both the BFQ and the other I/O schedulers see it).
 - `mise run //package/nested-wayland-session/cli:build` builds the release binary.
 - `mise run //package/nested-wayland-session/cli:test` runs the unit tests.
 - `mise run //package/nested-wayland-session/cli:test:all` runs them without stopping at the first failure.
-- `mise run //package/nested-wayland-session/cli:lint:clippy` runs clippy with warnings
-  denied.
+- `mise run //package/nested-wayland-session/cli:lint:clippy` runs clippy with warnings denied.
 - `mise run lint:monochromatic-lint -- package/nested-wayland-session/cli` runs the repo's Rust linter
   (`rust/max-lines` plus `rust/require-rustdoc`) from the repository root.
 - `mise run //package/nested-wayland-session/cli:inspect:input` drives a real session through the control socket:
@@ -2078,13 +2027,13 @@ so both the BFQ and the other I/O schedulers see it).
 ## Scope
 
 Two render backends share one control API.
- The default is the nested-winit path,
- which needs a running parent session at run time.
- The opt-in `--headless` path (issue #273) uses surfaceless EGL on the DRM render node for a bare machine
+The default is the nested-winit path,
+which needs a running parent session at run time.
+The opt-in `--headless` path (issue #273) uses surfaceless EGL on the DRM render node for a bare machine
 with no display at all,
- such as a CI server or an SSH session;
- see [Headless mode](#headless-mode).
- Headless is never selected for you.
+such as a CI server or an SSH session;
+see [Headless mode](#headless-mode).
+Headless is never selected for you.
 
 ## Not supported
 
@@ -2120,7 +2069,12 @@ and why.
   so a client's portal call fails with `ServiceUnknown`.
   A dialog tool that opens its own window,
   such as `zenity` or `kdialog`,
-  works.
+  works,
+  and it needs one of the private-bus options to do so:
+  with no bus option the client inherits the host's session bus,
+  where gvfs falls back to that bus and the dialog can wait before it maps
+  (measured with `zenity` 4.2.2 and GTK 4.24.2;
+  `doc/troubleshooting/gtk4-dialog-does-not-map-in-nested-wayland-session.md`).
 - AT-SPI actions,
   text ranges,
   and change events:
@@ -2137,8 +2091,7 @@ and why.
   so a driver that waited for `windows` and then sent `wheel` was refused.
   Measured with a Slint IDE window in 36 headless sessions with the app's Wayland protocol log:
   the wheel was refused in 17 of 17 sent before the toplevel's first `wl_surface.attach` of a buffer
-  (no `wl_pointer.enter` and no `axis` event was sent to the client)
-  and delivered in 19 of 19 sent after.
+  (no `wl_pointer.enter` and no `axis` event was sent to the client) and delivered in 19 of 19 sent after.
   With the IDE as the client and the wheel sent at once when `windows` first listed a window (60 sessions),
   0.6.1 refused 60 of 60 and this version refused 0 of 60.
 - The answer to a refused `wheel` or `scroll` says why and what to do,
@@ -2239,7 +2192,7 @@ and why.
 ## License
 
 LGPL-3.0-or-later.
- See [`LICENSES/`](./LICENSES).
+See [`LICENSES/`](./LICENSES).
 
 [Smithay]: https://github.com/Smithay/smithay
 [`cargo-binstall`]: https://github.com/cargo-bins/cargo-binstall

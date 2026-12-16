@@ -3,30 +3,29 @@
 //!
 //! Snapshots come from the Language module and name the file generation and revision they describe.
 //! A snapshot for any other generation or revision is never painted.
-//!  Hints and diagnostic messages are drawn on
-//! virtual rows above the code row of their line,
+//!  Hints and diagnostic messages are drawn on virtual rows above the code row of their line,
 //!  and underlines under the glyphs a diagnostic marks.
-//!  None of it
-//! is source text:
+//!  None of it is source text:
 //!  caret movement,
 //!  selection,
 //!  hit testing inside a code row,
 //!  find rectangles,
 //!  tab stops,
-//!  and
-//! copying never see them.
+//!  and copying never see them.
 //!  What they do change is where code rows are;
-//!  the store's blocks feed the one vertical
-//! mapping in `crate::row_map`.
+//!  the store's blocks feed the one vertical mapping in `crate::row_map`.
 
 /// The diagnostic records and their severities as the Language module reports them.
-use crate::language::diagnostics::{DiagnosticsSnapshot, Severity};
+use crate::language::diagnostics::DiagnosticsSnapshot;
 /// The hint records as the Language module reports them.
 use crate::language::hints::HintsSnapshot;
 /// File generation and content revision of the text a snapshot describes.
 use crate::language::identity::DocumentStamp;
 /// The rows a line shows above its code row.
-use crate::virtual_row::{Block, HintPlace, MessageRow, message_rows};
+use crate::virtual_row::{
+    MessageRow,
+    message_rows,
+};
 /// What:
 ///  `Rope` is Helix's character-indexed text buffer.
 /// Why:
@@ -40,23 +39,25 @@ use helix_core::Rope;
 /// What:
 ///  `BTreeMap` is a map kept in key order (sibling:
 ///  unordered `HashMap`);
-///  `Arc` shares one immutable
-///       allocation between owners (siblings:
+///  `Arc` shares one immutable allocation between owners (siblings:
 ///  single-thread `Rc`,
 ///  owning `Box`);
-///  `Instant` is a point on a
-///       clock that never goes backwards.
+///  `Instant` is a point on a clock that never goes backwards.
 /// Why:
 ///  Blocks are needed in line order;
 ///  the Language module hands snapshots out as shared values;
-///  held
-///      space ends at a point in time.
+///  held space ends at a point in time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Shared<T> = Readonly<T>; // and a Map whose keys are iterated in ascending order
 /// ```
-use std::{collections::BTreeMap, ops::Range, sync::Arc, time::Instant};
+use std::{
+    collections::BTreeMap,
+    ops::Range,
+    sync::Arc,
+    time::Instant,
+};
 
 /// Blocks of virtual rows per line:
 ///  hint accumulation,
@@ -75,9 +76,6 @@ use coverage::Coverage;
 ///  default,
 ///  and the text of one problem.
 mod severity;
-/// The default for an omitted severity,
-///  used when the diagnostics are indexed.
-use severity::shown;
 /// What:
 ///  `pub use` re-exports the severity helpers under this module's name.
 /// Why:
@@ -87,192 +85,65 @@ use severity::shown;
 /// ```ts
 /// export { describe, rank, severityName } from './severity';
 /// ```
-pub use severity::{describe, rank, severity_name};
+pub use severity::{
+    describe,
+    rank,
+    severity_name,
+};
 
+/// The records of one frame and one store:
+///  marks,
+/// problems,
+/// labels,
+/// visible parts,
+///  held space,
+/// packed rows and assembly work.
+mod records;
+
+/// The flattened diagnostics,
+/// their sort keys,
+///  and the reach index a window search skips by.
+mod problem_index;
+
+/// The sort keys and the reach index one diagnostics snapshot is assembled into.
+use problem_index::{
+    first_reaching,
+    indexed,
+    severity_order,
+};
 /// What:
-///  One diagnostic as a frame underlines it;
-///  `usize` is the character index type Helix ropes use
-///       (siblings `u32`,
-///  `u64`).
-///  `Copy` lets the record be duplicated like a number.
+///  `pub use` re-exports the records under this module's name.
 /// Why:
-///  Underlining needs the range and severity only;
-///  comparing these decides whether pixels change.
+///  Callers written against `annotation` keep their imports while the records live in their own file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Mark = { start: number; end: number; severity: Severity };
+/// export { AssemblyWork, Held, Label, Mark, Problem, Visible } from './records';
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Mark {
-    /// First marked character.
-    pub start: usize,
-    /// Character after the marked range;
-    ///  equal to `start` for a point.
-    pub end: usize,
-    /// Severity,
-    ///  with an omitted severity shown as a warning,
-    ///  as Helix shows it.
-    pub severity: Severity,
-}
-
-/// What:
-///  One diagnostic with the text its message rows show;
-///  `Option<String>` is text or nothing.
-/// Why:
-///  The rows need the source,
-///  code,
-///  and message,
-///  which underlining does not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Problem = { mark: Mark; source: string; code?: string; message: string };
-/// ```
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Problem {
-    /// Range and severity.
-    pub mark: Mark,
-    /// The `source` the server named,
-    ///  for example `rustc`;
-    ///  empty when it named none.
-    pub source: String,
-    /// The server's rule or error code.
-    pub code: Option<String>,
-    /// The server's message,
-    ///  possibly several lines.
-    pub message: String,
-}
-
-/// One hint label:
-///  the character it annotates and its trimmed text.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Label {
-    /// Character offset the server placed the hint before.
-    pub position: usize,
-    /// The server's label without its padding spaces.
-    pub text: String,
-}
-
-/// What:
-///  Everything one frame paints from the snapshots;
-///  `Vec<T>` is a growable list
-///       (siblings:
-///  fixed `[T; N]`,
-///  borrowed `&[T]`).
-///  `Default` builds the empty value.
-/// Why:
-///  Two frames with equal visible annotations have equal annotation pixels,
-///  so this is the frame-stamp key.
-///      Blocks are shared (`Arc`),
-///  so taking the visible part copies pointers,
-///  not labels and messages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Visible = { blocks: Block[]; marks: Mark[] };
-/// ```
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Visible {
-    /// Blocks of virtual rows of the materialized lines,
-    ///  in line order.
-    pub blocks: Vec<Arc<Block>>,
-    /// Diagnostics touching the materialized rows,
-    ///  in start order.
-    pub marks: Vec<Mark>,
-}
-
-/// What:
-///  Space held open above one line after an external change:
-///  the line and the heights of its former
-///       hint rows and message rows in logical pixels;
-///  `f32` is a 32-bit float (sibling `f64`).
-/// Why:
-///  Hints and messages of the old text are never painted for the new one,
-///  but their space stays until
-///      annotations of the new text arrive,
-///  so the text does not jump when they vanish and again when they return.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Held = { line: number; hints: number; messages: number };
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Held {
-    /// Zero-based line of the new text.
-    pub line: usize,
-    /// Height held for hint rows.
-    pub hints: f32,
-    /// Height held for message rows.
-    pub messages: f32,
-}
-
-/// What:
-///  The hint rows of one line packed at one wrap width.
-/// Why:
-///  A new width makes the packing of a line stale;
-/// the lines near the view are packed again at once,
-///  and the others keep this packing until the view comes near them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Placed = { wrap?: number; rows: number; hints: HintPlace[] };
-/// ```
-#[derive(Clone, Debug)]
-struct Placed {
-    /// The wrap width in logical pixels the line was packed at,
-    /// or nothing while the view had none.
-    wrap: Option<f32>,
-    /// Number of hint rows.
-    rows: usize,
-    /// The hints with their rows and x.
-    hints: Vec<HintPlace>,
-}
-
-/// The message rows of one line broken to one wrap width.
-#[derive(Clone, Debug)]
-struct Fitted {
-    /// The wrap width in logical pixels the rows were broken at.
-    wrap: Option<f32>,
-    /// The rows.
-    rows: Vec<MessageRow>,
-}
-
-/// What:
-///  How much shaping assembling blocks has done so far:
-///  lines whose hints were packed,
-///  message rows whose width was measured,
-///  and message rows that had to be broken to a width.
-/// Why:
-///  Packing and breaking run on the window thread when the text area changes width,
-///  and the structural tests compare these counts before and after to prove what a resize costs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AssemblyWork = { packed: number; measured: number; broken: number };
-/// ```
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct AssemblyWork {
-    /// Lines whose hints were packed against the shaped line.
-    pub packed: u64,
-    /// Message rows shaped to learn their width.
-    pub measured: u64,
-    /// Message rows wider than the text area,
-    /// broken by shaping.
-    pub broken: u64,
-}
+pub use records::{
+    AssemblyWork,
+    Held,
+    Label,
+    Mark,
+    Problem,
+    Visible,
+};
+/// The packing and breaking records of one line,
+/// which this store alone keeps.
+use records::{
+    Fitted,
+    Placed,
+};
 
 /// What:
 ///  The latest snapshots,
 ///  a position index over every diagnostic,
-///  the hints and message rows grouped by
-///       line,
+///  the hints and message rows grouped by line,
 ///  and the space held after a reload;
 ///  `Option<Arc<T>>` is a shared snapshot or nothing.
 /// Why:
 ///  Groups arrive per source and hints per visible range,
-///  so both are organized once per snapshot instead
-///      of on every frame.
+///  so both are organized once per snapshot instead of on every frame.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -330,8 +201,7 @@ pub struct Annotations {
     held_until: Option<Instant>,
     /// What:
     ///  A counter that grows with every change that can alter a block;
-    ///  `u64` is an unsigned 64-bit
-    ///       integer (sibling `u32`),
+    ///  `u64` is an unsigned 64-bit integer (sibling `u32`),
     ///  wide enough never to wrap.
     /// Why:
     ///  The window rebuilds its vertical mapping only when this number changed.
@@ -343,133 +213,18 @@ pub struct Annotations {
     version: u64,
 }
 
-/// What:
-///  The sort key that orders problems by start,
-///  then end.
-/// Why:
-///  Window and caret searches binary-search by start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const positionOrder = (problem: Problem): [number, number] => [problem.mark.start, problem.mark.end];
-/// ```
-fn position_order(problem: &Problem) -> (usize, usize) {
-    return (problem.mark.start, problem.mark.end);
-}
-
-/// What:
-///  The sort key that puts the worst problem first.
-///  `&&Problem` is what a sort over a list of lent problems hands its key function.
-/// Why:
-///  The stable sort keeps position order among equal severities.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const severityOrder = (problem: Problem): number => rank(problem.mark.severity);
-/// ```
-fn severity_order(problem: &&Problem) -> u8 {
-    return rank(problem.mark.severity);
-}
-
-/// What:
-///  The index of the first entry of `reach` that is not below `threshold`.
-///  `reach` never decreases,
-///  so a halving search finds it.
-/// Why:
-///  Window and caret searches skip every diagnostic that ends before the window without reading each one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firstReaching(reach: number[], threshold: number): number;
-/// ```
-fn first_reaching(reach: &[usize], threshold: usize) -> usize {
-    let mut low = 0;
-    let mut high = reach.len();
-    // Each step halves the candidates between `low` and `high`.
-    while low < high {
-        let middle = low + (high - low) / 2;
-        if reach[middle] < threshold {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    return low;
-}
-
-/// What:
-///  Flatten every group of `diagnostics` into one list ordered by start,
-///  then end,
-///  with the furthest end so
-///       far beside it;
-///  `Option<&DiagnosticsSnapshot>` lends a snapshot or nothing;
-///  the answer is a pair (tuple).
-/// Why:
-///  Groups arrive per source,
-///  so their union is sorted once per snapshot instead of on every frame.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function indexed(diagnostics?: DiagnosticsSnapshot): [Problem[], number[]];
-/// ```
-fn indexed(diagnostics: Option<&DiagnosticsSnapshot>) -> (Vec<Problem>, Vec<usize>) {
-    let mut problems = Vec::new();
-    // What: `if let Some(snapshot) = diagnostics` runs only when a snapshot is present.
-    // Why: Absent diagnostics leave the index empty.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (diagnostics) { for (const group of diagnostics.groups) ... }
-    // ```
-    if let Some(snapshot) = diagnostics {
-        for group in &snapshot.groups {
-            for item in &group.items {
-                problems.push(Problem {
-                    mark: Mark {
-                        start: item.start,
-                        // A range the server sent backwards still marks its characters.
-                        end: item.end.max(item.start),
-                        severity: shown(item.severity),
-                    },
-                    // `clone` copies the text so the index owns it independently of the snapshot.
-                    source: group.source.clone(),
-                    code: item.code.clone(),
-                    message: item.message.clone(),
-                });
-            }
-        }
-    }
-    // What: `sort_by_key` orders by the pair `(start, end)` that `position_order` builds.
-    // Why: Window and caret searches binary-search by start.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // problems.sort((a, b) => a.mark.start - b.mark.start || a.mark.end - b.mark.end);
-    // ```
-    problems.sort_by_key(position_order);
-    let mut reach = Vec::new();
-    let mut furthest = 0;
-    for problem in &problems {
-        furthest = furthest.max(problem.mark.end);
-        reach.push(furthest);
-    }
-    return (problems, reach);
-}
-
 /// Build,
 ///  query,
 ///  and replace the annotation inputs of the displayed file.
 impl Annotations {
     /// What:
     ///  Drop everything held and store both snapshots as given;
-    ///  one that describes `displayed` is grouped
-    ///       by the lines of `text`.
+    ///  one that describes `displayed` is grouped by the lines of `text`.
     ///  `Option<Arc<...>>` parameters are moved in;
     ///  `&Rope` lends the displayed text.
     /// Why:
     ///  Tests and the inspection path install a complete set in one call.
-    ///  A snapshot for other text is
-    ///      kept for identity checks but never grouped or painted.
+    ///  A snapshot for other text is kept for identity checks but never grouped or painted.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -501,20 +256,17 @@ impl Annotations {
 
     /// What:
     ///  Store hints that describe `displayed` and group them by the lines of `text`;
-    ///  a snapshot for any
-    ///       other text is refused,
+    ///  a snapshot for any other text is refused,
     ///  the held hints stay,
     ///  and the answer is `false`.
     ///  `Arc<HintsSnapshot>` is moved in.
     /// Why:
     ///  This is the Language poll's entry point:
     ///  hints and diagnostics arrive independently,
-    ///  and only a
-    ///      snapshot of the displayed file generation and revision may replace what is shown.
+    ///  and only a snapshot of the displayed file generation and revision may replace what is shown.
     ///  Hints are asked
     ///      for around the visible lines only,
-    ///  so a snapshot replaces the hints of its own line range and keeps
-    ///      those of lines it did not ask about:
+    ///  so a snapshot replaces the hints of its own line range and keeps those of lines it did not ask about:
     ///  rows seen once stay where they are when the view returns.
     ///
     /// In TS you'd write (pseudocode):
@@ -541,11 +293,9 @@ impl Annotations {
     /// What:
     ///  Store diagnostics that describe `displayed`,
     ///  index them,
-    ///  and build the message rows of every
-    ///       line of `text` where one starts;
+    ///  and build the message rows of every line of `text` where one starts;
     ///  a snapshot for any other text is refused,
-    ///  the held diagnostics
-    ///       stay,
+    ///  the held diagnostics stay,
     ///  and the answer is `false`.
     /// Why:
     ///  The index and the rows are rebuilt once per accepted snapshot,
@@ -580,15 +330,17 @@ impl Annotations {
     ///  as rows.
     /// Why:
     ///  The rows at the first break (80 columns) are known for every line of the file without shaping,
-    ///  so the
-    ///      vertical mapping is complete as soon as diagnostics are;
+    ///  so the vertical mapping is complete as soon as diagnostics are;
     ///  a row wider than the text area is broken again when the blocks are assembled.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// groupMessages(text: Rope): void;
     /// ```
-    fn group_messages(&mut self, text: &Rope) {
+    fn group_messages(
+        &mut self,
+        text: &Rope,
+    ) {
         let mut grouped: BTreeMap<usize, Vec<&Problem>> = BTreeMap::new();
         let length = text.len_chars();
         for problem in &self.problems {
@@ -611,8 +363,7 @@ impl Annotations {
     /// What:
     ///  The held hints while they describe `displayed`,
     ///  otherwise nothing;
-    ///  `Option<&HintsSnapshot>` lends
-    ///       the snapshot without copying it.
+    ///  `Option<&HintsSnapshot>` lends the snapshot without copying it.
     /// Why:
     ///  Readers other than the renderer,
     ///  such as logging,
@@ -622,7 +373,10 @@ impl Annotations {
     /// ```ts
     /// hints(displayed: DocumentStamp): HintsSnapshot | undefined;
     /// ```
-    pub fn hints(&self, displayed: DocumentStamp) -> Option<&HintsSnapshot> {
+    pub fn hints(
+        &self,
+        displayed: DocumentStamp,
+    ) -> Option<&HintsSnapshot> {
         // The trailing `?` answers nothing when no snapshot is held.
         let held = self.hints.as_deref()?;
         // The snapshot is lent only while it describes the displayed text.
@@ -634,7 +388,10 @@ impl Annotations {
 
     /// The held diagnostics while they describe `displayed`,
     ///  otherwise nothing.
-    pub fn diagnostics(&self, displayed: DocumentStamp) -> Option<&DiagnosticsSnapshot> {
+    pub fn diagnostics(
+        &self,
+        displayed: DocumentStamp,
+    ) -> Option<&DiagnosticsSnapshot> {
         let held = self.diagnostics.as_deref()?;
         if held.stamp == displayed {
             return Some(held);
@@ -696,7 +453,11 @@ impl Annotations {
     /// ```ts
     /// answeredCovers(displayed: DocumentStamp, lines: [number, number]): boolean;
     /// ```
-    pub fn answered_covers(&self, displayed: DocumentStamp, lines: Range<usize>) -> bool {
+    pub fn answered_covers(
+        &self,
+        displayed: DocumentStamp,
+        lines: Range<usize>,
+    ) -> bool {
         return self.answered.covers(displayed, lines);
     }
 
@@ -730,7 +491,11 @@ impl Annotations {
     /// ```ts
     /// staleIn(wrap: number | undefined, focus: Range): boolean;
     /// ```
-    pub fn stale_in(&self, wrap: Option<f32>, focus: &Range<usize>) -> bool {
+    pub fn stale_in(
+        &self,
+        wrap: Option<f32>,
+        focus: &Range<usize>,
+    ) -> bool {
         // A line whose hint rows were made for another width makes the blocks stale.
         for (_, placed) in self.placed.range(focus.clone()) {
             if placed.wrap != wrap {
@@ -753,7 +518,10 @@ impl Annotations {
     }
 
     /// Whether the held diagnostics describe exactly the displayed text.
-    fn diagnostics_current(&self, stamp: DocumentStamp) -> bool {
+    fn diagnostics_current(
+        &self,
+        stamp: DocumentStamp,
+    ) -> bool {
         // `if let Some(...)` answers false for no snapshot and otherwise compares the stamps.
         if let Some(snapshot) = self.diagnostics.as_ref() {
             return snapshot.stamp == stamp;
@@ -768,15 +536,20 @@ impl Annotations {
     /// Why:
     ///  Underlining is bounded to the materialized rows;
     ///  the search is binary,
-    ///  so the cost follows the
-    ///      number of visible diagnostics,
+    ///  so the cost follows the number of visible diagnostics,
     ///  not the file.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// marks(stamp: DocumentStamp, text: Rope, first: number, last: number): Mark[];
     /// ```
-    pub fn marks(&self, stamp: DocumentStamp, text: &Rope, first: usize, last: usize) -> Vec<Mark> {
+    pub fn marks(
+        &self,
+        stamp: DocumentStamp,
+        text: &Rope,
+        first: usize,
+        last: usize,
+    ) -> Vec<Mark> {
         let mut result = Vec::new();
         let lines = text.len_lines();
         if first >= lines || !self.diagnostics_current(stamp) {
@@ -807,14 +580,17 @@ impl Annotations {
     ///  `Vec<&Problem>` lends them.
     /// Why:
     ///  The source view's accessible description names every problem at the caret;
-    ///  a range touches the
-    ///      caret at both of its ends.
+    ///  a range touches the caret at both of its ends.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// at(stamp: DocumentStamp, position: number): Problem[];
     /// ```
-    pub fn at(&self, stamp: DocumentStamp, position: usize) -> Vec<&Problem> {
+    pub fn at(
+        &self,
+        stamp: DocumentStamp,
+        position: usize,
+    ) -> Vec<&Problem> {
         let mut result = Vec::new();
         if !self.diagnostics_current(stamp) {
             return result;

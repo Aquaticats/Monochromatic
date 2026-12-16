@@ -15,8 +15,7 @@ The corrected run `1jxc80q7q7` retained both APKs before checking their contents
 
 ## Root cause
 
-The collector omitted the dedicated LOAD exception documented in Android's
-[16 KB page-size guide][page-sizes].
+The collector omitted the dedicated LOAD exception documented in Android's [16 KB page-size guide][page-sizes].
 The measured AndroidX layout has a writable LOAD starting at `0x5c40`,
 with memory size `0x390`,
 and a GNU RELRO region starting at the same address with size `0x3c0`.
@@ -26,8 +25,7 @@ while the next writable LOAD starts at `0x9fd0`.
 Rounding the protected end to `0x8000` does not touch that later writable region.
 
 Current Bionic source corroborates why a modulus-only assertion is insufficient.
-In the external `aosp-mirror/platform_bionic` checkout at
-`731631f300090436d7f5df80d50b6275c8c60a93`,
+In the external `aosp-mirror/platform_bionic` checkout at `731631f300090436d7f5df80d50b6275c8c60a93`,
 `linker/linker_phdr.cpp:1294` finds the LOAD with the same starting virtual address:
 
 ```cpp

@@ -90,19 +90,16 @@ Distribution by package family:
 `package/git` 3,
 `package/music-player` 2,
 `package/rolldown-plugin` 1.
-The raw log is in
-the compressed unit log (`../audit/depot-current-baseline-unit-2026-10-18.log.gz`).
+The raw log is in the compressed unit log (`../audit/depot-current-baseline-unit-2026-10-18.log.gz`).
 Observed failure classes:
 1,979 `ERR_MODULE_NOT_FOUND`,
 987 `Cannot find`,
-354 `Unexpected token ... is not valid JSON` and
-94 AggregateErrors.
+354 `Unexpected token ... is not valid JSON` and 94 AggregateErrors.
 The first failures reference missing `dist/final/node/index.mjs`.
 The run executed without built prerequisites,
 so the 751 names are a missing-prerequisite cascade,
 not product failure evidence.
-A sampled JSON-parse failure comes from
-`package/oxlint-plugin/test-support/src/index.ts:331`,
+A sampled JSON-parse failure comes from `package/oxlint-plugin/test-support/src/index.ts:331`,
 where `JSON.parse(stdout)` receives a `Failed to ...` child-output string.
 That is a harness or child-command boundary,
 not a product assertion.
@@ -121,15 +118,13 @@ This is work item 1 and its acceptance artifact.
 
 The first bounded build rerun was started on the shared development host and then stopped.
 That was outside the plan's execution routing and stressed the host.
-Full build and unit baselines run only in the bounded CI environment or a resource-capped
-container,
+Full build and unit baselines run only in the bounded CI environment or a resource-capped container,
 never on the shared development host.
 The aborted attempt produced no failure classification.
 
 ## CI baseline runs
 
-The first bounded CI baseline run is GitHub run `39196063655` on the Depot-managed
-`depot-ubuntu-24.04-8` runner.
+The first bounded CI baseline run is GitHub run `39196063655` on the Depot-managed `depot-ubuntu-24.04-8` runner.
 It failed in the dependency-preparation step after 3 minutes,
 before any build or unit work.
 `mise install` installed 58 of 59 tools and failed on `pipx:slopo@latest` because the dependency
@@ -140,8 +135,7 @@ not a product failure.
 The corrected run is GitHub run `39196377166`.
 It installs the repository tools with `continue-on-error`,
 then prepares dependencies,
-builds and
-runs unit with automatic tool installation off.
+builds and runs unit with automatic tool installation off.
 The slopo sidecar failure is retained as tooling noise.
 It completed in 13 minutes 18 seconds.
 The build failed and the unit step was skipped.
@@ -174,20 +168,17 @@ The build failure classes were:
   `gdk-pixbuf-sys` and `cairo-sys-rs`;
 - a Podman image build failure;
 - `cargo vendor` download failures for `anstyle-wincon` and `serde_json`;
-- unresolved workspace imports of `@monochromatic-dev/logger-core` and
-  `@monochromatic-dev/async-time-core`;
+- unresolved workspace imports of `@monochromatic-dev/logger-core` and `@monochromatic-dev/async-time-core`;
 - Android and design build failures;
 - an unresolved `canvg` import in `jspdf`.
 
-The full log is in
-the CI baseline log (`../audit/depot-current-baseline-ci-39197594870-2026-10-18.log.gz`).
+The full log is in the CI baseline log (`../audit/depot-current-baseline-ci-39197594870-2026-10-18.log.gz`).
 These are environment,
 toolchain,
 build-order and dependency failures,
 not product attribution.
 A generic Depot GitHub runner is insufficient for this build profile.
-The baseline needs the prepared environment described by the evaluation or a documented
-prerequisite image.
+The baseline needs the prepared environment described by the evaluation or a documented prerequisite image.
 The unit baseline remains invalid until that build succeeds.
 `depot-current-baseline-ci-39197594870-2026-10-18.log.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
@@ -227,18 +218,15 @@ The first fast subset is five owning build tasks and their tests:
 
 This subset avoids the desktop,
 Android,
-Qt and Podman packages that make the complete `mise run build` profile fail on a generic
-runner.
+Qt and Podman packages that make the complete `mise run build` profile fail on a generic runner.
 The complete profile stays a weekly,
 prepared-environment workload.
 GitHub run `39199930641` completed in 10 minutes 17 seconds.
 The `Build fast subset` and `Unit fast subset` steps both succeeded.
-The only annotation is the tolerated `Install repository tools` exit 1 on `pipx:slopo` and
-`vfox:cmake`.
+The only annotation is the tolerated `Install repository tools` exit 1 on `pipx:slopo` and `vfox:cmake`.
 This makes the five-owner fast subset the first known-good build and unit baseline.
 It is not a whole-repository baseline and it is not a gate.
-The log is in
-the fast-subset CI log (`../audit/depot-fast-subset-baseline-39199930641-2026-10-18.log.gz`).
+The log is in the fast-subset CI log (`../audit/depot-fast-subset-baseline-39199930641-2026-10-18.log.gz`).
 `depot-fast-subset-baseline-39199930641-2026-10-18.log.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
@@ -259,8 +247,7 @@ and runs the five-owner fast subset build and unit tasks.
 Results are advisory;
 no required checks and no branch-protection change follow.
 The first admitted run was `39201617300`.
-Its changed-path static step failed on pre-existing semantic-line-break findings in
-`doc/handover/slint-ide-0x.md`,
+Its changed-path static step failed on pre-existing semantic-line-break findings in `doc/handover/slint-ide-0x.md`,
 a changed file in the pushed range.
 The old workflow stopped there and skipped build and unit.
 The workflow now lets static and build continue,
@@ -292,8 +279,7 @@ Failed tasks:
 Observed errors include `rolldown exited with non-zero status: killed by SIGABRT`,
 `node exited with non-zero status: killed by SIGABRT` and
 `Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))`.
-The raw log is in
-the compressed build log (`../audit/depot-current-baseline-build-2026-10-18.log.gz`).
+The raw log is in the compressed build log (`../audit/depot-current-baseline-build-2026-10-18.log.gz`).
 `depot-current-baseline-build-2026-10-18.log.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
@@ -316,15 +302,13 @@ A rerun in the bounded CI environment is required before any build failure is cl
     Confirm the whole-tree baseline remains advisory.
 4.  Record the refreshed owner map and the three baselines in the implementation evidence.
 5.  Set the relative target baseline from these measurements;
-    do not claim a speed target from a
-    failed baseline.
+    do not claim a speed target from a failed baseline.
 
 ## Acceptance and limits
 
 Acceptance:
 every observed failure class has a disposition,
-the baseline commands reproduce the
-recorded exit codes,
+the baseline commands reproduce the recorded exit codes,
 and the exact identities are linked.
 This register does not claim product failure attribution,
 complete coverage or a passing CI state.

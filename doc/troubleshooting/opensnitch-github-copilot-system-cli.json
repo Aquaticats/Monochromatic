@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-12T08:18:10.000Z",
+  "updated": "2026-12-12T08:18:10.000Z",
+  "name": "allow-github-copilot-system-cli",
+  "description": "GitHub Copilot CLI executable in the system npm installation. Companion to allow-github-copilot for the other installation paths.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "operand": "process.path",
+    "data": "^/usr/lib/node_modules/@github/copilot/node_modules/@github/copilot-linux-x64/copilot$",
+    "type": "regexp",
+    "list": [],
+    "sensitive": true
+  },
+  "enabled": true,
+  "precedence": false,
+  "nolog": false
+}

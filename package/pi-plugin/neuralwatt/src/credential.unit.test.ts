@@ -160,8 +160,7 @@ function fixtureAuthContext(
     env: function env(name: string,) {
       return Promise.resolve(environment[name],);
     },
-    fileExists: function fileExists(path: string,) {
-      void path;
+    fileExists: function fileExists() {
       return Promise.resolve(false,);
     },
   };
@@ -182,14 +181,16 @@ function fixtureApiKeyAuth({
   logger,
   readStore,
   now,
+  environment = {},
 }: {
   readonly logger: Logger;
   readonly readStore: (options: ReadEnvLocalJsonOptions) => Promise<ReadEnvLocalJsonResult>;
   readonly now?: () => number;
+  readonly environment?: Readonly<Record<string, string>>;
 },): ReturnType<typeof createNeuralWattApiKeyAuth> {
   return createNeuralWattApiKeyAuth({
     logger,
-    environment: {},
+    environment,
     moduleUrl: 'file:///repo/package/pi-plugin/neuralwatt/src/credential.ts',
     fileExists: fixtureFileExists([],),
     readStore,
@@ -523,6 +524,28 @@ await describe({
           signal: new AbortController().signal,
         },);
         expect(resolved?.auth.apiKey).toBe('environment-key');
+        expect(resolved?.source).toBe(NEURALWATT_API_KEY_ENV);
+      },
+    }),
+    it({
+      name: 'falls through to the environment pi was launched with when its own env seam answers nothing',
+      fn: async () => {
+        const { logger, } = createCapturingLogger();
+        /**
+         Store reader that answers with no key, so only the environment can.
+         */
+        const auth = fixtureApiKeyAuth({
+          logger,
+          readStore: function emptyReader(): Promise<ReadEnvLocalJsonResult> {
+            return Promise.resolve({ values: {}, loaded: false, },);
+          },
+          environment: { [NEURALWATT_API_KEY_ENV]: 'launch-environment-key', },
+        },);
+        const resolved = await auth.resolve({
+          ctx: fixtureAuthContext({},),
+          signal: new AbortController().signal,
+        },);
+        expect(resolved?.auth.apiKey).toBe('launch-environment-key');
         expect(resolved?.source).toBe(NEURALWATT_API_KEY_ENV);
       },
     }),

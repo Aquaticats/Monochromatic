@@ -39,8 +39,7 @@ Status,
 upstream has reduced it and closed its issue.
 The maintainer opened [upstream issue 1120][upstream issue] at 2026-11-13T08:16:37Z,
 "Reduce option-scope overhead when probing positional arguments",
-which says the regression
-"was reported in Monochromatic's research record and short-option scoping investigation,
+which says the regression "was reported in Monochromatic's research record and short-option scoping investigation,
 then reproduced locally",
 and links this document at commit `249bbf19ea`.
 Pull request 1121 for it was opened at 2026-11-13T10:10:30Z
@@ -205,8 +204,7 @@ that constant came to about 1.6 to 1.9 microseconds per token and option in that
 
 ### A reading that turned out wrong
 
-An earlier version of the research document said `main`
-"had become 24% slower than 1.3.6".
+An earlier version of the research document said `main` "had become 24% slower than 1.3.6".
 `1.4.0-dev.2664` was built on 2026-09-29 and 1.3.6 was tagged on 2026-10-15,
 so that comparison was out of order.
 The build contains 1.3.2,
@@ -341,8 +339,7 @@ on each runtime.
 The pull request's own figures,
 on Node and another machine,
 come to 0.70 times `main` and 1.47 times 1.3.6;
-it says
-"the separator case remains slower than 1.3.6".
+it says "the separator case remains slower than 1.3.6".
 The measurements agree on the direction and roughly on the size.
 On Bun the pull request leaves about twice the time of 1.3.6,
 where on Node and Deno it leaves about 1.4 times.
@@ -361,8 +358,7 @@ On Node and Deno a separate cost that both carry happens to be about as large.
 With the input-trace patch of
 `doc/troubleshooting/optique-input-trace-copies-its-map-for-each-recorded-token.md` on top of the pull request,
 the same parse over 1.3.6 was 0.94 on Deno (0.86 to 1.07,
-two of seven rounds slower)
-and 0.92 on Node (0.84 to 1.05,
+two of seven rounds slower) and 0.92 on Node (0.84 to 1.05,
 one of seven slower).
 On Bun it was 1.92 (1.84 to 2.28),
 slower in all seven:
@@ -416,8 +412,7 @@ The record from 2026-11-12 that follows was written before that issue existed an
 What this project has that the issue and its pull request do not
 (the three-runtime figures,
 a second measurement of the pull request,
-and what the input-trace patch does to the remainder)
-goes into the reply the maintainer asked for,
+and what the input-trace patch does to the remainder) goes into the reply the maintainer asked for,
 drafted in `doc/troubleshooting/optique-eager-typo-suggestions-on-positional-arguments.md`.
 A separate comment on issue 1120 would repeat that reply,
 so none is drafted.
@@ -461,8 +456,7 @@ The six constraints:
     Upstream issue 989 says
     "a successful parse with many paths should not require a full typo diagnostic for each option non-match".
 4.  Contribution welcome:
-    the maintainer asked this project to assess
-    "against main for the upcoming change".
+    the maintainer asked this project to assess "against main for the upcoming change".
     Upstream's `AI_POLICY.md` requires AI use to be disclosed
     and the text to be "reviewed and edited by a human before submission".
 5.  Likely to fix:

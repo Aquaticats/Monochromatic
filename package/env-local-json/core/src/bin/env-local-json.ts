@@ -32,9 +32,9 @@ import { runSopsEdit, } from '../sops.ts';
 const USAGE = `usage: env-local-json edit <file>
 
 Edit the sops/age-encrypted environment store in <file>.
-The decryption identity is resolved like mise: MISE_SOPS_AGE_KEY,
+The decryption identity is resolved from MISE_SOPS_AGE_KEY,
 MISE_SOPS_AGE_KEY_FILE, SOPS_AGE_KEY_FILE, SOPS_AGE_KEY, then the mise
-configuration directory's age.txt.`;
+configuration directory's age.txt; mise settings files are not read.`;
 
 /**
  Exit status for malformed command-line usage.

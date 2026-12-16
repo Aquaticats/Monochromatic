@@ -47,8 +47,7 @@ last_browser_versions: {
   }
 ```
 
-The dedicated ESR selector is restricted to Firefox in
-[`index.js:1079` to `1085`][firefox-selector]:
+The dedicated ESR selector is restricted to Firefox in [`index.js:1079` to `1085`][firefox-selector]:
 
 ```js
 // browserslist/index.js:1079 to 1085

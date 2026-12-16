@@ -17,8 +17,7 @@ and the stop condition in the index applies.
 
 This corrects two claims recorded earlier the same day,
 in "2026-08-23:
-#157 removed the far-longer case #163's note was built to catch"
-and in the `#163` verdict beneath it.
+#157 removed the far-longer case #163's note was built to catch" and in the `#163` verdict beneath it.
 Both said the far-longer half of the size note serves no case that still occurs.
 It serves one at 185 times,
 in an artifact settled after `#157` landed.
@@ -29,8 +28,7 @@ Checking whether `#68`'s document-scale repetition check existed turned up `src/
 already built,
 already wired into both assemblers,
 already measured.
-Reading what it had FOUND rather than whether it existed
-is what led here.
+Reading what it had FOUND rather than whether it existed is what led here.
 
 `vub171-20260822`'s `Zha_Ke` artifact carries 866 `introduced-repetition` findings.
 The token shape is the diagnosis:
@@ -57,8 +55,7 @@ The instrument caught it and the downstream guard held.
 
 ### The defect
 
-`contest-size-note.ts:162` returns the empty string when the source is under
-`MIN_RATIO_SOURCE_CHARS`,
+`contest-size-note.ts:162` returns the empty string when the source is under `MIN_RATIO_SOURCE_CHARS`,
 which is 80 (`displacement-ratio.ts:97`),
 BEFORE it looks at any candidate.
 So the judges deciding that slice were never told a candidate was 185 times its source.
@@ -118,22 +115,19 @@ and the two questions still open before building.
 ### The floor fix, landed and verified against the shipped function
 
 `cf1c547c7`.
-`contest-size-note.ts` now applies its source-length floor to
-`target-far-shorter` alone;
+`contest-size-note.ts` now applies its source-length floor to `target-far-shorter` alone;
 `target-far-longer` is reported at any original length.
 
 GFP,
 done the cheap way rather than by juggling files:
 the tests import from `dist`,
-so writing the new surplus case and running it BEFORE rebuilding
-runs it against the pre-fix build.
+so writing the new surplus case and running it BEFORE rebuilding runs it against the pre-fix build.
 It failed there with `expected '' to include 'SIZE NOTE'`,
 and passes after the rebuild.
 Both shortfall cases pass either way,
 which is the point of an asymmetric floor.
 
-The test that used to sit in that spot asserted silence for an 800-character rendering
-of a 79-character original.
+The test that used to sit in that spot asserted silence for an 800-character rendering of a 79-character original.
 That is 10.1 times,
 exactly the shape the note exists to surface,
 so the suite had been pinning the defect in place.

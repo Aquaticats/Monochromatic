@@ -1,0 +1,6 @@
+findings: 34365
+findings whose line sits inside a fenced code block: 64
+findings in prose: 34301
+
+files holding a finding inside a fence (inside, outside, file):
+64	396	doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md

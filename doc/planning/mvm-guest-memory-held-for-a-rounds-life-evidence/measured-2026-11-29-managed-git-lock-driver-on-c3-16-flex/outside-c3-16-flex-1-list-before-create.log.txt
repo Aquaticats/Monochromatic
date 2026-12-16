@@ -1,0 +1,12 @@
+ye-inside-b3-16-flex-1   active  (4 vCPUs, 16 GiB)  in EU-WEST-PAR
+yn-ss-outside-1b         active  (2 vCPUs, 8 GiB)  in RBX-A
+yg-outside-1             active  (2 vCPUs, 8 GiB)  in RBX-A
+yu-ctl-2                 active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yl-o1                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yj-rlp-o1                active  (2 vCPUs, 8 GiB)  in GRA11
+yk-o1                    active  (2 vCPUs, 8 GiB)  in DE1
+yi-outside-standing-1    active  (2 vCPUs, 8 GiB)  in RBX-A
+yo-probe-in-2            active  (2 vCPUs, 8 GiB)  in DE1
+yq-out-r1                active  (2 vCPUs, 8 GiB)  in GRA11
+yr-a2                    active  (2 vCPUs, 8 GiB)  in GRA11
+ys-outside-r1            active  (4 vCPUs, 8 GiB)  in BHS5

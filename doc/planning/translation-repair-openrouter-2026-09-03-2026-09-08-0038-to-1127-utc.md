@@ -97,8 +97,7 @@ recorded as evidence with the gated text shipping.
 From slice 3 on every absolute naturalness review read `quorum-not-met`
 (`3/8 usable` while the Hyper voices were being lost,
 then two valid verdicts of two from slice 7),
-each recorded on its settlement as
-`absolute naturalness review quorum not met; recorded as evidence`
+each recorded on its settlement as `absolute naturalness review quorum not met; recorded as evidence`
 while the gated or standing text ships.
 The thirteenth class did not wait here,
 by design:
@@ -158,8 +157,7 @@ plain invocation,
 runs dir `~/temp/agent/hakureico7-20260908`,
 log beside it,
 pid 3956345,
-after `budget-sample` read
-`synthetic=dry bedrock=wet hyper=dry openrouter=wet syntheticWeekly=0%`
+after `budget-sample` read `synthetic=dry bedrock=wet hyper=dry openrouter=wet syntheticWeekly=0%`
 and `bedrockUsd=198.94 hyperBalance=0 openrouterUsd=0.01`.
 Launched on the owner's words that a single wet provider is normal operation
 (`Run now, because only one provider is wet is just normal`),
@@ -188,10 +186,8 @@ WHAT THE TWENTY SECONDS SHOWED:
 -   The block pairing paired every relation from `3 usable voices of 3 heard`,
     the three Bedrock seats,
     `3/9 heard` each round.
--   `phase=pictures` then read
-    `synthetic=dry bedrock=wet hyper=dry openrouter=dry`
-    `wide=8 select=8 late=9 slate=9 checkers=3 translators=7 readers=4 writers=9 roster=10`
-    `withheld=none waited=0ms`:
+-   `phase=pictures` then read `synthetic=dry bedrock=wet hyper=dry openrouter=dry`
+    `wide=8 select=8 late=9 slate=9 checkers=3 translators=7 readers=4 writers=9 roster=10` `withheld=none waited=0ms`:
     the fullest bench the log has ever printed,
     with three providers dry.
     `withheld=` names only the seats the Hyper-slow and OpenRouter-cost rules take,
@@ -349,8 +345,7 @@ a candidate joins the readers when,
 over the same pictures,
 each reading it produces is corroborated by every seated reader of that picture at least as often
 as the seated reader corroborated least often,
-and it produces a reading no seated reader corroborates no more often than the seated reader
-uncorroborated most often;
+and it produces a reading no seated reader corroborates no more often than the seated reader uncorroborated most often;
 a call that produces nothing (empty,
 cut,
 thrown) counts for neither clause,
@@ -392,8 +387,7 @@ OpenRouter 0.01 USD reading wet.
 `phase=preparation` read `readers=5` with Kimi-K3 withheld under OpenRouter;
 `phase=pictures` at 02:20:11 UTC,
 after OpenRouter's six 402s,
-read
-`synthetic=dry bedrock=wet hyper=dry openrouter=dry`
+read `synthetic=dry bedrock=wet hyper=dry openrouter=dry`
 `wide=8 select=8 late=9 slate=9 checkers=3 translators=7 readers=6 writers=9 roster=10`
 and no shortfall line,
 since the readers bench holds two reachable seats against its pair quorum.
@@ -458,8 +452,7 @@ so `editor round: 0/3 heard` 40 times and `refiner round: 0/3 heard` 52 times,
 38 issues found by the three reachable critics and none resolved.
 The five changed slices are the translate lane's,
 written by the one reachable translator (`gemma-4-26b-a4b-it`,
-`translate round: 1/7 heard` 17 times)
-and chosen at the lane contest by three ballots each
+`translate round: 1/7 heard` 17 times) and chosen at the lane contest by three ballots each
 (`lane-won:translate` with 3 ballots on five slices,
 `settled-neither` with 2 on one):
 the contest asks a minimum ballot weight rather than a majority of its bench,
@@ -500,8 +493,7 @@ the next one would buy the same page for the same 0.22 USD.
 ## The ninth hakureico launch, four providers wet, 2026-09-08, 11:27 UTC
 
 The owner topped OpenRouter up
-(`openrouterUsd=200.01`)
-and answered the single-provider question:
+(`openrouterUsd=200.01`) and answered the single-provider question:
 a pass whose writing bench has no reachable seat stops INCOMPLETE
 ([`translation-repair-writing-bench-floor.md`](../decision/translation-repair-writing-bench-floor.md)).
 `budget-sample` at 11:26 UTC read every provider wet:
@@ -524,8 +516,7 @@ Launched before the writing-bench floor is built,
 since a whole bench never meets it;
 the floor is built in a throwaway worktree
 (`~/temp/agent/tr-class15-20260908`,
-branch `translation-repair-class15`)
-and merged after the pass settles,
+branch `translation-repair-class15`) and merged after the pass settles,
 so the running worktree's source does not move under it.
 The reading this page owes:
 the consolidation by a whole bench,
@@ -780,8 +771,7 @@ were rewritten on pages read as "no class found".
 The owner chose,
 of three,
 "publish the archive's front matter as is;
-render it only where the archive never translated it"
-(`doc/decision/translation-repair-front-matter-guard.md`,
+render it only where the archive never translated it" (`doc/decision/translation-repair-front-matter-guard.md`,
 addendum 2026-09-08).
 
 BUILT ON `translation-repair-front-matter` in `~/temp/agent/tr-frontmatter-20260908` (`20e5135a6` on `5462257b4`),

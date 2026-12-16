@@ -6,37 +6,37 @@
 > `package/module/jsonc-edit` is now `package/jsonc-edit/core-ts`.
 
 Status:
- complete for technology selection.
+complete for technology selection.
 TypeScript 7's synchronous unstable API is selected;
 remaining gates are implementation acceptance criteria rather than alternative-selection blockers.
 
 Subject:
- readonly parameter semantic bridge.
+readonly parameter semantic bridge.
 
 Decision scope:
- choose the analysis pipeline for a project-owned Oxlint JavaScript rule replacing
+choose the analysis pipeline for a project-owned Oxlint JavaScript rule replacing
 `typescript/prefer-readonly-parameter-types`.
 
 Started:
- 2026-07-12.
+2026-07-12.
 
 Last updated:
- 2026-07-12.
+2026-07-12.
 
 Governing skill commit:
- `3b6d1bd6ac0c6eb5704152ddb00e2b69ddcf653b`.
+`3b6d1bd6ac0c6eb5704152ddb00e2b69ddcf653b`.
 
 Governing skill SHA-256:
- `71c50a51d0f0086f789e350ef43824f8aead66435f9ab92d94aae751d16d8359`.
+`71c50a51d0f0086f789e350ef43824f8aead66435f9ab92d94aae751d16d8359`.
 
 Compatibility fingerprint:
- `e949b2efc01b5c3df8a5044e24b4762403b9db2d82c5e581a21502d681c52fac`.
+`e949b2efc01b5c3df8a5044e24b4762403b9db2d82c5e581a21502d681c52fac`.
 
 Active audit owner:
- current Pi session for the readonly-parameter replacement plan.
+current Pi session for the readonly-parameter replacement plan.
 
 Prior compatible report:
- none found.
+none found.
 
 ## Authority boundary
 
@@ -171,26 +171,26 @@ Discovery is saturated for the semantic-bridge decision.
 ### Native Oxlint rule, the incumbent
 
 Discovery source:
- repository config and installed Oxlint.
+repository config and installed Oxlint.
 
 Lifecycle:
- screened out for category fit after serving as the behavioral baseline.
+screened out for category fit after serving as the behavioral baseline.
 
 Reason:
- the user explicitly chose replacement,
+the user explicitly chose replacement,
 and the measured allow-list and suppression surface is the defect under remediation.
 The native implementation remains differential-test evidence rather than an adoption candidate.
 
 ### Syntax and body analysis using only the Oxlint JavaScript context
 
 Discovery source:
- existing `no-restricted-syntax` rules and Oxlint plugin API.
+existing `no-restricted-syntax` rules and Oxlint plugin API.
 
 Lifecycle:
- hard-gate exit.
+hard-gate exit.
 
 Reason:
- the context has AST,
+the context has AST,
 scope,
 and references but no TypeScript type information.
 It cannot satisfy alias,
@@ -205,40 +205,39 @@ It remains a baseline component for local effect syntax.
 2026-10-20.)
 
 Discovery source:
- repository root TypeScript 7.0.2 package,
+repository root TypeScript 7.0.2 package,
 its installed declarations,
 TypeScript's 7.0 announcement,
-and `microsoft/typescript-go` source at
-`168e7015edf98244febc8f4ae450b673b5d195d7`.
+and `microsoft/typescript-go` source at `168e7015edf98244febc8f4ae450b673b5d195d7`.
 
 Lifecycle:
- selected with explicit unstable-API acceptance gates.
+selected with explicit unstable-API acceptance gates.
 
 Role:
- keep one synchronous native API client per Oxlint plugin process;
+keep one synchronous native API client per Oxlint plugin process;
 open project snapshots,
 overlay current source through virtual filesystem callbacks,
 query types and resolved signatures,
 and map diagnostics by source offsets.
 
 Accepted risk:
- the API is explicitly unstable.
+the API is explicitly unstable.
 The project chose it and rejected a TypeScript 6 fallback.
 All unstable access must remain behind a version-tested adapter that fails closed.
 
 ### TypeScript 6 compiler and language-service family
 
 Discovery source:
- TypeScript's official 7.0 compatibility guidance,
+TypeScript's official 7.0 compatibility guidance,
 `@typescript-eslint/project-service`,
 `ts-morph`,
 and `effect-analyzer`.
 
 Lifecycle:
- user-directed exit.
+user-directed exit.
 
 Reason:
- the user explicitly chose the TypeScript 7 unstable API and prohibited a TypeScript 6 fallback.
+the user explicitly chose the TypeScript 7 unstable API and prohibited a TypeScript 6 fallback.
 The current `@typescript-eslint/project-service` peer range ends before TypeScript 7 and wraps
 `typescript/lib/tsserverlibrary`.
 `ts-morph@28` is built around TypeScript 6.0.2,
@@ -247,15 +246,15 @@ and `effect-analyzer` is an Effect-specific `ts-morph` consumer rather than a ge
 ### `oxc-parser` plus TypeScript semantics
 
 Discovery source:
- user correction,
+user correction,
 repository catalog,
 and Oxc source.
 
 Lifecycle:
- hard-gate exit.
+hard-gate exit.
 
 Reason:
- Oxlint already supplies the Oxc AST and source spans.
+Oxlint already supplies the Oxc AST and source spans.
 The real-boundary TypeScript 7 probe mapped semantic nodes to exact Oxlint diagnostics without another parse.
 `oxc-parser` adds no type objects or lifecycle capability
 and would introduce a third tree without a compensating benefit.
@@ -263,17 +262,16 @@ and would introduce a third tree without a compensating benefit.
 ### Yuku parser and analyzer plus a custom type evaluator
 
 Discovery source:
- user correction,
+user correction,
 `yuku.fyi`,
 npm,
-and `yuku-toolchain/yuku` source at
-`d41e37c9eeac42ba72f1f7d5ef3c76a09975adc9`.
+and `yuku-toolchain/yuku` source at `d41e37c9eeac42ba72f1f7d5ef3c76a09975adc9`.
 
 Lifecycle:
- hard-gate exit.
+hard-gate exit.
 
 Reason:
- Yuku 0.6.1 exposes binding and module semantics,
+Yuku 0.6.1 exposes binding and module semantics,
 not TypeScript inferred type objects or a `TypeChecker`.
 A custom evaluator would reimplement generics,
 conditional and mapped types,
@@ -284,16 +282,16 @@ The selected TypeScript 7 bridge already supplies symbol identity and resolved s
 ### Oxc isolated declarations plus semantic analysis
 
 Discovery source:
- user correction,
+user correction,
 Oxc documentation,
 Oxc source,
 and repository tsdown configuration.
 
 Lifecycle:
- hard-gate exit.
+hard-gate exit.
 
 Reason:
- isolated declarations deliberately avoid type checking and require source annotations.
+isolated declarations deliberately avoid type checking and require source annotations.
 They omit function bodies and internal effect evidence,
 then still require a semantic engine for inferred types and assignability.
 They remain declaration-publication verification input,
@@ -302,16 +300,15 @@ not the lint semantic bridge.
 ### `rolldown-plugin-dts` declaration pipeline and TypeScript context
 
 Discovery source:
- user correction,
+user correction,
 repository lockfile and docs,
-and `sxzz/rolldown-plugin-dts` source at
-`e7de7e9210b94ddae88f6a7eae36e5ffd4d82d42`.
+and `sxzz/rolldown-plugin-dts` source at `e7de7e9210b94ddae88f6a7eae36e5ffd4d82d42`.
 
 Lifecycle:
- hard-gate exit for semantic bridging.
+hard-gate exit for semantic bridging.
 
 Reason:
- public operations generate declarations rather than answer arbitrary type queries.
+public operations generate declarations rather than answer arbitrary type queries.
 Its exported `TscContext` exposes cached TypeScript 6 programs only after emit-oriented setup,
 and its build lifecycle does not match per-file editor linting.
 It remains required for declaration-comment preservation tests.
@@ -321,17 +318,17 @@ while the audited main clone declares 0.27.7.
 ### `ReadonlyDeep` utility candidates
 
 Discovery source:
- 122 repository references and the selected ownership-aware remediation.
+122 repository references and the selected ownership-aware remediation.
 
 Lifecycle:
- selected authoring subcomponent.
+selected authoring subcomponent.
 
 Role:
- use `type-fest`'s `ReadonlyDeep` for parameter-local projections when a shared type remains legitimately mutable.
+use `type-fest`'s `ReadonlyDeep` for parameter-local projections when a shared type remains legitimately mutable.
 Every consuming package declares the catalog dependency directly.
 
 Boundary:
- `ReadonlyDeep` does not establish effect soundy.
+`ReadonlyDeep` does not establish effect soundy.
 Capability methods retained by the mapped type remain subject to `projectedReadonlyCapability` analysis.
 Project-owned duplicate utilities and synthesized inline structural types are rejected.
 
@@ -660,6 +657,17 @@ The selected candidate scores 31 out of 40 under the frozen equal weights:
   3 out of 5,
   because package metadata covers target platforms but runtime probes ran only on Linux x64.
 
+Note added 2026-12-15T19:19:26-05:00:
+this audit recorded its eight ratings out of five,
+while the governing skill at commit `3b6d1bd6ac0c6eb5704152ddb00e2b69ddcf653b`
+rates finalists from 0 through 4 and sets `maximum = sum(weight * 4)`
+(`.agents/skills/choosing-technology/SKILL.md`,
+`Ratings` and `Calculation`).
+Capped at the skill's ceiling of 4,
+the recorded ratings total 30 out of 32 instead of 31 out of 40,
+so this audit's percentage is not comparable with sibling audits scored on the 0-to-4 scale.
+The recorded ratings and total stand as this audit's own.
+
 Sensitivity does not change the result because TypeScript 7 is the only candidate permitted by the user constraint that
 also matches the installed compiler semantics.
 The reduced ratings become explicit implementation acceptance work rather than grounds to substitute TypeScript 6.
@@ -696,19 +704,19 @@ No source-level migration should depend on an unverified automatic rewrite.
 ## Current outcome
 
 Selected:
- TypeScript 7.0.2's `typescript/unstable/sync` API.
+TypeScript 7.0.2's `typescript/unstable/sync` API.
 
 Rejected by user constraint:
- every TypeScript 6 fallback.
+every TypeScript 6 fallback.
 
 Rejected by hard gates:
- syntax-only Oxc and Yuku compositions,
+syntax-only Oxc and Yuku compositions,
 Oxc isolated declarations,
 `rolldown-plugin-dts` as a lint lifecycle,
 and wrappers built on TypeScript 6.
 
 Required before implementation completion:
- remaining semantic-bridge acceptance gates and built-package publication verification.
+remaining semantic-bridge acceptance gates and built-package publication verification.
 The installed declaration transform and bundler preserved the selected `@mutates` contract,
 and `type-fest`'s `ReadonlyDeep` is selected for projection authoring.
 Editor integration is explicitly deferred until Oxlint's language server supports JavaScript plugins.

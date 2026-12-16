@@ -1,0 +1,74 @@
+# The nextest archive shape this section states, read from the installed release
+#
+# Each block names the command that printed it, run in package/git-policy/cli on 2026-11-29. The lockfile-check line
+# `mise exec` prints is removed.
+
+== cargo nextest --version
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: 26ebeda79b9ae1d008cf64ddb01984bcaa6e1239
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu
+
+== cargo nextest run --help, the archive and remap options
+      --archive-file <PATH>
+          Path to nextest archive
+
+      --archive-format <FORMAT>
+--
+      --extract-to <DIR>
+          Destination directory to extract archive to [default: temporary directory]
+
+      --extract-overwrite
+--
+      --workspace-remap <PATH>
+          Remapping for the workspace root
+
+      --binaries-metadata <PATH>
+--
+      --target-dir-remap <PATH>
+          Remapping for the target directory
+
+      --build-dir-remap <PATH>
+          Remapping for the build directory
+          
+          When Cargo's build.build-dir is set, test binaries and build script outputs live in a
+--
+          back to --target-dir-remap.
+
+Config options:
+      --config-file <PATH>
+
+== cargo nextest run --archive-file X --release --locked, to read what an archive refuses
+error: the argument '--archive-file <PATH>' cannot be used with:
+  --package <PACKAGES>
+  --workspace
+  --exclude <EXCLUDE>
+  --all
+  --lib
+  --bin <BIN>
+  --bins
+  --example <EXAMPLE>
+  --examples
+  --test <TEST>
+  --tests
+  --bench <BENCH>
+  --benches
+  --all-targets
+  --features <FEATURES>
+  --all-features
+  --no-default-features
+  --build-jobs <N>
+  --release
+  --cargo-profile <NAME>
+  --target <TRIPLE>
+  --target-dir <DIR>
+  --unit-graph
+  --timings[=<FMTS>]
+  --frozen
+  --locked
+  --offline
+  --cargo-message-format <FMT>
+  --cargo-quiet...
+  --cargo-verbose...
+  --ignore-rust-version

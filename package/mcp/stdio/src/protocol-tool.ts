@@ -170,7 +170,8 @@ export type ResourceLink = {
 
 /**
  Contents of a resource embedded directly in a result.
- Carries exactly one of `text` or base64 `blob`, matching the two resource-contents shapes.
+ The protocol's two resource-contents shapes carry `text` or base64 `blob`;
+ this type leaves both optional and does not enforce that exactly one is present.
  
  @example
  ```ts

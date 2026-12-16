@@ -7,8 +7,7 @@ then explicitly excluded introducing the `openai` npm package.
 Keep direct HTTP transport.
 Do not install an SDK or upgrade dependencies for this endpoint.
 
-Read-only checks confirmed the
-[announcement](https://llmgateway.io/changelog/openai-compatible-decisions-api),
+Read-only checks confirmed the [announcement](https://llmgateway.io/changelog/openai-compatible-decisions-api),
 [Decisions guide](https://docs.llmgateway.io/features/decisions),
 and [HTTP reference](https://docs.llmgateway.io/v1_decisions).
 No inference request was made.
@@ -444,8 +443,21 @@ not an adopted runtime policy or production change.
 The current protected file has 205 literal tagged rule headers
 and 31,421 bytes,
 measured with `rg --count '^[A-Z0-9]{3}:' AGENTS.md` and `wc --bytes AGENTS.md`.
-Its SHA-256 remains
-`15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
+Its SHA-256 remains `15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
+
+Note 2026-12-15T18:55:06-05:00:
+The rule count,
+byte size,
+and SHA-256 in the `Proposed rule-indexed assessment` section
+are measurements of `AGENTS.md` when that section was written,
+not of the current file.
+On 2026-12-15,
+`rg --count '^[A-Z0-9]{3}:' AGENTS.md` counted 304 tagged rule headers
+and `wc --bytes AGENTS.md` read 49,972 bytes;
+rerun `sha256sum AGENTS.md` for the current hash.
+The 205-question sizing in that section follows the historical count
+and understates the current protected file.
+
 The existing private `contract/policy-index.mjs` preserves exact tagged paragraphs,
 source spans,
 heading ancestry,
@@ -547,6 +559,14 @@ with termination as early as possible.
 This supersedes the previous two-client-call ceiling for future designs,
 not the frozen contracts of completed experiments.
 The preparation-inclusive five-second total deadline remains unchanged.
+
+Note 2026-12-15T18:55:06-05:00:
+The `Authority and current status` section of [the axiom assessment](pi-auto-mode-axioms.md)
+records that on 2026-10-15 the user raised the preparation-inclusive assessment budget to 15 seconds,
+superseding the five-second deadline.
+The [semantic admission decision](../decision/pi-auto-mode-semantic-admission.md#current-luna-decision)
+records that on 2026-10-16 the user clarified that fifteen seconds is an implementation guideline,
+not an enforced review deadline.
 
 The user clarified that questions within a Drex call run in parallel without affecting one another.
 Use parallel,

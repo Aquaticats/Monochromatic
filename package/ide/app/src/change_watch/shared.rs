@@ -18,7 +18,10 @@ use super::server_scan::Scan;
 use std::{
     collections::BTreeSet,
     path::PathBuf,
-    sync::{Mutex, MutexGuard},
+    sync::{
+        Mutex,
+        MutexGuard,
+    },
 };
 /// What:
 ///  `UnboundedSender` is the sending end of tokio's queue without a size limit;
@@ -123,8 +126,7 @@ pub(super) struct ServerShared {
 ///  A closed write can be read now;
 ///  a write still in progress waits briefly,
 ///      so a truncated or half-written file never replaces the displayed text;
-///  a reread with no
-///      write behind it is read promptly,
+///  a reread with no write behind it is read promptly,
 ///  but only once the file has been quiet.
 ///
 /// In TS you'd write (pseudocode):

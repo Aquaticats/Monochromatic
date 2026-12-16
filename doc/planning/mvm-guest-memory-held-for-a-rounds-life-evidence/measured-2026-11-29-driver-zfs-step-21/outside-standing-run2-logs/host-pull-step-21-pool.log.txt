@@ -1,0 +1,1 @@
+pulled /mnt/shared/step-21-pool.log -> <round folder>/keep/logs/outside-standing-run2/step-21-pool.log from VM yq-out-r2-0652

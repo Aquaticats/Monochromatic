@@ -59,8 +59,7 @@ All indexed documentation pages were retrieved as current Markdown and checked f
 rather than accepting HTTP success alone.
 The [full documentation bundle][bundle] is 931,767 bytes.
 
-The [surface ledger](depot-platform-surface-ledger.json)
-records each documentation entry,
+The [surface ledger](depot-platform-surface-ledger.json) records each documentation entry,
 CLI help invocation,
 official repository,
 release entry,
@@ -127,8 +126,7 @@ The conflicting deployed page was fetched again during this verification.
 The [2026-07-07 Metal announcement][metal-launch] described future migration of GitHub runners.
 It cannot establish their placement in October.
 The [2026-09-16 load-testing account][metal-gha-rollout] explicitly describes
-"moving more GitHub Actions jobs onto Depot Metal"
-and says traffic was subsequently moved.
+"moving more GitHub Actions jobs onto Depot Metal" and says traffic was subsequently moved.
 That source establishes a rollout chronology,
 not complete migration of every label,
 KVM guest success,
@@ -196,10 +194,8 @@ The earlier GitHub worker cancellation probe did not exercise native event super
 
 The [2026-08-21 duplicate-run fix][duplicate-checks]
 preserves successful checks when another duplicate run is cancelled.
-The [2026-09-23 check change][check-names]
-gives explicitly named matrix combinations distinct check identities.
-The [rerun correction][reruns]
-reruns successful dependent jobs when upstream retry results change.
+The [2026-09-23 check change][check-names] gives explicitly named matrix combinations distinct check identities.
+The [rerun correction][reruns] reruns successful dependent jobs when upstream retry results change.
 These are claims about separate event and attempt paths,
 not evidence that this repository has exercised them.
 
@@ -267,14 +263,12 @@ the descriptor and layer sizes alone do not establish that value.
 This is a Depot block snapshot,
 not an ordinary OCI root filesystem image.
 
-SDK sandbox `6m8d0p0pvnrqlb8` accepted that reference and reached `running`
-with the requested AMD64 architecture,
+SDK sandbox `6m8d0p0pvnrqlb8` accepted that reference and reached `running` with the requested AMD64 architecture,
 2 CPUs,
 4 GiB memory,
 150 GiB disk,
 and two-minute expiry.
-The first actual command failed with
-`exec: "node": executable file not found in $PATH`.
+The first actual command failed with `exec: "node": executable file not found in $PATH`.
 Native CI's Mise environment cannot be assumed to accompany an SDK runtime.
 The cleanup request completed,
 and a fresh `Get` confirmed `finished`.
@@ -662,8 +656,7 @@ Controlled server closure and container removal passed.
 
 Single-export save build `fxzj58r8m2` then passed in 28.003 seconds at fixture source
 `5cfc1d90f92154cf62fa95789fad9bd7deeda208`.
-The exact registry index digest is
-`sha256:4f2c182b14f816dfe9ab08f531a8d49378b5f76767b8f56f7c9154f05d0ff3e7`.
+The exact registry index digest is `sha256:4f2c182b14f816dfe9ab08f531a8d49378b5f76767b8f56f7c9154f05d0ff3e7`.
 Independent registry reads verified the index,
 its `linux/amd64` and `linux/arm64` child manifests,
 their configuration hashes,
@@ -696,8 +689,7 @@ However,
 `podman healthcheck run` returned 125 with `has no defined healthcheck`,
 even though the raw OCI configuration contains the Docker `Healthcheck` extension.
 The aggregate consumer remains failed.
-The [pinned Podman source diagnosis](../troubleshooting/podman-oci-healthchecks.md)
-now explains the omitted metadata;
+The [pinned Podman source diagnosis](../troubleshooting/podman-oci-healthchecks.md) now explains the omitted metadata;
 the parent-run Docker consumer honored the same original image's check.
 
 The expired initial eight-minute wall-clock window is retained.
@@ -752,10 +744,8 @@ and this local control does not observe the historical job environment or the or
 The job reached its five-minute guard during archive-download retries.
 This differs from the local Podman healthcheck loss and does not establish a shared runtime limitation.
 
-Derived build `6hb1g0j21b` passed with AMD64 and ARM64 outputs at source
-`0b471538cd549cb2181088803c1e0a6d542d791e`.
-Its distinct immutable index digest is
-`sha256:aab45816f04afec0aed6ccd0daea92e6288a4a35c65368438678bad30b57f346`.
+Derived build `6hb1g0j21b` passed with AMD64 and ARM64 outputs at source `0b471538cd549cb2181088803c1e0a6d542d791e`.
+Its distinct immutable index digest is `sha256:aab45816f04afec0aed6ccd0daea92e6288a4a35c65368438678bad30b57f346`.
 Actual local build and runtime Git controls passed before remote allocation.
 The derived image adds Git 2.39.5,
 curl 7.88.1,
@@ -783,8 +773,7 @@ The corrected fixture uses a distinct `CI_IMAGE_HARNESS_SHA` argument to identif
 The original service's environment remains inherited and separately identified.
 
 Independent registry reads verified both derived configurations and their SPDX/provenance subject bindings.
-The token issued for original build `fxzj58r8m2` before the derived build existed
-successfully read the derived index,
+The token issued for original build `fxzj58r8m2` before the derived build existed successfully read the derived index,
 configurations,
 attestations,
 and final filesystem layers.
@@ -880,8 +869,7 @@ There is only one sample per case,
 so the recorded durations do not establish a speedup ratio or run-to-run spread.
 The actual local prerequisite control started pinned Node `24.22.0`,
 Rust `1.97.1`,
-and Cargo `1.97.1`
-with the frozen lock hash under a two-CPU,
+and Cargo `1.97.1` with the frozen lock hash under a two-CPU,
 two-GiB,
 network-disabled runtime.
 
@@ -933,16 +921,14 @@ it does not qualify loading Bake's HCL graph itself from a remote repository.
 
 The installed CLI's `--lint` integration injects the Dockerfile into scanner images.
 Its source configures Hadolint `2.12.0`
-and Semgrep `1.34.1`
-with the dynamically fetched `p/dockerfile` rulepack.
+and Semgrep `1.34.1` with the dynamically fetched `p/dockerfile` rulepack.
 It does not scan the repository's TypeScript or Rust sources.
 Build `h6vjhtznxb` rejected the explicit-root fixture with `DL3002`;
 build `5l1vftdxsk` accepted the non-root fixture and exported the exact bound file.
 
 The Semgrep-specific missing-user fixture did not qualify:
 build `pjlxhhkvxh` accepted `Dockerfile.semgrep`,
-and canonical-filename control `1ktx2jdfqg` also accepted the same JSON-form `CMD`
-without the expected finding.
+and canonical-filename control `1ktx2jdfqg` also accepted the same JSON-form `CMD` without the expected finding.
 Both results remain failed positive controls in the receipt,
 rather than being counted as security coverage.
 The source-configured tags were independently resolved for local diagnosis;
@@ -1059,8 +1045,7 @@ That wording does not qualify an already working integration.
 The quickstart requires Anthropic authentication and organization-scoped agent secrets.
 No model session or agent secret was created by this research.
 
-Installed CLI source `pkg/cmd/claude/claude.go`
-implements `--local` by running the local Claude executable,
+Installed CLI source `pkg/cmd/claude/claude.go` implements `--local` by running the local Claude executable,
 watching its conversation JSONL,
 and uploading that JSONL continuously and at exit.
 Its authentication preflight calls `ListSessions` for the organization.
@@ -1089,8 +1074,7 @@ token,
 or connection was created.
 Potential Git transport benefits remain unmeasured.
 
-The retained public schema `proto/depot/code/v1beta1/code.proto`
-exposes standalone/mirror `CreateRepository`
+The retained public schema `proto/depot/code/v1beta1/code.proto` exposes standalone/mirror `CreateRepository`
 and `DeleteRepository`.
 The deletion comment promises repository refs become unreachable
 and the operation cannot be undone.
@@ -1101,8 +1085,7 @@ event,
 and retention qualification before becoming a CI origin.
 Existing GitHub-backed CI receipts do not qualify those different contracts.
 
-The [Managed overview][managed-overview]
-and [AWS setup][managed-aws] describe a Business-only,
+The [Managed overview][managed-overview] and [AWS setup][managed-aws] describe a Business-only,
 customer-AWS product using a dedicated empty subaccount.
 The published bootstrap creates two roles with `AdministratorAccess`
 and `DeletionPolicy: Retain`.
@@ -1320,8 +1303,7 @@ Independent whole-report review remains queued for the separately owned operatin
   artifact deletion,
   exports,
   and support commitments.
-- Reconcile SDK custom thin-image success and default-image lifecycle controls
-  with the conflicting deployed reference,
+- Reconcile SDK custom thin-image success and default-image lifecycle controls with the conflicting deployed reference,
   separate file-snapshot semantics,
   secret authorization,
   retained-log gaps,

@@ -29,6 +29,23 @@ pushed branch="refs/heads/main" oid=a325533 items=1 outcome=retrying push_ms=271
 push will be tried again branch="refs/heads/main" oid=a325533 next_try=2 in_seconds=10
 ```
 
+A note added 2026-12-10T18:36:47-05:00,
+unapproved and non-final as a note;
+the owner declares completion.
+The words above are the ones the wrapper printed before this defect was fixed.
+The record of an unfinished push keeps that sentence,
+and it belongs to a stop or a failure that can pass,
+where nothing is known about the remote.
+A push the server refused is not worded as one whose state is unknown:
+the record says the server refused it,
+that the commit exists only on this computer for now,
+and that the commit service keeps trying it,
+which is what `worded_refused_with_retry` in `push_failure_notice_words.rs` builds.
+A matching push like the one above is worded as made today,
+because the recorded branch's fate is asked of the remote
+(`matching_push_delivered_the_recorded_branch.rs`),
+and Git's line about the sibling follows the report instead of a retry.
+
 Three things are wrong in that report.
 The remote had taken the commit (`main -> main` above).
 The retry could not clear,
@@ -48,12 +65,10 @@ so one push carries every matching branch and Git's exit status is the worst fat
 `push_once` read that status as the recorded branch's own failure,
 so `reported` answered `Failed`,
 `GitHandlers::push_awaiting`
-(`package/git-policy/cli/src/native/landing/service_work.rs`)
-planned a retry,
+(`package/git-policy/cli/src/native/landing/service_work.rs`) planned a retry,
 and `push_retry::FIRST_PAUSE`
 (`package/git-policy/cli/src/native/push/push_retry.rs`,
-ten seconds)
-was the pause the person saw.
+ten seconds) was the pause the person saw.
 
 ## Fix
 
@@ -70,8 +85,7 @@ A push URL that cannot be asked,
 or that names another object,
 proves nothing and leaves the push the failure it was.
 A push remote that is a URL rather than a name the repository holds
-(`branch.<name>.pushRemote` or `remote.pushDefault`)
-is asked as that URL:
+(`branch.<name>.pushRemote` or `remote.pushDefault`) is asked as that URL:
 `git remote get-url` answers nothing for one,
 so the setting that named it is where the URL is read
 (`a_matching_push_to_a_push_remote_that_is_a_url_still_publishes_the_branch`).
@@ -99,10 +113,8 @@ The pause above is the retry plan's first pause,
 reached only because the push was judged failed.
 A successful matching push has no ten-second step in it:
 
-- The only ten-second values on the push path are
-  `push_retry::FIRST_PAUSE` (outside the push's own duration),
-  `push::child_class::OBJECT_NOTICE_GRACE` and
-  `push::wait_progress::DEFAULT_NOTICE_INTERVAL`,
+- The only ten-second values on the push path are `push_retry::FIRST_PAUSE` (outside the push's own duration),
+  `push::child_class::OBJECT_NOTICE_GRACE` and `push::wait_progress::DEFAULT_NOTICE_INTERVAL`,
   which time a notice and nothing else.
   `push_deadline_and_patience_settings::DEFAULT_PUSH_DEADLINE` is thirty seconds.
 - Fifteen interleaved rounds of a disposable local remote,

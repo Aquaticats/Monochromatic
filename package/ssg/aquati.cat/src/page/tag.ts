@@ -11,6 +11,7 @@ import {
   type Locale,
 } from '../i18n/index.ts';
 
+import { tagName, } from '../i18n/tag-names.ts';
 import { html as postListHtml, } from '../component/post-list.ts';
 import type { Post, } from '../lib/content.ts';
 import { pageLayout, } from '../template/layout.ts';
@@ -52,9 +53,13 @@ export function tagPage(
   },
 ): string {
   /**
-   Hash-prefixed tag label rendered as the page heading.
+   The tag's name in the page's own language, prefixed with `#`; the address keeps
+   the slug, so only what a reader sees changes.
    */
-  const title = `#${tag}`;
+  const title = `#${tagName({
+    lang,
+    tag,
+  },)}`;
 
   /**
    Main element tree composed before the page layout wraps it with `<head>` and friends.
@@ -80,7 +85,10 @@ export function tagPage(
     description: `${i18n.label(
       lang,
       'siteDescription',
-    )}: ${tag}`,
+    )}: ${tagName({
+      lang,
+      tag,
+    },)}`,
     canonicalUrl,
   },);
 }

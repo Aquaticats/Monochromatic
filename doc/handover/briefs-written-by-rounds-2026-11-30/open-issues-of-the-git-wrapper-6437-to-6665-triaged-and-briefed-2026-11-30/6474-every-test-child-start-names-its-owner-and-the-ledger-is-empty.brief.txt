@@ -1,0 +1,107 @@
+NAME: git-policy-cli-every-test-child-start-names-its-owner-and-the-ledger-is-empty
+KIND: test
+ISSUES: 6474
+TITLE: Every child start and every signal of this package's tests names an owner it owns, and the ledger of sites that do not is empty.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/src/native/source_guard/test_children_owned_tests.rs :: so this control fails on a new site and on a ledger line whose site is gone,
+QUOTE: package/git-policy/cli/src/native/source_guard/test_children_owned_tests.rs :: so the list can only shrink.
+QUOTE: package/git-policy/cli/src/native/source_guard/test_children_not_yet_owned.txt :: A round that moves a folder deletes that folder's lines and says so in its
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A child a test starts is the test's to end,
+REPORT: the folders moved and the ledger lines deleted, the guard red and then green, every site left with its reason, each module's test result line, and what you did not move, and why
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+Its tests are threads of one process, so a child a test starts and does not own outlives the run that
+started it, and a signal aimed at the test's own process reaches every thread of the run.
+The package guide's rule for it is
+"A child a test starts is the test's to end,"
+on every path, success, failure and panic
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+"Own every child, end it on every path").
+
+The package keeps one ledger of the sites that still do it the old way:
+`src/native/source_guard/test_children_not_yet_owned.txt`,
+one line per site, with why that site is not moved yet.
+The guard `src/native/source_guard/test_children_owned_tests.rs` reads the ledger and the sources,
+"so this control fails on a new site and on a ledger line whose site is gone,"
+and,
+"so the list can only shrink."
+
+The issue says:
+
+> `package/git-policy/cli/src/native/source_guard/test_children_owned_tests.rs` fails on a test file
+> that starts a child through neither `test_support::spawn_owned` nor `test_support::own_group`, and
+> on any signal whose target is `getpid()`, `getpgrp()`, `std::process::id()` or `0`. The sites the
+> tree still holds are one line each in `src/native/source_guard/test_children_not_yet_owned.txt`,
+> with why each is not moved yet, so moving a site means deleting its line.
+
+It counted 181 sites over 100 files when it was filed.
+The file holds 142 sites today
+(`grep -c -v '^#\|^$' src/native/source_guard/test_children_not_yet_owned.txt` in this worktree),
+so earlier rounds have moved some folders already,
+and its own header says what a round does:
+"A round that moves a folder deletes that folder's lines and says so in its report."
+One site must stay and says so in its own line:
+`transaction/transaction_git_tests.rs`, whose control proves that a fixture ends a fake Git a failed
+test left, so its child has to outlive the test thread.
+The issue's second piece, why `/bin/sleep` outlives the parent-death signal,
+is another brief and not this one.
+
+## Your task
+
+One thing: the ledger, folder by folder, until it is empty or every line left says why it cannot move.
+
+1.  Read the ledger whole, group its lines by folder, and take the folders one at a time.
+   For each folder, delete that folder's lines first and run the guard module:
+   it must fail on each site you deleted the line of, and that failing output is the red
+   (`AGENTS.md`'s `GFP`, taken in the shape this guard allows:
+   the ledger line is the excuse, so removing it is what makes the guard speak).
+2.  Move each site onto `test_support::spawn_owned`, or onto `own_group` where the control needs the
+   group's number, and delete its line.
+   A signal the control sends keeps its target to the process or group the control started, by number,
+   never a group or session the test binary belongs to and never by name.
+   A child whose ending is not what the control asserts is still ended by the control on every path,
+   success, failure and panic.
+3.  Where a site cannot move, its line stays with a reason that names what the child must outlive, and
+   the report says so.
+   The one line the issue names must stay and needs no change.
+4.  End with the guard module green and the ledger empty of everything you moved, and say in the report
+   the number of sites that stood before and after
+   (a count from `grep -c`, named in the report).
+5.  Run the module of every test file you moved, threaded, with the guide's flags, and name each
+   `test result` line.
+
+## What the build must meet
+
+- Every moved site is shown by the guard's own red and green, and by its own module's green.
+  A control that moved is not changed in what it asserts.
+- A person sees nothing: no printed line, exit status or `SPEC.md` sentence changes.
+- A child a control starts must not hold the run's output open after its test, and must not outlive the
+  run: that is the debt this issue pays, and the guide's section "Own every child, end it on every
+  path" states the shapes that leaked before.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  `mise run //package/git-policy/cli:native:clippy:test-only-switches` where a line you touched is
+  behind that feature,
+  and the whole `source_guard` module (you change Rust under `src/native` and the ledger it reads),
+  with each moved module threaded.
+- Nothing of yours generates host load, and no whole container gate runs
+  (the guide's "A round runs no whole container gate").
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "Own every child, end it on every path", "A control that wants a namespace of
+  its own holds in the gate's container" and "Show that a guard works" are this task's own.
+
+## What the report must say
+
+The folders and files moved, with the ledger lines deleted;
+the guard's red output for each folder and its green at the end;
+the sites left, each with its reason;
+the counts before and after;
+each moved module's `test result` line;
+and what you did not move, and why.

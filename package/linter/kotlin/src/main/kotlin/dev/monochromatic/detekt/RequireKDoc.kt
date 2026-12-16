@@ -36,8 +36,8 @@ import org.jetbrains.kotlin.psi.KtTypeAlias
  * destructuring entries, and `init` blocks. These never reach a report because
  * [documentableKind] returns null for them.
  *
- * Test sources and build scripts are skipped by the caller's global excludes (the
- * root `lint:detekt` task), the same way `require-tsdoc` skips `.test.ts` files.
+ * Test sources and build scripts are skipped by the global excludes hardcoded in
+ * this package's `detektCheck` task, the same way `require-tsdoc` skips `.test.ts` files.
  *
  * @example
  * ```kotlin

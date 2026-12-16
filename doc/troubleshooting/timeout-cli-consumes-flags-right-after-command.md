@@ -1,5 +1,11 @@
 # timeout-cli 0.1.0 consumes `--version`, `--help`, `-v`, and `-k` when they directly follow the wrapped command
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.plan.jsonc` is now `chromapm.plan.jsonc`,
+and `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 This document records an investigation done on 2026-11-01.
 The `timeout` first on this repository's `PATH` is `timeout-cli` 0.1.0,
 not GNU coreutils.
@@ -237,8 +243,7 @@ Only a long flag that is not in the keymap reaches the fallback that makes `args
 
 `pos_counter` now points at `args`,
 which has `allow_hyphen_values`,
-so an unknown flag such as `--model` becomes
-the first value of `args`.
+so an unknown flag such as `--model` becomes the first value of `args`.
 That value sets `trailing_values` through `parser.rs:402-404`,
 and every word after it is a value.
 This is why `timeout 5 tool --model x --print hello` works and `timeout 5 tool --version` does not,
@@ -347,8 +352,7 @@ They sit between `command` and `args`.
   (sha256 `40459a2830d7aa9693ebf8ccb3443feae8e1ec455a151d00eafccf973a817e64`).
   The tip of `main`,
   `f11480d258107d3724a20fe634b61db3bf982248`,
-  differs in `src/main.rs` only by `rustfmt`
-  reflow (the `Args` struct is equal after whitespace normalization),
+  differs in `src/main.rs` only by `rustfmt` reflow (the `Args` struct is equal after whitespace normalization),
   so the line numbers in this document cite `e7be8fa`.
 - The installed binary is `~/.local/share/monochromatic-dev/toolchain/cargo/timeout-cli/0.1.0/bin/timeout`,
   sha256 `2abb217a09b80f293d677b4f38281c4d60e299da87bdd3f839cd08689a4c6e36`,
@@ -708,21 +712,18 @@ The entry is `cargo:timeout-cli` at `toolchain.plan.jsonc:214-220`:
 
 The reason is recorded in one place.
 Commit `1bd8b72911` (2025-11-21,
-message `mise`) added `"cargo:timeout-cli" = "latest"` to `mise.toml`
-under the comment `# For reliable timeout`,
+message `mise`) added `"cargo:timeout-cli" = "latest"` to `mise.toml` under the comment `# For reliable timeout`,
 alongside `rust` and `cargo-binstall`,
 in the same commit as a `timeout.nu` nushell implementation,
 a `task_timeout = "5s"` setting,
 and tasks such as `timeout 5 pnpm exec eslint ...`.
 That file also records `# asdf -> Doesn't support Windows` and a nushell dependency "for executing tasks cross-platform".
 Cross-platform availability of a `timeout` command is therefore the likely motive,
-but no commit message or document
-states it,
+but no commit message or document states it,
 so treat it as an inference.
 The entry then moved through the toolchain generator commits (`a7e48350e3`,
 `e7e3be50ab`,
-`a5cdc3158d`)
-and into the plan in `20f3c28eec` (2026-10-31),
+`a5cdc3158d`) and into the plan in `20f3c28eec` (2026-10-31),
 none of which gives a new reason.
 
 Today no `mise.toml` task invokes the `timeout` binary with a duration
@@ -769,8 +770,7 @@ The `repo` group of the harness ran their argument shapes against the stand-in o
   `timeout 3 node ...`,
   `timeout 240 mise install rust`):
   not affected.
-- `package/git-policy/cli/src/native/binary_support.rs:254` runs `/usr/bin/timeout --signal=KILL`
-  by absolute path,
+- `package/git-policy/cli/src/native/binary_support.rs:254` runs `/usr/bin/timeout --signal=KILL` by absolute path,
   so it never meets `timeout-cli`
   (which would reject `--signal` with exit 2,
   see "Adjacent differences from GNU timeout").
@@ -805,8 +805,7 @@ with the cost of each:
   (verified on this host only),
   which has the `--signal`,
   `--preserve-status`,
-  and duration-suffix syntax the
-  documentation elsewhere already assumes.
+  and duration-suffix syntax the documentation elsewhere already assumes.
   No task uses the binary today.
   It drops the cross-platform motive,
   and this investigation did not check any macOS or Windows host that relies on it.
@@ -845,8 +844,7 @@ Positive check against `/usr/bin/timeout`:
 `timeout 5 echo --version`,
 `timeout 5 df -h /`,
 `timeout 5 grep -v x <file>`
-and `timeout 5 du -k <file>`
-each gave the same exit status and output as GNU coreutils 9.10.
+and `timeout 5 du -k <file>` each gave the same exit status and output as GNU coreutils 9.10.
 The owner also chose "Don't file (Recommended)" for the upstream report,
 so the draft in this document stays unposted.
 
@@ -933,14 +931,12 @@ which is the reason the wrapper exists.
 
 - `timeout 5 tool -- --version`:
   works on `timeout-cli` (it swallows the `--`),
-  but GNU coreutils and uutils forward the
-  `--` to the command,
+  but GNU coreutils and uutils forward the `--` to the command,
   so `tool` receives `["--","--version"]`.
   It is correct on one implementation and wrong on the other two.
 - `timeout 5 -- tool --version`:
   works on `timeout-cli` and uutils,
-  but GNU coreutils 9.7 exits 127 with
-  `timeout: failed to run command '--': No such file or directory`,
+  but GNU coreutils 9.7 exits 127 with `timeout: failed to run command '--': No such file or directory`,
   because its option parsing stops at the duration.
 - A `timeout-cli` flag or environment variable that turns the consumption off:
   none exists.
@@ -951,8 +947,7 @@ which is the reason the wrapper exists.
   and the source reads no environment variable.
 - Blaming `clap` or filing against it:
   the behavior is the documented one,
-  and clap issue #1538 records the design
-  discussion.
+  and clap issue #1538 records the design discussion.
 - Checking only `--version` and `--help`:
   `-v` and `-k` are consumed too,
   and the `grep -v` inversion is the worst case.
@@ -1051,8 +1046,7 @@ No document or maintainer statement declines it.
 The repository has no issues and no pull requests (open or closed),
 one branch,
 no forks,
-and its last push was
-2025-08-12 (`pushed_at`),
+and its last push was 2025-08-12 (`pushed_at`),
 so there is no signal either way.
 It has one star and one maintainer.
 
@@ -1095,8 +1089,7 @@ The core change:
 Verification,
 all on 2026-11-01:
 
-- A regression test (`test_timeout_flags_right_after_the_command_belong_to_the_command`) runs `echo` with each of
-  `-V`,
+- A regression test (`test_timeout_flags_right_after_the_command_belong_to_the_command`) runs `echo` with each of `-V`,
   `--version`,
   `-h`,
   `--help`,
@@ -1138,8 +1131,7 @@ and the pull request should name it:
 as GNU `timeout` does,
 where the unpatched build swallowed it.
 The harness `workaround` group showed this on the patched build;
-`-- 5 tool --version` and `5 -- tool --version`
-still work.
+`-- 5 tool --version` and `5 -- tool --version` still work.
 
 ### Duplicate search
 
@@ -1160,8 +1152,7 @@ No duplicate exists,
 so the filing artifact is a new-issue draft.
 In `clap-rs/clap`,
 issues [#1538][clap-1538] (closed 2022-09-07),
-[#6308][clap-6308] (open) and [#4187][clap-4187]
-(the pull request that closed #1538) were read in full.
+[#6308][clap-6308] (open) and [#4187][clap-4187] (the pull request that closed #1538) were read in full.
 They cover the generic trailing-argument design,
 not `timeout-cli`,
 and they are context,
@@ -1213,8 +1204,7 @@ A search of the directory for `timeout-cli`,
 `clap`,
 `yaleman`,
 `timeout`,
-and `trailing_var_arg` matched only
-unrelated uses of the word upstream.
+and `trailing_var_arg` matched only unrelated uses of the word upstream.
 No exemption covers `timeout-cli` or this bug class.
 
 ### Readiness check
@@ -1231,8 +1221,7 @@ Recorded 2026-11-01 against `timeout-cli` `f11480d` and `clap` 4.5.43 and 4.6.7.
     macOS and Windows.
 2.  Prior art:
     no merged or closed pull request or issue exists in `timeout-cli`,
-    so there is no maintainer
-    reason for the current behavior to argue with.
+    so there is no maintainer reason for the current behavior to argue with.
     The `clap` thread is cited under "Maintainers' view in clap".
 3.  Intake:
     no template or policy exists.
@@ -1281,8 +1270,7 @@ Recorded 2026-11-01 against `timeout-cli` `f11480d` and `clap` 4.5.43 and 4.6.7.
 
 The draft's reproduction block,
 copied exactly from the draft,
-was run on 2026-11-01 in a fresh
-`docker.io/library/rust:1-trixie` container (network on for crates only,
+was run on 2026-11-01 in a fresh `docker.io/library/rust:1-trixie` container (network on for crates only,
 nothing mounted,
 no environment passed):
 

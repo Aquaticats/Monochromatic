@@ -1,6 +1,6 @@
 {
   "name": "claude-spawn",
-  "description": "Spawns steerable child Claude Code sessions in terminal windows with automatic result forwarding. Requires the spawn-claude CLI (from @monochromatic-dev/claude-code-plugins-claude-spawn) on PATH.",
+  "description": "Spawns steerable child Claude Code sessions in terminal windows with automatic result forwarding. Auto-symlinks the spawn-claude CLI (from @monochromatic-dev/claude-code-plugin-source) into ~/.local/bin/ when it is not on PATH.",
   "version": "0.0.1",
   "author": {
     "name": "Aquaticat"

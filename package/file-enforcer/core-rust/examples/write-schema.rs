@@ -3,8 +3,7 @@
 //! Why:
 //!  The schema is derived output;
 //! `mise run //package/file-enforcer/core-rust:schema:write` regenerates it,
-//! and the
-//!  golden test fails until it does.
+//! and the golden test fails until it does.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,7 +27,8 @@ use std::path::PathBuf;
 /// function main(): void
 /// ```
 fn main() {
-    let target: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../file-enforcer.schema.json");
+    let target: PathBuf =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../file-enforcer.schema.json");
     std::fs::write(&target, config_schema_text()).expect("the schema file is writable");
     println!("wrote {}", target.display());
 }

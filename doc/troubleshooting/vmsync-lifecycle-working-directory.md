@@ -100,8 +100,7 @@ Any direct natural-bundle CLI checks are separate artifact consumption;
 they do not mark `vmsync lifecycle (Linux) > full CLI lifecycle`
 or `vmsync lifecycle (Windows) > full CLI lifecycle` as executed.
 
-The owned bounded probe is
-`~/temp/agent/depot-vm-artifact-bridge-20261017/mise.toml`.
+The owned bounded probe is `~/temp/agent/depot-vm-artifact-bridge-20261017/mise.toml`.
 It uses the private exact-source fixture from the cohort controls,
 with a 2 GiB memory limit and two CPUs.
 It does not write either shared historical checkout.
@@ -111,8 +110,7 @@ No emulator or provider run is dispatched by this probe.
 ### Actual natural-build and artifact controls
 
 The bounded probe completed the frozen source install and natural `build:js:node` task.
-Its 502093-byte bundle has SHA-256
-`d40a77b4ce8f3387b1b1d921f1c592ab952cc2a396d4c6e523b85458f65455b6`.
+Its 502093-byte bundle has SHA-256 `d40a77b4ce8f3387b1b1d921f1c592ab952cc2a396d4c6e523b85458f65455b6`.
 The build/install container's measured peak was 1776865280 bytes against its 2147483648-byte limit,
 a fraction of 0.8274.
 These are functional controls;
@@ -126,8 +124,7 @@ No image was downloaded,
 neither lifecycle body executed,
 and no Windows fixture or guest was created.
 
-The copied natural bundle passed standalone `--help` and empty `list` checks
-without source,
+The copied natural bundle passed standalone `--help` and empty `list` checks without source,
 `node_modules`,
 or network access.
 The final VM workflow registers this as a separate,
@@ -141,8 +138,7 @@ Guest cleanup also requires an outer guard:
 the Linux cleanup declaration at line 184 follows its setup commands,
 and the Windows cleanup declaration at line 378 does the same.
 A setup failure can precede both declarations.
-The immutable `mvm` defaults are 8192 MiB and four vCPUs
-in `package/mvm/cli/src/config.ts:38` and line 43;
+The immutable `mvm` defaults are 8192 MiB and four vCPUs in `package/mvm/cli/src/config.ts:38` and line 43;
 the source test does not pass resource overrides to its `create` calls.
 
 A production repair should derive the `mvm` entry point from an owned absolute source location

@@ -1,0 +1,13 @@
+Running as unit: run-p2198156-i10605544.scope; invocation ID: 2795a257028a48e0a89893482d624978
+the requester: 0::/user.slice/user-1000.slice/user@1000.service/app.slice/libpod-5daeb2e48314475c98887701af110e7b65125079b6397ea0993cfbbd608ed46a.scope/container
+the helper answers: leave
+round 1 done
+round 2 done
+round 3 done
+round 4 done
+round 5 done
+round 6 done
+round 7 done
+round 8 done
+without the rule (microseconds, exit status): 16845 2 11832 2 11319 2 13020 2 12056 2 13412 2 11856 2 11992 2 
+with the rule (microseconds, exit status):    25510 2 21032 2 42157 2 27699 2 25786 2 24574 2 24778 2 30920 2 

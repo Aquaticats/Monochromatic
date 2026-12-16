@@ -3,8 +3,7 @@
 ## Symptom
 
 During task-runner cleanup,
-an edit inserted a block comment inside an existing TSDoc example in
-`package/monorepo-task/cli/src/load.ts`.
+an edit inserted a block comment inside an existing TSDoc example in `package/monorepo-task/cli/src/load.ts`.
 Its closing delimiter ended the outer comment,
 leaving the example and later prose as invalid TypeScript.
 TypeScript reported `TS1443: Module declaration names may only use ' or " quoted strings.`
@@ -79,8 +78,7 @@ it does not claim to repair upstream handling of malformed syntax.
 Searching `.out-of-scope/` for Oxlint,
 tsgolint,
 and malformed-source exclusions found no matching entry.
-The upstream search for `no_unsafe_member_access` found
-[tsgolint issue 527][issue],
+The upstream search for `no_unsafe_member_access` found [tsgolint issue 527][issue],
 whose title already names this panic family.
 Its relationship to this exact malformed TSDoc input remains unverified.
 

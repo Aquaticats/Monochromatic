@@ -1,7 +1,6 @@
 //! When to reread shown directories and the displayed file.
 //!  No I/O happens here:
-//!  the native ticks ask
-//! these schedules which read to start next and tell them which reads started.
+//!  the native ticks ask these schedules which read to start next and tell them which reads started.
 
 /// Shown-directory scheduling:
 ///  notified first,
@@ -38,14 +37,11 @@ use std::time::Duration;
 /// and unmounts (notify 8.2.0 does not map `IN_UNMOUNT`);
 ///  this bounds how long those stay stale.
 /// The user chose 1 s on 2026-10-05.
-///  Each second costs one listing per shown directory and one
-/// source read;
+///  Each second costs one listing per shown directory and one source read;
 ///  the old polling did 2 listings and 4 source reads per second whatever was shown.
 /// The single directory reader lists one directory per 20 ms tick,
-///  so beyond about 50 shown
-/// directories one pass outlasts this interval;
-///  the next pass then starts when that one has read
-/// every directory,
+///  so beyond about 50 shown directories one pass outlasts this interval;
+///  the next pass then starts when that one has read every directory,
 ///  so each directory is reread once per pass instead of once per interval.
 pub const SAFETY_SWEEP: Duration = Duration::from_secs(1);
 

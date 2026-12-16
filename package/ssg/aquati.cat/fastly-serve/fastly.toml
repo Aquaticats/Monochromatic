@@ -1,0 +1,28 @@
+# This file describes a Fastly Compute package. To learn more visit:
+# https://developer.fastly.com/reference/fastly-toml/
+
+authors = ["Aquaticat"]
+description = "aquati.cat's Fastly mirror: Fastly's static publisher over a KV Store"
+language = "javascript"
+manifest_version = 3
+name = "aquati.cat"
+
+# No service_id here. The service is the owner's to create (design, runbook step 10), and the publish reaches it by the
+# FASTLY_SERVICE repository variable, so nothing in this repository names a live service.
+
+[scripts]
+# The app is compiled from src/index.js into bin/main.wasm, and a publish never repeats that: content lives in the KV
+# Store, so the module the service runs is replaced only when this file changes.
+build = "npm run build"
+
+[local_server]
+
+# `publish-content --local` and `fastly compute serve` read this simulated store; it is written, never committed.
+[local_server.kv_stores]
+site-content = { file = "compute-js/static-publisher/kvstore.json", format = "json" }
+
+[setup]
+
+# The store the service is bound to, created by `fastly compute publish` on the first deploy (runbook step 10).
+[setup.kv_stores]
+[setup.kv_stores.site-content]

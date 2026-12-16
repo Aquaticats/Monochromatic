@@ -8,8 +8,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -28,8 +27,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 > Moved 2026-10-29 by the generic package category elimination
@@ -51,10 +49,8 @@ the thin executable,
 diagnostics and the management-command skeleton,
 a mutation runner,
 and a fuzz sidecar.
-The accepted approach is
-[`cli-git-rust-implementation.md`](../planning/cli-git-rust-implementation.md);
-the behavior inventory is
-[`cli-git-rust-behavior-ledger.md`](../planning/cli-git-rust-behavior-ledger.md).
+The accepted approach is [`cli-git-rust-implementation.md`](../planning/cli-git-rust-implementation.md);
+the behavior inventory is [`cli-git-rust-behavior-ledger.md`](../planning/cli-git-rust-behavior-ledger.md).
 Transactions,
 hooks,
 locks,
@@ -78,8 +74,7 @@ a mount-free,
 network-disabled container bounded to 2 GiB,
 2 CPUs,
 and 128 PIDs,
-built on the audited Git 2.56.0 image
-`6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`.
+built on the audited Git 2.56.0 image `6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`.
 It runs `cargo test --offline --locked --all-targets`,
 then Clippy with warnings denied.
 
@@ -103,8 +98,7 @@ Commit `414ab5ff7`.
 The gate passed 114 unit tests,
 16 binary-level tests,
 and Clippy.
-Test image
-`606ad8d2e58639ca1729aa18cdc5f77223d389eb1f4150b87620e27f3a4d9d77`;
+Test image `606ad8d2e58639ca1729aa18cdc5f77223d389eb1f4150b87620e27f3a4d9d77`;
 evidence `package/git-policy/cli/target/verification/native-SyV2Pq`.
 
 ### Slice 3, diagnostics and management commands
@@ -113,8 +107,7 @@ Commit `5b25df929`.
 The gate passed 134 unit tests,
 21 binary-level tests,
 and Clippy.
-Test image
-`515ceb783017f1184decb7c12c34ab838a30e1a7a17d5507f22ff3a9730e31c4`;
+Test image `515ceb783017f1184decb7c12c34ab838a30e1a7a17d5507f22ff3a9730e31c4`;
 evidence `package/git-policy/cli/target/verification/native-HpTEoj`.
 
 ### Test file split
@@ -123,8 +116,7 @@ Commit `1bc84492a` moved controls out of four test files that exceeded 300 code 
 No control changed:
 the gate passed the same 134 unit tests and 21 binary-level tests,
 and Clippy.
-Test image
-`9424eaeacf326c05863fe00e5bb87bcac3bd08ac452fc68646bd9c865b70b0c8`;
+Test image `9424eaeacf326c05863fe00e5bb87bcac3bd08ac452fc68646bd9c865b70b0c8`;
 evidence `package/git-policy/cli/target/verification/native-YF1758`.
 
 ### Controls added after the first mutation campaign
@@ -133,8 +125,7 @@ Commit `6fb148913`.
 The gate passed 144 unit tests,
 21 binary-level tests,
 and Clippy.
-Test image
-`ef4b26e1b68250ee7f3f628b018cd5b7d1867c1af5b6b38e0acfc585ef53ffc7`;
+Test image `ef4b26e1b68250ee7f3f628b018cd5b7d1867c1af5b6b38e0acfc585ef53ffc7`;
 evidence `package/git-policy/cli/target/verification/native-zJK04f`.
 
 ### Registry lookup and fixture writer
@@ -143,16 +134,14 @@ Commit `cba0702fe` replaced an indexed loop in `policy_descriptor` with a `for` 
 The gate passed 144 unit tests,
 21 binary-level tests,
 and Clippy.
-Test image
-`11f544e29a261417dd283a9e4ebac0988acf4c1118dc43486c0c063213da472c`;
+Test image `11f544e29a261417dd283a9e4ebac0988acf4c1118dc43486c0c063213da472c`;
 evidence `package/git-policy/cli/target/verification/native-1Kehi5`.
 
 Commit `de15ea3ea` changed how tests write the executables they run;
 "Intermittent test failure" gives the reason.
 The gate passed the same 144 unit tests and 21 binary-level tests,
 and Clippy.
-Test image
-`15bd4395ea94c2f2cde8cc7957baf037ee7d0c7054c91633ff318172b8bd1a8a`;
+Test image `15bd4395ea94c2f2cde8cc7957baf037ee7d0c7054c91633ff318172b8bd1a8a`;
 evidence `package/git-policy/cli/target/verification/native-8EIyYT`.
 
 ### Final tree
@@ -175,8 +164,7 @@ these are the final wrapper sources of this delegation.
 The gate passed 145 unit tests,
 21 binary-level tests,
 and Clippy.
-Test image
-`16f09e939ecefa1a500520d1b4ed0d9745e1f373305101cbb02743dcb1fc212a`;
+Test image `16f09e939ecefa1a500520d1b4ed0d9745e1f373305101cbb02743dcb1fc212a`;
 evidence `package/git-policy/cli/target/verification/native-dtC4QT`.
 
 ### Runners under the Oxlint configuration
@@ -234,8 +222,7 @@ all leaving no temporary directory or container behind:
 
 - A failing test planted in a scratch copy of the crate made the test runner exit 1
   with `podman run failed (status 101, signal null)` and no `passed.json`.
-- A missing image tag made the mutation runner exit 1
-  naming `podman image` and Podman's `image not known`.
+- A missing image tag made the mutation runner exit 1 naming `podman image` and Podman's `image not known`.
 - `createContainer` removed its container when its scope ended by a thrown error and by a normal return.
 
 `native:mutation:scoped -- --file src/native/commit/rule_commit_only_message.rs` on the rewrite's gate image
@@ -288,8 +275,7 @@ leaves `mono/dependent-version-bump` off.
 
 A setting is a severity (`"off"`,
 `"warn"`,
-`"error"`)
-or `[severity, options]` for the two policies that have options.
+`"error"`) or `[severity, options]` for the two policies that have options.
 Unknown keys,
 unknown policy IDs,
 keys defined twice (also through JSON escapes),
@@ -332,8 +318,7 @@ The four formerly plugin-provided policies keep this repository's namespaced IDs
 Those are the IDs in today's `policies` map and in emitted JSONL `policyId` fields.
 Alternatives are the plugin package names (`markdown-lint/autofix`,
 `repository/...`,
-`forbidden-strings/forbidden-strings`)
-or flat names.
+`forbidden-strings/forbidden-strings`) or flat names.
 
 #### Defaults with and without a configuration file
 
@@ -345,8 +330,7 @@ Each of the four policies that plugins used to provide
 (`markdown/autofix`,
 `mono/forbidden-root-context`,
 `mono/dependent-version-bump`,
-`security/forbidden-strings`)
-is off unless `cli-git.config.jsonc` names it,
+`security/forbidden-strings`) is off unless `cli-git.config.jsonc` names it,
 whether or not a file exists.
 An empty `{}` file and no file therefore behave identically,
 and `CliGitConfig::defaults()` is the one default set
@@ -741,8 +725,7 @@ Commit `6fb148913` adds 10 controls for them.
   `separator_is_never_removed`.
 
 A scoped campaign over those four files on the sources of commit `6fb148913`
-(gate image `ef4b26e1b68250ee7f3f628b018cd5b7d1867c1af5b6b38e0acfc585ef53ffc7`)
-tested 101 mutants:
+(gate image `ef4b26e1b68250ee7f3f628b018cd5b7d1867c1af5b6b38e0acfc585ef53ffc7`) tested 101 mutants:
 88 caught,
 10 did not compile,
 3 timed out,
@@ -776,8 +759,7 @@ gate evidence `native-1NQvVP`.
 
 #### Code not compiled on Linux
 
-The `#[cfg(not(unix))]` variants of
-`forwarding::outcome_of`,
+The `#[cfg(not(unix))]` variants of `forwarding::outcome_of`,
 `forwarding::replace_process_with_real_git`,
 `git_metadata::path_from_git_bytes`,
 `real_git_candidate::is_executable`,
@@ -807,8 +789,7 @@ They stay open until a Windows gate exists.
 In the full campaign on the fixed tree 17 mutants timed out.
 16 change how a loop advances
 (`+=` to `*=` or `-=`,
-`-=` to `/=`)
-in `child_environment.rs`,
+`-=` to `/=`) in `child_environment.rs`,
 `config_loading.rs`,
 `escape_hatch.rs`,
 `global_arguments.rs`,
@@ -845,21 +826,18 @@ The rate was measured by repeating the unit and binary-level tests 400 times in 
 (2 GiB,
 2 CPUs,
 256 PIDs,
-no network)
-with 16 test threads,
+no network) with 16 test threads,
 more than the gate's 2,
 to widen the window.
 Before the fix
-(test image `11f544e29a261417dd283a9e4ebac0988acf4c1118dc43486c0c063213da472c`)
-74 of 400 runs failed,
+(test image `11f544e29a261417dd283a9e4ebac0988acf4c1118dc43486c0c063213da472c`) 74 of 400 runs failed,
 68 of them with "Text file busy",
 spread over 11 tests,
 binary-level controls among them.
 The other 6 failing runs were not kept,
 so their cause is not recorded.
 After the fix
-(test image `15bd4395ea94c2f2cde8cc7957baf037ee7d0c7054c91633ff318172b8bd1a8a`)
-0 of 400 runs failed.
+(test image `15bd4395ea94c2f2cde8cc7957baf037ee7d0c7054c91633ff318172b8bd1a8a`) 0 of 400 runs failed.
 The rate at the gate's 2 threads was not measured.
 
 The first full campaign ran before the fix,
@@ -907,8 +885,7 @@ The third,
 the `read_up_to` timeout,
 is described under "Timeouts".
 
-A chained gate and scoped campaign over `real_git_candidate.rs` on the sources of commit `57eee2061`
-tested 64 mutants:
+A chained gate and scoped campaign over `real_git_candidate.rs` on the sources of commit `57eee2061` tested 64 mutants:
 55 caught,
 2 did not compile,
 1 timed out,
@@ -982,8 +959,7 @@ and a 4,096-byte input limit.
 A target passes only with exit status 0 and at least one executed unit.
 Base image `62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884`.
 
-The run on the committed sources reported
-905,203 executions for `global_arguments`,
+The run on the committed sources reported 905,203 executions for `global_arguments`,
 376,745 for `config_loading`,
 and 19,954 for `config_schema`,
 each with exit status 0 and no artifact;
@@ -997,8 +973,7 @@ evidence `campaign-j0BpUV`.
 
 On the final tree
 (commit `1d14906ad`,
-after the registry and fixture changes in the subject)
-the smoke campaign reported 975,367,
+after the registry and fixture changes in the subject) the smoke campaign reported 975,367,
 359,412,
 and 49,392 executions,
 each with exit status 0 and no artifact;

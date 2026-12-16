@@ -1,7 +1,6 @@
 //! Scheduling priority for the decode thread.
 //!  On Linux,
-//! the engine thread asks rtkit (the system daemon PipeWire already uses)
-//!  to raise its nice level.
+//! the engine thread asks rtkit (the system daemon PipeWire already uses) to raise its nice level.
 //! On other platforms the function does nothing.
 //! Why:
 //!  Under CPU load a normal-priority decode thread can get too little time,
@@ -21,8 +20,7 @@
 ///  The nice level requested for the decode thread.
 /// Why:
 ///       rtkit allows down to -15 on this host (`MinNiceLevel`);
-/// -10 gives the decoder about
-///           nine times the share of a normal thread without taking everything.
+/// -10 gives the decoder about nine times the share of a normal thread without taking everything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

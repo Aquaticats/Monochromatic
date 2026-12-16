@@ -99,8 +99,7 @@ and the real `~/.local/bin/music-player` kept its earlier modification time).
   the output goes to `target/<triple>/release/` instead of `target/release/`;
   C dependencies (libopus through CMake,
   bindgen for PipeWire) build with `zig cc`,
-  and the build took 8 minutes 56 seconds here
-  on a loaded host.
+  and the build took 8 minutes 56 seconds here on a loaded host.
   The shared libraries the program loads at run time (`libfontconfig`,
   `libpipewire-0.3`) still come from the host.
   Commit `4723d28bc9` applies this to the `run` task,

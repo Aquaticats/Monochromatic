@@ -16,11 +16,13 @@ export {
   outputOfGit,
   rangeOfABranch,
   readingIn,
+  testFilesAmong,
 } from './material-of-a-review.ts';
 export {
   CHANGE_DIFF_FILE_NAME,
   DEFAULT_REVIEWS_FOLDER_IN_HOME,
   DEFAULT_RUNS_FOLDER_IN_HOME,
+  EARLIER_REVIEW_FOLDERS_IN_HOME,
   REPRODUCTIONS_FOLDER_NAME,
   REVIEWING_MODEL,
   REVIEWING_PROVIDER,
@@ -45,6 +47,7 @@ export {
   placeholdersIn,
 } from './template-with-placeholders.ts';
 export {
+  EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,
   NO_SYNTHETIC_HOST_LOAD,
   RULES_FILE_IN_THE_CHECKOUT,
   rulesFileIn,
@@ -52,9 +55,12 @@ export {
 export {
   FOCUS_OF_A_CHANGE_REVIEW,
   REVIEW_BRIEF_PLACEHOLDERS,
+  briefOfAChangeToTests,
   briefOfAReview,
+  placeholdersInTheBriefOfAChangeToTests,
   placeholdersInTheReviewBrief,
   reviewBriefValues,
+  subjectOfAChangeToTests,
   subjectOfAReview,
 } from './review-brief.ts';
 export {

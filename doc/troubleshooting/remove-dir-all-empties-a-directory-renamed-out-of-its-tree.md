@@ -5,13 +5,10 @@
 A recursive removal is given the path of a directory tree.
 Another process,
 in the middle of that removal,
-renames one subdirectory of
-the tree out to a path of its own,
+renames one subdirectory of the tree out to a path of its own,
 which is what an atomic claim does.
-The removal goes on unlinking that subdirectory's children through the
-directory descriptor it already opened,
-so the renamed directory ends up
-empty,
+The removal goes on unlinking that subdirectory's children through the directory descriptor it already opened,
+so the renamed directory ends up empty,
 and the removal reports success:
 
 ```text
@@ -22,23 +19,18 @@ race: entries left below the claimed directory: 0
 
 Anything the moved directory's new owner writes after the last unlink stays,
 so the directory is not reliably empty:
-it holds whichever entries came after
-the removal looked at that directory,
+it holds whichever entries came after the removal looked at that directory,
 and nothing that was there before.
 
-In this repository the shape is a commit that claims one finished shadow out
-of the worktree's pool with one `rename`
+In this repository the shape is a commit that claims one finished shadow out of the worktree's pool with one `rename`
 (`package/git-policy/cli/src/native/shadow/shadow_pool.rs`,
 `take`),
 writes the commit's ref store into the claimed directory,
-and then
-has the wrapper's own removal of that pool run over the same tree
+and then has the wrapper's own removal of that pool run over the same tree
 (`package/git-policy/cli/src/native/worktree/worktree_removal_clears_the_pool.rs`).
-The commit is then read back from the shadow with
-`git rev-parse --verify HEAD^{commit}`,
+The commit is then read back from the shadow with `git rev-parse --verify HEAD^{commit}`,
 which fails,
-so the wrapper reports a
-failed commit while native Git succeeded.
+so the wrapper reports a failed commit while native Git succeeded.
 
 ## Root cause
 
@@ -84,19 +76,15 @@ let result: io::Result<()> = try {
 
 A descriptor names the directory object,
 not its path,
-so after
-`rename(pool/member-x, claim/shadow)` the recursion still lists
+so after `rename(pool/member-x, claim/shadow)` the recursion still lists
 `member-x`'s children from the descriptor and still unlinks them,
-now inside
-the directory that has become `claim/shadow`.
+now inside the directory that has become `claim/shadow`.
 The final `unlinkat(..., AT_REMOVEDIR)` (`unix.rs:2619-2622`) then fails with
 `ENOENT` for the entry that is no longer in the tree,
-which `ignore_notfound`
-swallows,
+which `ignore_notfound` swallows,
 so the whole call answers `Ok`.
 
-`library/std/src/fs.rs:3620-3622` states the contract that makes this a caller
-problem,
+`library/std/src/fs.rs:3620-3622` states the contract that makes this a caller problem,
 not a crash:
 
 <!-- monochromatic-lint-disable markdown/semantic-line-breaks -- verbatim upstream source excerpt -->
@@ -109,24 +97,19 @@ not a crash:
 
 <!-- monochromatic-lint-enable markdown/semantic-line-breaks -- end verbatim upstream source excerpt -->
 
-The removal is documented as best effort under concurrent writers and as
-protecting only against symlink TOCTOU races;
-nothing says a directory renamed
-out of the tree is spared.
+The removal is documented as best effort under concurrent writers and as protecting only against symlink TOCTOU races;
+nothing says a directory renamed out of the tree is spared.
 
 No hosted permalink is asserted for these two quotes:
-the nightly the source
-came from is not published at that commit hash,
-so a link could not be
-verified.
+the nightly the source came from is not published at that commit hash,
+so a link could not be verified.
 The quotes are from the installed toolchain's own copy of the file.
 
 ## Verification
 
 Version under test:
 `rustc 1.102.0-nightly (ac8310ba6 2026-11-09)`,
-the toolchain this crate
-builds with,
+the toolchain this crate builds with,
 on btrfs.
 
 Harness,
@@ -271,41 +254,31 @@ race: claimed commit ref survives when the removal opened the member first: Fals
 race: entries left below the claimed directory: 0
 ```
 
-The pause is a legal scheduling preemption between two syscalls of one
-function:
+The pause is a legal scheduling preemption between two syscalls of one function:
 the removal opened the member at `unix.rs:2563`,
-and the claim
-renamed it before the removal's `unlinkat` at `unix.rs:2603`.
+and the claim renamed it before the removal's `unlinkat` at `unix.rs:2603`.
 
 Patterns that work cleanly:
 
 - A claim that completes before the removal is called:
-  the claimed directory
-  keeps its entries and the removal answers `Ok` (the control above).
+  the claimed directory keeps its entries and the removal answers `Ok` (the control above).
 - A tree whose root is renamed before the removal starts:
-  the removal is
-  handed a name no other process reads,
-  so no claim can land inside the tree
-  it deletes.
+  the removal is handed a name no other process reads,
+  so no claim can land inside the tree it deletes.
 
 Patterns that fail:
 
-- A claim between the removal's open of a subdirectory and its unlink of that
-  subdirectory's children,
+- A claim between the removal's open of a subdirectory and its unlink of that subdirectory's children,
   which is the raced case above.
 - The same claim with a second thread instead of a paused child:
-  the window is
-  microseconds wide,
-  so a test that aims at it without a pause passes and
-  fails run to run.
+  the window is microseconds wide,
+  so a test that aims at it without a pause passes and fails run to run.
 
 ## Verified workarounds
 
 1. Take the tree out of the name its users read,
-   then remove it under that
-   new name.
-   One `rename(pool, pool-folder/removing-<random>)` before anything
-   is deleted:
+   then remove it under that new name.
+   One `rename(pool, pool-folder/removing-<random>)` before anything is deleted:
 
    ```rust
    let taken: PathBuf = folder.join(format!("removing-{}", random_uuid()?));
@@ -319,60 +292,41 @@ Patterns that fail:
    Tradeoff:
    a removal that fails leaves the tree under `removing-<random>`,
    where no reader looks,
-   so the failure has to be logged with that path (the
-   wrapper does).
-   A reader that lists the pool folder sees a name it must
-   ignore.
-   This is what
-   `package/git-policy/cli/src/native/worktree/worktree_removal_clears_the_pool.rs`
-   does,
+   so the failure has to be logged with that path (the wrapper does).
+   A reader that lists the pool folder sees a name it must ignore.
+   This is what `package/git-policy/cli/src/native/worktree/worktree_removal_clears_the_pool.rs` does,
    and the same shape is already used for a scratch tree that is about
    to be swept (`package/git-policy/cli/src/native/foundation/scratch_location.rs`)
    and for a log file that is being rotated
    (`package/git-policy/cli/src/native/foundation/log_lines_appended_without_a_lock.rs`).
 
 2. Give the removal one subdirectory at a time,
-   each renamed to a private name
-   first (`rename(pool/member-x, pool/removing-x)`,
-   then remove
-   `removing-x`).
+   each renamed to a private name first (`rename(pool/member-x, pool/removing-x)`,
+   then remove `removing-x`).
    The pool's own name stays readable while its entries go.
 
    Tradeoff:
    only the subdirectories are protected,
    not the tree root,
-   so a
-   reader that writes into the root while it is removed (a fill publishing a
-   member) still loses that member,
-   which is acceptable only when a lost
-   member is not a lost commit.
+   so a reader that writes into the root while it is removed (a fill publishing a member) still loses that member,
+   which is acceptable only when a lost member is not a lost commit.
 
 ## What does not work
 
 - Removing the pool by its own name,
-  which is what
-  `worktree_removal_clears_the_pool.rs` did before this:
-  a claim under that
-  name moves a member out of the tree the removal was given,
-  and the removal
-  keeps unlinking its children.
+  which is what `worktree_removal_clears_the_pool.rs` did before this:
+  a claim under that name moves a member out of the tree the removal was given,
+  and the removal keeps unlinking its children.
 - Comparing identities after the claim (the wrapper's `refusal` check):
-  the
-  emptied directory is empty after the removal,
-  so the check either passes and
-  the commit read-back fails,
-  or the check fails and the commit makes another
-  shadow while the first one's ref store is already gone.
+  the emptied directory is empty after the removal,
+  so the check either passes and the commit read-back fails,
+  or the check fails and the commit makes another shadow while the first one's ref store is already gone.
 - A lock around the pool (a claim waits for the removal):
-  the owner's rule is
-  "Agents should never wait on each other on commits or merges"
-  (`AGENTS.md`,
+  the owner's rule is "Agents should never wait on each other on commits or merges" (`AGENTS.md`,
   `NLK`),
   and the claim must not wait at all.
-- `std::fs::remove_dir_all` on the pool folder with a `chmod 0500` on the
-  pool:
-  the removal empties the member's children and then fails to unlink the
-  empty member,
+- `std::fs::remove_dir_all` on the pool folder with a `chmod 0500` on the pool:
+  the removal empties the member's children and then fails to unlink the empty member,
   which leaves a claimable,
   emptied member in the pool.
 
@@ -380,39 +334,29 @@ Patterns that fail:
 
 Nothing is filed,
 and no draft is kept:
-the behavior is what the platform and
-the standard library's contract allow,
+the behavior is what the platform and the standard library's contract allow,
 and the fault is the caller's.
 
 1. Is it really upstream's fault?
-   No. `remove_dir_all` is documented as best
-   effort under concurrent writers (`fs.rs:3620-3622`) and protects only
+   No. `remove_dir_all` is documented as best effort under concurrent writers (`fs.rs:3620-3622`) and protects only
    against symlink TOCTOU races.
-   A directory renamed out of the tree keeps its
-   descriptor,
-   and no unlink can be made atomic with a rename of the
-   directory's own name.
+   A directory renamed out of the tree keeps its descriptor,
+   and no unlink can be made atomic with a rename of the directory's own name.
 2. Can upstream fix it?
    Not without taking a lock on every path component,
    which would make removal block writers and change the API's contract.
 3. Are they supporting this use case?
    No:
-   a caller that needs its entries
-   preserved during removal must keep them out of the tree,
-   and no
-   documentation or example suggests `remove_dir_all` offers that.
+   a caller that needs its entries preserved during removal must keep them out of the tree,
+   and no documentation or example suggests `remove_dir_all` offers that.
 4. Would the repo welcome our contribution?
    Not applicable:
-   there is nothing
-   to contribute,
+   there is nothing to contribute,
    since the fix would be a new API rather than a defect fix.
 5. Will they likely fix it?
    No signal either way,
-   and the documented caveat
-   reads as intended behavior.
+   and the documented caveat reads as intended behavior.
 6. Have we prototyped a minimal fix compatible with their architecture?
-   No
-   upstream fix is compatible;
+   No upstream fix is compatible;
    the fix belongs at the caller,
-   and the caller's
-   version is under "Verified workarounds".
+   and the caller's version is under "Verified workarounds".

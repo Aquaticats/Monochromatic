@@ -36,16 +36,14 @@ One measured instance kills the worker with `SIGSEGV si_addr=0x8`
 its reduced input is unknown.
 A second,
 reduced instance is the `transpileModule` panic on `.d.*` file names,
-which surfaces as a per-call error
-`Error: panic: Debug failure. False expression: Output generation failed`
+which surfaces as a per-call error `Error: panic: Debug failure. False expression: Output generation failed`
 and does not kill the channel.
 
 ## Root cause
 
 ### The incident chain: dead worker, then unguarded teardown
 
-The bridge wraps the classic synchronous API that `typescript@7.1.0-beta` ships
-at `typescript/sync`
+The bridge wraps the classic synchronous API that `typescript@7.1.0-beta` ships at `typescript/sync`
 (the root `.` export of the package is only a version stub).
 The installed types declare the surface directly:
 
@@ -74,19 +72,15 @@ measured with strace and reproduced by the fixture suite:
     `SIGSEGV si_addr=0x8`;
     the fixture stands in for the death with `SIGKILL`).
 1.  The channel's reader sees EOF and every later request fails with `write EPIPE`.
-    The worker's own markers for this state are
-    `SyncRpcChannel is closed`
-    (`node_modules/typescript/dist/api/syncChannel.js:210`) and
-    `eofError()`
+    The worker's own markers for this state are `SyncRpcChannel is closed`
+    (`node_modules/typescript/dist/api/syncChannel.js:210`) and `eofError()`
     (`node_modules/typescript/dist/api/syncChannel.js:408`).
 1.  The plugin's `beforeExit` handler runs `closeSemanticBridge()`,
     which called `snapshot.dispose()` on the dead channel.
     The dispose issues an `apiRequest("release")`
     (`node_modules/typescript/dist/api/sync/api.js:466`,
-    `node_modules/typescript/dist/api/sync/api.js:1026`)
-    that writes to the stale file descriptor
-    (`writeSync(21, ...)`)
-    and fails with `-1 EBADF`.
+    `node_modules/typescript/dist/api/sync/api.js:1026`) that writes to the stale file descriptor
+    (`writeSync(21, ...)`) and fails with `-1 EBADF`.
 1.  That failure escaped as an uncaught `Error: EBADF: bad file descriptor, write`,
     exiting 1 with the shutdown banner.
 
@@ -126,25 +120,21 @@ func Fail(reason string) {
 ```
 
 `assertSlow`
-(`tsc/internal/debug/debug.go:52`)
-formats `False expression: <message>` and calls `Fail`,
-so `transpileModule` on a `.d.*` input panics with
-`Debug failure. False expression: Output generation failed`.
+(`tsc/internal/debug/debug.go:52`) formats `False expression: <message>` and calls `Fail`,
+so `transpileModule` on a `.d.*` input panics with `Debug failure. False expression: Output generation failed`.
 
 Request handling recovers such panics and returns them as call errors
 (`tsc/internal/api/session.go:1337`,
 `response.Error = fmt.Sprintf("panic: %v\n%s", recovered, debug.Stack())`),
 which upstream's own `tsc/internal/api/session_batch_test.go:52` asserts.
-That is why the measured call error reads
-`Error: panic: Debug failure. False expression: Output generation failed`
+That is why the measured call error reads `Error: panic: Debug failure. False expression: Output generation failed`
 and a later call on the same API instance succeeds.
 
 Classic TypeScript 5.9 behaves differently on the same input:
 it throws a catchable `Error: Debug Failure. Output generation failed`
 (`typescript/lib/typescript.js:145460`,
 measured with `typescript@5.9` in scratch).
-The native port escalates a predictable input condition into panic control flow
-with a runtime stack in the response,
+The native port escalates a predictable input condition into panic control flow with a runtime stack in the response,
 while the classic surface raises an ordinary error.
 The panic is recovered per request,
 so this instance does not kill the channel;
@@ -157,8 +147,7 @@ The consumer-side fix landed as `72773af2f5`
 (8 files,
 914 insertions and 205 deletions):
 
-- `openSemanticFile`
-  classifies terminal channel failures at the adapter boundary
+- `openSemanticFile` classifies terminal channel failures at the adapter boundary
   (`isTerminalSemanticChannelFailure`),
   retires the bridge exactly once
   (`retireSemanticBridgeAfterChannelFailure`),
@@ -174,8 +163,7 @@ The consumer-side fix landed as `72773af2f5`
 - The lifecycle state
   (`bridgeState`,
   `getApi`,
-  `initializeSemanticBridge`)
-  moved to
+  `initializeSemanticBridge`) moved to
   `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/semantic-bridge-lifecycle.ts`
   so both the adapter and the rule can see retirement state.
 
@@ -189,16 +177,14 @@ named:
   A run cannot silently continue on a half-dead channel;
   it reports the bridge as unavailable instead.
 - The retirement logs one tagged line
-  (`retiring semantic bridge after terminal channel failure: ...`)
-  at the boundary,
+  (`retiring semantic bridge after terminal channel failure: ...`) at the boundary,
   so the cause stays visible while teardown stays quiet.
 
 Two adjacent workarounds also landed:
 
 - The kill race in the lifecycle fixtures:
   after `SIGKILL`,
-  each killed pid is waited out with a bounded
-  `tail --pid=<pid> --follow /dev/null`
+  each killed pid is waited out with a bounded `tail --pid=<pid> --follow /dev/null`
   before the fixture closes its stdin.
   Without it the fixture asserts against process teardown that is still running.
 - The `lint:parse` gate dodge for the `.d.*` panic
@@ -221,32 +207,27 @@ a `--depth 1` clone of `microsoft/TypeScript` (2026-10-22,
 Go sources under `tsc/`).
 
 Harness 1,
-the lifecycle suite
-`package/oxlint-plugin/prefer-readonly-parameter-type/src/semantic-bridge-teardown.unit.test.ts`:
+the lifecycle suite `package/oxlint-plugin/prefer-readonly-parameter-type/src/semantic-bridge-teardown.unit.test.ts`:
 three tests drive a real child process
-(`node --input-type=module-typescript` running the built
-`dist/final/node/index.mjs`),
+(`node --input-type=module-typescript` running the built `dist/final/node/index.mjs`),
 kill the native channel the way the incident did,
 and assert the CXL contract
 (`not.toContain('Node.js v')`,
 `not.toContain('    at ')`,
 the retirement log line present).
 Green run:
-all three `[PASS]` in
-`${HOME}/temp/agent/ebadf-teardown-2026-10-22/full-run.log` and `green-run.log`.
+all three `[PASS]` in `${HOME}/temp/agent/ebadf-teardown-2026-10-22/full-run.log` and `green-run.log`.
 
 Harness 2,
 the transpile catalogs
 (`${HOME}/temp/agent/ebadf-teardown-2026-10-22/dotd-repro.ts`):
 
 - Fails:
-  `a.d.ts` and `a.d.mts` both return
-  `Error: panic: Debug failure. False expression: Output generation failed`.
+  `a.d.ts` and `a.d.mts` both return `Error: panic: Debug failure. False expression: Output generation failed`.
 - Works:
   `a.ts` returns `{"outputText":"\"use strict\";\n"}`;
   after the panicking call,
-  a `b.ts` call on the same instance returns
-  `\"use strict\";\nconst y = 1;\n`,
+  a `b.ts` call on the same instance returns `\"use strict\";\nconst y = 1;\n`,
   which is the measured proof that the channel keeps serving.
 
 Guard proof for the fix
@@ -258,30 +239,23 @@ and the suite reds were captured:
 `red-run-classifier.log`
 (exit 1,
 `expected false to equal true` against
-`isTerminalSemanticChannelFailure({ error: { message: 'write EPIPE', code: 'EPIPE' } })`)
-and `red-run.log`
+`isTerminalSemanticChannelFailure({ error: { message: 'write EPIPE', code: 'EPIPE' } })`) and `red-run.log`
 (exit 1,
 `expected 'RESTART-ALLOWED\n...' to include 'RESTART-BLOCKED: api-unavailable'`).
 Restoring the guards returned the suite green.
 
 Guard proof for the upstream prototype
 (see "Upstream filing decision"):
-the targeted Go test
-`tsc/internal/transpile/dotd_panic_test.go`
-in the disposable clone panicked pre-patch
-(`panic: Debug failure. False expression: Output generation failed`
-through `transpile.go:198`,
-`debug.go:14`)
-and passed post-patch.
+the targeted Go test `tsc/internal/transpile/dotd_panic_test.go` in the disposable clone panicked pre-patch
+(`panic: Debug failure. False expression: Output generation failed` through `transpile.go:198`,
+`debug.go:14`) and passed post-patch.
 
 Topology and kill-race measurements used for the fixtures
 (two `tsc` children per fixture,
 `pgrep --parent <pid>` rather than `pgrep --ppid`,
-and the changed-overlay text requirement for channel-liveness probes)
-were measured by the session's subagent
+and the changed-overlay text requirement for channel-liveness probes) were measured by the session's subagent
 (`f991d06f-...`,
-2026-10-22) and are recorded in
-`topology-probe.ts` and `kill-probe.ts` under the same scratch directory.
+2026-10-22) and are recorded in `topology-probe.ts` and `kill-probe.ts` under the same scratch directory.
 
 ## What does not work
 
@@ -351,15 +325,13 @@ that issue and shepherds review themselves.
 1.  Upstream's fault:
     yes.
     A documented input shape
-    (`Options.FileName` documents extension semantics)
-    triggers a worker panic instead of a normal error.
+    (`Options.FileName` documents extension semantics) triggers a worker panic instead of a normal error.
 1.  Upstream can fix it:
     yes.
     Two fix shapes are demonstrated below.
 1.  Are they supporting this use case:
     yes.
-    The classic API surface ships in 7.1 and classic accepts the input
-    with a catchable error.
+    The classic API surface ships in 7.1 and classic accepts the input with a catchable error.
 1.  Would they fix it and welcome the contribution:
     soft yes,
     conditional.
@@ -368,8 +340,7 @@ that issue and shepherds review themselves.
     and bulk or automated filing is banned.
 1.  Will they likely fix it:
     soft yes.
-    A panic on accepted input is a robustness fix with no `wontfix` signal
-    in the searches above.
+    A panic on accepted input is a robustness fix with no `wontfix` signal in the searches above.
 1.  Did we prototype the minimal fix:
     yes,
     in a disposable clone
@@ -431,18 +402,15 @@ Both shapes remove the worker panic.
     no,
     and prototyping was attempted then abandoned.
     Reduction was attempted with strace and the fixture suite;
-    the fixtures reproduce the teardown chain
-    by standing in for the death with `SIGKILL`,
+    the fixtures reproduce the teardown chain by standing in for the death with `SIGKILL`,
     not the death itself.
     The signal record gives `si_addr=0x8` and no symbolized stack,
     so the failing path cannot be located,
     and a patch could not be verified pre-patch and post-patch.
 
 Constraint 6 does not hold,
-so nothing is filed for this member and the decision is
-do not file as-is.
-The verified containment is the consumer-side fix in
-`72773af2f5`.
+so nothing is filed for this member and the decision is do not file as-is.
+The verified containment is the consumer-side fix in `72773af2f5`.
 
 ### Draft issue
 
@@ -536,8 +504,7 @@ which dodges the panic because the parse grammar is identical.
 The failure mode is not a documented limitation of this repository.
 `.out-of-scope/` holds no exemption covering TypeScript compiler panics
 or semantic-bridge teardown;
-the two TypeScript entries cover project references and formatter rules
-only.
+the two TypeScript entries cover project references and formatter rules only.
 The consumer-side containment is therefore in scope and landed
 (`72773af2f5`),
 and the upstream items stay on record above.

@@ -7,10 +7,8 @@ when a worktree's commit service socket file leaves
 Measured on this host on 2026-11-11,
 after the repository's disk filled and the worktree at
 `.claude/worktrees/pi-kimi-findings-never-waits-on-btrfs-commits` was rebuilt.
-The wrapper's side is
-`package/git-policy/cli/src/native/service/service_instance.rs`,
-`service_client_reach_service.rs` and
-`package/git-policy/cli/src/native/landing/service_provision.rs`.
+The wrapper's side is `package/git-policy/cli/src/native/service/service_instance.rs`,
+`service_client_reach_service.rs` and `package/git-policy/cli/src/native/landing/service_provision.rs`.
 
 ## Symptom
 
@@ -29,8 +27,7 @@ which makes it confusing:
 - `systemctl --user show '<instance>.socket' -p Listen` still prints
   `/run/user/1000/monochromatic-git-policy-cli/<instance>.sock (Stream)`,
   while `ls -la` of that exact path answers `No such file or directory`.
-- `git monochromatic-git-policy-cli service status` says
-  "The commit service of this worktree does not answer here."
+- `git monochromatic-git-policy-cli service status` says "The commit service of this worktree does not answer here."
 - the service's own journal has no line about the commit at all,
   because nothing reached it.
 - the wrapper told the truth:
@@ -60,16 +57,14 @@ Two events put this socket file and its unit out of step:
    the directory still holds socket files dated 2026-11-09 and 2026-11-10,
    so no wholesale wipe of it happened,
    and the only removal this worktree's own history names is the
-   `git monochromatic-git-policy-cli doctor` / `service stop-units-of-removed-worktrees`
-   pair,
+   `git monochromatic-git-policy-cli doctor` / `service stop-units-of-removed-worktrees` pair,
    which is exactly what runs against a worktree whose Git directory has gone.
 
 From then on the wrapper's start request is a no-op:
 `systemd` answers that the unit is already `active`,
 so nothing re-creates the `ListenStream` file,
 and the client's connect fails with `ENOENT`.
-A failed connect is the client failure
-`ClientFailure::DidNotStart`,
+A failed connect is the client failure `ClientFailure::DidNotStart`,
 which is why the words are "did not start" while the unit reads `active`.
 
 ## Recovery, measured
@@ -98,8 +93,7 @@ Measured on this host:
   `Closed ...` / `Stopping ...` / `Listening on monochromatic-git-policy-cli@<instance>.socket`;
 - `ls` then found the socket file,
   mode `srw-------`,
-  and
-  `git monochromatic-git-policy-cli service status` answered
+  and `git monochromatic-git-policy-cli service status` answered
   "The commit service of this worktree is running and answers.";
 - the next `git commit` landed in 9 seconds instead of failing,
   and the one after it in 18 seconds.

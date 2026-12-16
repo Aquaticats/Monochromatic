@@ -8,8 +8,7 @@
 - Subject:
   Candidate I Kimi verifier model and route.
 - Decision scope:
-  choose one Hyper-hosted vision-capable Kimi verifier and default-reasoning structured-output route for
-  Candidate I.
+  choose one Hyper-hosted vision-capable Kimi verifier and default-reasoning structured-output route for Candidate I.
 - Started:
   2026-08-31.
 - Last updated:
@@ -223,8 +222,7 @@ Discovery is saturated through exhaustive incumbent catalog plus official model-
 - Structured-output source:
   `https://platform.moonshot.ai/docs/guide/response_format`.
 - Runtime counterevidence:
-  Candidate H K3 author and all-candidate verifier each ended at `max_tokens` with no usable tool
-  response.
+  Candidate H K3 author and all-candidate verifier each ended at `max_tokens` with no usable tool response.
 - Scope difference:
   Candidate I asks for one candidate and compact strings,
   so H result does not prove candidate-scoped response fails.
@@ -320,8 +318,7 @@ one weak,
 two acceptable,
 three good,
 and four strong.
-Maximum score is
-`(5 + 5 + 4 + 3 + 1) * 4 = 72`.
+Maximum score is `(5 + 5 + 4 + 3 + 1) * 4 = 72`.
 No rating is assigned because every candidate failed hard gate before quality scoring.
 Sensitivity cannot change hard-gate outcome.
 
@@ -334,8 +331,7 @@ Fresh catalog digest matched pre-spend snapshot:
 `d68a71501ffa7c67825467ef935c177ad0abb01560f81f17c3fe65fe88742ab7`.
 
 Inspected Node scratch runner used built-in `fetch` only.
-Script SHA-256 was
-`223f6cb6d17d39af6ff5e40b8e715d7a4a037e82a5656f138bde833e39d5795c`.
+Script SHA-256 was `223f6cb6d17d39af6ff5e40b8e715d7a4a037e82a5656f138bde833e39d5795c`.
 It sent one payload per model concurrently to Hyper OpenAI Chat Completions with:
 
 - same synthetic 1 by 1 image;
@@ -347,14 +343,12 @@ It sent one payload per model concurrently to Hyper OpenAI Chat Completions with
 - no retry.
 
 Network endpoints were public `GET /v1/models` and authenticated `POST /v1/chat/completions` only.
-Writes were private metadata-only files under
-`~/temp/agent/probe-hyper-kimi-candidate-i-json-schema-20260831/`.
+Writes were private metadata-only files under `~/temp/agent/probe-hyper-kimi-candidate-i-json-schema-20260831/`.
 No raw response,
 credential,
 corpus text,
 or repository image was retained.
-Summary SHA-256 is
-`f2fd14972da243503e7078197965ecd87d7ee98715d5549adad783bff0cc6ee1`.
+Summary SHA-256 is `f2fd14972da243503e7078197965ecd87d7ee98715d5549adad783bff0cc6ee1`.
 Exactly three attempt rows settled and no redispatch occurred.
 
 Run was on host because credential injection is scoped to project worktree and runner used only inspected standard-library

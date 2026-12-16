@@ -7,8 +7,8 @@
 #### Mise task system optimization
 
 **Status**:
- High priority,
- developer experience
+High priority,
+developer experience
 
 - [ ] Profile mise task execution times and identify bottlenecks
 - [ ] Optimize mise task dependencies to reduce unnecessary work
@@ -19,8 +19,8 @@
 #### TypeScript Compilation Performance
 
 **Status**:
- Normal priority,
- daily development impact
+Normal priority,
+daily development impact
 
 - [ ] Add TypeScript incremental compilation (without full project references;
        see below)
@@ -37,8 +37,8 @@
 #### tsdown Build Optimization
 
 **Status**:
- Normal priority,
- build tools
+Normal priority,
+build tools
 
 - [ ] Add bundle analysis and optimization
 

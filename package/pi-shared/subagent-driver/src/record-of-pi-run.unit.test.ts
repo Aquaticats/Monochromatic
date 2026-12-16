@@ -25,6 +25,12 @@ import {
   startRecordOfPiRun,
   MASKING_NOTHING,
 } from '../dist/final/node/index.mjs';
+import {
+  compactionStart,
+  failedCompaction,
+  finishedCompaction,
+  REFUSAL_FOR_SIZE_TEXT,
+} from './stand-in-pi-records-fixture.ts';
 
 /** Milliseconds a record's clock is moved by, so a silence is measured on a clock the test owns. */
 const SILENCE_MILLISECONDS = 30;
@@ -88,14 +94,21 @@ function declineNothing(): void {
 }
 
 /**
- A rate limit, shaped as a gateway sends one, and the error the record's own tests end a run on.
+ The concurrency 429 a Synthetic review run met on 2026-11-17, word for word from
+ `pi-runs/deepseek-review-bench-drawn-shadow-tree-at-3822c44c2f-run-1-1/summary.json`'s `modelError`, which is the same text
+ that run's `piRetryGaveUp` and Pi's own `auto_retry_end` line (that folder's `feed.jsonl`, line 378) record after 8 attempts:
+ the error the record's own tests end a run on.
  */
-const RATE_LIMIT_ERROR_TEXT = '429 {"error":{"message":"Too many requests"}}';
+const RATE_LIMIT_ERROR_TEXT = '429 "Too many concurrent requests"';
 
 /**
- A plan limit sent as a rate limit: Pi's own retry leaves it to the run, so a run can end on one after a rate limit it retried.
+ A plan limit sent as a rate limit, word for word from
+ `pi-runs/review-git-policy-cli-push-of-a-branch-that-is-not-checked-out-answers-after-its-fourth-review-1/summary.json`'s
+ `modelError` on 2026-11-14, a run that ended `model-error` on it: Pi's own retry leaves such a limit to the run, so a run can
+ end on one after a rate limit it retried.
  */
-const QUOTA_ERROR_TEXT = '429 {"error":{"code":"insufficient_quota","message":"You exceeded your current quota"}}';
+const QUOTA_ERROR_TEXT =
+  '429: {"message":"Your token-plan 1-month quota has been exhausted. The quota will reset at 11-18 16:00:00 UTC.","id":"5b5c007e-04df-41cb-9057-e74307c026a1","type":"insufficient_quota","code":"insufficient_quota"}';
 
 function assistantMessage(
   content: readonly Record<string, unknown>[],
@@ -109,6 +122,39 @@ function assistantMessage(
       ...ending,
     },
   };
+}
+
+/**
+ Observes one assistant message that ended in an error, which is the refusal the record reads a compaction against.
+
+ @param record - the run's record
+
+ @param text - what the model said
+ */
+function observeRefusal(record: RecordOfPiRun, text: string,): void {
+  record.observe({
+    event: assistantMessage([], {
+      stopReason: 'error',
+      errorMessage: text,
+    },),
+    declineDialog: declineNothing,
+  },);
+}
+
+/**
+ Observes the events Pi writes around one compaction, in the order it writes them.
+
+ @param record - the run's record
+
+ @param records - the `compaction_start` and `compaction_end` records
+ */
+function observeCompaction(record: RecordOfPiRun, records: readonly Record<string, unknown>[],): void {
+  for (const event of records) {
+    record.observe({
+      event,
+      declineDialog: declineNothing,
+    },);
+  }
 }
 
 await describe({
@@ -463,6 +509,92 @@ await describe({
         },);
         expect((await summaryOf(aborted.record,)).compactionProblem,).toBe('Pi aborted the compaction',);
       },
+    },),
+    describe({
+      name: 'compactionAfterTheRefusal',
+      children: [
+        it({
+          name: 'keeps the compaction that finished after a refusal for size',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const { record, } = recordOnOwnClock(join(folder.path, 'feed.jsonl',),);
+            observeRefusal(record, REFUSAL_FOR_SIZE_TEXT,);
+            observeCompaction(record, [compactionStart(), finishedCompaction(),],);
+            // The refusal stands, and the transcript a request built now reads is the one Pi summarised the session into.
+            /**
+             What Pi reported of the compaction that finished after the refusal.
+             */
+            const compaction = record.compactionAfterTheRefusal();
+            expect(compaction,).toEqual({
+              compacted: true,
+              reason: 'threshold',
+            },);
+            /**
+             What the run stands on, which a compaction Pi finished does not change: the refusal is still the failure.
+             */
+            const standing = record.unrecoveredModelError();
+            expect(problemOf(standing,),).toBe('',);
+          },
+        },),
+        it({
+          name: 'keeps nothing when the compaction after the refusal failed, was aborted, or never finished',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const failed = recordOnOwnClock(join(folder.path, 'failed.jsonl',),);
+            observeRefusal(failed.record, REFUSAL_FOR_SIZE_TEXT,);
+            observeCompaction(failed.record, [
+              compactionStart(),
+              failedCompaction({ errorMessage: 'Auto-compaction failed: no reply', },),
+            ],);
+            expect(failed.record.compactionAfterTheRefusal(),).toEqual({ compacted: false, },);
+            // A compaction Pi aborted is no transcript either: Pi writes `aborted: true` with no result for one.
+            const aborted = recordOnOwnClock(join(folder.path, 'aborted.jsonl',),);
+            observeRefusal(aborted.record, REFUSAL_FOR_SIZE_TEXT,);
+            observeCompaction(aborted.record, [
+              compactionStart(),
+              { type: 'compaction_end', reason: 'threshold', aborted: true, willRetry: false, },
+            ],);
+            expect(aborted.record.compactionAfterTheRefusal(),).toEqual({ compacted: false, },);
+            // And one that never ended leaves its start behind and no result at all.
+            const unending = recordOnOwnClock(join(folder.path, 'unending.jsonl',),);
+            observeRefusal(unending.record, REFUSAL_FOR_SIZE_TEXT,);
+            observeCompaction(unending.record, [compactionStart(),],);
+            expect(unending.record.compactionAfterTheRefusal(),).toEqual({ compacted: false, },);
+          },
+        },),
+        it({
+          name: 'keeps nothing for a compaction that came before the refusal it is asked about',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const { record, } = recordOnOwnClock(join(folder.path, 'feed.jsonl',),);
+            observeCompaction(record, [compactionStart(), finishedCompaction(),],);
+            observeRefusal(record, REFUSAL_FOR_SIZE_TEXT,);
+            // The refusal was asked with the transcript that compaction left, so nothing about a request built now differs.
+            expect(record.compactionAfterTheRefusal(),).toEqual({ compacted: false, },);
+          },
+        },),
+        it({
+          name: 'keeps nothing once a reply succeeded or a later refusal stands',
+          fn: async () => {
+            await using folder = await makeFolder();
+            const answered = recordOnOwnClock(join(folder.path, 'answered.jsonl',),);
+            observeRefusal(answered.record, REFUSAL_FOR_SIZE_TEXT,);
+            observeCompaction(answered.record, [compactionStart(), finishedCompaction(),],);
+            answered.record.observe({
+              event: assistantMessage([{ type: 'text', text: 'carried on', },], { stopReason: 'stop', },),
+              declineDialog: declineNothing,
+            },);
+            // A reply that succeeded clears the refusal, so no ask is owed for it.
+            expect(answered.record.compactionAfterTheRefusal(),).toEqual({ compacted: false, },);
+            // A later refusal of its own was asked after the compaction, so the compaction says nothing about it.
+            const refusedAgain = recordOnOwnClock(join(folder.path, 'again.jsonl',),);
+            observeRefusal(refusedAgain.record, REFUSAL_FOR_SIZE_TEXT,);
+            observeCompaction(refusedAgain.record, [compactionStart(), finishedCompaction(),],);
+            observeRefusal(refusedAgain.record, REFUSAL_FOR_SIZE_TEXT,);
+            expect(refusedAgain.record.compactionAfterTheRefusal(),).toEqual({ compacted: false, },);
+          },
+        },),
+      ],
     },),
   ],
 },);

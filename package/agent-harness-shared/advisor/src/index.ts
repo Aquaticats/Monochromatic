@@ -12,11 +12,12 @@
  */
 
 export * from './constants.ts';
-export { TOKEN_ESTIMATE_CHARS_PER_TOKEN, } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
 export type * from './types.ts';
 export type * from './ports.ts';
 export * from './advisor-completion-error.ts';
 export * from './advisor-deadline.ts';
+export * from './advisor-reasoning-level.ts';
+export * from './provider-transient-retry.ts';
 export * from './advisor-request.ts';
 export * from './advisor-requested-model.ts';
 export * from './advisor-client.ts';
@@ -26,6 +27,10 @@ export * from './config-schemas.ts';
 export * from './config.ts';
 export * from './context-user.ts';
 export * from './context.ts';
+export * from './context-capacity-error.ts';
+export * from './size-refusal-numbers.ts';
+export * from './evidence-shrink.ts';
+export * from './evidence-size-retry.ts';
 export * from './dispatch-scope.ts';
 export type * from './operation-types.ts';
 export * from './operation-usage.ts';

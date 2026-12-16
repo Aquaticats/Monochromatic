@@ -136,8 +136,7 @@ Its explicit resume was stopped after user clarified that this behavior leaves c
 
 A1 therefore falsified audit-dossier interface before output reading:
 a non-producing auditor could withhold complete producer output.
-A1 result remains operational evidence at
-`~/temp/agent/prototype-Carena-A-accountable-editor-20260830/result.json`,
+A1 result remains operational evidence at `~/temp/agent/prototype-Carena-A-accountable-editor-20260830/result.json`,
 but is not quality evidence and must not be averaged with corrected Candidate A.
 
 Corrected A2 ran four serial complete-document producer nodes on fresh Carena root.
@@ -156,8 +155,7 @@ No candidate was adopted and no accepted or published page existed:
 A2 did not leave suspended work,
 but bounded `ProductionUnavailableError` still left caller without output.
 This falsifies Candidate A against user requirement.
-Raw responses remain private under
-`~/temp/agent/prototype-Carena-A2-serial-producers-20260830/`.
+Raw responses remain private under `~/temp/agent/prototype-Carena-A2-serial-producers-20260830/`.
 Do not score,
 rank,
 average,
@@ -309,15 +307,11 @@ next prototype must close that audit-binding gap.
 Candidate B is rejected rather than retried,
 repaired from quarantined responses,
 or selected without output reading.
-Prototype commits are
-`de651603d`,
+Prototype commits are `de651603d`,
 `3c6dbd3c2`,
-and
-`98931789a`.
-Private artifacts remain at
-`~/temp/agent/prototype-Carena-B-specification-compiler-20260830/`.
-A preserved private copy is at
-`~/Downloads/Carena0442-candidate-B-rejected-20260830/`.
+and `98931789a`.
+Private artifacts remain at `~/temp/agent/prototype-Carena-B-specification-compiler-20260830/`.
+A preserved private copy is at `~/Downloads/Carena0442-candidate-B-rejected-20260830/`.
 Raw responses are operational and contract evidence only.
 
 ## Candidate C: Brief-before-prose editorial room
@@ -416,8 +410,7 @@ vision,
 and deterministic-admission controls passed.
 Its fixed manifest named three concurrent preparation briefs followed by two concurrent complete-document editors.
 Both providers were wet at preflight.
-The live invocation exhausted that graph after 370,068 milliseconds and threw bounded
-`ProductionUnavailableError`.
+The live invocation exhausted that graph after 370,068 milliseconds and threw bounded `ProductionUnavailableError`.
 It wrote no selected candidate,
 final digest,
 or publication receipt.
@@ -447,15 +440,11 @@ Failure digests bind these categories without exposing response wording:
 - `2a6cf4aca78445f8872b3c21838f96a1f26b47f5398aa8c4b24258abbc01ee5a`:
   `source realization ids differ from manifest`
 
-Prototype implementation and guard commits are
-`e7f69e076`,
+Prototype implementation and guard commits are `e7f69e076`,
 `1c92c961a`,
-and
-`6d1a50dee`.
-Result and node records remain private at
-`~/temp/agent/prototype-Carena-C-brief-editor-20260830/`.
-A private checksum-preserved copy is at
-`~/Downloads/Carena0442-candidate-C-rejected-20260830/`.
+and `6d1a50dee`.
+Result and node records remain private at `~/temp/agent/prototype-Carena-C-brief-editor-20260830/`.
+A private checksum-preserved copy is at `~/Downloads/Carena0442-candidate-C-rejected-20260830/`.
 The copy contains 19 files and occupies 110,332 bytes as measured after preservation.
 Raw responses are operational and contract evidence only.
 Do not score,
@@ -678,10 +667,8 @@ GLM alternate repeated more selected-candidate defects.
 Fixed priority therefore changes from Kimi to Qwen on output evidence,
 not completion time or model preference.
 
-D1 artifacts remain private at
-`~/temp/agent/prototype-Carena-D-immutable-shell-20260830/`.
-Preserved copy is
-`~/Downloads/Carena0442-candidate-D1-output-review-20260830/`.
+D1 artifacts remain private at `~/temp/agent/prototype-Carena-D-immutable-shell-20260830/`.
+Preserved copy is `~/Downloads/Carena0442-candidate-D1-output-review-20260830/`.
 Raw replies are quality evidence only inside this private comparison and are never publication fallback.
 
 D1.1 changes compiler contract rather than retrying same prompts:
@@ -734,8 +721,7 @@ Schema and deterministic integrity validation incorrectly marked that response c
 Kimi reviser produced published English page,
 but if reviser had been unusable D1.1 would have preserved Chinese base as `page.en.md`.
 D1.1 is therefore rejected under tested admission contract.
-Its preserved private artifact is
-`~/Downloads/Carena0442-candidate-D1.1-output-review-20260830/`.
+Its preserved private artifact is `~/Downloads/Carena0442-candidate-D1.1-output-review-20260830/`.
 
 D1.2 changes canonical prompts and validator identity rather than redispatching D1.1 graph unchanged.
 Every slot value containing Unicode Han ideographs is now spent-unusable before compilation.
@@ -783,8 +769,7 @@ D1.2 Qwen base and Kimi revision both carried visible return markers.
 Under corrected admission both are unusable;
 Kimi fallback did not carry markers but retained more calques.
 D1.2 is rejected under tested presentation-admission contract.
-Preserved private artifact is
-`~/Downloads/Carena0442-candidate-D1.2-output-review-20260830/`.
+Preserved private artifact is `~/Downloads/Carena0442-candidate-D1.2-output-review-20260830/`.
 
 D1.3 changes prompts and validator identity again.
 Deterministic guard refuses visible return symbols,
@@ -885,8 +870,7 @@ C,
 and D are rejected.
 Next candidate must use comparative or conditional adoption grounded in concrete located defect classes,
 not unconditional later-output adoption or terminal reviewer failure.
-Preserved private D1.3 artifact is
-`~/Downloads/Carena0442-candidate-D1.3-output-review-20260830/`.
+Preserved private D1.3 artifact is `~/Downloads/Carena0442-candidate-D1.3-output-review-20260830/`.
 
 Page evidence includes one `PhotoScroll` asset,
 and every page-referenced image reaches every producer.

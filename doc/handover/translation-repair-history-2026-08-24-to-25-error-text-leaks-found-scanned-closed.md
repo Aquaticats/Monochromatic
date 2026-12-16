@@ -17,8 +17,7 @@ and the stop condition in the index applies.
 
 Filed as `#220` during the calibration,
 deferred until the landing cleared,
-then reproduced
-on 2026-08-25.
+then reproduced on 2026-08-25.
 It was filed as a crash with a minified stack.
 Reproducing it showed something worse.
 
@@ -38,8 +37,7 @@ A real ledger file holds candidate renderings and a person's entry id.
 A garbled one published both to a terminal.
 
 The package already stated the rule this broke.
-`error-name.ts` records that a message is uncontrolled and that a run directory path can name
-a person;
+`error-name.ts` records that a message is uncontrolled and that a run directory path can name a person;
 `LedgerShapeError` says outright that it NAMES,
 NEVER QUOTES.
 Nothing had applied either to the parse step.
@@ -52,22 +50,18 @@ which is not the answer:
 The real class was 12 file-reading sites across 11 files,
 every one under a run directory.
 
-Fixing only the one that happened to be tripped would have left eleven instances of the same
-contract violation,
+Fixing only the one that happened to be tripped would have left eleven instances of the same contract violation,
 which is the layer-1-only mistake `ELR` warns about.
 
 `readRunJson` in `run-json-read.ts` is now the only way a run file is read.
 It refuses with `RunJsonUnreadableError`,
-naming the file's basename and the failure and
-carrying no text from it.
+naming the file's basename and the failure and carrying no text from it.
 A parse offset survives as a number,
-because a truncation point is what tells an operator what
-happened and it is content-free.
+because a truncation point is what tells an operator what happened and it is content-free.
 `parseRunJson` splits out for the two callers that hold text rather than a path.
 
 `slice-cache-namespace.ts` is deliberately left alone.
-Its `serialized` argument arrives from `persistSlice` on the WRITE path as a lane's own
-in-memory serialization,
+Its `serialized` argument arrives from `persistSlice` on the WRITE path as a lane's own in-memory serialization,
 so it never reads a file.
 That was traced to the call site rather than assumed.
 
@@ -75,8 +69,7 @@ That was traced to the call site rather than assumed.
 
 Reading the digit run by hand needed either a mutable cursor or a character array.
 `no-function-root-let` forbids the first,
-and `prefer-spread` and `no-misused-spread` forbid
-each other on the second.
+and `prefer-spread` and `no-misused-spread` forbid each other on the second.
 Per `LN1` the remedy is structural,
 not picking a surface to silence:
 `Number.parseInt` already reads a leading digit run and stops,
@@ -86,34 +79,27 @@ so the hand-written scan is gone.
 
 Writing the absence assertion exposed a trap worth remembering.
 V8 quotes only the FIRST TEN CHARACTERS of a file back inside its refusal message,
-so a fixture
-word of `Marmaladeslept` appears as `Marmalades`,
-and a test asserting the full word absent
-passes even against a reader that forwards the message whole.
+so a fixture word of `Marmaladeslept` appears as `Marmalades`,
+and a test asserting the full word absent passes even against a reader that forwards the message whole.
 
 The fixtures now lead with `Bixbyfluff`,
 exactly ten characters,
-confirmed against `JSON.parse`
-directly to appear in the message it produces.
+confirmed against `JSON.parse` directly to appear in the message it produces.
 The same measurement corrected a truncation offset guessed at 30 to the real 27.
 
 GFP-proven:
 breaking both guards,
-so `readRunJson` forwards V8's message and `refusalOf`
-forwards every class's,
-fails `readRunJson` on two children and `refusalOf` on exactly the
-foreign-message case,
+so `readRunJson` forwards V8's message and `refusalOf` forwards every class's,
+fails `readRunJson` on two children and `refusalOf` on exactly the foreign-message case,
 exit 1.
 Restoring returns 680 PASS,
 0 FAIL.
 
 ### What the boundary check found that the unit tests could not
 
-Driving `rendering-audit-settled-report --run` against a malformed file confirmed the leak is
-closed there too:
+Driving `rendering-audit-settled-report --run` against a malformed file confirmed the leak is closed there too:
 zero hits for the fixture's distinctive word,
-with the file's name appearing
-twice as a positive control that the parse was genuinely reached.
+with the file's name appearing twice as a positive control that the parse was genuinely reached.
 
 It also showed the OTHER half of `#220`,
 which `#222` did not close:
@@ -124,8 +110,7 @@ around a correct one-line message.
 
 `reportingRefusals` closes that.
 It catches ONLY `RunJsonUnreadableError`,
-because catching every `Error` would hide the stack
-of a genuine programming fault,
+because catching every `Error` would hide the stack of a genuine programming fault,
 and the forwarding case is tested to hold that line.
 
 Which CLIs needed it was measured off the built bundles' own import graph rather than guessed:
@@ -133,8 +118,7 @@ Which CLIs needed it was measured off the built bundles' own import graph rather
 one is the library barrel,
 one is `ledger-report`
 which reports its unreadable files as a shortfall inside its own output,
-and the other nine are
-wrapped.
+and the other nine are wrapped.
 The same throwaway now yields two lines and 211 characters at exit 4.
 
 ### The test suite taught something about its own runner
@@ -144,16 +128,13 @@ the suite failed.
 `describe` runs children concurrently by default,
 and all three cases swap process-global state:
 one saw zero captured lines because a sibling had already restored `console.error`,
-and another
-read `undefined` where it had just written zero.
+and another read `undefined` where it had just written zero.
 `concurrency: 1` is documented for exactly this.
 Both swaps are process-wide,
 and the runner spawns `node` once per test FILE,
-so nothing outside
-the file was ever at risk.
+so nothing outside the file was ever at risk.
 
-A grep counting `PASS` and `FAIL` lines reported 681 passes and zero failures on that failing
-run,
+A grep counting `PASS` and `FAIL` lines reported 681 passes and zero failures on that failing run,
 because the runner reports a file-level failure in its own line.
 The exit code was right and the count was wrong,
 which is what `TLY` says to expect.
@@ -170,8 +151,7 @@ alongside the `SyntaxError` message that quotes it.
 That is the same shape as the unguarded-parse defect,
 but the exposure is different:
 those lines go to a run log inside a run directory that already holds corpus wording,
-and the
-owner's instruction is to log more rather than less.
+and the owner's instruction is to log more rather than less.
 Naming it here so the difference is a decision rather than an oversight.
 
 ## The same defect had a second half, reaching a sink through a catch (`#224`, 2026-08-25)
@@ -193,8 +173,7 @@ it does not prevent the ten characters the message carries.
 Three of the four read artifacts,
 which hold corpus renderings:
 
--   `corpus-run/editor-standing-read.ts` parsed an artifact and printed
-    `caughtValueText(error)` to stderr.
+-   `corpus-run/editor-standing-read.ts` parsed an artifact and printed `caughtValueText(error)` to stderr.
     `caughtValueText` returns `error.message` for an Error,
     which is the whole mechanism in one call.
 -   `corpus-run/attribution-read.ts` parsed an artifact and STORED the same text
@@ -242,8 +221,7 @@ which is a class name.
 ### The shape of the fix
 
 `src/refusal-text.ts` holds the decision.
-`refusalText({ error })` repeats a message only from a class that DECLARES its message
-names rather than quotes,
+`refusalText({ error })` repeats a message only from a class that DECLARES its message names rather than quotes,
 and otherwise renders `refused by <class>`.
 `RunJsonUnreadableError` and `LedgerShapeError` declare it;
 `ledger-directory.ts`'s `refusalOf` now delegates rather than keeping its own copy of the list.
@@ -278,8 +256,7 @@ and nothing else.
 Running the suite and proving both guards per GFP is the remaining work on `#224`.
 
 `mise tasks deps` was used to establish that `lint:types`,
-`lint:oxlint` and `test:unit`
-carry no build dependency,
+`lint:oxlint` and `test:unit` carry no build dependency,
 which is what made checking anything mid-pass possible.
 The type-check writes `dist/final/types/` only,
 never the node bundle the pass is running.
@@ -433,8 +410,7 @@ Scanning each class's `super(...)` call for interpolated identifiers whose names
 `snippet`,
 `output`,
 `reply`,
-`message`)
-returns three,
+`message`) returns three,
 and reading all three settles them.
 
 -   `WordingCoherenceError` takes a caller-supplied message and forwards it.
@@ -626,8 +602,7 @@ so its case runs the built command the way an operator does and reads its stderr
 That is the first spawn in this package's suite.
 The command exits 1 on the fixture for its own `#217` reason,
 having recorded no rounds,
-so the helper reads both streams off a `spawnSync` status
-rather than treating a non-zero exit as a failure to run.
+so the helper reads both streams off a `spawnSync` status rather than treating a non-zero exit as a failure to run.
 
 Every fixture proves itself unreadable before any assertion runs.
 A suite run as root opens a mode-`000` file,

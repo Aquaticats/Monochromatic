@@ -234,8 +234,7 @@ abort() {
 }
 ```
 
-The nested context still selected `options.signal ?? signal`
-in `dist/core/extensions/runner.js:713`.
+The nested context still selected `options.signal ?? signal` in `dist/core/extensions/runner.js:713`.
 Agent-core's `prepareToolCall` checks that supplied signal after the before-call hook:
 
 ```javascript
@@ -306,9 +305,7 @@ live parallel/sequential children remained functional,
 while the saved context rejected `NestedContextClosedError` before another child started.
 The fixture retained six nested executions instead of the diagnostic's seven.
 
-The consumer-side source is
-`contract/lifecycle/nested-context-lifetime/wrapper.mjs`
-in the private workspace.
+The consumer-side source is `contract/lifecycle/nested-context-lifetime/wrapper.mjs` in the private workspace.
 `contract/collector/nested-context-sdk-copy/stage.mjs`
 binds it to the native helper and redirects the protected session's existing registered-wrapper imports.
 The installed packages and upstream checkout remain unchanged.
@@ -496,8 +493,7 @@ The subsequent `proc_62e1` contrasts preserved two original failure witnesses an
 A synchronous group-consumer callback could capture `drain()` before `work = dispatch()` assigned its result.
 The original callback control failed with `AssertionError [ERR_ASSERTION]: true !== false`;
 the candidate publishes its drain ticket before entering callbacks.
-The original malformed completion array also caused Node to report
-`Error: Owned unbound completion failure`.
+The original malformed completion array also caused Node to report `Error: Owned unbound completion failure`.
 The candidate observes and drains short,
 sparse,
 and extra completion arrays,
@@ -505,8 +501,7 @@ retaining their outcomes as unbound diagnostics rather than admitted member comp
 The initial review's no-window conclusion covered ordinary callers after invocation return,
 not the synchronous callback exercised by this contrast.
 
-The current collector source is
-`contract/lifecycle/codemode-group-drain/collect.mjs`.
+The current collector source is `contract/lifecycle/codemode-group-drain/collect.mjs`.
 Consumed predecessors remain preserved.
 These checks assume ordinary finite arrays from the fixed native consumer;
 they do not qualify hostile publishers or callbacks that await their own drain to produce its pending completions.
@@ -625,8 +620,7 @@ the successor stayed unreached and the sibling root stayed unentered.
 Its expected assertion `AssertionError [ERR_ASSERTION]: 3 !== 1`
 retained the successful producer and two transformed inert sink entries.
 
-Current private sources are
-`contract/lifecycle/result-binding-guard/`
+Current private sources are `contract/lifecycle/result-binding-guard/`
 and `contract/collector/result-program-sdk-copy-guarded/`.
 This is a finite string-result producer/successor profile,
 not universal program analysis,
@@ -656,16 +650,14 @@ the fixed session reader and registered receiver separately bind each execution.
 
 The category gap belongs to the private integration,
 not an upstream defect.
-Installed Codemode 1.0.0 `dist/runtime/host.js:183`
-serializes a host exception as error text:
+Installed Codemode 1.0.0 `dist/runtime/host.js:183` serializes a host exception as error text:
 
 ```javascript
 // Installed pi-codemode dist/runtime/host.js:183
 reply = { type: "result", id, ok: false, payload: errorMessage(error) };
 ```
 
-The VM creates an ordinary error from that text at
-`dist/runtime/prelude-source.js:330`:
+The VM creates an ordinary error from that text at `dist/runtime/prelude-source.js:330`:
 
 ```javascript
 // Installed pi-codemode dist/runtime/prelude-source.js:330
@@ -686,12 +678,9 @@ drains native work,
 and relays that category at the root execution boundary.
 It does not relabel an ordinary producer error or undo a successful native producer.
 
-The intact and omission receipts are
-`contract/collector/result-binding-guard-controls/result.json`
-and `contract/collector/result-binding-relay-omission/result.json`
-in the private prototype.
-The consumed command was `mise --no-env --no-hooks run check`
-from each corresponding directory.
+The intact and omission receipts are `contract/collector/result-binding-guard-controls/result.json`
+and `contract/collector/result-binding-relay-omission/result.json` in the private prototype.
+The consumed command was `mise --no-env --no-hooks run check` from each corresponding directory.
 The old diagnostic and all consumed namespaces remain unchanged.
 No upstream issue or comment is proposed for this owned integration failure.
 

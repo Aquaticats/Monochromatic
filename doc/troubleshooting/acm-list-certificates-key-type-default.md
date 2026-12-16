@@ -1,10 +1,9 @@
 # AWS CLI 2.37.0 `acm list-certificates` returns an empty list for every ECDSA certificate because the documented default key-type filter is RSA only
 
 Date:
- 2026-10-09.
+2026-10-09.
 Subject:
- `aws acm list-certificates` in `us-east-1` returns
-`{"CertificateSummaryList": []}` with HTTP 200 and no error,
+`aws acm list-certificates` in `us-east-1` returns `{"CertificateSummaryList": []}` with HTTP 200 and no error,
 in an account that holds two issued certificates,
 because both were requested with `--key-algorithm EC_prime256v1`.
 Discovered while identifying the mirror certificate during the work in
@@ -68,18 +67,15 @@ not an empty account:
 
 ## Root cause
 
-`ListCertificates` applies a default key-type filter that excludes every
-ECDSA algorithm.
+`ListCertificates` applies a default key-type filter that excludes every ECDSA algorithm.
 The installed CLI carries the service model that documents it,
-at
-`~/.local/share/mise/installs/aws/2.37.0/aws/dist/awscli/botocore/data/acm/2015-12-08/service-2.json:505`:
+at `~/.local/share/mise/installs/aws/2.37.0/aws/dist/awscli/botocore/data/acm/2015-12-08/service-2.json:505`:
 
 ```json
 "documentation":"<p>Retrieves a list of certificate ARNs and domain names. You can request that only certificates that match a specific status be listed. You can also filter by specific attributes of the certificate. Default filtering returns only <code>RSA_2048</code> certificates. For more information, see <a>Filters</a>.</p> <note> <p>By default, this action does not return certificates with a <code>CertificateKeyPairOrigin</code> of <code>ACME</code>. To include ACME certificates, specify <code>ACME</code> in the <code>CertificateKeyPairOrigins</code> filter.</p> </note>",
 ```
 
-The `Filters.keyTypes` member states the same default with one more
-algorithm and one more condition,
+The `Filters.keyTypes` member states the same default with one more algorithm and one more condition,
 in the same file at line 2597:
 
 ```json
@@ -100,21 +96,17 @@ The chain that produces the empty list:
     because the caller passed no `--includes`.
 2.  The service substitutes the documented default for `Filters.keyTypes`,
     which admits only RSA algorithms.
-3.  Both certificates in this account were requested with
-    `--key-algorithm EC_prime256v1`.
+3.  Both certificates in this account were requested with `--key-algorithm EC_prime256v1`.
     That choice is forced here rather than preferred:
-    CloudFront rejects `EC_secp384r1` with an `InvalidViewerCertificate`
-    error that never names the algorithm,
-    recorded as issue 3 in
-    [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md).
+    CloudFront rejects `EC_secp384r1` with an `InvalidViewerCertificate` error that never names the algorithm,
+    recorded as issue 3 in [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md).
 4.  No certificate matches the default key-type filter,
     so the response is an empty list with HTTP 200.
     Nothing signals that a filter was applied.
 5.  `DescribeCertificate` takes an ARN and applies no key-type filter,
     which is why the direct read succeeds while the inventory read does not.
 
-The origin filter documented in the same model at line 3076 is not the
-cause:
+The origin filter documented in the same model at line 3076 is not the cause:
 
 ```json
 "documentation":"<p>Filter the certificate list by certificate key pair origin. Specify one or more <code>CertificateKeyPairOrigin</code> values. Default filtering returns only certificates with key pair origin of <code>AWS_MANAGED</code> and <code>CUSTOMER_PROVIDED</code>.</p>"
@@ -132,10 +124,8 @@ the session is the account root identity,
 `arn:aws:iam::<account-id>:root`,
 so no scope narrowing was possible.
 
-The second hypothesis was the 2026 inventory split described in the ACM
-ACME documentation,
-which states that ACME-issued certificates do not appear in
-`ListCertificates` results by default.
+The second hypothesis was the 2026 inventory split described in the ACM ACME documentation,
+which states that ACME-issued certificates do not appear in `ListCertificates` results by default.
 That is a real default,
 but it cannot explain this account,
 which holds no ACME certificates.
@@ -179,8 +169,7 @@ keyTypes=RSA_2048,EC_prime256v1          2
 
 The third line is the positive control.
 A probe that can only return zero proves nothing,
-so the catalog below is only meaningful because the same call shape
-returns two certificates when the key type matches.
+so the catalog below is only meaningful because the same call shape returns two certificates when the key type matches.
 
 ### Catalog: calls that silently return nothing
 
@@ -222,8 +211,7 @@ Each returned HTTP 200 with `CertificateSummaryList: []` in this account.
 The account holds no RSA certificates,
 so the run cannot distinguish the model's two claims about the default:
 line 505 says `RSA_2048` only,
-while line 2597 says `RSA_1024` and `RSA_2048` and adds a condition that
-the certificate have at least one domain.
+while line 2597 says `RSA_1024` and `RSA_2048` and adds a condition that the certificate have at least one domain.
 Both agree that ECDSA is excluded,
 which is the behavior this document depends on.
 Distinguishing them needs an account holding an `RSA_1024` certificate.
@@ -239,8 +227,7 @@ aws acm list-certificates --region us-east-1 \
 
 Tradeoff:
 the list is a snapshot of the algorithms ACM supports today,
-so a future algorithm is silently excluded until someone extends the
-command.
+so a future algorithm is silently excluded until someone extends the command.
 That is the same failure mode as the default,
 just less likely.
 
@@ -289,21 +276,18 @@ Losing the ARN turns this back into workaround 3.
 ## What does not work
 
 - **Naming every status.**
-  The status filter intersects with the key-type default rather than
-  replacing it,
+  The status filter intersects with the key-type default rather than replacing it,
   so all seven statuses still returned an empty list.
 - **Naming the origin.**
   `AWS_MANAGED` is already in the default origin set,
   so specifying it changes nothing on its own.
   It only helped when combined with `--includes keyTypes=`.
 - **Guessing enum values from the older vocabulary.**
-  `AMAZON_ISSUED` and `IMPORTED` appear in ACM prose and in the ACME
-  documentation's phrasing,
+  `AMAZON_ISSUED` and `IMPORTED` appear in ACM prose and in the ACME documentation's phrasing,
   but the request enum is `AWS_MANAGED | ACME | CUSTOMER_PROVIDED`.
   Both guesses raise `ValidationException`.
 - **Pagination flags.**
-  `--max-items` and `--starting-token` cannot surface items the filter
-  already removed.
+  `--max-items` and `--starting-token` cannot surface items the filter already removed.
 - **Another region.**
   `us-west-2` returned an empty list too,
   and certificates for CloudFront must be in `us-east-1` regardless.
@@ -333,15 +317,13 @@ so the six-constraint check runs.
 
 1.  **Is it really upstream's fault?**
     No.
-    The behavior is documented twice in the service model and once in the
-    published API reference
+    The behavior is documented twice in the service model and once in the published API reference
     (<https://docs.aws.amazon.com/acm/latest/APIReference/API_ListCertificates.html>).
     An empty result for an unfiltered call is the documented default,
     not a defect.
     The only genuine defect candidate is wording:
     model line 505 says the default returns only `RSA_2048`,
-    while line 2597 says `RSA_1024` and `RSA_2048` plus an at-least-one-domain
-    condition.
+    while line 2597 says `RSA_1024` and `RSA_2048` plus an at-least-one-domain condition.
     That is a documentation inconsistency in generated model text.
 2.  **Can upstream fix it?**
     Not in the repositories this could be filed against.
@@ -355,16 +337,14 @@ so the six-constraint check runs.
     Yes.
     The filter is documented,
     the enum is validated with an explicit message,
-    and `SearchCertificates` exists as an inventory call without the
-    key-type default.
+    and `SearchCertificates` exists as an inventory call without the key-type default.
 4.  **Would the repo welcome our contribution?**
     Probably,
     but it is moot under constraints 1 and 2.
     Checked:
     `aws/aws-cli` has issues enabled with 764 open,
     no root `CONTRIBUTING.md` (the contents API returns 404),
-    `blank_issues_enabled: false` in
-    `.github/ISSUE_TEMPLATE/config.yml`,
+    `blank_issues_enabled: false` in `.github/ISSUE_TEMPLATE/config.yml`,
     which routes general questions to Discussions,
     and templates `bug-report.yml`,
     `documentation.yml`,
@@ -376,8 +356,7 @@ so the six-constraint check runs.
     A duplicate search found nothing:
     `gh search issues --repo aws/aws-cli "list-certificates RSA_2048"`,
     `gh search issues --repo boto/botocore "acm list-certificates keyTypes"`,
-    and `gh search issues "acm list-certificates empty ECDSA"` all returned
-    empty result sets.
+    and `gh search issues "acm list-certificates empty ECDSA"` all returned empty result sets.
     The search mechanism was proven live by a control query,
     `gh search issues --repo aws/aws-cli "certificate"`,
     which returned three hits.
@@ -386,15 +365,13 @@ so the six-constraint check runs.
 6.  **Have we prototyped a minimal fix?**
     Not applicable,
     and the auto-prototype trigger did not fire.
-    The skill's prototype step applies when constraints 1 to 5 hold or
-    sorta-hold;
+    The skill's prototype step applies when constraints 1 to 5 hold or sorta-hold;
     constraint 1 fails outright because the behavior is documented,
     and constraint 2 fails because the only fixable artifact is generated
     data in a repository that cannot carry a hand edit.
     There is no consumer-side code to patch either:
     this repository holds no ACM inventory automation,
-    and the mirror task scripts already read the certificate through
-    workaround 3.
+    and the mirror task scripts already read the certificate through workaround 3.
 
 Decision:
 do not file.
@@ -406,13 +383,11 @@ and the workaround is one flag.
 
 Nothing to add.
 No new-issue draft is kept,
-because constraint 1 fails on documented behavior and constraint 2 fails
-on generated model data.
+because constraint 1 fails on documented behavior and constraint 2 fails on generated model data.
 No additive comment draft is kept either,
 because the duplicate search found no thread to comment on.
 If a future session finds the wording inconsistency already reported,
-the additive content would be the measured positive control in
-"Verification":
+the additive content would be the measured positive control in "Verification":
 the same call returning 0 and 2 depending only on `keyTypes`.
 
 ## References
@@ -430,9 +405,7 @@ the same call returning 0 and 2 depending only on `keyTypes`.
   unrelated default that was ruled out:
   <https://docs.aws.amazon.com/acm/latest/userguide/acm-acme-issuance.html>
 - Related:
-  [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md)
-  issue 3,
+  [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md) issue 3,
   which is why this account's certificates are ECDSA in the first place,
-  and
-  [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md),
+  and [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md),
   the task during which this surfaced.

@@ -2,10 +2,16 @@
 /**
  Orchestrates the full VM build pipeline:
  1. Build OCI container image from Containerfile (rootful podman, for bootc-image-builder compatibility)
- 2. Convert to qcow2 via bootc-image-builder (rootful podman, privileged)
- 3. Fix file ownership after the root-privileged steps
- 4. Remove existing libvirt domain of the same name if present
- 5. Import the qcow2 as a new libvirt domain accessible from virt-manager
+ 2. Convert to qcow2 via bootc-image-builder (rootful podman, privileged) into a staging directory of this run's own
+ 3. Hand the account's cache folder back to the account after the root-privileged steps
+ 4. Promote the built image, by rename, onto the path `:import` reads
+ 5. Remove existing libvirt domain of the same name if present
+ 6. Import the qcow2 as a new libvirt domain accessible from virt-manager
+ 
+ The output lives in the account's cache folder, in a folder named for this package, so a run from any checkout or
+ worktree writes the same place and no checkout grows by several gigabytes. The record is the owner's answer of
+ 2026-11-29 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "The VM builder's output"), and the README's section "Where the build's output lives" says what a cache wipe costs.
  
  Cosign signing is a separate step (`mise run ...:push`) because `cosign sign`
  pushes signatures to a registry. For local-only builds there is no registry;
@@ -23,8 +29,18 @@ import {
   packageNamed,
 } from '@monochromatic-dev/fs-path-core/ts';
 import { mkdir, } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
+import {
+  createStagingDirectory,
+  discardFailedBuild,
+  promoteBuiltImage,
+} from './build-staging.ts';
+import {
+  packageCacheDirectory,
+  resolveCacheHome,
+} from './cache-directory.ts';
 import {
   bootcConverterArguments,
   imageBuildArguments,
@@ -45,6 +61,7 @@ import {
   grantFlatpakAccess,
   installDomainIntoLibvirt,
 } from './libvirt-import.ts';
+import { handBackCacheFolder, } from './output-ownership.ts';
 
 /**
  Resolved absolute path to the vm-builder package directory:
@@ -63,9 +80,16 @@ const PACKAGE_DIR = await findRootCached({
 const MONOREPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
 
 /**
- Artifact paths of this checkout: the converter's output and the copy QEMU opens.
+ Artifact paths of this run, resolved from the account's cache folder rather than from the checkout this script was
+ started in.
  */
 const DISK_PATHS = devVmDiskPaths({
+  cacheDirectory: packageCacheDirectory({
+    cacheHome: resolveCacheHome({
+      env: process.env,
+      homeDirectory: homedir(),
+    },),
+  },),
   packageDirectory: PACKAGE_DIR,
   libvirtImagesDirectory: LIBVIRT_IMAGES_DIRECTORY,
 },);
@@ -116,14 +140,15 @@ async function buildImage(): Promise<void> {
  - Access to `/var/lib/containers/storage` (the rootful podman image store)
  
  Disk layout is controlled by `disk_config/disk.toml`.
- Output is written to the `qcow2/disk.qcow2` path {@link devVmDiskPaths} resolves.
+ The image is written into this run's staging directory at `qcow2/disk.qcow2`, and promoted once ownership is
+ handed back, so two runs from two checkouts never write the same file.
+ 
+ @param stagingDirectory - directory of this run's own the converter writes into
  */
-async function convertToQcow2(): Promise<void> {
-  console.log('[vm-builder] converting to qcow2 with bootc-image-builder...',);
-  await mkdir(
-    DISK_PATHS.outputDirectory,
-    { recursive: true, },
-  );
+async function convertToQcow2(
+  { stagingDirectory, }: { readonly stagingDirectory: string; },
+): Promise<void> {
+  console.log(`[vm-builder] converting to qcow2 with bootc-image-builder into ${stagingDirectory}...`,);
   /**
    Host path mounted into the bootc-image-builder container at `/config` for `--config /config/disk.toml`.
    */
@@ -135,7 +160,7 @@ async function convertToQcow2(): Promise<void> {
     cmd: 'sudo',
     args: [
       ...bootcConverterArguments({
-        outputDirectory: DISK_PATHS.outputDirectory,
+        outputDirectory: stagingDirectory,
         diskConfigDirectory: diskConfigDir,
         imageTag: DEV_VM_IMAGE_TAG,
       },),
@@ -143,28 +168,37 @@ async function convertToQcow2(): Promise<void> {
   },);
 }
 
-/**
- Restores ownership of the output directory to the current user.
- Both `podman build` and bootc-image-builder run as root,
- leaving all output files owned by root:root.
- Restoring ownership lets virt-manager and the QEMU process it launches read the qcow2 as a normal user.
- */
-async function fixOwnership(): Promise<void> {
-  console.log('[vm-builder] restoring output ownership to current user...',);
-  await execStreaming({
-    cmd: 'sudo',
-    args: [
-      'chown',
-      '-R',
-      `${CURRENT_USER}:${CURRENT_USER}`,
-      DISK_PATHS.outputDirectory,
-    ],
-  },);
-}
-
+await mkdir(
+  DISK_PATHS.stagingParentDirectory,
+  { recursive: true, },
+);
 await buildImage();
-await convertToQcow2();
-await fixOwnership();
+/**
+ Directory this run converts into; the cache folder stays free of partial images.
+ */
+const STAGING_DIRECTORY = await createStagingDirectory({ stagingParentDirectory: DISK_PATHS.stagingParentDirectory, },);
+try {
+  await convertToQcow2({ stagingDirectory: STAGING_DIRECTORY, },);
+}
+catch (error) {
+  // A failed rootful step leaves root-owned files the account cannot remove without sudo, so the folder is handed
+  // back and this run's staging directory removed before the failure is reported.
+  await discardFailedBuild({
+    stagingDirectory: STAGING_DIRECTORY,
+    cacheDirectory: DISK_PATHS.cacheDirectory,
+    owner: CURRENT_USER,
+  },);
+  throw error;
+}
+await handBackCacheFolder({
+  cacheDirectory: DISK_PATHS.cacheDirectory,
+  owner: CURRENT_USER,
+},);
+await promoteBuiltImage({
+  stagingDirectory: STAGING_DIRECTORY,
+  outputDirectory: DISK_PATHS.outputDirectory,
+},);
+console.log(`[vm-builder] built image is at ${DISK_PATHS.builderQcow2Path}`,);
 await undefineVmIfExists({
   name: DEV_VM_NAME,
   uri: LIBVIRT_SESSION_URI,
@@ -182,7 +216,10 @@ await installDomainIntoLibvirt({
   qcow2Path: DISK_PATHS.libvirtQcow2Path,
   outputDirectory: DISK_PATHS.outputDirectory,
 },);
-await grantFlatpakAccess({ outputDirectory: DISK_PATHS.outputDirectory, },);
+await grantFlatpakAccess({
+  outputDirectory: DISK_PATHS.outputDirectory,
+  retiredOutputDirectory: DISK_PATHS.retiredOutputDirectory,
+},);
 
 console.log(
   `[vm-builder] done. Start the VM with: virsh --connect ${LIBVIRT_SESSION_URI} start ${DEV_VM_NAME}\n  or open virt-manager and double-click ${DEV_VM_NAME}`,

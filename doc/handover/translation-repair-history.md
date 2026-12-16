@@ -39,15 +39,13 @@ Dates in the record are the working day as written at the time,
 with no zone,
 and the record is kept as written rather than redated.
 An owner answer given between 20:00 and 24:00 EDT
-(00:00 to 04:00 UTC)
-can carry the day before its UTC date:
+(00:00 to 04:00 UTC) can carry the day before its UTC date:
 the voting rulings recorded under 2026-08-14,
 for one,
 were given between 00:47 and 01:44 UTC on 2026-08-15.
 The decision records,
 the current handover
-and the package's own docs and source
-date owner answers by their UTC day
+and the package's own docs and source date owner answers by their UTC day
 (ledger D12 in `package/module/translation-repair/doc/audit-ledger.md` (moved on 2026-10-18 to
 `package/translation-repair/doc/audit-ledger.md`)).
 
@@ -172,8 +170,7 @@ the document map's "Task numbers in these documents" says how to read them.
 
 ## Redaction timing
 
-The
-[package-local redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [package-local redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 defers documentation redaction while the package remains unfinished and not production-ready.
 The historical files preserve corpus,
 review,

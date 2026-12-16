@@ -225,8 +225,7 @@ the sweeping claim is not.
     fix `39863c9691`,
     wording `fe0639334b`,
     and the case that ends the hold with the first wait `0fbf3cd3e9`.
-    All are in
-    `package/translation-repair/doc/audit-ledger-short-benches-and-the-last-live-seat.md` and
+    All are in `package/translation-repair/doc/audit-ledger-short-benches-and-the-last-live-seat.md` and
     `package/translation-repair/doc/audit-ledger-short-bench-floors-and-the-waits-that-cross-them.md`.
 - Status:
   fixed,
@@ -282,8 +281,7 @@ the scale and the repeat purchase are new.
   ledger A8,
   the "not cached" rule in `translate-slice-buy.ts:169` to `:173` and
   `package/translation-repair/doc/audit-ledger-outcome-rules-and-stage-records.md:150` to `:160`.
-  The check's answer to the read's question whether `SETTLED` with `translateStatus=unfilled` is meant to be
-  shippable:
+  The check's answer to the read's question whether `SETTLED` with `translateStatus=unfilled` is meant to be shippable:
   the owner's rule ships an unfilled passage as a recorded gap,
   with the premise unexamined for a tail of this size.
 - The fix has four parts:
@@ -663,6 +661,5 @@ All applied in this record:
 - The minimum ballots a "resolved" tally needs (D4).
 - Whether the 135 Qwen cut streams drew on the Synthetic weekly credit (D5).
 - Whether the owner keeps Qwen on the wide seats and the grace values as they are (D5).
-- Whether a one-voice stage that cannot reach its floor should be skipped or run once with the result kept as
-  evidence,
+- Whether a one-voice stage that cannot reach its floor should be skipped or run once with the result kept as evidence,
   for the stages that the fixes do not reach (the consolidation of slices that have lane texts).

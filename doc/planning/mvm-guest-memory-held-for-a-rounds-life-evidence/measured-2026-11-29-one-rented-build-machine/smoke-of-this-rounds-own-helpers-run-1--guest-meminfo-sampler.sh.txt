@@ -1,0 +1,9 @@
+set -u
+file=/mnt/shared/guest-meminfo.log
+: > "$file"
+while true; do
+  printf "%s " "$(date --iso-8601=seconds)"
+  grep --extended-regexp "^(MemTotal|MemAvailable|AnonPages|SwapTotal|SwapFree):" /proc/meminfo | tr "\n" " "
+  printf "\n"
+  sleep 5
+done

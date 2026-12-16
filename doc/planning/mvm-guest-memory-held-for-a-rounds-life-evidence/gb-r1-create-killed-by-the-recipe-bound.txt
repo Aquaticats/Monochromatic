@@ -1,0 +1,52 @@
+# The recipe's create bound, and what it did to this revision's first attempt at a b3-8-flex machine
+#
+# The first attempt at the round below created its machine through the ZFS recipe's own `create` step. That step runs
+# every host command through `host()`, which bounds it at `HOST_COMMAND_TIMEOUT_MS`, and the constant is 120 s
+# (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:164`). The `mvm create` of this size took longer
+# than that on 2026-11-29, so the step killed it and ended the attempt. The attempt's own log folder was removed before
+# it was kept, so the instance's state at the kill is not in a file; what is kept is the error the round's own process
+# wrote, below, and the constant it names. The machine that attempt had already asked OVHcloud for was destroyed by
+# name after the error.
+#
+# The round this revision kept creates its machine with `mvm`'s own `create` instead, and its steps are in
+# `gb-r1-overlapped-steps.txt`. The worktree path below is replaced by <worktree>.
+
+# the round's own stderr, from the run that made the attempt
+no VMs found
+node:internal/child_process:1175
+    result.error = new ErrnoException(result.error, 'spawnSync ' + options.file);
+                   ^
+
+Error: spawnSync mvm ETIMEDOUT
+    at Object.spawnSync (node:internal/child_process:1175:20)
+    at spawnSync (node:child_process:976:24)
+    at host (file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:291:20)
+    at create (file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:468:3)
+    at file://<worktree>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:2516:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  errno: -110,
+  code: 'ETIMEDOUT',
+  syscall: 'spawnSync mvm',
+  path: 'mvm',
+  spawnargs: [ '--backend', 'ovh', 'create', '--image', 'Ubuntu 24.04', 'gb-r1' ]
+}
+
+Node.js v26.13.1
+file://<round folder>/round/round.ts:269
+        throw new Error(`the recipe's create exited ${String(status,)}`,);
+              ^
+
+Error: the recipe's create exited 1
+    at create (file://<round folder>/round/round.ts:269:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (file://<round folder>/round/round.ts:119:12)
+    at async file://<round folder>/round/round.ts:260:3
+
+Node.js v26.13.1
+
+# the constant the error names, from the file it names
+#
+# package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:164
+# const HOST_COMMAND_TIMEOUT_MS = 120_000;

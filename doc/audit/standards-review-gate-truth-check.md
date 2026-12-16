@@ -24,13 +24,11 @@ Method per named-cost entry:
   accumulator growth per item,
   per-entry call into a full walk) and the growth it implies.
 - Classify `real` (the named superlinear cost exists at that commit;
-  quote the loop or call shape and say what it
-  grows with),
+  quote the loop or call shape and say what it grows with),
   `not real` (bounded input,
   the walk is amortized linear,
   or the claim misreads the code),
-  or
-  `unclear` (the evidence does not settle it;
+  or `unclear` (the evidence does not settle it;
   say exactly what is missing).
 
 Growth counts only along unbounded dimensions.
@@ -98,19 +96,16 @@ The 14 real named costs cluster in a few helpers:
 - The `two-size-ratio` argument spread into `Math.min` and `Math.max` in 2 entries.
 - Per-shard re-staging of `sourceFileList`,
   the suppression directive tail parser,
-  and the filing-watch poller
-  in 1 entry each.
+  and the filing-watch poller in 1 entry each.
 
 ## Named-cost cluster
 
 ### `2972f3c6a06f` production tools keep working directories under `node_modules/.monochromatic` (not real)
 
 - Named cost:
-  `scratchParent` in all six copies searches the ancestor chain through `findNodeModulesUp` per
-  invocation,
+  `scratchParent` in all six copies searches the ancestor chain through `findNodeModulesUp` per invocation,
   twice per `runOneShard`,
-  so `r` operations at ancestry depth `d` cost `O(r x d)` instead of one
-  linear traversal of the shared ancestry.
+  so `r` operations at ancestry depth `d` cost `O(r x d)` instead of one linear traversal of the shared ancestry.
 - At the commit,
   the call shape exists as named:
 
@@ -154,16 +149,13 @@ worstMs: Math.max(...baseRounds,),
 ```
 
 - `baseRounds` and `doubledRounds` hold one entry per measured round,
-  and `repeats` is a caller parameter with
-  no cap,
+  and `repeats` is a caller parameter with no cap,
   so the spread grows with `repeats` and breaks the `O(1)` stack requirement of `RG2`.
 - The same findings text also names `Theta(repeats x size)` measurement cost when `repeats` scales with `size`.
   That term is the budget the harness exists to spend;
-  the fix-forward commit documents
-  "`repeats` must stay independent of size" instead of restructuring the round loop.
+  the fix-forward commit documents "`repeats` must stay independent of size" instead of restructuring the round loop.
 - Current tree:
-  fixed forward by `d488e9e0de17` (`fix(test-harness-core-expect): fold min and max,
-  drop the O(n) proof claim`),
+  fixed forward by `d488e9e0de17` (`fix(test-harness-core-expect): fold min and max, drop the O(n) proof claim`),
   whose body cites this shadow entry.
   `package/test-harness/core-expect/src/two-size-ratio.ts:80` and `:101` now fold with
   `smallest(baseRounds,)` and `largest(baseRounds,)` at `:289` to `:301`.
@@ -177,8 +169,7 @@ worstMs: Math.max(...baseRounds,),
   the same `Math.min` and `Math.max` spread of round arrays into argument lists proportional to
   caller-controlled `repeats`.
 - At the commit the same two spread pairs sit in `measureTwoSizeRatio`;
-  this second run of the same commit
-  names the same shape with the same growth.
+  this second run of the same commit names the same shape with the same growth.
 - Current tree:
   fixed forward by `d488e9e0de17`,
   same folds as the `332.7 s` run entry.
@@ -208,18 +199,15 @@ await writeFile(
 - Growth:
   staged bytes grow as shard launches times list bytes.
   Shard launches are unbounded (resharding on taint;
-  shard count scales with mutant count) and list bytes are
-  unbounded (repository size),
+  shard count scales with mutant count) and list bytes are unbounded (repository size),
   so this is the named per-entry call into a full walk.
 - Caveat kept in view:
   each shard work tree copies the same listed sources anyway,
-  so the staging repeats work
-  the design already pays per shard;
+  so the staging repeats work the design already pays per shard;
   a single staged file plus hard links would remove the repeated term.
 - Current tree:
   still present.
-  `package/mutation-test/cli/src/host/run-one-shard.ts:99` to `:104` still writes `options.sourceFileList`
-  per launch.
+  `package/mutation-test/cli/src/host/run-one-shard.ts:99` to `:104` still writes `options.sourceFileList` per launch.
 - Classification:
   real.
   The per-launch full write exists at the commit and grows with both dimensions.
@@ -232,14 +220,12 @@ await writeFile(
   cache,
   or amortization in the diff.
 - At the commit the call shape matches `2972f3c6a06f`:
-  `scratchDirectory` and `makeTempDir` each call
-  `scratchParent`,
+  `scratchDirectory` and `makeTempDir` each call `scratchParent`,
   and `scratchParent` walks ancestors from `process.cwd()` one `stat` per level.
 - Growth:
   same as `2972f3c6a06f`.
   The chain is path-limit bounded,
-  so per-allocation work is bounded and
-  `r` allocations total `O(r)`.
+  so per-allocation work is bounded and `r` allocations total `O(r)`.
 - Current tree:
   unchanged,
   `package/wg/cli-quicker/src/scratch-parent.ts` and
@@ -254,8 +240,7 @@ await writeFile(
 - Named cost:
   `thinkingDismissalHandler` to `appendShadowRecord` to `readRecordedKeys` reads,
   splits,
-  and filters
-  the entire growing shadow log before selecting its last 512 lines,
+  and filters the entire growing shadow log before selecting its last 512 lines,
   so repeated stops traverse prior records
   and cumulative work is quadratic.
 - At the commit:
@@ -279,8 +264,7 @@ for (const line of lines.slice(-SEEN_LOG_LINES,)) {
   still present.
   `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts:179`,
   `:190`,
-  and `:194`
-  keep the whole-file `readFile`,
+  and `:194` keep the whole-file `readFile`,
   whole-content `split('\n',)`,
   and `slice(-SEEN_LOG_LINES,)`.
 - Classification:
@@ -291,12 +275,10 @@ for (const line of lines.slice(-SEEN_LOG_LINES,)) {
 ### `a1649fa56f6c` the thinking-dismissal hook records at `PreToolUse`, not `Stop` (real)
 
 - Named cost:
-  every tool call reads and splits the entire accumulated `shadow.jsonl` before selecting the last
-  512 lines,
+  every tool call reads and splits the entire accumulated `shadow.jsonl` before selecting the last 512 lines,
   so `N` tool calls cost `Theta(N^2)` cumulative log processing.
 - At the commit,
-  `shadow-record.ts` holds the same `readFile` plus `split('\n',)` plus `slice(-SEEN_LOG_LINES,)`
-  shape,
+  `shadow-record.ts` holds the same `readFile` plus `split('\n',)` plus `slice(-SEEN_LOG_LINES,)` shape,
   and the handler now runs per tool call.
 - Growth:
   same as `ee637f1b3b78`,
@@ -311,8 +293,7 @@ for (const line of lines.slice(-SEEN_LOG_LINES,)) {
 - Named cost:
   every event reads,
   splits,
-  and filters the entire append-only shadow log before selecting its
-  last 512 lines,
+  and filters the entire append-only shadow log before selecting its last 512 lines,
   so `n` fixed-size events incur `Theta(n^2)` cumulative log scanning.
 - At the commit the same `readRecordedKeys` body serves all three events,
   and each event appends a record.
@@ -346,8 +327,7 @@ if (outcome.kind === 'done')
 
 - `unfilledIndexes` holds the positions of started pulls whose slots are still held (added at spawn).
   Each `done` removes only its own position plus higher ones,
-  so `n` completions settling from the highest
-  position down scan `n`,
+  so `n` completions settling from the highest position down scan `n`,
   then `n-1`,
   and so on:
   `Theta(n^2)` for input-sized concurrency and backpressure.
@@ -365,8 +345,7 @@ if (outcome.kind === 'done')
 
 - Named cost:
   every event calls `appendShadowRecord`,
-  whose `readRecordedKeys` reads and splits the entire growing
-  shadow log before the 512-row slice,
+  whose `readRecordedKeys` reads and splits the entire growing shadow log before the 512-row slice,
   `Theta(N^2)` across `N` constant-size events.
 - At the commit the same `shadow-record.ts` body underpins the renamed detector.
 - Growth:
@@ -431,10 +410,8 @@ hitsBySession.set(sessionId, [...(hitsBySession.get(sessionId,) ?? []), ...found
 - Named costs:
   `readRecordedKeys` and `appendShadowRecord` re-read,
   split,
-  and filter the whole append-only shadow
-  log per hook (`Theta(H^2)`);
-  `sweepLogDirectory` sorts all retained log-file candidates before retention limits
-  apply;
+  and filter the whole append-only shadow log per hook (`Theta(H^2)`);
+  `sweepLogDirectory` sorts all retained log-file candidates before retention limits apply;
   `findNodeModulesUp` recurses the linear parent chain (minor,
   `ITR`).
 - At the commit,
@@ -452,8 +429,7 @@ candidates: [...await collectDayFiles({directory, days: keptDays}), ...keptRootF
   the hook-side rescan is `Theta(H^2)` in hook count,
   the decisive named cost.
   The retention sort is `O(n log n)` in retained log files,
-  and `selectDeletions` applies `maxBytes` and
-  `maxFiles` only after collection and sort,
+  and `selectDeletions` applies `maxBytes` and `maxFiles` only after collection and sort,
   so the sorted input is the whole retained set.
   The `findNodeModulesUp` recursion is a linear-spine style violation,
   linear work,
@@ -467,11 +443,9 @@ candidates: [...await collectDayFiles({directory, days: keptDays}), ...keptRootF
 ### `8667f7ac7cef` suppression directives name the exact replacement they hide (real)
 
 - Named costs:
-  `parseDirectiveTail` re-splits the whole directive tail and searches from index zero for every
-  entry,
+  `parseDirectiveTail` re-splits the whole directive tail and searches from index zero for every entry,
   `O(kn)` for `k` entries in an `n`-character tail;
-  `foldEntries` rebuilds the replacement set per
-  restricted entry,
+  `foldEntries` rebuilds the replacement set per restricted entry,
   `O(k^2)` copied elements.
 - At the commit:
 
@@ -486,11 +460,9 @@ const end = position.text.split('',).findIndex(function isContent(char, index): 
   `readFamilyName`,
   and `readBareReplacement` each call `position.text.split('',)`,
   an `O(n)` split of the whole tail per call,
-  then `findIndex` with an index guard that still visits
-  every earlier character.
+  then `findIndex` with an index guard that still visits every earlier character.
   `parseDirectiveTail` calls these per entry with an advancing cursor,
-  so fixed-size entries give
-  `Theta(k^2)` total.
+  so fixed-size entries give `Theta(k^2)` total.
 - `foldEntries` does `new Set([...(replacements.get(entry.family,) ?? []), entry.replacement],)`,
   copying the accumulated set on every addition.
 - Current tree:
@@ -508,8 +480,7 @@ const end = position.text.split('',).findIndex(function isContent(char, index): 
 - Named cost:
   `readComments` and the module polling loop fetch,
   parse,
-  and filter the entire comment history on
-  every poll,
+  and filter the entire comment history on every poll,
   so one non-triggering comment per poll makes cumulative work `1 + 2 + ... + n`.
 - At the commit:
 
@@ -523,8 +494,7 @@ while ((Date.now() - started) / 1000 < deadlineSeconds) {
 
 - Growth:
   `Theta(p^2)` in poll count,
-  since the comment count grows with the polls and each poll re-walks all
-  of it;
+  since the comment count grows with the polls and each poll re-walks all of it;
   the `gh --paginate` fetch repeats the whole history too.
 - Current tree:
   the helper moved into `.agents/skills/troubleshooting-doc/SKILL.md` at commit `6efb1bef76`
@@ -542,8 +512,7 @@ while ((Date.now() - started) / 1000 < deadlineSeconds) {
 - Named cost:
   in unordered mode with input-sized concurrency and backpressure,
   already-started pulls reporting
-  `done` in descending position make successive calls scan the remaining lower `unfilledIndexes` without
-  removing them,
+  `done` in descending position make successive calls scan the remaining lower `unfilledIndexes` without removing them,
   `Theta(n^2)` across a batch of `n` completions;
   the review notes the issue is pre-existing.
 - At the commit the loop sits at `p-map-iterable.ts:395` to `:401`,
@@ -568,8 +537,7 @@ while ((Date.now() - started) / 1000 < deadlineSeconds) {
   21 code files.
 - Changed code:
   each `.mjs` script drops `tmpdir()`,
-  adds a `scratchBase` constant under
-  `import.meta.dirname`,
+  adds a `scratchBase` constant under `import.meta.dirname`,
   one `mkdirSync` at load,
   and feeds it to `mkdtemp`.
 
@@ -584,8 +552,7 @@ makeScratchBase(scratchBase, { recursive: true });
   Per-script work is constant;
   no ancestor walk,
   no loop over unbounded data,
-  and the
-  remaining diff lines are context.
+  and the remaining diff lines are context.
   The review verdict `no` is a correct quiet.
 
 ### `b7c1773fd104` cover the source file list and rsync arguments (clean)
@@ -599,8 +566,7 @@ makeScratchBase(scratchBase, { recursive: true });
   `listSourceFiles` names its `result.stdout.split('\0',)` result before counting entries
   (one linear split,
   `package/mutation-test/cli/src/host/source-file-list.ts:76`),
-  plus two test files whose
-  fixtures map over bounded constant lists (`GIT_MARKER_DIRECTORIES`,
+  plus two test files whose fixtures map over bounded constant lists (`GIT_MARKER_DIRECTORIES`,
   `RSYNC_EXCLUDES`).
 - Judgment:
   clean.
@@ -620,9 +586,7 @@ makeScratchBase(scratchBase, { recursive: true });
   three test files,
   366 insertions of sequential async cases with no `for`,
   `while`,
-  or
-  repeated-scan constructs (searched with `rg -n 'for \(|while \(|\.repeat\(|flatMap'` over each file at the
-  commit,
+  or repeated-scan constructs (searched with `rg -n 'for \(|while \(|\.repeat\(|flatMap'` over each file at the commit,
   zero matches).
 - Judgment:
   clean.
@@ -637,8 +601,7 @@ makeScratchBase(scratchBase, { recursive: true });
   216 diff lines,
   5 code files.
 - Changed code:
-  `resolveGithubToken` reads `env.GITHUB_TOKEN` before the process cache and stops caching the
-  explicit value;
+  `resolveGithubToken` reads `env.GITHUB_TOKEN` before the process cache and stops caching the explicit value;
   `installCargoBinstall` spreads `toolchainPathEnv(...)` and adds `GITHUB_TOKEN`.
   Both are constant-time per call;
   the env object spread is bounded by environment size.
@@ -656,8 +619,7 @@ makeScratchBase(scratchBase, { recursive: true });
 - Changed code:
   version strings,
   artifact URLs,
-  and checksums in `plan.tools.data.ts` and
-  `plan.artifacts.data.ts`,
+  and checksums in `plan.tools.data.ts` and `plan.artifacts.data.ts`,
   plus `toolchain.lock.json` and manager manifests.
   Literal data only.
 - Judgment:
@@ -675,10 +637,8 @@ makeScratchBase(scratchBase, { recursive: true });
   174 diff lines,
   4 code files.
 - Changed code:
-  `package/oxlint-plugin/no-restricted-syntax/src/rule/no-system-tmpdir.ts` builds one
-  `ImportDeclaration` visitor;
-  the inner `for (const specifier of node.specifiers)` walks one declaration's
-  specifiers in the lint pass.
+  `package/oxlint-plugin/no-restricted-syntax/src/rule/no-system-tmpdir.ts` builds one `ImportDeclaration` visitor;
+  the inner `for (const specifier of node.specifiers)` walks one declaration's specifiers in the lint pass.
 - Judgment:
   clean.
   One pass over the AST,
@@ -703,8 +663,7 @@ makeScratchBase(scratchBase, { recursive: true });
   The replacement folds are linear with constant stack,
   and nothing else in the diff loops.
   Verdict `no` is correct quiet.
-  This commit is also the fix-forward for the named cost in both `d4988f4c9b57`
-  entries.
+  This commit is also the fix-forward for the named cost in both `d4988f4c9b57` entries.
 
 ### `c42e90ea0240` keep CR-separated rows, normalize both version columns (clean)
 
@@ -714,8 +673,7 @@ makeScratchBase(scratchBase, { recursive: true });
   149 diff lines,
   2 code files.
   This is the 179.5 s run;
-  the 217.7 s rerun ties at 149 and sits
-  ninth by shadow-log entry order.
+  the 217.7 s rerun ties at 149 and sits ninth by shadow-log entry order.
 - Changed code:
   `splitRows` in `package/file-enforcer/core/src/toolchain/providers.parse.ts:99` walks the
   provider output once (`for (let index = 0; index < text.length; index += 1)` with `charAt` and `slice`),

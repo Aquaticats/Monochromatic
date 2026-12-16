@@ -189,15 +189,13 @@ quotations are the user's words.
   ini,
   properties,
   Caddyfile,
-  Ghostty and git configuration)
-  stay plain text;
+  Ghostty and git configuration) stay plain text;
   the TSX and AWK grammars stay bundled.
 - The Slint grammar ships its `LICENSES/` texts plus the copyright lines extracted from its source headers.
 - Final binary and asset size is not a constraint for this package:
   "final bin size isn't a constraint on this specific package."
 - Projects under `/tmp` and `/run`
-  (including removable drives under `/run/media`)
-  get full language support:
+  (including removable drives under `/run/media`) get full language support:
   "We gotta support projects in /tmp and /run properly.
   Read-only is just 0.x .
   We will build in write in 1.x".
@@ -337,8 +335,7 @@ Quotations are the user's words.
 - helix-lsp's ERROR-level records for healthy servers
   (a server's standard-error line,
   the end of its standard error,
-  an error response the worker retries)
-  are re-labelled by the application to a lower level with their text kept;
+  an error response the worker retries) are re-labelled by the application to a lower level with their text kept;
   every other record keeps its level ("Re-label in the IDE").
   Settled by the agent from the plain options:
   the TypeScript server keeps the standard `shutdown` and `exit`,
@@ -419,8 +416,7 @@ Quotations are the user's words.
   (skipping `node_modules`,
   `target`,
   `.git`,
-  and git-ignored folders)
-  and reports changes to every server that registers for them;
+  and git-ignored folders) and reports changes to every server that registers for them;
   rust-analyzer stops watching on its own ("IDE watches for the servers").
   Measured before:
   rust-analyzer held 3081 watches in a disposable 40-crate workspace,
@@ -546,8 +542,7 @@ and the frames under `package/ide/app/design/screenshots/2026-10-06-ui-batch-3b/
   with `bin/install.mjs` (now `bin/install.ts`,
   renamed 2026-10-22);
   the installed file passed `inspect:bundle` 10 of 10.
-- The package's `lint` task runs a new `lint:rustfmt` task (`cargo fmt --check`)
-  (answered 2026-10-10,
+- The package's `lint` task runs a new `lint:rustfmt` task (`cargo fmt --check`) (answered 2026-10-10,
   "Add the check").
   Reason:
   formatter drift had surfaced only as separate cleanup commits.
@@ -572,8 +567,7 @@ and the frames under `package/ide/app/design/screenshots/2026-10-06-ui-batch-3b/
   This reverses the 0.x choice of unwrapped lines with a horizontal scroll range.
   The look of the indicator is not decided yet.
 - The user suspects Slint's new Vello renderer (experimental in Slint 1.18,
-  feature `renderer-vello`)
-  would fix the choppy scrolling,
+  feature `renderer-vello`) would fix the choppy scrolling,
   asked for that lead to be pursued first,
   and approved the new `wgpu` and `vello` dependencies as they come.
   If the nested compositor cannot host a GPU renderer,
@@ -597,3 +591,11 @@ and the frames under `package/ide/app/design/screenshots/2026-10-06-ui-batch-3b/
   A scroll step must therefore not depend on UI-thread CPU work that can miss a frame;
   measurements under load count as evidence against the app,
   not as noise to wait out.
+
+## Owner answer on plural folder names
+
+Asked about plural folder names (issue 1676),
+the owner answered at 2026-11-10T08:13:03-05:00:
+"Rename all (Recommended)".
+So every plural folder name in this scope is renamed to its singular form,
+and this decision is amended to match.

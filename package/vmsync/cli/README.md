@@ -25,6 +25,11 @@ vmsync list
 vmsync config alpine --memory 8G --cpus 8
 ```
 
+Every command that takes a machine name (`boot`, `sync`, `status`, `config`, and `import --name`)
+refuses a name that does not start with an ASCII letter or digit or that contains anything
+other than letters, digits, hyphens, or underscores, before it builds a path or a PowerShell script from it.
+The refusal names the bad value and says what a valid name looks like.
+
 ## How it works
 
 ### Import
@@ -50,7 +55,7 @@ vmsync config alpine --memory 8G --cpus 8
 6. The overlay is committed back into `base.qcow2` and deleted
 
 For a 100 GB disk with 2 GB of changes,
- sync takes ~4 seconds instead of ~5 minutes.
+sync takes ~4 seconds instead of ~5 minutes.
 
 **On Windows (Hyper-V):
 **
@@ -142,3 +147,15 @@ Hyper-V checkpoint-based differencing (`.avhdx`) for incremental sync is a futur
   },
 }
 ```
+
+## Owner answers of 2026-11-10
+
+- Asked what `vmsync` should do with a name that starts badly (issue 1243),
+  the owner answered at 2026-11-10T08:10:46-05:00:
+  "Keep refusing,
+  explain (Recommended)".
+  So the refusal stays and its message says what a valid name looks like.
+- Asked whether `vmsync` should adopt the shared JSONC parser (issue 1242),
+  the owner answered at 2026-11-10T08:10:46-05:00:
+  "Adopt the shared parser (Recommended)".
+  So `vmsync` reads its configuration through the shared parser.

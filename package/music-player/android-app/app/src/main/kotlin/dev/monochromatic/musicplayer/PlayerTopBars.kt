@@ -39,11 +39,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 // ```
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
+import dev.monochromatic.musicplayer.core.openActionHidesLabel
 
 // What:     Imports from `androidx.compose.ui` bring in the modifier, semantics, role, and overflow helpers.
 // Why:      The folder title publishes its name and expanded state, and the headings publish heading semantics.
@@ -162,12 +166,37 @@ private fun folderTitleTrigger(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The title hugs a short name, so the caret stays beside it, and it takes the row's leftover room otherwise.
+        folderTitleContent(
+            folderTitle = folderTitle,
+            pickerOpen = pickerOpen,
+            titleModifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+// What:     `@Composable private fun folderTitleContent(...)` draws the folder name and its caret.
+// Why:      The trigger draws this, and the row measures the same content at its natural width to decide whether the
+//           title shows whole beside the Open action (D139).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function folderTitleContent(props: { folderTitle: string; pickerOpen: boolean; titleModifier: Modifier }): UIElement;
+// ```
+/**
+ * Draws the folder title and the caret that points the way the picker is open.
+ *
+ * @param titleModifier layout modifier for the title text, which the trigger gives its leftover room
+ */
+@Composable
+private fun folderTitleContent(folderTitle: String, pickerOpen: Boolean, titleModifier: Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         // The title is always one line and a name too long for the room loses its middle, so both ends stay readable.
         // A second line, or reserving one, left the caret under a short name and the actions on a row of their own
         // on a phone at large text (PhoneBarsWiringTest).
         Text(
             text = folderTitle,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = titleModifier,
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
@@ -180,15 +209,30 @@ private fun folderTitleTrigger(
 }
 
 // What:     `@Composable private fun openButton(...)` draws the tonal Open action with its folder glyph.
-// Why:      Open changes the folder, so it is a visible labeled action, shared by both headers.
+// Why:      Open changes the folder, so it is a visible labeled action shared by both headers, and D139 lets it show
+//           the glyph alone when that is what makes the folder title fit.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function openButton(props: { onOpen(): void }): UIElement;
+// function openButton(props: { onOpen(): void; showLabel: boolean }): UIElement;
 // ```
-/** Draws the Open action as a filled tonal button with the folder glyph and its label. */
+/**
+ * Draws the Open action as a filled tonal button with the folder glyph, with or without its label.
+ *
+ * @param showLabel true draws the word Open beside the glyph; false draws the glyph alone in the same 48 dp target and
+ *   keeps the word as its spoken name
+ */
 @Composable
-private fun openButton(onOpen: () -> Unit) {
+private fun openButton(onOpen: () -> Unit, showLabel: Boolean) {
+    if (!showLabel) {
+        FilledTonalIconButton(
+            onClick = onOpen,
+            modifier = Modifier.size(TOUCH_TARGET).focusRing(CircleShape),
+        ) {
+            Icon(imageVector = FOLDER_OPEN_ICON, contentDescription = OPEN_ACTION_LABEL)
+        }
+        return
+    }
     FilledTonalButton(
         onClick = onOpen,
         modifier = Modifier.defaultMinSize(minHeight = TOUCH_TARGET).focusRing(CircleShape),
@@ -199,9 +243,19 @@ private fun openButton(onOpen: () -> Unit) {
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
         Box(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text(text = "Open")
+        Text(text = OPEN_ACTION_LABEL)
     }
 }
+
+// What:     `private const val OPEN_ACTION_LABEL: String = "Open"` is the Open action's word and spoken name.
+// Why:      The visible label and the icon-only button's spoken name must be the same word (D139).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const OPEN_ACTION_LABEL = "Open";
+// ```
+/** Word the Open action shows, and the spoken name its icon-only form keeps. */
+private const val OPEN_ACTION_LABEL: String = "Open"
 
 // What:     `@Composable private fun settingsButton(...)` draws the settings icon button.
 // Why:      Every bar exposes settings, and one shared button keeps its target and label identical.
@@ -265,8 +319,111 @@ fun coverTopRow(
     onSearch: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    SubcomposeLayout(modifier = modifier.fillMaxWidth()) { constraints ->
+        /** Width of the row's content between its start and end padding, in pixels. */
+        val contentWidthPx: Int = constraints.maxWidth - BAR_START_PADDING.roundToPx() - BAR_END_PADDING.roundToPx()
+        /** Pixel width the Open action takes while it shows its label. */
+        val labelledOpenWidthPx: Int = subcompose(CoverRowSlot.OPEN_LABEL_PROBE) {
+            openButton(onOpen = onOpen, showLabel = true)
+        }.first().measure(Constraints()).width
+        /** Pixel width the folder title and its caret need to show whole. */
+        val triggerWidthPx: Int = subcompose(CoverRowSlot.TITLE_PROBE) {
+            folderTitleContent(folderTitle = folderTitle, pickerOpen = pickerOpen, titleModifier = Modifier)
+        }.first().measure(Constraints()).width
+        /** Number of action buttons beside the title trigger, which fixes how many gaps the row spends. */
+        val actionCount: Int = if (onSearch == null) 2 else 3
+        /** Pixel width the fixed-size actions and every gap between the row's items take. */
+        val actionsWidthPx: Int =
+            TOUCH_TARGET.roundToPx() * (actionCount - 1) + ACTION_SPACING.roundToPx() * actionCount
+        /** Pixel width the title trigger has beside the Open action with its label. */
+        val roomWithLabelPx: Int = contentWidthPx - actionsWidthPx - labelledOpenWidthPx
+        /** Pixel width the title trigger gains when the Open action keeps only its icon. */
+        val roomWithoutLabelPx: Int = roomWithLabelPx + labelledOpenWidthPx - TOUCH_TARGET.roundToPx()
+        /** True when the Open action shows its icon alone, which D139 allows only when that makes the title fit. */
+        val hideOpenLabel: Boolean = openActionHidesLabel(
+            triggerWidthPx = triggerWidthPx,
+            triggerRoomWithLabelPx = roomWithLabelPx,
+            triggerRoomWithoutLabelPx = roomWithoutLabelPx,
+        )
+        /** The row itself, measured to the full width with the Open action drawn as decided. */
+        val row = subcompose(CoverRowSlot.ROW) {
+            coverTopRowContent(
+                folderTitle = folderTitle,
+                pickerOpen = pickerOpen,
+                onToggleFolderPicker = onToggleFolderPicker,
+                onOpen = onOpen,
+                onSettings = onSettings,
+                onSearch = onSearch,
+                showOpenLabel = !hideOpenLabel,
+            )
+        }.first().measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth))
+        layout(width = constraints.maxWidth, height = row.height) {
+            row.place(0, 0)
+        }
+    }
+}
+
+// What:     `private enum class CoverRowSlot` names the subcompositions the cover's top row measures and places.
+// Why:      The Open action's label is dropped only from measured widths, so the probes and the placed row are three
+//           separate compositions of the same parts.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type CoverRowSlot = "open-label-probe" | "title-probe" | "row";
+// ```
+/** Subcomposition slots of the cover's top row: two probes that are measured and never placed, and the placed row. */
+private enum class CoverRowSlot {
+    // What:     `OPEN_LABEL_PROBE` is the Open action measured with its label.
+    // Why:      Its width is the room the folder title loses while the label shows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const openLabelProbe = "open-label-probe";
+    // ```
+    /** The Open action with its label, measured at its natural width. */
+    OPEN_LABEL_PROBE,
+
+    // What:     `TITLE_PROBE` is the folder title and its caret measured at their natural width.
+    // Why:      That width decides whether the title shows whole beside the Open action (D139).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const titleProbe = "title-probe";
+    // ```
+    /** The folder title with its caret, measured at its natural width. */
+    TITLE_PROBE,
+
+    // What:     `ROW` is the top row the screen shows, drawn with the Open action's decided form.
+    // Why:      Only the placed row carries the trigger, the actions and their semantics.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const row = "row";
+    // ```
+    /** The placed top row. */
+    ROW,
+}
+
+// What:     `@Composable private fun coverTopRowContent(...)` draws the cover's top row itself.
+// Why:      The measuring layout composes the row apart from its probes, so the row is drawn once with a known form.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function coverTopRowContent(props: CoverTopRowProps & { showOpenLabel: boolean }): UIElement;
+// ```
+/** Draws the cover screen's top row: the folder trigger, an optional search action, Open and settings. */
+@Composable
+private fun coverTopRowContent(
+    folderTitle: String,
+    pickerOpen: Boolean,
+    onToggleFolderPicker: () -> Unit,
+    onOpen: () -> Unit,
+    onSettings: () -> Unit,
+    onSearch: (() -> Unit)?,
+    showOpenLabel: Boolean,
+) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = TOP_BAR_MIN_HEIGHT)
             .windowInsetsPadding(WindowInsets.statusBars)
@@ -283,7 +440,7 @@ fun coverTopRow(
         if (onSearch != null) {
             searchButton(onSearch = onSearch)
         }
-        openButton(onOpen = onOpen)
+        openButton(onOpen = onOpen, showLabel = showOpenLabel)
         settingsButton(onSettings = onSettings)
     }
 }
@@ -316,7 +473,7 @@ fun unfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        openButton(onOpen = onOpen)
+        openButton(onOpen = onOpen, showLabel = true)
     }
 }
 

@@ -1,9 +1,9 @@
 # Screening appendix: every crates.io result
 
 Appendix to [`tech-meow-cache-key-hash-vet-2026-09-17.md`](../tech-meow-cache-key-hash-vet-2026-09-17.md),
- section "Screening".
+section "Screening".
 One entry per distinct crate returned by the crates.io queries CR01 to CR14 and XR01 to XR04,
- at its newest stable version on 2026-09-17.
+at its newest stable version on 2026-09-17.
 
 How outcomes were assigned:
 

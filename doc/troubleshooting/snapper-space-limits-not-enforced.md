@@ -30,8 +30,7 @@ Three related observations appeared at the same time.
 ```
 
 `btrfs` reported the quota group as inconsistent,
-and gave the `home` subvolume a referenced
-size three orders of magnitude too small:
+and gave the `home` subvolume a referenced size three orders of magnitude too small:
 
 ```text
 # btrfs qgroup show -reF /var/home
@@ -44,10 +43,8 @@ Qgroupid    Referenced    Exclusive  Max referenced  Max exclusive   Path
 Twelve hourly snapshots existed although `TIMELINE_LIMIT_HOURLY="0-2"` allows two.
 
 Deleting data did not reduce usage.
-Removing six directories totalling 182 GiB from the live
-tree left `btrfs filesystem usage` unchanged,
-and `Data,single` used rose from 93.98 to
-94.96 percent across the same window.
+Removing six directories totalling 182 GiB from the live tree left `btrfs filesystem usage` unchanged,
+and `Data,single` used rose from 93.98 to 94.96 percent across the same window.
 
 ## Root cause
 
@@ -65,8 +62,7 @@ Thu 2026-10-15 00:00:00 EDT  Wed 2026-10-14 00:00:00 EDT  snapper-cleanup.timer 
 ```
 
 `snapper-timeline.service` only creates snapshots.
-`client/systemd-helper/systemd-helper.cc:86`
-is the whole of its per-config work:
+`client/systemd-helper/systemd-helper.cc:86` is the whole of its per-config work:
 
 ```cpp
 // client/systemd-helper/systemd-helper.cc:86
@@ -82,19 +78,16 @@ cout << "Running cleanup for '" << value.first << "'." << endl;
 ```
 
 The journal confirms the split.
-`snapper-timeline.service` logs only `Running timeline for
-'root'.` each hour.
+`snapper-timeline.service` logs only `Running timeline for 'root'.` each hour.
 `Running cleanup for 'root'.` appears only under `snapper-cleanup.service`.
 
 Both limits are therefore evaluated once per day.
-Any threshold crossed between two cleanup
-runs stays uncrossed from snapper's point of view until the next midnight.
+Any threshold crossed between two cleanup runs stays uncrossed from snapper's point of view until the next midnight.
 
 ### `FREE_LIMIT` reads statvfs and was healthy, but saw a value above the floor
 
 `Cleaner::cleanup` runs three passes in order.
-`client/cleanup.cc:408` starts with the
-count-based pass unconditionally,
+`client/cleanup.cc:408` starts with the count-based pass unconditionally,
 then adds the two conditional passes:
 
 ```cpp
@@ -146,11 +139,9 @@ Snapper::queryFreeSpaceData() const
 
 So `FREE_LIMIT` was never affected by the quota problem.
 It simply ran at 00:00,
-when free
-space was still above 100 GiB,
+when free space was still above 100 GiB,
 and returned satisfied.
-The filesystem crossed below the floor
-later in the day and had no second evaluation.
+The filesystem crossed below the floor later in the day and had no second evaluation.
 
 ### `SPACE_LIMIT` reads qgroup exclusive bytes and was blinded
 
@@ -183,22 +174,17 @@ return qgroup_usage.exclusive;
 With the qgroup inconsistent,
 `exclusive` is meaningless.
 That produces both the `0 B` column
-in `snapper list` and a `quota_data.used` small enough that `SPACE_LIMIT="100GiB"` is always
-satisfied.
+in `snapper list` and a `quota_data.used` small enough that `SPACE_LIMIT="100GiB"` is always satisfied.
 `is_quota_aware` at `client/cleanup.cc:258` did not detect this,
-because
-`prepareQuota()` succeeded:
+because `prepareQuota()` succeeded:
 the journal contains no `quota not working` line,
-which is the
-message that catch block prints.
+which is the message that catch block prints.
 
 ### The qgroup is invalidated hourly and the rescan rarely completes
 
 `QGROUP="1/0"` makes snapper create snapshots with qgroup inherit,
-which the kernel treats as
-invalidating.
-The kernel log shows one successful rescan followed by re-invalidation and a
-series of paused rescans:
+which the kernel treats as invalidating.
+The kernel log shows one successful rescan followed by re-invalidation and a series of paused rescans:
 
 ```text
 # journalctl -k | grep -i qgroup
@@ -210,8 +196,7 @@ Oct 14 14:04:24 bazzite kernel: BTRFS info (device dm-1): qgroup scan paused
 ```
 
 Snapper's own compensating step is `btrfs qgroup clear-stale`,
-and its source predicts the
-outcome.
+and its source predicts the outcome.
 `client/systemd-helper/systemd-helper.cc:191`:
 
 ```cpp
@@ -229,8 +214,7 @@ if (cmd2.retcode() != 0)
 
 On this system the journal shows the `Running 'btrfs qgroup clear-stale /var/home/.snapshots'.`
 line with no following failure line,
-so the command returned success and the inconsistency
-still persisted.
+so the command returned success and the inconsistency still persisted.
 
 ### Snapshot pinning makes deletion alone ineffective
 
@@ -247,20 +231,16 @@ sudo find /var/home/.snapshots/73/snapshot/user/worktrees \
 
 That returned 6,
 the full set.
-The same snapshot contained 172 entries under
-`user/.cargo/build`.
-Deleting the live copies therefore reclaimed nothing until the snapshots
-were removed.
+The same snapshot contained 172 entries under `user/.cargo/build`.
+Deleting the live copies therefore reclaimed nothing until the snapshots were removed.
 
 ### Timeline limits are honored, at the daily run
 
-`TimelineCleaner::calculate_candidates` at `client/cleanup.cc:727` keeps the youngest
-`limit_hourly`,
+`TimelineCleaner::calculate_candidates` at `client/cleanup.cc:727` keeps the youngest `limit_hourly`,
 `limit_daily` and `limit_weekly` snapshots and marks the rest as candidates.
 It ran,
 and it worked.
-The journal for `snapper-cleanup.service` records the deletions from
-the 00:00 run,
+The journal for `snapper-cleanup.service` records the deletions from the 00:00 run,
 which started at midnight and worked until 01:23:21:
 
 ```text
@@ -275,33 +255,25 @@ Oct 14 01:23:21 bazzite systemd-helper[221185]: Running 'btrfs qgroup clear-stal
 ```
 
 The gaps in snapshot numbering observed in `snapper list` are those deletions.
-Twelve hourly
-snapshots accumulated because twelve hours elapsed since the previous cleanup,
-not because the
-limit was ignored.
+Twelve hourly snapshots accumulated because twelve hours elapsed since the previous cleanup,
+not because the limit was ignored.
 
 ### Hypotheses this doc disproves
 
 Three readings were held during investigation and are wrong.
-They are recorded so the next
-investigator does not re-derive them.
+They are recorded so the next investigator does not re-derive them.
 
 `SPACE_LIMIT="100GiB"` and `FREE_LIMIT="100GiB"` are not invalid values.
-`snapper-configs(5)`
-documents both as `float or size` and states `absolute value new in version 0.9.0`,
-and
-`snapper get-config` echoes `100GiB` without error.
+`snapper-configs(5)` documents both as `float or size` and states `absolute value new in version 0.9.0`,
+and `snapper get-config` echoes `100GiB` without error.
 
 Cleanup is not never invoked.
-`systemctl list-unit-files` shows `snapper-cleanup.timer`
-enabled,
+`systemctl list-unit-files` shows `snapper-cleanup.timer` enabled,
 and its journal records snapshot deletions.
 
 `FREE_LIMIT` is not blinded by qgroup inconsistency.
-`Cleaner::is_free_satisfied` at
-`client/cleanup.cc:322` calls `queryFreeSpaceData`,
-which is `statvfs` per
-`snapper/Snapper.cc:881`.
+`Cleaner::is_free_satisfied` at `client/cleanup.cc:322` calls `queryFreeSpaceData`,
+which is `statvfs` per `snapper/Snapper.cc:881`.
 Only `SPACE_LIMIT` reads qgroup data.
 
 ## Verification
@@ -346,21 +318,17 @@ sudo find /var/home/.snapshots/<N>/snapshot/user -maxdepth 2 -name '<deleted-nam
 
 Catalog of readings that are trustworthy:
 
-- `btrfs filesystem usage <path>` reports `Used` and per-profile chunk usage independent of
-  qgroup state,
+- `btrfs filesystem usage <path>` reports `Used` and per-profile chunk usage independent of qgroup state,
   and tracked the reclaim correctly.
 - `df` on the subvolume mount agrees with `btrfs filesystem usage`,
-  to its whole-gigabyte
-  rounding.
-- `journalctl -k` records `qgroup scan completed (inconsistency flag cleared)` and
-  `qgroup marked inconsistent`,
+  to its whole-gigabyte rounding.
+- `journalctl -k` records `qgroup scan completed (inconsistency flag cleared)` and `qgroup marked inconsistent`,
   which is the authoritative account of quota state changes.
 - `find` under a snapshot path lists that snapshot's real contents.
 
 Catalog of readings that are not:
 
-- The `Used Space` column of `snapper list` reads 0 B for every snapshot while the qgroup is
-  inconsistent,
+- The `Used Space` column of `snapper list` reads 0 B for every snapshot while the qgroup is inconsistent,
   because it is `qgroup_usage.exclusive` per `snapper/Snapshot.cc:187`.
 - `btrfs qgroup show` reports `WARNING: qgroup data inconsistent` and returns numbers that
   contradict `btrfs filesystem usage`.
@@ -368,30 +336,23 @@ Catalog of readings that are not:
   then 49.85 GiB,
   then 101.01 GiB across successive reads,
   while the subvolume held roughly 600 GiB.
-- `btrfs quota rescan --wait <path>` prints `quota rescan started` and returns while the scan
-  is only paused.
+- `btrfs quota rescan --wait <path>` prints `quota rescan started` and returns while the scan is only paused.
   `btrfs quota rescan --status <path>` then reports `no rescan operation in
   progress` with `Inconsistent: yes` still set,
-  so a zero exit status does not mean the
-  rescan completed.
+  so a zero exit status does not mean the rescan completed.
 
 ## Verified workarounds
 
 Deleting the pinning snapshots reclaimed the space.
 Measured on this system:
-available space
-went from 86 GiB at 96 percent used to 1057 GiB at 39 percent used,
-and `btrfs filesystem
-usage` went from `Used: 1.64TiB` to `Used: 659.18GiB`.
-Every snapshot referencing the deleted
-data had to go;
+available space went from 86 GiB at 96 percent used to 1057 GiB at 39 percent used,
+and `btrfs filesystem usage` went from `Used: 1.64TiB` to `Used: 659.18GiB`.
+Every snapshot referencing the deleted data had to go;
 removing a subset reclaimed nothing,
-because a block stays allocated while any
-subvolume references it.
+because a block stays allocated while any subvolume references it.
 Tradeoff:
 snapshot history for the covered window is lost,
-and there
-is no restore point between the deletion and the next snapshot.
+and there is no restore point between the deletion and the next snapshot.
 
 ```sh
 # doc/troubleshooting/snapper-space-limits-not-enforced.md
@@ -400,31 +361,24 @@ sudo snapper --config root create --type single --cleanup-algorithm timeline \
   --description "baseline"
 ```
 
-Running cleanup more often than daily makes `FREE_LIMIT` able to react within the hour instead
-of within the day.
-Add a systemd timer override or an equivalent unit invoking
-`/usr/lib/snapper/systemd-helper cleanup`.
+Running cleanup more often than daily makes `FREE_LIMIT` able to react within the hour instead of within the day.
+Add a systemd timer override or an equivalent unit invoking `/usr/lib/snapper/systemd-helper cleanup`.
 Tradeoff:
-each run performs `btrfs qgroup
-clear-stale` and subvolume deletions,
+each run performs `btrfs qgroup clear-stale` and subvolume deletions,
 which re-mark the qgroup inconsistent and add I/O.
 
 Setting `QGROUP=""` in the snapper config stops snapshot creation from using qgroup inherit,
 which removes the hourly re-invalidation.
 Tradeoff:
-`SPACE_LIMIT` becomes permanently
-inoperative,
+`SPACE_LIMIT` becomes permanently inoperative,
 since `is_quota_aware` at `client/cleanup.cc:258` returns false without a qgroup,
 so only `FREE_LIMIT` and the count limits remain.
 On this system that is a net gain,
-because
-`SPACE_LIMIT` was already inoperative through bad data.
+because `SPACE_LIMIT` was already inoperative through bad data.
 
-Moving unbounded caches off the snapshotted subvolume removes the growth that the limits were
-failing to contain.
+Moving unbounded caches off the snapshotted subvolume removes the growth that the limits were failing to contain.
 Applied here to Cargo intermediate artifacts,
-whose configured
-`build.build-dir` had accumulated 438 GiB:
+whose configured `build.build-dir` had accumulated 438 GiB:
 
 ```toml
 # ~/.cargo/config.toml
@@ -434,25 +388,19 @@ build-dir = "/var/mnt/encrypted/cargo-build/{workspace-path-hash}"
 
 Tradeoff:
 the target filesystem must be mounted whenever a build runs,
-and generated dep-info
-embeds the absolute build directory path,
+and generated dep-info embeds the absolute build directory path,
 so relocating invalidates the previous cache rather
 than migrating it.
 
 ## What does not work
 
 `btrfs quota rescan --wait /var/home` did not clear the flag.
-Four attempts returned
-`quota rescan started` with exit status 0,
-and `btrfs quota status` still reported
-`Inconsistent: yes (rescan needed)` after each.
-The kernel logged `qgroup scan paused` at the
-attempt timestamps.
+Four attempts returned `quota rescan started` with exit status 0,
+and `btrfs quota status` still reported `Inconsistent: yes (rescan needed)` after each.
+The kernel logged `qgroup scan paused` at the attempt timestamps.
 The only observed completion was at 00:44:41,
-which fell inside the
-00:00 to 01:23 run of `snapper-cleanup.service`,
-so quiet system activity does not explain
-why that one completed and these did not.
+which fell inside the 00:00 to 01:23 run of `snapper-cleanup.service`,
+so quiet system activity does not explain why that one completed and these did not.
 All four ran while container and build activity was ongoing on the same filesystem:
 a `cargo-mutants` container,
 `podman` pulls,
@@ -461,19 +409,16 @@ An idle window is the untried variable.
 The difference is not established.
 
 Raising `FREE_LIMIT` alone does not help while cleanup stays daily,
-because the value is only
-read at cleanup time.
+because the value is only read at cleanup time.
 
 Editing `/etc/snapper/configs/root` has no effect while `snapperd.service` is running.
 The daemon serves the config it loaded at startup,
 so the file and the effective value diverge silently.
-Setting `FREE_LIMIT="250GiB"` in the file left `snapper --config root get-config`
-reporting `100GiB`,
+Setting `FREE_LIMIT="250GiB"` in the file left `snapper --config root get-config` reporting `100GiB`,
 and it reported `250GiB` only after `systemctl restart snapperd.service`.
 The file held exactly one `FREE_LIMIT` line throughout,
 so this was caching and not a duplicate key.
-Confirm any config change with `snapper --config root get-config` rather than by reading the
-file.
+Confirm any config change with `snapper --config root get-config` rather than by reading the file.
 
 Trusting `snapper list` `Used Space` to decide whether snapshots are worth deleting is
 unsound while the qgroup is inconsistent.
@@ -498,16 +443,13 @@ The directory holds `bun-install.md`,
 `pi-gpt55-long-context.md`,
 `terminal-title-fork-parity-tests.md`,
 and `typescript-project-references.md`.
-None exempts
-snapper,
+None exempts snapper,
 btrfs-progs,
 or quota behaviour.
-`cargo-workspace.md` concerns the absence of a
-repository-root Cargo workspace and is unrelated to `build.build-dir`.
+`cargo-workspace.md` concerns the absence of a repository-root Cargo workspace and is unrelated to `build.build-dir`.
 
 The tracker was searched with `gh search issues --repo openSUSE/snapper "FREE_LIMIT"`,
-which
-returned nine results,
+which returned nine results,
 and `gh search issues --repo openSUSE/snapper "qgroup inconsistent"`,
 which returned none.
 The closest match is openSUSE/snapper#967,
@@ -515,66 +457,51 @@ The closest match is openSUSE/snapper#967,
 and FREE_LIMIT is confusing`,
 closed.
 That issue concerns the wording of the manual page.
-It
-does not cover the evaluation frequency of the two limits,
-and it does not cover `SPACE_LIMIT`
-being silently inoperative when the qgroup is inconsistent,
-so it is related rather than a
-duplicate.
+It does not cover the evaluation frequency of the two limits,
+and it does not cover `SPACE_LIMIT` being silently inoperative when the qgroup is inconsistent,
+so it is related rather than a duplicate.
 
 The six constraints,
 walked:
 
 1.  **Is it really upstream's fault?**
-    No. The daily cleanup schedule comes from the
-    distribution's `snapper-cleanup.timer`,
+    No. The daily cleanup schedule comes from the distribution's `snapper-cleanup.timer`,
     not from snapper's code.
-    Reading `FREE_LIMIT` only
-    at cleanup time is the documented consequence of that design,
-    and the fix is local
-    scheduling or local configuration.
+    Reading `FREE_LIMIT` only at cleanup time is the documented consequence of that design,
+    and the fix is local scheduling or local configuration.
 2.  **Can upstream fix it?**
     Partially,
     and only for a different complaint.
-    snapper cannot make
-    a distribution timer fire more often.
+    snapper cannot make a distribution timer fire more often.
     It could surface that `SPACE_LIMIT` is inoperative
     while the qgroup is inconsistent,
     instead of printing `0 B` and proceeding.
 3.  **Are they supporting this use case?**
     Yes.
-    Both limits are documented features in
-    `snapper-configs(5)`,
+    Both limits are documented features in `snapper-configs(5)`,
     including absolute sizes since 0.9.0.
 4.  **Would the repo welcome our contribution?**
     Not established.
-    No `CONTRIBUTING.md` policy
-    check was run for this doc,
+    No `CONTRIBUTING.md` policy check was run for this doc,
     and no filing is proposed,
-    so this constraint is unevaluated
-    rather than failed.
+    so this constraint is unevaluated rather than failed.
 5.  **Will they likely fix it?**
     Unknown,
-    and not gated here because constraint 1 already
-    fails.
+    and not gated here because constraint 1 already fails.
     openSUSE/snapper#967 shows maintainers do engage on these two settings.
 6.  **Have we prototyped a minimal fix?**
     No. Constraint 1 fails,
-    so the auto-prototype step
-    does not trigger.
+    so the auto-prototype step does not trigger.
     The effective fix on this system is configuration and scheduling,
-    both
-    recorded under "Verified workarounds".
+    both recorded under "Verified workarounds".
 
 Decision:
 do not file.
 Constraint 1 fails,
 which is sufficient under the default policy.
-If a
-future session wants to pursue the narrower complaint that `SPACE_LIMIT` silently reports `0 B`
+If a future session wants to pursue the narrower complaint that `SPACE_LIMIT` silently reports `0 B`
 instead of warning when `btrfs quota status` says `Inconsistent: yes`,
-re-evaluate constraints
-2,
+re-evaluate constraints 2,
 4,
 5 and 6 for that specific framing,
 and check openSUSE/snapper#564,
@@ -582,9 +509,7 @@ and check openSUSE/snapper#564,
 for overlap first.
 
 Nothing to add to openSUSE/snapper#967.
-That thread is about manual-page wording and is
-closed.
+That thread is about manual-page wording and is closed.
 The findings recorded here concern evaluation frequency and quota blindness,
-which are
-different claims,
+which are different claims,
 and posting them there would not advance it.

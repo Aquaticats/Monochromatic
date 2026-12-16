@@ -12,8 +12,8 @@ export type LabelCase = {
  The owner's rule, as versions: a plain number and `-rc.N` go to crates.io; `-alpha.N` and `-beta.N` never do. The list also holds the forms
  the rule does not name (a label without a number, a number after the number, another label, other letter case, a
  leading zero, a text that is no version at all), which must never reach crates.io, because a crates.io publish cannot
- be undone. Build metadata after a plus sign takes no part. The workflow's decision action and the release tool's
- decision are both compared with this list.
+ be undone. Build metadata after a plus sign takes no part. The publish workflow's detect program and the release
+ tools' decision are both pinned with this list.
  */
 export const labelCases: readonly LabelCase[] = [
   {

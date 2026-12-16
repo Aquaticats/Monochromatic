@@ -3,8 +3,7 @@
 //! version and parse errors into events.
 //! Why:
 //!  Every line standard output receives is one JSON object with a per-process sequence number,
-//! including the lines
-//!  clap would normally print as prose.
+//! including the lines clap would normally print as prose.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,7 +14,10 @@
 use clap::error::ErrorKind;
 /// Imports `Event`,
 /// `EventSink` from `monochromatic_file_enforcer::event`.
-use monochromatic_file_enforcer::event::{Event, EventSink};
+use monochromatic_file_enforcer::event::{
+    Event,
+    EventSink,
+};
 /// Imports `Write` from `std::io`.
 use std::io::Write;
 
@@ -63,7 +65,10 @@ impl EventSink for LinePrinter {
     /// ```ts
     /// emit(event: Event): void
     /// ```
-    fn emit(&mut self, event: Event) {
+    fn emit(
+        &mut self,
+        event: Event,
+    ) {
         let line = event.to_line(self.sequence);
         self.sequence += 1;
         let mut stdout = std::io::stdout().lock();
@@ -79,8 +84,7 @@ impl EventSink for LinePrinter {
 /// Why:
 ///  `--help` and `--version` are successes (exit 0,
 /// event types `help` and `version`);
-/// anything else is a usage
-///  error (exit 2).
+/// anything else is a usage error (exit 2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,13 +95,18 @@ pub fn event_for_clap_error(error: &clap::Error) -> (Event, i32) {
     let trimmed = text.trim_end().to_string();
     match error.kind() {
         ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
-            let code = if error.kind() == ErrorKind::DisplayHelp { 0 } else { 2 };
+            let code = if error.kind() == ErrorKind::DisplayHelp {
+                0
+            } else {
+                2
+            };
             return (Event::new("help", "help", &trimmed), code);
         }
         ErrorKind::DisplayVersion => return (Event::new("version", "version", &trimmed), 0),
         _ => {
             let mut event = Event::new("error", "usage-error", &trimmed);
-            event.hint = Some("run `file-enforcer --help` for the commands and options".to_string());
+            event.hint =
+                Some("run `file-enforcer --help` for the commands and options".to_string());
             return (event, 2);
         }
     }

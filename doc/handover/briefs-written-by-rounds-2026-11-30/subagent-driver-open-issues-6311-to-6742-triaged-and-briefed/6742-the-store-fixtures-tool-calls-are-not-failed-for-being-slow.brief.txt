@@ -1,0 +1,129 @@
+NAME: subagent-driver-the-store-fixtures-tool-calls-are-not-failed-for-being-slow
+KIND: fix
+ISSUES: 6742
+TITLE: A store fixture's tool call that is slow but working is not failed by a fixed deadline, and the deadline that remains is sized from a measurement recorded beside it.
+  CPU: 400
+MEMORY: 12G
+QUOTE: package/env-local-json/core/src/fixture.ts :: Sized from the slowest call measured where the fixture's users run it, the driver's unit suite at the caps a test run gets, not from a quiet host.
+QUOTE: package/env-local-json/core/src/fixture.ts :: One run per cap is the whole evidence: this bounds a hang, it does not prove no host will ever make a call slower than fifteen seconds.
+QUOTE: AGENTS.md :: Shipped resource limits (unit caps, timeouts, size bounds) cite a workload measurement or owner decision beside the value; agent-command cgroup rules never size shipped code.
+QUOTE: AGENTS.md :: Comparing noisy measurements (timings, benchmarks, model or provider outcomes): measure run-to-run spread on unchanged input first; smaller differences are noise.
+REPORT: what each of the four cases printed under the loaded whole-suite run before and after, the measured durations of the fixture's tool calls at the cap, the bound or wait you built and the measurement beside it, each control red and then green, and what you did not verify
+BODY:
+## What this is
+
+`package/env-local-json/core` builds sops stores for tests.
+`createSopsFixture`, `encryptJson`, `decryptStore` and `createIdentityFile`
+all run tools through one `runCommand` in that package's `src/fixture.ts`,
+and every call is bounded by `FIXTURE_COMMAND_TIMEOUT_MS`, 15,000 ms (`:98`),
+whose figure and evidence are in the comment above it (`:72-93`).
+
+`package/pi-shared/subagent-driver` uses that fixture in three of its unit files,
+and four cases of its suite failed with the fixture's own message
+in one round that ran the whole suite at `CPUQuota=300%` under host load.
+The issue's words:
+
+> Four tests of `package/pi-shared/subagent-driver` fail with `sops --encrypt did not complete within 15,000 ms` when the whole suite runs under host load, and pass when the same files run alone.
+
+The cases are the two children of
+`src/every-name-a-store-declares-is-armed-from-every-place.unit.test.ts`
+named from its `name:` at `:167`
+("every name a store declares is armed from every place it holds a value" and the case after it),
+and three cases of `src/secret-values-of-this-machine.unit.test.ts`.
+
+The number in that message is the fixture's deadline, printed by the sentence
+``did not complete within ${String(timeoutMilliseconds,)} ms``
+at `package/env-local-json/core/src/fixture.ts:601`.
+`SOPS_TIMEOUT_MS` (`package/env-local-json/core/src/constants.ts:59`)
+is also 15,000 ms, for the reader's own call in `src/sops.ts:295`,
+which is why the two read alike.
+What the issue asks of the figure is rule `LQM`'s question,
+and the fixture's comment already says the evidence is thin (`:90-92`):
+
+> One run per cap is the whole evidence: this bounds a hang, it does not prove no host will ever make a call slower than fifteen seconds.
+
+`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`
+holds what this suite's waits have been measured at and what each earlier bound was sized from,
+including the section "The fixture deadline that failed at a small cap, and what sizes it now",
+which measured the calls at `CPUQuota=400%` and `CPUQuota=1000%` on 2026-11-27.
+Read it whole.
+
+## Your task
+
+One thing: a fixture tool call that is slow but working is no longer failed by the deadline,
+and the wait that remains is bounded by a figure the fixture's own comment can justify from a measurement made at the cap the suite runs under.
+
+The issue names two shapes, and the choice is yours to weigh:
+"the reader's bound sized from a measurement on this machine,
+or the fixture waiting for the record rather than for a fixed deadline".
+A suggestion, not a requirement,
+for the second:
+`runCommand` already joins the tool's output when its pipe closes
+(issue 6410 changed that),
+so what is missing is a sign that the tool is working while its output has not arrived,
+and the launcher's own answer to the same question is written down
+(`src/an-add-watched-while-it-runs.ts` in the driver's package reads a process's lines and its byte counts and ends it only after a silence window).
+
+1. Measure first, and write down what you measured:
+   the duration of each `createSopsFixture` call and of the tool calls inside it,
+   for one whole-suite run at the cap a round's suite runs under,
+   with the host's state beside it
+   (the record's sections say how it names that, and what its own figures were).
+   Take the spread run to run before you compare anything (`QNB`),
+   and take a control arm: the same suite at a larger cap in the same round,
+   reported as a ratio rather than as an absolute time.
+2. The bound, or the silence window, with its reason beside it in the fixture's comment:
+   the measurement it is sized from, what it stands to, and what it still cannot prove.
+   Where the measurement cannot be taken on a quiet host,
+   say so and report the ratio and the load the numbers were taken at.
+3. No test may wait forever, and no bound may be raised without a measurement:
+   a figure that a hung tool could sit behind for ten minutes is a different failure from a slow call,
+   and the report says what a hang now costs.
+4. The whole-suite run at the cap, after the change, reports these four cases green,
+   and the run's log is kept and quoted in your report.
+   If a case still fails, its own output is the finding,
+   not a reason to widen the bound again.
+
+Changes in `package/env-local-json/core` are the fixture's;
+changes in `package/pi-shared/subagent-driver` are limited to what the cases themselves need
+(a fixture call given an argument, a case's own arrangement),
+and neither package's shipped behaviour other than the wait changes.
+
+## What the work has to meet
+
+Every control is shown red first:
+
+- a stand-in tool that is slow but working, which the shipped deadline fails and the new wait does not;
+- a stand-in tool that has stopped working, which both must end, and within the bound;
+- a stand-in tool whose output arrives after a pause, which the new wait must not cut.
+
+The stand-ins are written the way `src/fixture.unit.test.ts` already writes them,
+and each control's stand-in says where it stands.
+
+What a person sees afterwards: a full-suite run of the driver's package at the cap
+prints `[PASS]` for the four cases on a loaded host,
+and a hung tool still ends with a message naming the bound and the tool.
+
+How this package's code and tests are written: `.agents/skills/testing-practices/SKILL.md`.
+Read it before the first change.
+
+Once after the last change:
+
+- `mise run //package/env-local-json/core:test:unit`
+  with the fixture's own file, and the whole suite once;
+- `mise run //package/pi-shared/subagent-driver:test:unit`
+  with the two files of the four cases;
+- `mise run //package/env-local-json/core:lint:types`
+  and the same for `package/pi-shared/subagent-driver`,
+  whose `lint:oxlint` is red on `main` for findings that are not this task's (issue 6726),
+  so run that one and say whether your files add a finding.
+
+## What your report must say
+
+Every run you made: its cap, the host's state, the count, and what it printed;
+the measured durations of the fixture's calls, as a ratio to the control arm, with the spread;
+what the four cases printed before and after, quoted;
+the bound or silence window you built, and the measurement and reason beside it;
+what a hang costs now;
+each control red and then green;
+and what you did not verify, and why.

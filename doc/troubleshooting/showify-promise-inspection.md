@@ -22,8 +22,7 @@ Ordinary enumerable properties added to a Promise remain separate from its inter
 
 [Showify release source][showify-source],
 version `0.2.8`,
-and commit `9a455119e0735ec2fc2a2de8ea14bb925fd52c38`
-identify the read-only checkout at
+and commit `9a455119e0735ec2fc2a2de8ea14bb925fd52c38` identify the read-only checkout at
 `/var/home/user/temp/agent/promises-value-inspection/showify`.
 The complete production source,
 manifest,

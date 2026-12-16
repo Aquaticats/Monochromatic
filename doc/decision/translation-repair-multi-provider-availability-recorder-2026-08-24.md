@@ -24,17 +24,14 @@ and a way to read it.
 and already decides dry from wet for routing.
 It was saying so at `debug`,
 which a corpus run does not record.
-Promoting that one line to `info` turns every future run
-into an availability record at no extra cost,
+Promoting that one line to `info` turns every future run into an availability record at no extra cost,
 bounded by the freshness window rather than by call volume,
 so a busy run and a quiet one both cost about a line a minute.
 
 Refusals cannot substitute for it.
-`NoProviderForModelError` appears only where something happened
-to ask for a model that provider serves,
+`NoProviderForModelError` appears only where something happened to ask for a model that provider serves,
 so an hour when nothing asked reads exactly like an hour when everything worked.
-That is why the earlier estimate off 759 existing logs
-could find only 26 that could have shown a refusal at all.
+That is why the earlier estimate off 759 existing logs could find only 26 that could have shown a refusal at all.
 
 ### An unreadable meter was reading back as an available provider
 
@@ -45,8 +42,7 @@ and when the meter could not be read at all.
 For routing that is deliberate and stays:
 a monitoring failure must not become an outage.
 For the record it is backwards,
-because a duty cycle counting an unreachable endpoint as a working provider
-reports an outage as uptime.
+because a duty cycle counting an unreachable endpoint as a working provider reports an outage as uptime.
 
 The meter now answers with `wet`,
 `dry` or `unreadable`,
@@ -58,8 +54,7 @@ the existing test that an unreadable meter stays spendable passes untouched.
 
 Readings happen when a run asks to spend,
 so two can be a minute apart or a day apart.
-An outage seen at one reading and gone by the next
-began and ended somewhere in between.
+An outage seen at one reading and gone by the next began and ended somewhere in between.
 `meter-report` therefore reports a confirmed lower bound,
 an upper bound running to the surrounding wet readings,
 and names an end open where no wet reading closes it.

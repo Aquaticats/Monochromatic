@@ -6,19 +6,16 @@ description: Use when writing or reviewing TypeScript tests in this monorepo usi
 # Testing practices
 
 Fires when writing or modifying TypeScript tests,
- picking a test pattern,
- or reviewing
-TypeScript test code in this monorepo.
+picking a test pattern,
+or reviewing TypeScript test code in this monorepo.
 
 The skill covers the module-test harness,
- the describe/it API,
- test file
-conventions,
- coverage,
- parameterized tests,
- async patterns,
- and sinon
-integration.
+the describe/it API,
+test file conventions,
+coverage,
+parameterized tests,
+async patterns,
+and sinon integration.
 
 ## Test framework
 
@@ -27,7 +24,9 @@ integration.
    sinon,
    and expect-type
 - Unit tests import package behavior from built `dist`,
-   never from sibling source files
+   never from sibling source files,
+   except a package with no `mise.toml` build task,
+   whose tests may import sibling source
 - Browser and e2e tests use Playwright,
    executed inside a podman container
 - All tests run through `mise run`;
@@ -52,9 +51,11 @@ mise run watch:test    # alias: tW
 ```
 
 **Required for unit tests**:
- unit tests import package code from built `dist`.
+unit tests import package code from built `dist`.
+A package with no build task in its `mise.toml` is exempt,
+because it ships no artifact.
 Run `mise run buildAndTest` after source changes,
- including when narrowing to one file,
+including when narrowing to one file,
 because `mise run test` alone can exercise stale artifacts.
 Use a package-scoped test task only after the same verification sequence rebuilt its artifact.
 Harness self-tests also import built output;
@@ -90,7 +91,12 @@ The browser test server (`playwright/serve.ts`) uses h3.
 - E2E tests:
    `{name}.e2e.test.ts`
 
-Test discovery uses `rg --files --glob '**/*.unit.test.*'` -- no configuration file needed.
+The root `test:unit` task discovers files with Node's `fs/promises` `glob` over `**/*.unit.test.ts`,
+with no runner configuration file needed.
+It skips `node_modules`,
+the deprecated and paused trees,
+suites a package's own `test` task owns,
+and `.expensive.` test files unless `--all` is passed.
 
 ## Test file setup
 
@@ -124,7 +130,8 @@ test / Jest:
    `it`,
    `expect` from `@monochromatic-dev/test-harness-core/ts` (not `bun:test`)
 - Import package code under test from built `dist`,
-   not from sibling `src` files
+   not from sibling `src` files,
+   unless the package declares no build task in its `mise.toml`
 - Use `it` (not `test`)
 - `describe` and `it` take an options object `{ name, children/fn }`,
    not positional `(name, callback)` arguments
@@ -133,25 +140,25 @@ test / Jest:
 
 ## Importing code under test
 
-Treat direct imports from sibling source files as a test bug.
- Tests for exported
-package behavior must import from the built `dist` entry point,
- for example
-`../dist/final/neutral/index.mjs` from a `src/*.unit.test.ts` file.
- This verifies
-the artifact users consume and catches export-map,
- build,
- and bundling errors.
+Treat direct imports from sibling source files as a test bug
+unless the package declares no build task in its `mise.toml`.
+Tests for exported package behavior must import from the built `dist` entry point,
+for example `../dist/final/neutral/index.mjs` from a `src/*.unit.test.ts` file.
+This verifies the artifact users consume and catches export-map,
+build,
+and bundling errors.
 
-Relative source imports are allowed only for fixtures,
- mock data,
- or test-only
-helpers that are not part of package behavior.
+A package that declares no build task in its `mise.toml` is exempt entirely:
+it ships no artifact,
+so its tests may import sibling source.
+Relative source imports are otherwise allowed only for fixtures,
+mock data,
+or test-only helpers that are not part of package behavior.
 
 ## Describe name conventions
 
 When a describe block names a specific **imported function**,
- use `functionName.name` instead of a string literal.
+use `functionName.name` instead of a string literal.
 This keeps names in sync with refactors.
 
 ```ts
@@ -165,7 +172,7 @@ describe({ name: 'valid fixtures', ... })
 ```
 
 For the top-level describe in a file,
- use an empty string `name: ''` when the file tests a single module.
+use an empty string `name: ''` when the file tests a single module.
 The empty-name suite is invisible in output -- the filename already identifies what is being tested.
 Nest the real function-named describes as children.
 
@@ -188,8 +195,8 @@ await describe({
 ## Coverage requirements
 
 Target 100% test coverage.
- When certain lines or branches cannot be tested (e.g. error handling for impossible states),
- use V8 ignore comments:
+When certain lines or branches cannot be tested (e.g. error handling for impossible states),
+use V8 ignore comments:
 
 ```ts
 /* v8 ignore next -- @preserve */
@@ -217,7 +224,7 @@ if (untestableCondition) {
 ### Parameterized tests with `.map()`
 
 Since there is no `test.each`,
- generate `it` entries with `.map()` and spread into `children`:
+generate `it` entries with `.map()` and spread into `children`:
 
 ```ts
 await describe({
@@ -276,7 +283,7 @@ it({
 
 Pass `fails: true` to mark a test that is expected to throw.
 A throwing test is PASS;
- a passing test is FAIL:
+a passing test is FAIL:
 
 ```ts
 it({
@@ -303,8 +310,7 @@ it({
 ### Sequential execution
 
 Children run concurrently by default.
- Set `concurrency: 1` on describe
-to run children one at a time in array order:
+Set `concurrency: 1` on describe to run children one at a time in array order:
 
 ```ts
 describe({
@@ -317,14 +323,10 @@ describe({
 })
 ```
 
-Children are lazy descriptors and do not run until the parent dispatches
-them,
- so `concurrency: 1` sequences execution without any wrapping.
- The
-parent's effective concurrency is inherited by nested describes that
-don't set their own,
- so a single `concurrency: 1` at the top sequences
-all descendants.
+Children are lazy descriptors and do not run until the parent dispatches them,
+so `concurrency: 1` sequences execution without any wrapping.
+The parent's effective concurrency is inherited by nested describes that don't set their own,
+so a single `concurrency: 1` at the top sequences all descendants.
 
 ### Region markers
 
@@ -438,12 +440,12 @@ before choosing a fixture.
 ## Async error assertions
 
 Await the async operation first,
- then assert on the caught error.
+then assert on the caught error.
 `.rejects` and `.resolves` are legacy APIs -- avoid them in new test code.
 
 `.rejects.toThrow()` passes the rejected value to chai's `.throw()`,
 which expects a function to call.
- The harness patches around this mismatch,
+The harness patches around this mismatch,
 but the indirection obscures stack traces and is inherently fragile.
 `.resolves.toBe(x)` adds nothing over `const v = await p; expect(v).toBe(x)`.
 
@@ -477,7 +479,7 @@ it({
 ## Type-level testing
 
 Use `expectTypeOf` from `expect-type`,
- re-exported by `@monochromatic-dev/test-harness-core/ts`:
+re-exported by `@monochromatic-dev/test-harness-core/ts`:
 
 ```ts
 import {
@@ -506,85 +508,82 @@ await describe({
 The `expect` function provides Jest-compatible matchers backed by chai:
 
 **Value matchers**:
- `toBe`,
- `toEqual`,
- `toStrictEqual`,
- `toContain`,
- `toContainEqual`,
+`toBe`,
+`toEqual`,
+`toStrictEqual`,
+`toContain`,
+`toContainEqual`,
 `toMatch`,
- `toMatchObject`,
- `toSatisfy`,
- `toBeCloseTo`
+`toMatchObject`,
+`toSatisfy`,
+`toBeCloseTo`
 
 **Type/state matchers**:
- `toBeDefined`,
- `toBeUndefined`,
- `toBeNull`,
- `toBeTruthy`,
+`toBeDefined`,
+`toBeUndefined`,
+`toBeNull`,
+`toBeTruthy`,
 `toBeFalsy`,
- `toBeNaN`,
- `toBeTypeOf`,
- `toBeInstanceOf`
+`toBeNaN`,
+`toBeTypeOf`,
+`toBeInstanceOf`
 
 **Comparison matchers**:
- `toBeGreaterThan`,
- `toBeGreaterThanOrEqual`,
+`toBeGreaterThan`,
+`toBeGreaterThanOrEqual`,
 `toBeLessThan`,
- `toBeLessThanOrEqual`
+`toBeLessThanOrEqual`
 
 **Collection matchers**:
- `toHaveLength`,
- `toHaveProperty`
+`toHaveLength`,
+`toHaveProperty`
 
 **Error matcher**:
- `toThrow`
+`toThrow`
 
 **Spy matchers** (sinon-chai):
- `toHaveBeenCalled`,
- `toHaveBeenCalledTimes`,
+`toHaveBeenCalled`,
+`toHaveBeenCalledTimes`,
 `toHaveBeenCalledWith`,
- `toHaveBeenCalledExactlyOnceWith`,
+`toHaveBeenCalledExactlyOnceWith`,
 `toHaveBeenLastCalledWith`,
- `toHaveBeenNthCalledWith`,
+`toHaveBeenNthCalledWith`,
 `toHaveReturned`,
- `toHaveReturnedTimes`,
- `toHaveReturnedWith`,
+`toHaveReturnedTimes`,
+`toHaveReturnedWith`,
 `toHaveLastReturnedWith`,
- `toHaveNthReturnedWith`
+`toHaveNthReturnedWith`
 
 **Negation**:
- `expect(x).not.toBe(y)`
+`expect(x).not.toBe(y)`
 
 **Promise matchers** (legacy,
- avoid in new code):
- `expect(promise).rejects.toThrow()`,
- `expect(promise).resolves.toBe(42)`.
+avoid in new code):
+`expect(promise).rejects.toThrow()`,
+`expect(promise).resolves.toBe(42)`.
 Prefer awaiting the promise first,
- then asserting on the result or caught error directly.
+then asserting on the result or caught error directly.
 
 **Asymmetric matchers** (for use inside `toHaveBeenCalledWith`):
 `expect.stringContaining`,
- `expect.stringMatching`,
- `expect.objectContaining`,
+`expect.stringMatching`,
+`expect.objectContaining`,
 `expect.arrayContaining`,
- `expect.anything`,
- `expect.any`
+`expect.anything`,
+`expect.any`
 
 ## Test output format
 
 Every log line carries the full suite hierarchy as a tag chain.
- The leftmost tag
-is the outermost `describe`,
- the rightmost tag is the current `it` (or innermost
-`describe`);
- empty-name suites contribute no tag.
+The leftmost tag is the outermost `describe`,
+the rightmost tag is the current `it` (or innermost `describe`);
+empty-name suites contribute no tag.
 
 Default verbosity is compact:
- each `describe` emits one info-level line listing
-its fulfilled children's names.
- Per-test `PASS` lines are at `debug` (hidden
+each `describe` emits one info-level line listing its fulfilled children's names.
+Per-test `PASS` lines are at `debug` (hidden
 unless `MONOCHROMATIC_VERBOSE=true`).
- Failures remain at `error` and are always visible.
+Failures remain at `error` and are always visible.
 
 ```text
 [info]  [iso] [outer] [inner] [PASS] childA, childB, ... (Nms) -- happy-path enumeration
@@ -595,25 +594,19 @@ unless `MONOCHROMATIC_VERBOSE=true`).
 ```
 
 Parent-children relationships are visible per line by default;
- no verbosity flag
-needed.
- Levels:
+no verbosity flag needed.
+Levels:
 
-- **`info`** -- per-suite `PASS childA, childB (Nms)` enumeration line and
-  `SKIP` notices from `it`.
+- **`info`** -- per-suite `PASS childA, childB (Nms)` enumeration line and `SKIP` notices from `it`.
 - **`error`** -- `FAIL` for tests and suites;
-   always visible regardless of
-  verbosity.
+   always visible regardless of verbosity.
 - **`debug`** -- per-test `PASS (Nms)`,
-   per-suite `start (concurrency: N)`
-  traces,
+   per-suite `start (concurrency: N)` traces,
    and the rollup line for empty-name (invisible) suites.
-   Hidden by
-  default;
+   Hidden by default;
    set `MONOCHROMATIC_VERBOSE=true` or pass `--verbose` to surface.
 
-The logger's environment switch is verified against
-`package/logger/core/src/sink/console.ts:55` at source
+The logger's environment switch is verified against `package/logger/core/src/sink/console.ts:55` at source
 `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 The isolated verbosity-only control retains ten debug lifecycle lines from a failing child.
 The subsequent both-stream capture passes an actual stdout/stderr positive control
@@ -623,12 +616,9 @@ see `doc/audit/depot-local-node-capture-correction-2026-10-18.evidence.json`.
 The earlier wrapper's empty successful-stderr fields remain unobserved placeholders.
 
 When a failure surfaces,
- read the rightmost (deepest) tag plus the `FAIL` line
-to identify the failing test;
- walk leftward through tags to follow the suite
-nesting back to the file's top-level `describe`.
- The full `Error.cause` chain
-mirrors the tag chain.
+read the rightmost (deepest) tag plus the `FAIL` line to identify the failing test;
+walk leftward through tags to follow the suite nesting back to the file's top-level `describe`.
+The full `Error.cause` chain mirrors the tag chain.
 
 ## Linting test code
 
@@ -646,6 +636,6 @@ expect(isError(new Error(),),).toBe(true,);
 ```
 
 For known testing issues (duplicate describe blocks,
- missing test output,
- misattributed logs),
+missing test output,
+misattributed logs),
 see [testing troubleshooting](../../../doc/troubleshooting/testing.md).

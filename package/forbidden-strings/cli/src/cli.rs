@@ -6,8 +6,7 @@
 //!  version text,
 //!  and validation
 //! for argv-shaped input.
-//!  Environment-variable fallback stays in `lib.rs` because
-//! it is not itself command-line syntax.
+//!  Environment-variable fallback stays in `lib.rs` because it is not itself command-line syntax.
 
 #![cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
@@ -33,7 +32,10 @@
 // ```ts
 // import { parseArgs } from "some-cli-parser";
 // ```
-use clap::{Parser, Subcommand};
+use clap::{
+    Parser,
+    Subcommand,
+};
 
 /// Custom clap help layout with the historical uppercase usage heading.
 // What:     `const HELP_TEMPLATE: &str = "..."` declares a borrowed static string.
@@ -179,8 +181,10 @@ pub enum CliCommand {
 impl CliCommand {
     /// Borrows rules path carried by compile operation.
     pub fn rules_path(&self) -> &str {
-        let Self::CompileRules { rules_path } = self;
-        return rules_path
+        let Self::CompileRules {
+            rules_path,
+        } = self;
+        return rules_path;
     }
 }
 

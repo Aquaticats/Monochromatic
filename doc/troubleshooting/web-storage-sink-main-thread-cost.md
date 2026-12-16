@@ -4,18 +4,14 @@
 
 Every record logged through `@monochromatic-dev/logger-core` pays the
 session-storage sink's full write cost on the calling thread,
-even though the sink returns `Promise<void>` and the logger dispatches
-writes fire-and-forget.
+even though the sink returns `Promise<void>` and the logger dispatches writes fire-and-forget.
 
 Discovered under Node:
-a CPU profile of an oxlint semantic-plugin rebuild attributed 522 ms of
-13.7 s to the session-storage sink
+a CPU profile of an oxlint semantic-plugin rebuild attributed 522 ms of 13.7 s to the session-storage sink
 (383 ms self time in `write`,
- 137 ms in `evictOldest`),
-because oxlint runs JS-plugin visitors synchronously on the main JS
-thread and the plugin logs extensively.
-Self time in a sampling profiler means the main thread was executing
-those frames;
+137 ms in `evictOldest`),
+because oxlint runs JS-plugin visitors synchronously on the main JS thread and the plugin logs extensively.
+Self time in a sampling profiler means the main thread was executing those frames;
 a genuinely non-blocking sink would not appear there.
 Commit `583f1c25b` stopped electing the sink under Node.
 
@@ -30,8 +26,7 @@ The deciding source is the WHATWG HTML spec's web storage section
 not any one engine:
 the synchronous surface is the specified contract.
 
-The `Storage` interface is a synchronous setter exposed only on
-`Window`:
+The `Storage` interface is a synchronous setter exposed only on `Window`:
 
 ```webidl
 [Exposed=Window]
@@ -48,21 +43,18 @@ interface Storage {
 The `setItem(key, value)` method steps are a synchronous algorithm,
 including the quota failure:
 "If value cannot be stored,
- then throw a `QuotaExceededError`.
+then throw a `QuotaExceededError`.
 Set this's map[key] to value.
 ...
 Broadcast this with key,
- oldValue,
- and value."
+oldValue,
+and value."
 There is no promise-returning variant,
-and `[Exposed=Window]` means workers never see `sessionStorage` or
-`localStorage`,
+and `[Exposed=Window]` means workers never see `sessionStorage` or `localStorage`,
 so the write cannot be moved off the main thread at all.
 The spec also declines cross-process coordination:
-"This specification does not define the interaction with other agent
-clusters in a multiprocess user agent,
-and authors are encouraged to assume that there is no locking
-mechanism."
+"This specification does not define the interaction with other agent clusters in a multiprocess user agent,
+and authors are encouraged to assume that there is no locking mechanism."
 
 On our side,
 the sink's `write` therefore runs entirely before its promise exists
@@ -94,10 +86,23 @@ never offload
 
 By the time `trackedWrite` could be ignored,
 the serialization,
- the `setItem`,
- the footprint accounting,
-and any `evictOldest` scans have already executed on the caller's
-stack.
+the `setItem`,
+the footprint accounting,
+and any `evictOldest` scans have already executed on the caller's stack.
+
+Note,
+2026-12-15T17:48:40-05:00:
+the citations and excerpts above record the sink at workspace commit `583f1c25b`.
+Today `package/logger/core/src/sink/session-storage.ts:113`'s `write` serializes
+the record as `serialized: JSON.stringify(record,),` at line 120
+and returns the already-settled `completedWrite` promise at line 122;
+`package/logger/core/src/sink/record-buffer.ts:256` flushes the shared buffer synchronously inside `add`
+on the `FLUSH_IMMEDIATELY_BY_LEVEL` severity or 32 KiB cap condition,
+and otherwise it flushes on its timer or lifecycle hooks.
+`package/logger/core/src/sink/session-storage-store.ts:127`'s `persist` makes
+the `setItem(` call for each batch at line 148,
+and `package/logger/core/src/create-logger.ts:275`'s `writeRecordToEntry` calls
+`pendingWrites.add(entry.sink.write(record,),);` with no `trackWrite`.
 
 ## Verification
 
@@ -112,11 +117,9 @@ save the script below,
 open any page with `agent-browser open <url>`,
 and run `agent-browser eval "$(cat storage-bench.js)"`.
 Web storage works on a `file://` page in Chromium 149,
-but OPFS `getFileHandle` there throws
-`SecurityError: It was determined that certain files are unsafe for
+but OPFS `getFileHandle` there throws `SecurityError: It was determined that certain files are unsafe for
 access within a Web application`,
-so serve the page over `http://127.0.0.1` (e.g. `python3 -m
-http.server`) to measure the OPFS comparison.
+so serve the page over `http://127.0.0.1` (e.g. `python3 -m http.server`) to measure the OPFS comparison.
 
 ```js
 // storage-bench.js
@@ -220,17 +223,15 @@ http.server`) to measure the OPFS comparison.
 
 Measured per-record main-thread cost
 (medians of two runs,
- `file://` and `http://127.0.0.1`,
- which agreed
-within run-to-run noise):
+`file://` and `http://127.0.0.1`,
+which agreed within run-to-run noise):
 
 - `sessionStorage`,
    130-char record:
   4.9 µs per `setItem`;
   10.2 µs at eviction steady state
   (`getItem` + `removeItem` + `setItem` per record,
-   the sink's shape
-  once its half-quota cap is reached);
+   the sink's shape once its half-quota cap is reached);
   0.34 µs per record when 100 records share one `setItem`.
 - `sessionStorage`,
    1030-char record:
@@ -258,20 +259,18 @@ within run-to-run noise):
 
 ### Batch-size sweep
 
-Rerunning the harness's batched loop with batch sizes swept across
-1,
- 5,
- 10,
- 25,
- 50,
- 100,
- 250,
- 500,
- and 1000 records per key
+Rerunning the harness's batched loop with batch sizes swept across 1,
+5,
+10,
+25,
+50,
+100,
+250,
+500,
+and 1000 records per key
 (same engine,
- `http://127.0.0.1` origin;
-the sweep is the embedded harness with `batchSize` iterated instead of
-fixed) shows the batch size is not magic;
+`http://127.0.0.1` origin;
+the sweep is the embedded harness with `batchSize` iterated instead of fixed) shows the batch size is not magic;
 the curve is per-call overhead amortized as `overhead / batchSize`
 plus a per-char cost that grows with batch bytes:
 
@@ -333,21 +332,17 @@ plus a per-char cost that grows with batch bytes:
    1.45 at 10;
    0.35 at 100;
    0.20 at 1000;
-  awaited-settle µs per record drops 368 to 0.65 across the same
-  sweep (fewer IPC round trips),
-   with no U-turn up to the ~130 KB
-  write.
+  awaited-settle µs per record drops 368 to 0.65 across the same sweep (fewer IPC round trips),
+   with no U-turn up to the ~130 KB write.
 
 The knee sits at roughly 10 to 25 records:
 most of the win is banked there,
-and the region from 25 to a few hundred records is flat for small
-records.
-The U-turn for 1030-char records puts the minimum near 50 to 100
-records,
- about 50 KB to 100 KB per flush,
+and the region from 25 to a few hundred records is flat for small records.
+The U-turn for 1030-char records puts the minimum near 50 to 100 records,
+about 50 KB to 100 KB per flush,
 so batch bytes,
- not batch count,
- is the variable to cap.
+not batch count,
+is the variable to cap.
 Flush-call latency scales the same way:
 50 large records flush in about 84 µs,
 while 500 flush in about 3.9 ms,
@@ -355,14 +350,11 @@ which is jank territory if it lands mid-interaction.
 
 Two conclusions the numbers force:
 
-- The synchronous sink is cheap per record (about 5 µs) but linear in
-  record count on the main thread;
-  the Node incident was volume (thousands of records inside one
-  synchronous rebuild),
+- The synchronous sink is cheap per record (about 5 µs) but linear in record count on the main thread;
+  the Node incident was volume (thousands of records inside one synchronous rebuild),
    not a slow single write.
 - The "async" OPFS sink costs about 3x more main-thread time per
-  record (15.9 µs enqueue) than the synchronous `setItem` it is
-  supposed to improve on;
+  record (15.9 µs enqueue) than the synchronous `setItem` it is supposed to improve on;
   fire-and-forget hides its disk latency but not its per-call enqueue
   and IPC bookkeeping.
 
@@ -370,14 +362,11 @@ Two conclusions the numbers force:
 
 ### Reject election under Node (shipped in `583f1c25b`, reverted in `c040389f8`)
 
-Commit `583f1c25b` made `verify` reject Node-branded runtimes despite a
-working backend,
- on the judgment that the process-local store served no
-diagnostic purpose there.
+Commit `583f1c25b` made `verify` reject Node-branded runtimes despite a working backend,
+on the judgment that the process-local store served no diagnostic purpose there.
 That judgment was reversed by decision:
 the sink stays elected wherever `sessionStorage` round-trips a probe,
-because availability plus one uniform cross-runtime behavior outranks
-the duplication,
+because availability plus one uniform cross-runtime behavior outranks the duplication,
 and the buffered write path below makes the cost acceptable.
 Kept here as history so the rejection is not re-shipped;
 the current `verify` is probe-only
@@ -385,54 +374,40 @@ the current `verify` is probe-only
 
 ### One uniform buffered write path (shipped in `c040389f8`)
 
-The sink buffers serialized records and persists them as
-newline-joined JSONL batches,
- one batch per counter-incremented key,
+The sink buffers serialized records and persists them as newline-joined JSONL batches,
+one batch per counter-incremented key,
 identically on every runtime;
- no per-runtime mode exists
+no per-runtime mode exists
 (`package/logger/core/src/sink/session-storage.ts`,
-persistence engine split to
-`package/logger/core/src/sink/session-storage-store.ts`).
+persistence engine split to `package/logger/core/src/sink/session-storage-store.ts`).
 A batch flushes:
 
 - synchronously from inside `write` at a 32 KiB joined-length cap
   (`FLUSH_BUFFER_CAP_CHARS`),
-   the flat bottom of the measured
-  batch-size curve on both Chromium 149 and Node 26,
-   clear of the
-  measured U-turn where ~100 KiB+ flushes cost more per record than
-  not batching;
+   the flat bottom of the measured batch-size curve on both Chromium 149 and Node 26,
+   clear of the measured U-turn where ~100 KiB+ flushes cost more per record than not batching;
 - synchronously from inside `write` on `warn`-or-worse severity,
-  so every record up to and including a failure is persisted before
-  control returns;
+  so every record up to and including a failure is persisted before control returns;
 - by a 250 ms quiet-period deadline timer,
-   `unref`ed where the handle
-  supports it so a pending flush never holds a process open;
+   `unref`ed where the handle supports it so a pending flush never holds a process open;
 - on `pagehide` and on the document becoming hidden,
-   where those
-  events exist (no-ops elsewhere);
+   where those events exist (no-ops elsewhere);
 - via the sink `flush` hook,
    which logger-level `flush()` drains.
 
 When appending a record would breach the cap,
- the existing entries
-flush first,
- so an oversized record's quota give-up can only drop that
-record,
- never its batch-mates.
+the existing entries flush first,
+so an oversized record's quota give-up can only drop that record,
+never its batch-mates.
 
 Measured outcome at the consumer boundary (built `dist`,
- Node 26.5):
-a 10,000-record `debug` storm through a logger with only this sink
-costs 2.78 µs per record,
- of which about 2 µs is logger dispatch
-overhead (a suppressed-console-only logger measures 2.05 µs),
+Node 26.5):
+a 10,000-record `debug` storm through a logger with only this sink costs 2.78 µs per record,
+of which about 2 µs is logger dispatch overhead (a suppressed-console-only logger measures 2.05 µs),
 versus ~14.7 µs per unbatched `setItem` before;
-a `warn` record lands itself and the buffered records ahead of it as
-one JSONL batch;
-and a process holding buffered records and an armed deadline timer
-exits promptly (~0.5 s total script time,
- no timer hold-open).
+a `warn` record lands itself and the buffered records ahead of it as one JSONL batch;
+and a process holding buffered records and an armed deadline timer exits promptly (~0.5 s total script time,
+no timer hold-open).
 
 Tradeoffs:
 
@@ -454,41 +429,32 @@ Tradeoffs:
 
 ### OPFS sink batched through the same shared buffer (shipped in `13d993c14`)
 
-The buffering stage is extracted to
-`package/logger/core/src/sink/record-buffer.ts` (same triggers,
- same
-constants) and both sinks compose it;
+The buffering stage is extracted to `package/logger/core/src/sink/record-buffer.ts` (same triggers,
+same constants) and both sinks compose it;
 the OPFS sink issues one queued stream write per joined batch,
- tracks
-in-flight batch writes,
- and its `flush` hook resolves only once every
-issued batch has settled.
+tracks in-flight batch writes,
+and its `flush` hook resolves only once every issued batch has settled.
 Measured at the consumer boundary (built `dist`,
- HeadlessChrome 149):
-a 10,000-record `debug` storm costs 0.84 µs of main-thread enqueue per
-record versus 15.9 µs unbatched,
- 1.76 µs per record with all batch
-writes awaited,
-and an `info` plus `warn` pair through the browser session-storage
-sink lands as one two-line JSONL batch,
- confirming the shared buffer
-end to end.
+HeadlessChrome 149):
+a 10,000-record `debug` storm costs 0.84 µs of main-thread enqueue per record versus 15.9 µs unbatched,
+1.76 µs per record with all batch writes awaited,
+and an `info` plus `warn` pair through the browser session-storage sink lands as one two-line JSONL batch,
+confirming the shared buffer end to end.
 
 Durability caveat,
- pre-existing and unchanged by batching:
+pre-existing and unchanged by batching:
 `FileSystemWritableFileStream` stages writes and the OPFS file's
 readable content updates only when the writable closes (the sink's own
 `verify` works around exactly this for its probe),
 and the sink keeps its stream open for the whole session,
-so OPFS log content is not observable mid-session under either the
-per-record or the batched design.
+so OPFS log content is not observable mid-session under either the per-record or the batched design.
 
 A localStorage sink was absent from the package until 2026-07-22:
 the original sink set (commit `7fe3a2044`) shipped console,
- file,
+file,
 OPFS,
- sessionStorage,
- and noop with no recorded reason for the gap,
+sessionStorage,
+and noop with no recorded reason for the gap,
 an omission rather than a decision.
 `package/logger/core/src/sink/local-storage.ts` now composes
 `record-buffer.ts` exactly the way this document prescribed,
@@ -503,19 +469,17 @@ which lands 8 KiB short of the 10 MiB its sessionStorage measures.
 Design rationale for its run-scoped keys and cross-run eviction:
 `package/logger/core/DECISIONS.md`.
 
-An IndexedDB sink followed the same day and took the default
-persistent-browser slot from OPFS,
+An IndexedDB sink followed the same day and took the default persistent-browser slot from OPFS,
 whose staged-until-close stream made its records unrecoverable in
 exactly the crash scenarios a persistent sink exists for.
 Headless Chromium 149 measurements that drove the shape
 (130-char-equivalent records):
 18.6 µs per record for one transaction per record
 (worse than unbatched `setItem`,
- a trap for naive ports);
+a trap for naive ports);
 8.0 µs for one transaction per batch with one `add` per record;
 0.76 µs for one `add` per batch storing an array of record objects;
-0.15 µs for one `add` per batch storing the exact newline-joined JSONL
-string `record-buffer.ts` emits,
+0.15 µs for one `add` per batch storing the exact newline-joined JSONL string `record-buffer.ts` emits,
 which is the shape shipped,
 settling in 1.3 ms per 10,000 records' worth of batches.
 The rejected keep-OPFS alternative,
@@ -528,22 +492,19 @@ including the relaxed-durability choice and retention cap:
 
 ### Crash durability under batching
 
-"Batching loses the records a crash was supposed to explain" holds
-only for one crash class,
- and the unbatched design is weaker against
+"Batching loses the records a crash was supposed to explain" holds only for one crash class,
+and the unbatched design is weaker against
 that class than it appears.
 
 Crash classes and what each loses:
 
-- Uncaught exception or unhandled rejection (the common "app crashed"
-  for a web app):
+- Uncaught exception or unhandled rejection (the common "app crashed" for a web app):
    the tab keeps running and handlers still execute.
   A sink that flushes immediately on `warn`/`error`/`fatal` records,
   plus `window.onerror`/`unhandledrejection` listeners that flush,
   loses nothing:
   the flush drains the buffered `debug` records preceding the error.
-  Severity-triggered flushes cost per-record `setItem` prices only for
-  rare records,
+  Severity-triggered flushes cost per-record `setItem` prices only for rare records,
    so amortization is unaffected.
 - Navigation,
    reload,
@@ -552,21 +513,18 @@ Crash classes and what each loses:
   `pagehide` and `visibilitychange` to `hidden` fire;
   flushing there loses nothing.
 - Hang or runaway allocation from our own bug,
-   ended by the user
-  killing the unresponsive tab or the OS OOM-killing the renderer:
+   ended by the user killing the unresponsive tab or the OS OOM-killing the renderer:
   nothing throws,
    so no severity flush ever fires,
   and once the main thread wedges,
-   timer- and idle-based deadline
-  flushes can never run again either.
+   timer- and idle-based deadline flushes can never run again either.
   The batched buffer dies inside the wedged process's JS heap.
   Per-record writes were already handed to Chromium at emit time,
   and for `sessionStorage` the authoritative map lives in the browser
   process (that is what the async `Put` cited below updates),
   so records logged before and during the hang survive the kill,
   minus at most an in-flight tail.
-  This is the class where batching genuinely forfeits forensics that
-  per-record keeps,
+  This is the class where batching genuinely forfeits forensics that per-record keeps,
   and because our code causes it,
    it is not rare.
 - Hard renderer/browser/OS crash from below us:
@@ -575,12 +533,10 @@ Crash classes and what each loses:
   Bounded by the flush deadline and byte cap.
 
 The honest baseline for that last class:
-per-record `setItem` is synchronous only into the renderer's local
-cache.
+per-record `setItem` is synchronous only into the renderer's local cache.
 In Chromium (`chromium/chromium@36ac8f31796a`,
 `third_party/blink/renderer/modules/storage/cached_storage_area.cc:73`),
-`SetItem` updates the in-process map and then forwards the value to
-the browser process asynchronously:
+`SetItem` updates the in-process map and then forwards the value to the browser process asynchronously:
 
 ```cpp
   if (!map_->SetItem(key, value, &old_value))
@@ -595,12 +551,10 @@ the browser process asynchronously:
   }
 ```
 
-so a renderer crash can drop records whose `Put` had not crossed the
-process boundary,
+so a renderer crash can drop records whose `Put` had not crossed the process boundary,
 regardless of how synchronously JS called `setItem`.
 One layer further down,
- the browser process batches `localStorage`
-disk commits itself
+the browser process batches `localStorage` disk commits itself
 (`components/services/storage/dom_storage/local_storage_impl.cc:56`):
 
 ```cpp
@@ -620,41 +574,35 @@ Two project decisions weigh against each other here.
 The humility principle:
 assume our code fails far more often than Chromium,
 and Chromium far more often than the OS;
-never design as though our recovery code is more robust than the
-layers below it.
+never design as though our recovery code is more robust than the layers below it.
 Under it,
- per-record wins the hang-and-leak class outright:
-it is the only design that needs none of our code to run after the
-record is emitted,
-whereas every buffered design bets that our flush scheduling survives
-whatever bug is currently destroying the app.
+per-record wins the hang-and-leak class outright:
+it is the only design that needs none of our code to run after the record is emitted,
+whereas every buffered design bets that our flush scheduling survives whatever bug is currently destroying the app.
 The uniformity-and-availability decision,
- made later and final:
+made later and final:
 the sink stays elected wherever the backend round-trips,
 and every runtime uses one identical write path;
 no per-runtime modes.
 
-The shipped design (`c040389f8`) satisfies the second decision and
-bounds what the first one loses.
+The shipped design (`c040389f8`) satisfies the second decision and bounds what the first one loses.
 The 32 KiB cap flush runs synchronously inside `write` itself,
 on the caller's stack,
 so even a wedged main thread that keeps logging can never hold more
 than one batch of unpersisted records:
 the hang-class loss is capped at 32 KiB of tail,
 not unbounded buffering.
-`warn`-or-worse records flush themselves and everything buffered ahead
-of them synchronously,
+`warn`-or-worse records flush themselves and everything buffered ahead of them synchronously,
 so no record at or before a logged failure is ever in the window.
 The residual exposure versus per-record writes is exactly:
 `debug`/`trace`/`info` records younger than the last flush trigger,
 at most one batch,
-lost only when the process dies with no further JS and no lifecycle
-event.
+lost only when the process dies with no further JS and no lifecycle event.
 Chromium and OS crashes,
- where the window also bites,
+where the window also bites,
 are the rarest class and already lossy at layers below us
 (async mojo `Put`,
- 5 s disk-commit batching).
+5 s disk-commit batching).
 
 ## What does not work
 
@@ -663,75 +611,61 @@ are the rarest class and already lossy at layers below us
    `Storage` is `[Exposed=Window]`;
   workers get IndexedDB and OPFS instead,
   and a worker cannot touch the tab's `sessionStorage` at all,
-  so posting records to a worker just moves the write back via
-  `postMessage`.
+  so posting records to a worker just moves the write back via `postMessage`.
 - Making the sink "more async" (returning promises,
    `queueMicrotask`,
   awaiting before `setItem`):
-  the storage call still runs on the main thread in the same turn or a
-  later one;
+  the storage call still runs on the main thread in the same turn or a later one;
   scheduling shuffles when,
    never where.
   The current `write` returns an already-settled promise,
   so callers were never waiting on it to begin with.
-- Replacing the session-storage sink with the OPFS sink to save main
-  thread:
-  measured OPFS enqueue is about 15.9 µs per record versus 4.9 µs for
-  `setItem`,
+- Replacing the session-storage sink with the OPFS sink to save main thread:
+  measured OPFS enqueue is about 15.9 µs per record versus 4.9 µs for `setItem`,
   so per-record it spends more main-thread time,
    not less.
-- Rejecting election under Node instead of batching (the `583f1c25b`
-  approach,
+- Rejecting election under Node instead of batching (the `583f1c25b` approach,
    since reverted):
-  it judged the process-local store worthless and so priced uniform
-  cross-runtime behavior at zero;
-  the standing decision values availability plus one identical write
-  path everywhere,
+  it judged the process-local store worthless and so priced uniform cross-runtime behavior at zero;
+  the standing decision values availability plus one identical write path everywhere,
    and the buffered path makes that affordable,
-  so runtime-brand rejection solved the cost by discarding the
-  capability instead of fixing the cost.
+  so runtime-brand rejection solved the cost by discarding the capability instead of fixing the cost.
 - Per-record `requestIdleCallback` scheduling:
-  pays scheduling overhead per record without amortizing the storage
-  call,
+  pays scheduling overhead per record without amortizing the storage call,
    and reorders records;
   deferral only helps combined with batching,
-   where it is the flush
-  trigger.
+   where it is the flush trigger.
 
 ## Upstream filing decision
 
 `.out-of-scope/` was checked
 (`bun-install`,
- `cargo-workspace`,
- `claude-code-upstream-bugs`,
+`cargo-workspace`,
+`claude-code-upstream-bugs`,
 `codex-harness`,
- `jsr`,
- `lightningcss`,
+`jsr`,
+`lightningcss`,
 `low-impact-typescript-formatting`,
- `module-es-monolith`,
+`module-es-monolith`,
 `pi-gpt55-long-context`,
- `terminal-title-fork-parity-tests`,
+`terminal-title-fork-parity-tests`,
 `typescript-project-references`);
 no exemption covers web storage or the WHATWG HTML spec.
 
-Walking the six constraints against upstream (the WHATWG HTML spec and
-the engines implementing it):
+Walking the six constraints against upstream (the WHATWG HTML spec and the engines implementing it):
 
 1.  **Is it really upstream's fault?**
     No.
     Synchronous,
      Window-only web storage is the specified design,
     and the spec explicitly declines coordination machinery
-    ("authors are encouraged to assume that there is no locking
-    mechanism").
-    The platform's answer to "I need async storage" is IndexedDB and
-    OPFS,
+    ("authors are encouraged to assume that there is no locking mechanism").
+    The platform's answer to "I need async storage" is IndexedDB and OPFS,
      which exist and which we already use.
 2.  **Can upstream fix it?**
     No.
     `setItem` is an `undefined`-returning setter;
-    making it asynchronous or promise-returning breaks every existing
-    caller on the web.
+    making it asynchronous or promise-returning breaks every existing caller on the web.
     This is the architectural-impossibility case the constraint names.
 3.  **Are they supporting this use case?**
     Synchronous small-value storage,
@@ -745,41 +679,33 @@ the engines implementing it):
 5.  **Will they likely fix it?**
     Not evaluated further;
      constraints 1 and 2 already fail.
-6.  **Have we prototyped a minimal fix compatible with their
-    architecture?**
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Not applicable;
      there is nothing upstream to fix.
-    The consumer-side batching workaround in this doc is the fix at our
-    boundary.
+    The consumer-side batching workaround in this doc is the fix at our boundary.
 
 Decision:
 nothing to file and nothing to comment;
-the behavior is correct by design and the remediation is entirely
-consumer-side.
+the behavior is correct by design and the remediation is entirely consumer-side.
 No draft issue is kept.
 
 ## Key takeaway
 
 Fire-and-forget hides latency,
- not CPU:
-any sink work before the first genuine await runs on the caller's
-thread,
+not CPU:
+any sink work before the first genuine await runs on the caller's thread,
 and for web storage that is all of it,
- about 5 µs per record in
-Chromium 149 and about 15 µs on Node 26.
-The shipped answer (`c040389f8`) is election by probe alone plus one
-uniform buffered write path on every runtime:
+about 5 µs per record in Chromium 149 and about 15 µs on Node 26.
+The shipped answer (`c040389f8`) is election by probe alone plus one uniform buffered write path on every runtime:
 one `setItem` per byte-capped batch
 (32 KiB lands in the flat bottom of the curve,
- 3x to 60x cheaper per
-record;
- a fixed record count is the wrong knob,
- since ~100 KiB+
-flushes cost more per record than not batching),
+3x to 60x cheaper per record;
+a fixed record count is the wrong knob,
+since ~100 KiB+ flushes cost more per record than not batching),
 flushed synchronously in-write at the cap and on `warn`-or-worse,
 by unref'd 250 ms deadline,
- on `pagehide`/hidden,
- and on `flush()`.
+on `pagehide`/hidden,
+and on `flush()`.
 The in-write cap flush is what keeps the humility principle satisfied:
 a wedged main thread can never hold more than one batch of tail.
 The measured surprise held and drove the follow-up:

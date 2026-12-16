@@ -1,0 +1,264 @@
+Second pass (same vendor), not an independent review; unapproved and non-final
+
+This is a partial read. I was told I passed the 200,000 token limit and stopped reading. Every statement below was looked up
+at the place named; the last section says exactly what I did not read. Main was `fa7bae1e36` when I read; the draft read
+`351aa1fe18`, which is an ancestor of it by 120 commits. Where a line number differs between the two trees, both are given.
+The owner is called they.
+
+## Subject 1 (issue 6440): whole toolchain folder by free space, beside a build unit by age
+
+### Verdict: DO NOT ASK: ONE STATED SENTENCE (moderate confidence; the corrected question is given below if you ask anyway)
+
+Reason, from what I read. The two older answers stand: I found no record that withdraws or narrows them
+(`rg` over `doc/decision/` for the folder step's own words returned the two records the draft quotes and no third; the
+questions file `doc/handover/questions-for-the-owner.md` has no hit for 6440, `toolchain folder`, `296 GiB`, `free space`
+or `retiring`; the units proposal `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md` does not mention
+the branch or free space). The only new fact is a disagreement over a folder last built into more than six hours ago that
+holds a unit read inside the two-day bar. By the draft's own account nobody has met that state (no pass is said to run;
+I did not check that) and what it costs is a rebuild of the units, which the approval of 2026-11-15 ("pinned toolchains
+included when old") already accepted. Under `SZ1` to `SZ3` and `QGR` that is one stated sentence with the veto open, not a round.
+
+The sentence: "The owner's answers of 2026-11-13 and 2026-11-15 for removing whole toolchain folders by free space stand,
+because no later record names or narrows them; where that removal and the two-day unit bar disagree, the removal governs
+under low free space and costs a rebuild of the units in the folder, which the 2026-11-15 approval accepted; the branch is
+built on that reading under the review-and-merge bar of issue 6440, the disagreement is stated in the package SPEC, and the
+owner's veto is open."
+
+### Corrections (8)
+
+1. Wrong time for the 296 GiB approval. The draft says it was "written down at 2026-11-15T20:40:01-05:00". In
+   `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md` the stamp `2026-11-15T20:40:01-05:00` is at line 67
+   and belongs to the later paragraph "Rounds fifteen to seventeen". The 296 GiB answer (lines 53-57, which are right) was
+   moved from the old handover section "Answers of the evening, the long sitting (2026-11-15, asked from about 19:22 after
+   the owner's 'Ask me all the questions now.', written here at 19:44:14-05:00)" (old handover at `c84e2f1dbf`, line 45892).
+   The record lines 53-57 carry no stamp of their own.
+2. The 2026-11-29 quotes are the session's words, not the owner's. In
+   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` the owner's
+   words are line 1211: "Turn on relatime for the dataset." The sentence the draft quotes at 1218-1223 (it starts at 1219)
+   follows "What it is, measured the same hour:", which is the session's description. The bar at line 1235 is introduced at
+   1233 by "The session takes that as the rule's bar, open to the owner's veto:"; `package/cargo-shadow/cli/src/lean_policy.rs`
+   lines 46-48 say the same. The draft calls it "the bar it sets" as the owner's answer. I found no later record of the owner
+   accepting or vetoing the two-day bar (`rg` for `two days old` in `doc/decision/` and the questions file found only lines
+   1231 and 1235).
+3. The 2026-11-28 quote (record `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+   lines 2537-2541, which are right) is the text of the option the owner chose, "Suspend, propose it in lean
+   (Recommended)" (heading line 2524, "The answer:"), not words the owner typed. The question's "you asked for" must say
+   "you chose the option that said". The same record's "What the answer leaves undecided" (lines 2557-2568) has three
+   bullets; the draft quoted only the second (2562-2566) and calls its three sub-points "the three open points". The third
+   bullet (lines 2567-2568: "Whether the cleanup service keeps its other rule for build trees, a worktree gone and
+   seven idle days, beside removal by age.") is the nearest recorded open point to a sibling rule beside age removal and
+   should be named. The folder step is still not named anywhere in that record: confirmed.
+4. The question's first paragraph attributes the session's restatement to the owner. In
+   `doc/decision/mpm-shadow-and-cargo-shadow-clean-up-after-themselves-owner-answers-2026-11-13.md` the owner's words are
+   lines 21-23, "Delete both, watched. and make our mpm-shadow auto cleanup old toolchains by size + last modified time.",
+   and, between lines 23 and 31, "What? Shouldn't it be both? mpm-shadow cleans up after itself, cargo-shadow also cleans up
+   after itself." "The build folders of old toolchains" is the session's restatement at lines 31-36. The drafted question puts
+   no owner word in quotation marks; it must quote these exactly, with 2026-11-13.
+5. The disagreement is wider than the draft says. The commit message of `57a78d9940` (paragraph 2) says "The shadow sets
+   the folder's own time on every build it hands to that toolchain". So any folder last built into more than six hours ago,
+   through the shadow or not, can hold units read inside the two-day bar. The draft's example needs a build that goes around
+   the shadow; the plain case needs none. This is by reading, not run.
+6. Option 2 omits what the folder step was built to avoid, so its "gives up" and the ranking are incomplete. The commit
+   message of `57a78d9940` says the tree pass kept all 62,259 trees because "deciding about a tree costs a walk of it", and
+   `package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs` lines 60-75 (doc of `RUN_ORDER`) record the first run's
+   cost: hours for the units pass, "about 700 of several thousand profile directories in 40 minutes"
+   (`doc/handover/cargo-shadow-lean-build-folders.md` lines 453-455). Option 2 gives up the speed of one `lstat` and one
+   `statvfs` per folder, which matters inside a thirty-minute pass.
+7. Separable decisions are bundled, and Option 2 is a design no record holds. Option 2 invents a free-space trigger inside
+   the units pass; no branch, proposal or answer holds it, and the 2026-11-28 record (lines 2562-2566) says the units
+   proposal's design is not accepted. Option 1 also bundles "no cargo lock" (the draft says the branch takes none; I did not
+   verify that in branch code) with the folder step, while the 2026-11-28 option text asks unit removal "under cargo's own lock".
+   The separable decisions are: may whole-folder removal under low space override the unit bar; is a free-space trigger wanted
+   at all; does the folder step take the cargo lock.
+8. Option 3 says "the branch and its six commits are deleted". That loses the only copy of the mechanism (the issue says
+   885 tests passed at the first review). `XSU` allows deletion only once the content lives elsewhere; the option must say
+   the branch stays on origin unless the owner says delete.
+
+Held and confirmed (no correction): the quotes at `...2026-11-13.md:17-23` and `:31-36`; `...2026-11-15.md:53-57`;
+the two paragraphs quoted from `57a78d9940`; `lean_run_report.rs:29,73,91` (`free_bytes` reported, never acted on, and
+`statvfs` appears nowhere else in `package/cargo-shadow/cli/src`); `lean_run/mechanisms_and_options.rs:76` (`RUN_ORDER`
+holds five); `lean_policy.rs:50,83,88,95,126,137,192` and the 6.5 MB reading at `:157` and README `:3046` at `351aa1fe18`
+(`:3060` on main); `retired_toolchains.rs:61-62`; the control names at `lean_rustup_toolchains_tests.rs:472` and
+`lean_age_plan_tests.rs:386`; the branch at 6 commits ahead of main (I counted 15,077 behind today's main; I did not
+reproduce the draft's 14,979 against `351aa1fe18`); the branch constants (296 GiB, six hours, thirty minutes) in
+`b4984b5749:package/cargo-shadow/cli/src/lean_policy.rs` lines 180, 198, 217. Draft says the package source has no
+free-space rule on main: confirmed by `rg` for `statvfs|available_space|f_bavail`.
+
+### The question as far as I have it (use only if you ask anyway; corrected as above, my options are not on any record)
+
+Header: `Folder step`
+
+Question text: "What happens when the build volume is short of space and the oldest toolchain folder holds units the age rule
+protects? On 2026-11-13 you answered, about the old toolchain folders, 'Delete both, watched. and make our mpm-shadow auto
+cleanup old toolchains by size + last modified time.' and then 'What? Shouldn't it be both? mpm-shadow cleans up after
+itself, cargo-shadow also cleans up after itself.' On 2026-11-15 you chose 'Approve as proposed (Recommended)' for
+'cargo-shadow's cleanup limits (296 GiB free, six hours, thirty minutes, pinned toolchains included when old)'. A branch was
+built to that and never merged: while the volume has under 296 GiB free it removes the whole folder of the toolchain whose
+own time is oldest, keeping the folder the pass runs under, one younger than six hours, and one a running process works in.
+On 2026-11-28 you chose the option 'Suspend, propose it in lean (Recommended)', whose text said 'Then I write a proposal for
+cargo-shadow's cleanup to remove a build unit whole (fingerprint and outputs together) once it was not built for a day,
+under cargo's own lock, have it gate-read, and bring it to you.' On 2026-11-29 you answered 'Turn on relatime for the
+dataset.'; the session then took 'an access time more than two days old' as the bar, open to your veto, and `main` has
+removed units on that bar since. The folder's own time is set only when the shadow hands it a build, so a folder last built
+into seven hours ago can hold a unit read ten minutes ago. Ranking: Stands > Yields > Closed. Stands over Yields because
+it frees a whole folder after one `lstat` and one `statvfs`, where Yields must read units first, and the units pass reached
+about 700 of several thousand profile directories in 40 minutes on its first run. Yields over Closed because Yields still
+gives a short volume space from folders with nothing protected, where Closed gives space back only after two days without
+a read."
+
+Options (two to four; label, then description):
+- `Stands` (Recommended): How it works: the branch is reviewed by another model vendor and merged as approved; under 296
+  GiB free the oldest folder by its own time is renamed into a retiring folder and removed one shard at a time, with a drive
+  reading before and after each, stopping on two slow readings, at thirty minutes, or when space returns. Changes for good:
+  three constants in `lean_policy.rs`, a sixth mechanism in `RUN_ORDER`. Gives up: units read inside the two-day bar in an
+  evicted folder are rebuilt. Example: 290 GiB free, `toolchain/nightly-2026-11-16` last built into seven hours ago, one unit
+  read ten minutes ago; the folder goes, the volume gains its space, that unit compiles again.
+- `Yields`: How it works: the same step, but it first reads the access times of units in a candidate folder and skips any
+  folder holding a unit inside the bar. Changes for good: one extra read per candidate folder. Gives up: the one-`lstat`
+  speed; a volume full of recently read folders gets nothing back. Example: same 290 GiB; the folder is skipped, the next
+  oldest with nothing protected goes. (This option is mine, not on any record, and its read cost is unmeasured.)
+- `Closed`: How it works: nothing is built; the units pass and size caps are the only rules; the branch stays on origin.
+  Gives up: a short volume gets space back only from units unread for two days, by a slow pass; the three approved numbers
+  are never shipped. Example: same 290 GiB; nothing is removed that day.
+
+## Subject 2 (issue 6383, state R9): saved copy of a nested repository a forced clean would delete
+
+### Verdict: DO NOT ASK: A RECORD DECIDES
+
+`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md` lines 481-489: "Delete and log (Recommended)".
+"The clean deletes it as real Git does and the wrapper logs the command and what went; no saved copy." The section is
+"Answers on waking, third round (2026-11-15, written here at 11:07:00-05:00)" (heading line 460, "Two questions through the
+question tool" at 462-463). Lines 449-450 are right. The move was built on 2026-11-11 (commits `97d837cd64` 06:42:04,
+`b5d4dcb27a` 06:41:57, `6c0fabe3b4` 11:32:51), four days before the answer. I searched `doc/decision/` for `saved cop`,
+`Delete and log`, `moves nothing aside`, `no saved copy`: only the 2026-11-12 and 2026-11-15 records answer, none later.
+The handover (`doc/handover/cli-git-rust-implementation.md` about 9872-9876 and 9904) says the same facts. For the other
+state of the same issue (R8) the owner was asked on 2026-12-02, because a later answer of 2026-11-26 kept refusals that
+ride on that reading; I found no such later answer for R9.
+
+The draft's central finding holds: the clone route's preflight does not use the move. `worktree_clone_add_route/
+add_source_the_restore_cannot_prove.rs` imports only `repositories_beneath` (line 34, used at 199, function from 186);
+`rg` for `aside|SavedCopy|discarded|saved_` in `worktree_clone_add_route/` finds no saved-copy symbol. The single production
+caller of `set_nested_repositories_aside` is `policy/policy_linked_worktree_nested_repositories.rs:218`. The round's sentence
+"shares `set_nested_repositories_aside`" (`package/git-policy/cli/doc/the-states-issue-6383-leaves-free-2026-12-02.md:61-62`)
+is wrong by reading.
+
+### Corrections (8)
+
+1. Line drift (the draft's numbers are right at `351aa1fe18`, wrong on main today): `SPEC.md` 27568 is 27616; 27603 is
+   27651; 26299 is 26330; 28463 is 28511; 28474 is 28522; `README.md` 5003 is 5037 (and was 5002 at `351aa1fe18`).
+2. `SPEC.md:27627` is wrong. The sentence "and the audit line carries `outcome` `saved-nested-repository` with one `copies`
+   entry per repository" stood at 27609 at `351aa1fe18` and stands at 27657 today. Line 27626 (27674 today) is the
+   interactive clean's `--no-force -f` transform, which the draft cites correctly elsewhere.
+3. `binary_discard_tests.rs` lines 869, 917, 1151 are 1046, 1094, 1328 on main today (the file changed after
+   `351aa1fe18`); the control name is unchanged.
+4. "Selects the third of the three shapes the owner was shown" is not in the record. Lines 481-489 say the owner "was shown the
+   three records that disagreed ... and the branch's save", which is three records, not three option shapes. Drop it.
+5. `prune_after_save` is not a helper "whose only production caller" is `set_nested_repositories_aside`. Its only
+   production caller is the clean guard itself, `policy_linked_worktree_nested_repositories.rs:220`; `fresh_saved_directory`'s
+   is `discarded_nested_repository.rs:79`. Both are defined in `conflict/conflict_sides.rs:181,212`.
+6. "What the audit line's field is to be called" can be sourced. Both branch tips named by the issue, `be13e799eb` and
+   `54733be64c`, hold `a_clean_that_would_delete_a_nested_repository_deletes_it_and_names_it`
+   (`binary_discard_tests.rs:674`), which asserts one line with `"outcome":"logged"`, `"form":"CleanIgnoredOnly"`,
+   `"writtenBeforeGitRuns":true`, `"nestedRepositories":["nested"]`, no copy kept and empty standard error; neither tip contains
+   `set_nested_repositories_aside`. So the work is mostly a port of that behaviour. The name appears in
+   `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/mechanical-checks-of-the-held-closings.txt`
+   lines 330 and 520 as a name not on main. A session addition of 2026-11-12, open to veto, also says a nested repository that
+   goes is logged "with its path and the tips of its branches"
+   (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md` lines 104-107, about removals); the round should read it.
+7. The list of work is not the whole of it. Also: `src/native/conflict/discard_audit_record.rs:141,159-160` (outcome
+   `SavedNestedRepository`) and `discard_audit_pins.rs:7,35,98` (a generation holding such a line stays while its copy exists)
+   must keep reading lines already written for copies on disk, or the pruner can drop the audit of a person's only copy;
+   `SPEC.md:622` (today) and the "The folder of saved copies" passage (`SPEC.md` about 28387 today), and `README.md:4953`
+   and `:5056` (today) also speak of saved nested repositories; `source_guard/items_nameable_from_outside_release.txt:2046`
+   lists `set_nested_repositories_aside`. The finder of nested repositories stays (it was extended on 2026-12-02, `f45f2f6dce`).
+8. "A real run met it": the cited run (`doc/planning/cli-git-save-and-go-on-behaviours-and-their-refusals.md` lines 108-111,
+   which are right) is a documented probe of wrapper `0.6.1-alpha.15` on a fixture around 2026-11-12, not a loss of a
+   person's work. Say that. By `SZ1` the remedy still gets a control, because the answer's own effect (deleting the only copy)
+   loses work by design.
+
+### What follows (one paragraph)
+
+One round on issue 6383 makes the forced clean that would delete a nested repository delete it as real Git does, write one
+audit line before Git runs naming the command and the repositories (the branches' `nestedRepositories` line), and keep no copy,
+by the record `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:481-489`. It removes the move and the notice
+that names a place in `policy_linked_worktree_nested_repositories.rs`; decides what becomes of `set_nested_repositories_aside`,
+`prune_after_save` and `fresh_saved_directory`; keeps reading old `saved-nested-repository` lines (corrections 6 and 7); mends the
+SPEC and README passages in correction 1, 2 and 7; takes the branch controls; and leaves the clone route's preflight and the
+interactive clean's transform alone.
+
+## Subject 3 (issue 6427): the two SPEC lines that say an unreadable-folder process keeps its worktree
+
+### Verdict: DO NOT ASK: A RECORD DECIDES
+
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` lines 7226-7247
+(heading "Two answers of 2026-12-02 in the late evening, read at 2026-12-02T21:56:46-05:00", line 7156): the owner chose
+"Keep the code (Recommended)"; option text lines 7229-7232 rewrite the passage to say the guard "judges a process it cannot
+read by mount table and start", and lines 7245-7247: "This answer supersedes the answer of 2026-11-14 for the removal's own
+process and its parents. What follows: one round rewrites the passage of `SPEC.md` the option names and changes no code."
+Only what an option's text stated is decided (line 7162); that text covers both bullets. Confirmed in code: `worktree_process_inside.rs`
+lines 79 and 120 say what the draft quotes; the controls are at `worktree_process_inside_tests.rs:341, 777, 937, 956`.
+
+### Corrections (7)
+
+1. The answer is recorded under "Issue 6428, entry 8" (heading `#### Issue 6428, entry 8: the code stands, and the specification
+   is rewritten to say what it does`, just before line 7226), not under issue 6427. Issue 6427 is CLOSED (its last comment:
+   the sentence is on main since `f3a66c20ad`, nothing else owed); issue 6428 is OPEN, labels `blockedBy:zfs-route` and
+   `blockedBy:owner-decision`, and its body (line 15) cites "Skip own parent chain". The draft's search note that issue 6428
+   "is not this passage" is wrong. The round should be filed or run under 6428.
+2. Line drift of 10 on main today for `package/git-policy/cli/SPEC.md`: heading 7959 is 7969; "the owner chose" 7968 is 7978;
+   the two bullets 7970-7973 are 7980-7983; the age-rule passage 7980-7992 is 7990-8002; the accepted-gap quote 7987-7989 is
+   7997-7999. The owner's option names `SPEC.md:7959-7976` in the old numbering (7969-7986 today); the round finds it by heading.
+3. The commit `0ddeec6b268` does not exist. The commit is `0deec6b268` (2026-11-30T13:06:49-05:00).
+4. The draft's third met state is wrong. It says a hidden process in a copy of the mount namespace "was read as outside and the
+   worktree was removed under it, which is issue 6824, mended at `0ddeec6b268`". `0deec6b268` introduced the mount-number rule
+   (its message names the screen locker, issue 6321). Issue 6824 (CLOSED) says "Read, not run ... nothing was built or executed";
+   it was mended later (control `a_hidden_process_in_a_copy_of_these_mounts_keeps_the_worktree` came in `9ba027e375`,
+   2026-12-01T13:00:27-05:00; I did not identify the code mend). So that bullet is a read finding, not a met state. The met state
+   is issue 6321 (OPEN, "a locked screen stops every landed-worktree removal"); the routing-table lines the draft cites hold
+   ("Time, not work: while the screen stays locked, every merge that lands a branch leaves that branch's worktree").
+5. The earlier gate read `package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`
+   (lines 125-140 and 484-494) found "no owner answer adopts the mount-number rule". The 2026-12-02 option text is the first
+   that names it, which is why this answer decides it; the draft should say so, and cite that page.
+6. "Accept the gap" is the earlier answer that already narrowed the 2026-11-14 bullet for older processes:
+   `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md` lines 13-14 ("Age rule, gap accepted (Recommended)")
+   and `doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md` line 530 (`2026-11-15T19:16:23-05:00`; the draft only
+   mentions it under "Seen on the way"). The rewritten passage should cite both. The planning lines the draft gives (468-480)
+   hold the 2026-11-30 and 2026-12-01 mount-table measurements; the desktop-services measurement is in
+   `worktree_process_inside.rs:93-98` and the message of `b5e9eb9731`.
+7. The rewrite will say the guard "counts ... its parents". By reading, `worktree_process_inside.rs` has no special case for
+   parents (they are ordinary entries of the process table) and no control names a parent (`rg parent` over
+   `worktree_process_inside_tests.rs` has no hit). State it as by reading; the owner's option keeps only
+   `this_command_working_in_the_folder_keeps_it`.
+
+Also confirmed: the handover says "No round is briefed for either yet" (`doc/handover/cli-git-rust-implementation.md:10117`)
+and still says the order-152 round carries the two lines (`:9809`, `:9902-9905`), so those entries are stale.
+
+### What follows (one paragraph)
+
+One round under issue 6428 (entry 8) rewrites the SPEC passage headed "The removal guard leaves out the command's own chain of
+parents (2026-11-14, answered by 18:19-05:00)" so it says the guard counts the command's own process and its parents and
+judges a process whose folder it cannot read by its mount table and start; it records that this supersedes the 2026-11-14
+answer and why (the option's own words, `...2026-11-29...md:7229-7232` and `:7245-7247`), keeps the cost bullet as the history
+of the superseded answer, points at the passage "A process older than the worktree, and the gap that is accepted" instead of
+repeating it, may take the two doc sentences at `worktree_process_inside.rs:89-92` and `:116` that still call the gap an open
+question, and changes no code and no control.
+
+## What I did not read or run
+
+- I ran nothing of the crates, no build, no test, no `systemctl`. I did not check that the cleanup service is disabled or
+  inactive, nor that no pass has ever removed a unit; the draft's statements on that stand unverified.
+- Subject 1: I read none of the branch's code beyond `lean_policy.rs` constants and the commit messages (so "no cargo lock"
+  and "keeps a folder a running process works in" are the draft's and the issue's words); not the original 2026-11-15 option
+  text as the owner saw it; not the units proposal beyond word searches (7,669 lines); not the 2026-11-28 record outside lines
+  1020-1045, 1285-1305, 2324-2470 and 2499-2568; the questions file only by `rg` for words (no hit for the folder step);
+  `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md` not opened; the draft's "six conflicted files" and the 885
+  tests not checked; I did not reproduce the draft's 14,979 behind count.
+- Subject 2: I did not find the survey of 2026-12-02 that the draft says lists six controls, so "six" is unchecked; I did not
+  look up `0886cd8a84` (the draft's first control commit); I did not open the interactive-clean transform code; I read only the
+  decision function lines 95-130 and 195-250 of `policy_linked_worktree_nested_repositories.rs`.
+- Subject 3: I did not identify the code mend of issue 6824; I did not read the whole of
+  `doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`; the draft's `keep/quote-check.txt`, `keep/main-check.txt`
+  and the report's `keep/` files were not read; the draft's description of its own quote check (36 blocks, 18 checked) is
+  unverified by me.
+- I read all of the draft (966 lines) and its report (225 lines); I read no other file of the owner's machine than those
+  named here. I extracted the old handover at `c84e2f1dbf` into my scratch folder only to read it.

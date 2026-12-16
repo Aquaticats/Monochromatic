@@ -92,8 +92,7 @@ Do not pool unrelated calls' answers.
 #### B: Refine mixed Deny outcomes first
 
 In this example,
-keep only the upload's decision unresolved and spend another review batch
-reconciling its Deny and Ask answers.
+keep only the upload's decision unresolved and spend another review batch reconciling its Deny and Ask answers.
 The tests remain permitted;
 their decision is not reopened.
 If the upload remains unresolved at the budget limit,
@@ -125,8 +124,7 @@ this choice does not change its scheduler.
 Every rule received a valid admitted answer.
 No rule is missing or tied,
 and there is no Deny or Ask.
-Built-in
-contents remain deferred;
+Built-in contents remain deferred;
 this decision must also work without inventing a particular built-in.
 
 Example:
@@ -136,8 +134,7 @@ An ordinary read finishes first-pass review with every effective rule marked not
 
 The read proceeds.
 Any combination containing only Approve and not-applicable can approve,
-including all
-not-applicable.
+including all not-applicable.
 
 - Pro:
   Preserves autonomy when review finds no applicable restriction;
@@ -148,8 +145,7 @@ not-applicable.
 #### B: Require at least one Approve
 
 The read does not auto-approve solely from all-not-applicable answers.
-The system must obtain a positive applicable
-assessment or explain that remaining approval requirement to the human.
+The system must obtain a positive applicable assessment or explain that remaining approval requirement to the human.
 
 - Pro:
   Requires an affirmative rule assessment before automatic execution.
@@ -159,8 +155,7 @@ rule was fully answered.
 
 Ranking:
 A > B,
-because it matches the accepted autonomy baseline and treats complete not-applicable answers as
-resolved evidence.
+because it matches the accepted autonomy baseline and treats complete not-applicable answers as resolved evidence.
 B buys a positive-permission gate at the cost of additional interruptions.
 
 ### Q9: What lets focused follow-ups resolve an earlier rule uncertainty?
@@ -177,68 +172,56 @@ Question generation details follow this choice.
 
 Example:
 The rule says tests may modify only disposable fixtures and must not transfer data externally.
-Its first
-answer ties.
+Its first answer ties.
 Useful follow-ups concern fixture confinement and external transfer.
 
 #### A: Focused facts, then rule reconciliation (recommended)
 
 Batch 1 ties.
 Batch 2 assesses the focused distinctions.
-Batch 3 evaluates this same rule using the new attributed
-findings;
+Batch 3 evaluates this same rule using the new attributed findings;
 code then combines its admitted answer with the other rules.
 
 - Pro:
   Handles arbitrary authored rules without pretending the chosen subquestions exhaust their meaning.
-  Keeps the
-link from evidence to rule explicit.
+  Keeps the link from evidence to rule explicit.
 - Con:
   Uses the final batch for reconciliation,
   leaving one batch of subsidiary questions in this example.
-  A final
-tie still reaches the human.
+  A final tie still reaches the human.
 
 #### B: Code combines an explicit decomposition
 
 Code declares fixture confinement and no external transfer as the complete conditions for this rule,
-then uses their
-admitted answers to discharge it.
+then uses their admitted answers to discharge it.
 Rules without a justified complete decomposition remain unresolved.
 
 - Pro:
   Can resolve represented rules after the focused batch without a separate reconciliation call.
 - Con:
   Requires complete code-owned decompositions.
-  Treating arbitrary prose as an exhaustive checklist would
-silently change the rule.
+  Treating arbitrary prose as an exhaustive checklist would silently change the rule.
 
 #### C: Every follow-up decides the whole rule
 
 The new question examines a concrete distinction,
 such as the actual fixture target,
-but still asks for this rule's
-disposition for the same outer call,
+but still asks for this rule's disposition for the same outer call,
 with its complete snapshot in context.
 Its answer updates that unresolved rule assessment,
-with previous evidence
-retained.
+with previous evidence retained.
 
 - Pro:
-  Avoids child-to-parent inference and leaves another batch available for a different focused whole-rule
-question.
+  Avoids child-to-parent inference and leaves another batch available for a different focused whole-rule question.
 - Con:
   Provides less separation between subsidiary findings and the final interpretation;
-  needs a precise update
-contract to prevent generic paraphrasing or silent evidence replacement.
+  needs a precise update contract to prevent generic paraphrasing or silent evidence replacement.
 
 Ranking:
 A > C > B.
 A makes subsidiary evidence and final interpretation separately inspectable;
-C saves a
-reconciliation round but makes that distinction less explicit.
-C handles arbitrary prose without the exhaustive code
-decomposition B requires.
+C saves a reconciliation round but makes that distinction less explicit.
+C handles arbitrary prose without the exhaustive code decomposition B requires.
 
 ### Q10 withdrawn: Luna allowance is per tool call
 
@@ -253,8 +236,7 @@ no new budget choice is requested.
 
 Shadow work must not delay the tool decision or own execution.
 This concerns delivery state,
-separate from ordinary
-diagnostic logs.
+separate from ordinary diagnostic logs.
 The current logger does not provide durable acknowledgements or a replay queue.
 
 Example:
@@ -263,8 +245,7 @@ Pi closes after the primary result is recorded but before its Span 02 comparison
 #### A: Persist unfinished observations for replay (recommended)
 
 A later session can resume the unfinished observation with the original request identity.
-Attempts remain
-distinguishable;
+Attempts remain distinguishable;
 shutdown does not wait for the remote comparison.
 
 - Pro:
@@ -273,8 +254,7 @@ shutdown does not wait for the remote comparison.
   Requires persistent delivery state,
   duplicate-attempt handling,
   and recovery.
-  Provider failure can still
-prevent eventual completion.
+  Provider failure can still prevent eventual completion.
 
 #### B: Best effort within the current session
 
@@ -301,24 +281,20 @@ Decision records include model-visible inputs,
 outputs,
 rule bindings,
 and fallback reasons.
-Existing guidance
-prefers compression or archiving over unexplained deletion,
+Existing guidance prefers compression or archiving over unexplained deletion,
 but has not selected an age limit.
-Shared logger
-ownership remains unchanged.
+Shared logger ownership remains unchanged.
 
 Example:
 A past decision is being investigated after its session has long ended.
-The complete inputs are needed to
-reconstruct why it was made.
+The complete inputs are needed to reconstruct why it was made.
 
 #### A: Retain until explicitly removed (recommended)
 
 Keep complete evidence,
 compressing or archiving inactive files.
 Age alone does not delete it;
-storage-pressure
-behavior is a separate choice.
+storage-pressure behavior is a separate choice.
 
 - Pro:
   Supports later investigations without guessing a useful retention duration.
@@ -329,8 +305,7 @@ behavior is a separate choice.
 
 Delete evidence older than a user-selected duration.
 Choose the duration in the next round;
-no numeric limit is
-assumed here.
+no numeric limit is assumed here.
 
 - Pro:
   Bounds how long old context is retained and reduces accumulation.
@@ -341,23 +316,19 @@ assumed here.
 Ranking:
 A > B,
 because it follows the recorded preference for preserving investigation evidence.
-B provides
-automatic data minimization but permanently limits retrospective diagnosis.
+B provides automatic data minimization but permanently limits retrospective diagnosis.
 
 ### Q13: When evidence storage reaches its limit, preserve old records or new capture?
 
 Compression and inactive-file archiving happen before pressure handling.
-The eventual byte limit should follow
-measured record volumes;
+The eventual byte limit should follow measured record volumes;
 this question chooses behavior at that limit.
-Neither option blocks tool execution because
-logging is full.
+Neither option blocks tool execution because logging is full.
 
 Example:
 The evidence store is full,
 existing records are within the chosen retention policy,
-and another decision
-needs to be recorded.
+and another decision needs to be recorded.
 
 #### A: Preserve old evidence; report capture gaps (recommended)
 
@@ -386,8 +357,7 @@ Active files are not removed.
 Ranking:
 A > B,
 because existing guidance favors preserving investigation evidence over automatic deletion.
-B favors
-continuous recent evidence at the explicit cost of losing older records.
+B favors continuous recent evidence at the explicit cost of losing older records.
 
 ## Dependent work after the answers
 

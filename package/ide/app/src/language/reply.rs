@@ -1,7 +1,10 @@
 //! Requests the interface thread can make and the one-shot replies it polls for.
 
 /// Every reply names the displayed text and the server process it answers.
-use super::identity::{DocumentStamp, ServerIdentity};
+use super::identity::{
+    DocumentStamp,
+    ServerIdentity,
+};
 /// Refused targets carry their reason instead of disappearing.
 use super::target::TargetRefusal;
 /// What:
@@ -18,12 +21,10 @@ use std::path::PathBuf;
 
 /// What:
 ///  A plain `enum` without data is a closed set of names.
-///  `Copy` lets values be passed
-///       around like numbers.
+///  `Copy` lets values be passed around like numbers.
 /// Why:
 ///  These are the three position requests of the accepted scope;
-///  hints and diagnostics
-///      are latest-value state,
+///  hints and diagnostics are latest-value state,
 ///  not one-shot replies.
 ///
 /// In TS you'd write (pseudocode):
@@ -83,8 +84,7 @@ pub struct OpenTarget {
     ///  `Option<(usize, usize)>` is "a pair of character offsets,
     ///  or nothing".
     /// Why:
-    ///  Offsets exist only when the target text could be read and the server's line exists
-    ///      in it;
+    ///  Offsets exist only when the target text could be read and the server's line exists in it;
     ///  the line number alone still allows navigation.
     ///
     /// In TS you'd write (pseudocode):
@@ -150,8 +150,7 @@ pub struct HoverText {
 pub enum RequestFailure {
     /// The server answered with a protocol error.
     ///  `i64` is a signed 64-bit integer;
-    ///  protocol
-    /// error codes are negative.
+    ///  protocol error codes are negative.
     Rpc {
         /// JSON-RPC error code,
         ///  for example `-32603`.

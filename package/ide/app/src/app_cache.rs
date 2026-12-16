@@ -5,8 +5,7 @@
 //!  One function that both language-server state and unpacked parser libraries build on.
 //! Why:
 //!  The application may keep private cache files outside the project (scope decision),
-//!  and two
-//!      copies of the rule for finding that directory could drift apart.
+//!  and two copies of the rule for finding that directory could drift apart.
 
 /// An owned path:
 ///  callers join further names onto the cache directory.
@@ -72,8 +71,7 @@ fn home_cache() -> Option<PathBuf> {
 ///  The XDG base directory specification names `$XDG_CACHE_HOME`,
 ///  falling back to `~/.cache`,
 ///      and says relative values are invalid and must be ignored.
-///  An owned path is returned because
-///      callers join further names onto it.
+///  An owned path is returned because callers join further names onto it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

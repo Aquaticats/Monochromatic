@@ -9,8 +9,7 @@
 
 ## Research boundary
 
-The coordinator transferred this area after the completed
-[reuse campaign](depot-reuse-strategy-research.md).
+The coordinator transferred this area after the completed [reuse campaign](depot-reuse-strategy-research.md).
 The source remains `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 Main-worktree changes are documentation and evidence only;
 executable harnesses use the retained,
@@ -18,8 +17,7 @@ solely owned `research/depot-reuse-20261018` worktree.
 
 ## Final execution status
 
-The admitted Rust queue is complete at frozen application source
-`e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
+The admitted Rust queue is complete at frozen application source `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 All owned cloud jobs are terminal.
 The final conservative compute proxy is USD 4.213,
 leaving USD 0.787 under the USD 5 ceiling.
@@ -54,8 +52,7 @@ the original adapter attribution is preserved with the correction.
   for 30 Git reports and 1,140 testcase elements.
   The original adapter's wrong failure names remain retained as superseded evidence.
   These mutation baselines do not erase the separate full Git suite's two known failures.
-- Truepeak's release `--all-features` owner passed 89 cases with two intentional skips
-  out of 91 enumerated.
+- Truepeak's release `--all-features` owner passed 89 cases with two intentional skips out of 91 enumerated.
   This is separate from the earlier no-default-features BuildKit library producer.
 - Both benchmark sidecars completed their full unchanged workloads twice in `hzfbgz4xq7`.
   Regex processed 3,783,920 lines per repetition.
@@ -76,8 +73,7 @@ account setting or subscription was changed by the final consumers.
 
 ### Remaining coverage boundaries
 
-The regex default suite intentionally skips
-`pathological_nested_repetition_terminates_without_oom`:
+The regex default suite intentionally skips `pathological_nested_repetition_terminates_without_oom`:
 `tests/integration.rs:547` documents its slower two-pattern regression.
 Its fixed case was not separately selected;
 bounded fuzzing is a distinct runtime boundary.
@@ -86,8 +82,7 @@ are exercised by their parent subprocess tests and are not added as new Nextest 
 Truepeak's ignored `bench_cold_write` requires the `bench:cache` owner
 and an explicitly admitted real-disk `CACHE_BENCH_DIR`;
 no storage-durability benchmark is claimed.
-The Truepeak sidecar's bare `cargo run` owner remains ambiguous between two binaries
-without `default-run`;
+The Truepeak sidecar's bare `cargo run` owner remains ambiguous between two binaries without `default-run`;
 actual benchmark execution selected the produced benchmark binary explicitly.
 Its real-audio collector was not exercised by synthetic-bin fixtures.
 The separate full Git-policy suite retains two current-source failures.
@@ -119,8 +114,7 @@ The tracked immutable tree contains the same manifest paths and no root `Cargo.t
 Those are source inventory facts,
 not passing test or build credit.
 
-The first metadata pass stopped when Python 3.14's `tomllib` rejected
-`package/ide/app/Cargo.toml:68` with
+The first metadata pass stopped when Python 3.14's `tomllib` rejected `package/ide/app/Cargo.toml:68` with
 `Invalid initial character for a key part (at line 68, column 105)`.
 That line uses an inline-table trailing comma.
 The repository already documents this
@@ -132,8 +126,7 @@ Any use here is an inventory probe,
 not a proposed production tooling replacement.
 
 Cargo 1.98.1 accepts all four manifests rejected by Python 3.14.8's TOML parser.
-The complete source catalog (`../audit/depot-rust-coverage-2026-10-18.catalog.json.gz`)
-retains raw manifests,
+The complete source catalog (`../audit/depot-rust-coverage-2026-10-18.catalog.json.gz`) retains raw manifests,
 owning Mise tasks,
 lock identities and tracked source hashes.
 Cargo-normalized absolute paths are paired with resolved repository-relative dependencies.
@@ -200,8 +193,7 @@ Its execution classifications are:
 - `package/music-player/android-app/rust`:
   Android producer receipts (`depot-complete-coverage-android-junit-execution.json.gz`)
   retain JNI/ELF/APK production at the frozen source.
-  Its 1,289 JVM cases and
-  [headful device consumer](../audit/depot-android-consumer-2026-10-18.evidence.json)
+  Its 1,289 JVM cases and [headful device consumer](../audit/depot-android-consumer-2026-10-18.evidence.json)
   are consumer boundaries,
   not standalone Rust unit-test counts.
 - `package/nested-wayland-session/cli`,
@@ -286,8 +278,7 @@ Release-file presence by itself is not counted as that consumer passing.
 
 ## Completed consumers and retained failures
 
-The [evidence ledger](../audit/depot-rust-coverage-2026-10-18.evidence.json)
-binds provider run metadata,
+The [evidence ledger](../audit/depot-rust-coverage-2026-10-18.evidence.json) binds provider run metadata,
 command logs,
 source hashes,
 JUnit and artifact member hashes.
@@ -797,8 +788,7 @@ That description was too strong:
 Git archive calls working-tree conversion before writing regular files.
 The executed archive is 602,992,640 bytes,
 with SHA-256 `47698c6be07012ab111e7586c1fd23d8b1f610ca5d3f570e53147da9a30ad368`.
-A same-image audit now checks every member and any LFS materialization
-against its content-addressed frozen source.
+A same-image audit now checks every member and any LFS materialization against its content-addressed frozen source.
 Actual benchmark job `hzfbgz4xq7` uses harness `111910f0352b0e65e8f3f0befa61282915b90e2c`.
 
 At this checkpoint completed compute proxy is USD 3.4492,
@@ -873,8 +863,7 @@ The full unchanged grid selected window count `14`,
 threshold `60` seconds and margin `0.300` dB.
 Decoded budget was `1,440` seconds against target `4,359`.
 Both repetitions emitted 24 valid feature rows,
-8,704 bytes and SHA-256
-`6b353d33aa7b2acda2090abfa6f4d69b71fb15a9ea5096d80bc6d144c7723cbd`.
+8,704 bytes and SHA-256 `6b353d33aa7b2acda2090abfa6f4d69b71fb15a9ea5096d80bc6d144c7723cbd`.
 Their container intervals were 0.1942 and 0.1957 seconds.
 The feasible no-classifier branch also produced actual ranked output.
 This closes winning/output emission for the synthetic fixture,
@@ -931,12 +920,9 @@ They first invoke the registry and tool-admission tasks in the same task-util pa
 The prepared image manifest is `/opt/depot-reuse-20261018-r1/image-manifest.json`.
 The real Archil mount is `/mnt/aquaticats-monochromatic-reuse-20261018-scanner-target-trusted-r1`.
 Its producer publishes `scanner-target.json` and `scanner-target.tar.zst` only after real tests and controls pass.
-The manifest is also retained as
-`.research-reuse/receipts/scanner-success-only-target-manifest.json`.
-Reader admission independently pins manifest SHA-256
-`e8f233474e03ca54e18f59fe02dc2020a3fd942623b228e643ae046ee953569c`
-and archive SHA-256
-`c0ebdf4d623deaad706d1aee02e57245bfc29994d935ad1a3780f67df08513f5`.
+The manifest is also retained as `.research-reuse/receipts/scanner-success-only-target-manifest.json`.
+Reader admission independently pins manifest SHA-256 `e8f233474e03ca54e18f59fe02dc2020a3fd942623b228e643ae046ee953569c`
+and archive SHA-256 `c0ebdf4d623deaad706d1aee02e57245bfc29994d935ad1a3780f67df08513f5`.
 The archive contains 128391415 compressed bytes.
 
 The manifest binds absolute workspace and target paths,
@@ -965,8 +951,7 @@ No target-reader repetition spread was measured in the original campaign.
 Run `221vdm1f21` used harness `a85e204f078db540c2a292342000ce5423bb8338`
 and `.depot/workflows/rust-truepeak-all.yml`.
 Its exact task is `//package/monorepo-task/core-exec:research:rust:truepeak`,
-implemented in `package/monorepo-task/core-exec/bin/rust-truepeak-all.mjs`
-with `rust-bounded-profile.mjs`.
+implemented in `package/monorepo-task/core-exec/bin/rust-truepeak-all.mjs` with `rust-bounded-profile.mjs`.
 The adapter executes the release/all-features boundary of `//package/music-player/truepeak-core:test`:
 locked fetch followed by locked/offline release/all-features Nextest with complete failure reporting.
 Its dedicated JUnit configuration records every skip and output,
@@ -996,8 +981,7 @@ so a new repeated driver must preserve each original result and declare that cac
 The raw AMD64 XML is retained in `depot-rust-coverage-2026-10-18.receipts.json.gz`.
 Walk its nested `previous` objects to the extension whose `run.run_id` equals `221vdm1f21`.
 In that extension,
-`selected[".research-rust-truepeak-all/receipts/nextest/default/truepeak-all.xml"]`
-is the original XML string.
+`selected[".research-rust-truepeak-all/receipts/nextest/default/truepeak-all.xml"]` is the original XML string.
 The current bundle has eight `previous` levels before that extension.
 The ARM64 workload owner received this selector to compare all actual case identities,
 not only aggregate counts.

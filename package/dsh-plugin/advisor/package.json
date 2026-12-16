@@ -1,15 +1,16 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/dsh-plugin-advisor",
   "description": "In-process DSH Advisor plugin: consults scoped reviewer models through ctx.llm with the unified pi-advisor.json config, the advisor tool, and /advisor command parity",
   "type": "module",
   "private": true,
   "version": "0.0.1",
   "engines": {
-    "dsh": "0.2.2-rc.1"
+    "dsh": "0.2.2-rc.3"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/dsh-plugin/advisor"
   },
   "exports": {
@@ -84,6 +85,7 @@
     "@deepseek-ai/dsh-attachment": "catalog:",
     "@deepseek-ai/dsh-brand": "catalog:",
     "@deepseek-ai/dsh-commands": "catalog:",
+    "@deepseek-ai/dsh-error": "catalog:",
     "@deepseek-ai/dsh-fs": "catalog:",
     "@deepseek-ai/dsh-llm": "catalog:",
     "@deepseek-ai/dsh-ptc-runtime": "catalog:",
@@ -111,5 +113,6 @@
     "@types/node": "catalog:",
     "typebox": "catalog:",
     "typescript": "catalog:"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/dsh-plugin/advisor"
 }

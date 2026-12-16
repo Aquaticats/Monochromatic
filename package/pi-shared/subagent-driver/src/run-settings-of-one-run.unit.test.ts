@@ -24,8 +24,11 @@ import {
   IDLE_SECONDS_OF_A_RUN,
   GitCommandFailedError,
   NEURALWATT_STANDARD,
+  NEURALWATT_KIMI_FLEX,
   NO_FINISHED_RUN,
   NO_WORKTREE_BRANCH,
+  OPENCODE_GO,
+  POOL_LIMITS_VARIABLE,
   RUNS_OF_ONE_KIND_TO_TRUST,
   SessionFileUnreadableError,
   TURN_CAP_MARGIN,
@@ -35,7 +38,8 @@ import {
   type GitRunner,
   finishedTurnsIn,
   kindOfRun,
-  WORKTREE_ADD_TIMEOUT_MILLISECONDS,
+  WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
+  quietWindowsOf,
   makeWorktree,
   nextRunNumber,
   parseWorktreeLauncherOptions,
@@ -85,12 +89,22 @@ function answered(status: number, stdout = '',): CommandOutput {
  */
 function standInGit(answers: readonly CommandOutput[],): {
   readonly git: GitRunner;
-  readonly asked: { readonly words: readonly string[]; readonly folder: string; readonly timeoutMilliseconds?: number }[];
+  readonly asked: {
+    readonly words: readonly string[];
+    readonly folder: string;
+    readonly timeoutMilliseconds?: number;
+    readonly silenceWindows?: unknown;
+  }[];
 } {
   /**
    What git was asked.
    */
-  const asked: { readonly words: readonly string[]; readonly folder: string; readonly timeoutMilliseconds?: number }[] = [];
+  const asked: {
+    readonly words: readonly string[];
+    readonly folder: string;
+    readonly timeoutMilliseconds?: number;
+    readonly silenceWindows?: unknown;
+  }[] = [];
   return {
     asked,
     git: async function gitIn(request,) {
@@ -98,6 +112,7 @@ function standInGit(answers: readonly CommandOutput[],): {
         words: request.words,
         folder: request.folder,
         ...(request.timeoutMilliseconds === undefined ? {} : { timeoutMilliseconds: request.timeoutMilliseconds, }),
+        ...(request.silenceWindows === undefined ? {} : { silenceWindows: request.silenceWindows, }),
       },);
       return answers[Math.min(asked.length, answers.length) - 1] ?? answered(0,);
     },
@@ -298,11 +313,17 @@ await describe({
           fn: async () => {
             await using folder = await makeFolder();
             await mkdir(join(folder.path, 'a-1',), { recursive: true, },);
-            await writeFile(join(folder.path, 'a-1', 'summary.json',), JSON.stringify({ sessionStats: { sessionFile: '/s.jsonl', }, },),);
+            /**
+             The session file that summary names, which a start hands Pi only when it is an ordinary file: Pi opens a path that is
+             not there as a new, empty session, so a file that is gone is no session to continue.
+             */
+            const sessionFile = join(folder.path, 'a-session.jsonl',);
+            await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a', cwd: folder.path, },)}\n`,);
+            await writeFile(join(folder.path, 'a-1', 'summary.json',), JSON.stringify({ sessionStats: { sessionFile, }, },),);
             expect(await sessionFileOfRun({
               runsFolder: folder.path,
               runFolder: 'a-1',
-            },),).toBe('/s.jsonl',);
+            },),).toBe(sessionFile,);
             try {
               await sessionFileOfRun({
                 runsFolder: folder.path,
@@ -341,6 +362,7 @@ await describe({
               runFolder: '/runs/copy-route-4',
               workingFolder: '/repo/.claude/worktrees/pi-copy-route',
               promptFile: '/runs/copy-route-prompt.md',
+              scratchFolder: '/home/a/temp/agent/copy-route-scratch',
               provider: 'neuralwatt',
               model: 'deepseek-v4.1-flash',
               idleSeconds: IDLE_SECONDS_OF_A_RUN,
@@ -349,14 +371,18 @@ await describe({
             expect(command.command,).toBe('systemd-run',);
             expect(command.words,).toEqual([
               '--user',
+              '--slice=agent-work.slice',
               '--wait',
               '--unit=pi-copy-route.service',
               '--collect',
+              '--expand-environment=no',
               `--property=RuntimeMaxSec=${String(7_200 + UNIT_GRACE_SECONDS,)}`,
               '--property=MemoryMax=12G',
+              '--property=MemorySwapMax=12G',
               '--property=CPUQuota=800%',
               `--property=TasksMax=${String(3_000,)}`,
               `--property=IOWeight=${String(UNIT_IO_WEIGHT,)}`,
+              '--property=OOMPolicy=continue',
               '--setenv=PATH=/mise/bin:/usr/bin',
               '--setenv=HOME=/home/a',
               '/mise/bin/node',
@@ -364,6 +390,7 @@ await describe({
               '--run-folder=/runs/copy-route-4',
               '--working-folder=/repo/.claude/worktrees/pi-copy-route',
               '--prompt-file=/runs/copy-route-prompt.md',
+              '--scratch-folder=/home/a/temp/agent/copy-route-scratch',
               '--provider=neuralwatt',
               '--model=deepseek-v4.1-flash',
               '--wall-seconds=7200',
@@ -372,6 +399,155 @@ await describe({
             ],);
           },
         },),
+        it({
+          name: 'caps the unit\'s swap at the memory value it was given, so the whole allowance is twice that value and no constant decides it',
+          fn: async () => {
+            /**
+             One run's unit words, drawn with the memory value the caller asked for.
+
+             @param memory - the memory the run asked for, as systemd writes a size
+
+             @returns the words the unit is started with
+             */
+            function wordsFor(memory: string,): readonly string[] {
+              return unitCommandOf({
+                runName: 'copy-route',
+                cpuPercent: 800,
+                memory,
+                taskCount: 3_000,
+                wallSeconds: 7_200,
+                pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+                home: '/home/a',
+                node: '/mise/bin/node',
+                driverEntry: '/pkg/src/drive-pi-subagent.ts',
+                runFolder: '/runs/copy-route-4',
+                workingFolder: '/repo/.claude/worktrees/pi-copy-route',
+                promptFile: '/runs/copy-route-prompt.md',
+                scratchFolder: '/home/a/temp/agent/copy-route-scratch',
+                provider: 'neuralwatt',
+                model: 'deepseek-v4.1-flash',
+                idleSeconds: IDLE_SECONDS_OF_A_RUN,
+                turnCap: 400,
+              },).words;
+            }
+            // Two memory values, because a swap cap written as one constant would pass a test that asked for one of them: a unit
+            // whose swap cap did not follow its memory value is a unit whose whole allowance stopped being twice what it asked for.
+            expect(wordsFor('12G',),).toContain('--property=MemorySwapMax=12G',);
+            expect(wordsFor('1G',),).toContain('--property=MemorySwapMax=1G',);
+            // The cap is the memory value's own string: a run given a size systemd reads as a percentage or as bytes gets a swap cap
+            // of the same size, and nothing here parses, rounds or re-renders it.
+            expect(wordsFor('50%',),).toContain('--property=MemorySwapMax=50%',);
+            expect(wordsFor('3145728',),).toContain('--property=MemorySwapMax=3145728',);
+          },
+        },),
+        it({
+          name: 'keeps the unit running when the kernel kills one process of it, so one runaway command costs that command and not the run',
+          fn: async () => {
+            expect(unitCommandOf({
+              runName: 'copy-route',
+              cpuPercent: 800,
+              memory: '12G',
+              taskCount: 3_000,
+              wallSeconds: 7_200,
+              pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+              home: '/home/a',
+              node: '/mise/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: '/runs/copy-route-4',
+              workingFolder: '/repo/.claude/worktrees/pi-copy-route',
+              promptFile: '/runs/copy-route-prompt.md',
+              scratchFolder: '/home/a/temp/agent/copy-route-scratch',
+              provider: 'neuralwatt',
+              model: 'deepseek-v4.1-flash',
+              idleSeconds: IDLE_SECONDS_OF_A_RUN,
+              turnCap: 400,
+            },).words,).toContain('--property=OOMPolicy=continue',);
+          },
+        },),
+        it({
+          name: 'starts the run unit in the slice where this machine counts agent work, beside the word that asks for the user manager',
+          fn: async () => {
+            /**
+             The word that puts the unit in the slice, as `AGENTS.md` rule `RXS` and
+             `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` write its name.
+
+             It is written here rather than taken from the constant the command builds it from: a test that imported a name `main`
+             does not export would fail to load at all, and this case has to fail on `main` as an assertion about the words.
+             */
+            const SLICE_WORD = '--slice=agent-work.slice';
+            /**
+             What starting one run answers, with nothing of the request changing: the slice is the unit's own, so every run carries
+             it.
+             */
+            const command = unitCommandOf({
+              runName: 'copy-route',
+              cpuPercent: 800,
+              memory: '12G',
+              taskCount: 3_000,
+              wallSeconds: 7_200,
+              pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+              home: '/home/a',
+              node: '/mise/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: '/runs/copy-route-4',
+              workingFolder: '/repo/.claude/worktrees/pi-copy-route',
+              promptFile: '/runs/copy-route-prompt.md',
+              scratchFolder: '/home/a/temp/agent/copy-route-scratch',
+              provider: 'neuralwatt',
+              model: 'deepseek-v4.1-flash',
+              idleSeconds: IDLE_SECONDS_OF_A_RUN,
+              turnCap: 400,
+            },);
+            // A unit that names no slice lands in `app.slice` beside the desktop's applications: on 2026-11-30 at 08:49 (-05:00),
+            // with thirty-two rounds running, every round's unit answered `app.slice` (issue 6749). This unit is the round's own, so
+            // it is the one that read measured.
+            expect(command.words,).toContain(SLICE_WORD,);
+            expect(command.words.indexOf(SLICE_WORD,),).toBe(command.words.indexOf('--user',) + 1,);
+          },
+        },),
+        it({
+          name: 'hands a braced name, a whole bare name and a double dollar to the driver unchanged, with the expansion switched off in front of them',
+          fn: async () => {
+            /**
+             The three forms `systemd-run` reads as a grammar of its own, one per path a run is started with.
+
+             The braced name is built from the dollar sign rather than written as a plain string, because
+             `no-template-curly-in-string` reads a `${NAME}` in a string as a placeholder someone forgot to interpolate, and here the
+             characters themselves are the value: `systemd-run` hands a path holding them on unchanged, which is what the test asks.
+             */
+            const DOLLAR = '$';
+            const forms = [`${DOLLAR}{NAME}`, `${DOLLAR}NAME`, `${DOLLAR}${DOLLAR}`,];
+            const command = unitCommandOf({
+              runName: 'copy-route',
+              cpuPercent: 800,
+              memory: '12G',
+              taskCount: 3_000,
+              wallSeconds: 7_200,
+              pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+              home: '/home/a',
+              node: '/mise/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: `/runs/a-${forms[0]}`,
+              workingFolder: `/repo/${forms[1]}`,
+              promptFile: `/runs/p-${forms[2]}`,
+              scratchFolder: `/runs/s-scratch-${forms[2]}`,
+              provider: 'neuralwatt',
+              model: 'deepseek-v4.1-flash',
+              idleSeconds: IDLE_SECONDS_OF_A_RUN,
+              turnCap: 400,
+              session: `/runs/s-${forms[0]}`,
+            },);
+            expect(command.words,).toContain('--expand-environment=no',);
+            expect(command.words.indexOf('--expand-environment=no',),).toBeLessThan(
+              command.words.indexOf('/mise/bin/node',),
+            );
+            expect(command.words,).toContain(`--run-folder=/runs/a-${forms[0]}`,);
+            expect(command.words,).toContain(`--working-folder=/repo/${forms[1]}`,);
+            expect(command.words,).toContain(`--prompt-file=/runs/p-${forms[2]}`,);
+            expect(command.words,).toContain(`--session=/runs/s-${forms[0]}`,);
+            expect(command.words,).toContain(`--scratch-folder=/runs/s-scratch-${forms[2]}`,);
+          },
+        }),
         it({
           name: 'hands the driver the session file a resumed run needs',
           fn: async () => {
@@ -388,12 +564,69 @@ await describe({
               runFolder: '/runs/a-2',
               workingFolder: '/repo',
               promptFile: '/runs/a-prompt.md',
+              scratchFolder: '/home/a/temp/agent/a-scratch',
               provider: 'neuralwatt',
               model: 'deepseek-v4.1-flash',
               idleSeconds: 1,
               turnCap: 1,
               session: '/sessions/a.jsonl',
             },).words,).toContain('--session=/sessions/a.jsonl',);
+          },
+        },),
+        it({
+          name: 'carries the pool limits a caller set into the unit, and carries none when the caller set none',
+          fn: async () => {
+            /**
+             What starting one run answers when the caller reopened a pool for it, which the driver inside the unit reads again.
+             */
+            const reopened = unitCommandOf({
+              runName: 'a',
+              cpuPercent: 1,
+              memory: '1G',
+              taskCount: 1,
+              wallSeconds: 1,
+              pathOfMiseEnvironment: '/bin',
+              home: '/home/a',
+              poolLimits: `${NEURALWATT_KIMI_FLEX.name}=${String(NEURALWATT_KIMI_FLEX.limit,)}`,
+              node: '/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: '/runs/a-2',
+              workingFolder: '/repo',
+              promptFile: '/runs/a-prompt.md',
+              scratchFolder: '/home/a/temp/agent/a-scratch',
+              provider: NEURALWATT_KIMI_FLEX.provider,
+              model: NEURALWATT_KIMI_FLEX.model,
+              idleSeconds: 1,
+              turnCap: 1,
+            },);
+            // The variable arrives as an environment word of the unit, before the program it starts: a unit inherits nothing from
+            // the shell that asked for it, so this word is the whole of what the driver can read there.
+            expect(reopened.words,).toContain(`--setenv=${POOL_LIMITS_VARIABLE}=${NEURALWATT_KIMI_FLEX.name}=${String(NEURALWATT_KIMI_FLEX.limit,)}`,);
+            expect(reopened.words.indexOf(`--setenv=${POOL_LIMITS_VARIABLE}=${NEURALWATT_KIMI_FLEX.name}=${String(NEURALWATT_KIMI_FLEX.limit,)}`,),)
+              .toBeLessThan(reopened.words.indexOf('/bin/node',),);
+            // A caller that set no limits gets no such word, so a unit never carries an empty setting of its own making.
+            expect(reopened.words.filter(function isTheLimitsWord(word,) {
+              return word.startsWith(`--setenv=${POOL_LIMITS_VARIABLE}=`,);
+            },).length,).toBe(1,);
+            expect(unitCommandOf({
+              runName: 'a',
+              cpuPercent: 1,
+              memory: '1G',
+              taskCount: 1,
+              wallSeconds: 1,
+              pathOfMiseEnvironment: '/bin',
+              home: '/home/a',
+              node: '/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: '/runs/a-2',
+              workingFolder: '/repo',
+              promptFile: '/runs/a-prompt.md',
+              scratchFolder: '/home/a/temp/agent/a-scratch',
+              provider: OPENCODE_GO.provider,
+              model: OPENCODE_GO.model,
+              idleSeconds: 1,
+              turnCap: 1,
+            },).words,).not.toContain(`--setenv=${POOL_LIMITS_VARIABLE}=`,);
           },
         },),
         it({
@@ -506,8 +739,10 @@ await describe({
               'rev-parse --verify --quiet refs/heads/feat/a',
               `worktree add ${worktree} feat/a`,
             ],);
-            expect(git.asked[1]?.timeoutMilliseconds,).toBe(WORKTREE_ADD_TIMEOUT_MILLISECONDS,);
-            expect(git.asked[2]?.timeoutMilliseconds,).toBe(WORKTREE_ADD_TIMEOUT_MILLISECONDS,);
+            // The add is bounded by the wrapper's windows and the clearing of what a killed add left by a clock of its own.
+            expect(git.asked[1]?.silenceWindows,).toEqual(quietWindowsOf({ environment: {}, },),);
+            expect(git.asked[1]?.timeoutMilliseconds,).toBeUndefined();
+            expect(git.asked[2]?.timeoutMilliseconds,).toBe(WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,);
           },
         },),
         it({
@@ -821,7 +1056,7 @@ await describe({
       name: parseWorktreeLauncherOptions.name,
       children: [
         it({
-          name: 'reads every required option, and takes the pool defaults a launcher has always had',
+          name: 'reads the required options and defaults to a zero idle window',
           fn: async () => {
             /**
              What a complete command line asks for.
@@ -849,9 +1084,11 @@ await describe({
               wallSeconds: 7_200,
               provider: NEURALWATT_STANDARD.provider,
               model: NEURALWATT_STANDARD.model,
-              idleSeconds: IDLE_SECONDS_OF_A_RUN,
+              namedByTheCommandLine: { provider: false, model: false, },
+              idleSeconds: 0,
               runsFolder: join(process.env.HOME ?? '', 'temp', 'agent', 'pi-runs',),
               checkoutFolder: '/repo',
+              waitForTheGitWrapper: false,
             },);
           },
         },),
@@ -891,11 +1128,53 @@ await describe({
               session: '/s.jsonl',
               provider: 'opencode-go',
               model: 'deepseek-v4.1-flash',
+              namedByTheCommandLine: { provider: true, model: true, },
               turnCap: 40,
               idleSeconds: 5,
               runsFolder: '/runs',
               checkoutFolder: '/elsewhere',
+              waitForTheGitWrapper: false,
             },);
+          },
+        },),
+        it({
+          name: 'reads a command line that names only a model as naming that model, and keeps it beside the default provider',
+          fn: async () => {
+            expect(parseWorktreeLauncherOptions({
+              commandLine: [
+                '--name=a',
+                '--branch=none',
+                '--prompt=p.md',
+                '--cpu=8',
+                '--memory=1G',
+                '--tasks=10',
+                '--wall=60',
+                `--model=${NEURALWATT_KIMI_FLEX.model}`,
+              ],
+              checkoutFolder: '/repo',
+            },),).toMatchObject({
+              provider: NEURALWATT_STANDARD.provider,
+              model: NEURALWATT_KIMI_FLEX.model,
+              namedByTheCommandLine: { provider: false, model: true, },
+            },);
+          },
+        },),
+        it({
+          name: 'accepts an explicit zero idle window',
+          fn: async () => {
+            expect(parseWorktreeLauncherOptions({
+              commandLine: [
+                '--name=a',
+                '--branch=none',
+                '--prompt=p.md',
+                '--cpu=8',
+                '--memory=1G',
+                '--tasks=10',
+                '--wall=60',
+                '--idle-seconds=0',
+              ],
+              checkoutFolder: '/repo',
+            },).idleSeconds,).toBe(0,);
           },
         },),
         it({

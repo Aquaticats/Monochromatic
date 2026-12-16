@@ -121,6 +121,8 @@ jniLibs/
 # Runtime outputs, caches, and temporary files
 cache/
 .cache/
+# What `test:sweep` writes beside the tree it swept: per-arm records, summary and report.
+sweep-report/
 .wrangler/
 temp/
 tmp/
@@ -183,6 +185,9 @@ index.meta
 # context the Optique measurements read. The re-include sits below `meta.json` because the
 # last matching pattern wins.
 !doc/research/optique-typo-suggestion-overhead-upstream-record.evidence/ctx/meta.json
+
+# KDE Plasma KPackage manifest for the System Tray two-row helper plasmoid, not a generated search index.
+!package/plasma/systemtray-two-rows/plasmoid/metadata.json
 
 # Local agent and editor-tool state
 .aider*
@@ -284,8 +289,14 @@ captures/
 **/app/build/
 **/linter/kotlin/build/
 /package/music-player/android-app/**/.idea/
+# The Neuralwatt listing recording is generated at build from the provider's live
+# listing (owner answer of 2026-11-30, "Both, build and read"), so a checkout never
+# holds a catalog of the provider's numbers. The plugin package's Pi-default pair
+# is generated the same way from the installed Pi.
+/package/agent-harness-shared/neuralwatt-listing/src/generated/
+/package/pi-plugin/neuralwatt/src/generated/
 
-# Fuzzing scratch corpora; committed seeds live in tracked seeds/<target>/ siblings
+# Fuzzing scratch corpora; committed seeds live in tracked seed/<target>/ siblings
 # passed to libFuzzer as a second corpus dir.
 /package/forbidden-strings/cli.fuzz/corpus/
 /package/forbidden-strings/core.fuzz/corpus/
@@ -305,3 +316,18 @@ mutants.out.old/
 !/package/music-player/design/candidates/support.js
 !/package/music-player/design/candidates/artists.js
 !/package/music-player/design/candidates/buckets.js
+
+# The CloudFront viewer-request function is JavaScript the distribution runs, and
+# the site-update design names both files at this path: the template a render
+# reads and the rendered function a person uploads. They are tracked source, not
+# build output, so the blanket `*.js` ignore must not hide them
+# (doc/decision/gitignore-negations.md records the same collision for KWin and the
+# music player's design runtime).
+!/package/ssg/aquati.cat/cloudfront/clean-url-rewrite.template.js
+!/package/ssg/aquati.cat/cloudfront/clean-url-rewrite.js
+
+# The Fastly Compute app (package/ssg/aquati.cat/fastly-serve) is plain JavaScript because the platform's own build
+# (`js-compute-runtime`) bundles src/index.js, and the publisher reads its settings from static-publish.rc.js and
+# publish-content.config.js. Those four kinds of file are tracked source, not the build output the blanket `*.js`
+# ignore is about; the app's own .gitignore keeps its node_modules and its compiled bin/main.wasm out.
+!/package/ssg/aquati.cat/fastly-serve/**/*.js

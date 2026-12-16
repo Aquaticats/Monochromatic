@@ -17,21 +17,19 @@ export default defineConfig({ ...base, },);
 
 Uses spread instead of `extends` because `extends` only merges rules:
 top-level fields like `categories`,
- `env`,
- `ignorePatterns`,
- `overrides`,
+`env`,
+`ignorePatterns`,
+`overrides`,
 and `plugins` are not inherited through `extends`.
 
 The package default export resolves to the prebuilt,
- self-contained
-`dist/final/node/index.mjs`,
- which bundles the config and references three
-co-located plugin sidecars (`plugin-*.mjs`) by relative `file://` URL.
+self-contained `dist/final/node/index.mjs`,
+which bundles the config and references five co-located plugin sidecars (`plugin-*.mjs`) by relative `file://` URL.
 It is publishing output for consumers outside this repository.
 A repository root lints through the `/ts` source subpath instead,
- and `/ts/*` names individual files.
- It needs no build before linting,
- and a lint run keeps reading live plugin source.
+and `/ts/*` names individual files.
+It needs no build before linting,
+and a lint run keeps reading live plugin source.
 Rule ST3 and `doc/decision/workspace-ts-source-imports.md` own that choice.
 
 ## Structure
@@ -45,6 +43,7 @@ src/
   plugin-no-restricted-syntax.ts          -- sidecar entry, bundles syntax plugin source
   plugin-prefer-readonly-parameter-type.ts -- sidecar entry, bundles semantic readonly plugin source
   plugin-stylistic.ts                     -- sidecar entry, bundles stylistic plugin source
+  plugin-test-import.ts                   -- sidecar entry, bundles test-import plugin source
   overrides.ts      -- file-pattern overrides (.d.ts, .test.ts, .config.*, etc.)
   rules/
     tsdoc.ts        -- tsdoc jsPlugin rule severity configuration
@@ -57,18 +56,14 @@ src/
 
 The built entry (`index.node.ts` -> `dist/final/node/index.mjs`) points `jsPlugins`
 at co-located sidecar `.mjs` files via relative `file://` URLs,
- so no plugin
-resolution happens at lint time (the optimization in issue #238).
+so no plugin resolution happens at lint time (the optimization in issue #238).
 
 The development entry (`index.ts`,
- the `./ts` export) instead resolves each plugin's
+the `./ts` export) instead resolves each plugin's
 `/ts` source subpath with `import.meta.resolve()` at config evaluation time,
- because
-oxlint's Rust resolver doesn't understand pnpm workspace package names (Node.
-js
-handles workspace resolution).
- This lets development linting track live plugin source
-without a rebuild.
+because oxlint's Rust resolver doesn't understand pnpm workspace package names (Node.
+js handles workspace resolution).
+This lets development linting track live plugin source without a rebuild.
 
 ## Type-aware options
 
@@ -89,17 +84,28 @@ so mise tasks do not need equivalent CLI flags.
    one-item-per-line,
    semicolon,
    and expression-structure formatting
+- **@monochromatic-dev/oxlint-plugin-test-import**:
+   jsPlugin requiring test files to import their package's built artifact instead of its source
 - **@monochromatic-dev/oxlint-plugin-shared**:
    shipped runtime helpers imported by plugin rules
 - **@monochromatic-dev/oxlint-plugin-test-support**:
    private fixture-test helpers for plugin unit tests
 
-The first four packages are JS plugins (`jsPlugins`),
+The first five packages are JS plugins (`jsPlugins`),
 not config packages.
 They implement rule logic;
 this package configures rule severity and options.
-Those four plugin packages are declared as dependencies of this package:
+Those five plugin packages are declared as dependencies of this package:
 the development entry resolves their `/ts` source via `import.meta.resolve()`,
 and the build bundles that source into the sidecars.
 The shared package is a runtime dependency of plugin packages;
 the test-support package is dev-only.
+
+## Owner answers of 2026-11-10
+
+- Asked what to do about the `main()` wrappers issue 1382 names,
+  the owner answered at 2026-11-10T09:48:06-05:00:
+  "Sweep and add a rule (Recommended)".
+  So the wrapper is removed from the files
+  that still end with `await main();`,
+  and `no-main-wrapper` joins the repository's own `no-restricted-syntax` lint plugin.

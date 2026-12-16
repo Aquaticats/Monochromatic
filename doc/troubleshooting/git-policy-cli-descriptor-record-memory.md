@@ -217,8 +217,7 @@ asks `d_path` for a name and copies that name out
 ```
 
 `d_path` answers from the dentry cache:
-for a kernel object that has no name in a mount tree it calls the
-pseudo file system's `d_dname`,
+for a kernel object that has no name in a mount tree it calls the pseudo file system's `d_dname`,
 and otherwise walks `d_parent` and the mount table
 ([fs/d_path.c:265-297][d-path]):
 
@@ -251,8 +250,7 @@ sources at tag `v7.3`
 
 Wrapper under test:
 `0.6.1-alpha.13` installed,
-and the branch build of the fix at
-`package/git-policy/cli/src/native/process/descriptor_record.rs`.
+and the branch build of the fix at `package/git-policy/cli/src/native/process/descriptor_record.rs`.
 
 ### The fixture: a program that holds many watches, and a reader that measures one record
 
@@ -293,8 +291,7 @@ The record grows by about 144 bytes per watch and the kernel's charge by about 2
 which is the next power of two above the record,
 held while the read runs.
 The 4,000-watch row is the one the kernel answered from `kmalloc`,
-so its charge lands in no named
-`memory.stat` line;
+so its charge lands in no named `memory.stat` line;
 from 16,000 watches the buffer is a `vmalloc` chunk and shows in `vmalloc` as well.
 Both are `kernel` memory in the control group's accounting,
 and both are the reader's.
@@ -348,8 +345,7 @@ holds nothing but its page while it waits,
 which is what that run shows.
 
 A plain `git status --porcelain` does not scan in this release:
-traced with
-`strace --trace=openat`,
+traced with `strace --trace=openat`,
 it opened no `/proc/<pid>/fdinfo/<n>` at all,
 with a held `index.lock`
 and with a stale reference lock present.
@@ -360,8 +356,7 @@ not this release.
 
 ### The gate before the read, and the bound on what is taken
 
-The fix is
-`package/git-policy/cli/src/native/process/descriptor_record.rs`,
+The fix is `package/git-policy/cli/src/native/process/descriptor_record.rs`,
 one function every scan of another process's descriptors goes through:
 
 - the descriptor's link text is read first,
@@ -395,8 +390,7 @@ which are the reason this is a gate rather than a smaller read:
 
 The scan of the process table also carries a two-second ceiling now
 (`process_use::PROCESS_SCAN_CEILING`,
-the same bound and the same measurement as the commit service's
-`SERVICE_SCAN_BUDGET`),
+the same bound and the same measurement as the commit service's `HOLDER_SCAN_TIME_BUDGET`),
 checked before every process and every descriptor,
 and a scan that reaches it reports that it did not finish,
 which every caller already reads as a table it may not act on.
@@ -443,8 +437,7 @@ No file type was found here that does this through a path.
   126 s in one wrapper before a reviewer ended it,
   and 53.75 s for one 8 MB record here).
 - `statx(2)` on the descriptor's link to learn its kind:
-  that walks the link and asks the target's file system to
-  revalidate its directory entry,
+  that walks the link and asks the target's file system to revalidate its directory entry,
   which a stopped FUSE or NFS server holds for ever
   (`doc/troubleshooting/fuse-descriptor-attributes.md`).
 - `pidfd_getfd(2)` to copy the descriptor:

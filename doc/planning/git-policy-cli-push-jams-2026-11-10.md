@@ -1,30 +1,28 @@
 # The pushes of `main` that reached the remote late on 2026-11-10, and the one cause the record could not name
 
 Date measured:
- `2026-11-10T17:47:50-05:00`,
- when the last query of the day's records ran.
+`2026-11-10T17:47:50-05:00`,
+when the last query of the day's records ran.
 Commits that landed after that moment are not counted here,
 except in "A round that serves a push holds no slow step",
 which says the later time it was measured at.
 Branch of this work:
- `fix/git-policy-cli-pushes-of-main-that-stalled-today`.
+`fix/git-policy-cli-pushes-of-main-that-stalled-today`.
 The owner's words this serves:
- "Prioritize fixing the jams and release jam fixes asap."
- and
- "Agents should never wait on each other on commits or merges."
+"Prioritize fixing the jams and release jam fixes asap."
+and "Agents should never wait on each other on commits or merges."
 
 ## What was measured,
- and how
+and how
 
 Every push of `refs/heads/main` from the main checkout
- that did not reach the remote within a minute of the commit's landing.
+that did not reach the remote within a minute of the commit's landing.
 
 Three sources,
- all read only:
+all read only:
 
 - `journalctl --user` of every unit named `monochromatic-git-policy-cli@<instance>.service`.
-  The instance of the main checkout is
-  `f30a114aaabc977cf77309db0f77f1ee`,
+  The instance of the main checkout is `f30a114aaabc977cf77309db0f77f1ee`,
   the hash of `/var/mnt/encrypted/repository/Monochromatic/.git`
   (`package/git-policy/cli/src/native/service/service_instance.rs`).
   Its five process ids of the day
@@ -32,15 +30,11 @@ Three sources,
   `2376273`,
   `2916888`,
   `3462772`,
-  `3993568`)
-  were matched to the instance by the `started ... instance=` line each prints.
+  `3993568`) were matched to the instance by the `started ... instance=` line each prints.
   The instance writes to the journal without a unit field,
   so the process id is the only handle on it,
-  and a filter on the branch name alone mixes in every throwaway repository
-  an agent's test run made that day.
-- The push items under
-  `<git-dir>/monochromatic-git-policy-cli/work/`
-  of the main checkout.
+  and a filter on the branch name alone mixes in every throwaway repository an agent's test run made that day.
+- The push items under `<git-dir>/monochromatic-git-policy-cli/work/` of the main checkout.
   Each item records the moment the commit landed (`created`),
   so a landing is a stored fact and not the moment the service answered the commit,
   which is later and would hide the wait.
@@ -50,10 +44,10 @@ Three sources,
   which confirms that the commits the journal said had landed were on the remote.
 
 The wait of one commit is the end of the first push of that branch that started after
- its push item was created and reported `outcome=done`
- (or `the push of "refs/heads/main" landed on try N`).
+its push item was created and reported `outcome=done`
+(or `the push of "refs/heads/main" landed on try N`).
 A push that reported `outcome=retrying` or `outcome=failed` did not reach the remote,
- so it does not count as the end of a wait.
+so it does not count as the end of a wait.
 
 Of the day:
 
@@ -66,14 +60,13 @@ Of the day:
 ## The pushes that were late
 
 Each line is the landing's own time,
- the commit,
- the wait,
- and the moment it reached the remote.
+the commit,
+the wait,
+and the moment it reached the remote.
 
 ### Waits the journal explains
 
-- `2026-11-10T02:24:50-05:00`
-  `1535eab9bf`,
+- `2026-11-10T02:24:50-05:00` `1535eab9bf`,
   169 s,
   on the remote by `02:27:39`.
   The service refused the push at `02:24:59`:
@@ -87,8 +80,7 @@ Each line is the landing's own time,
 
   A plain `git push origin main` of the same commit then landed it
   (`doc/troubleshooting/github-protected-branch-refusal-that-cleared.md`).
-- `2026-11-10T10:36:47-05:00`
-  `62994776ec`,
+- `2026-11-10T10:36:47-05:00` `62994776ec`,
   1 224 s,
   on the remote by `10:57:12`,
   with the next commit.
@@ -102,17 +94,14 @@ Each line is the landing's own time,
   ! [remote rejected]       main -> main (protected branch hook declined)
   ```
 
-- `2026-11-10T16:10:22-05:00`
-  `b5d714959c`,
+- `2026-11-10T16:10:22-05:00` `b5d714959c`,
   485 s,
   on the remote by `16:20:56`,
   with the next commit.
-  `2026-11-10T16:14:43-05:00`
-  `e5e689c8a5`,
+  `2026-11-10T16:14:43-05:00` `e5e689c8a5`,
   224 s,
   on the remote by `16:20:56` too.
-  `2026-11-10T16:17:45-05:00`
-  `de3fdeb838` waited 42 s and landed on try 2,
+  `2026-11-10T16:17:45-05:00` `de3fdeb838` waited 42 s and landed on try 2,
   which is under the minute.
   It is named here because it is the last of the same run.
   The cause was the push URL of the shared remote settings:
@@ -128,27 +117,22 @@ Each line is the landing's own time,
 ### Waits the journal does not explain
 
 Twenty landings waited with no line about a push in between,
- only the commit answers of the landings that kept arriving.
+only the commit answers of the landings that kept arriving.
 They fall into five intervals.
 In each of them the service also made no maintenance and no review.
 
-- `2026-11-10T11:34:24-05:00`
-  `a2dd6a2470`:
+- `2026-11-10T11:34:24-05:00` `a2dd6a2470`:
   88 s,
   on the remote by `11:35:52`.
-  `2026-11-10T12:01:29-05:00`
-  `b22dff99f6`:
+  `2026-11-10T12:01:29-05:00` `b22dff99f6`:
   317 s,
   by `12:06:46`.
-  `2026-11-10T12:16:10-05:00`
-  `cd37452fac`:
+  `2026-11-10T12:16:10-05:00` `cd37452fac`:
   229 s,
   by `12:19:59`.
-  The round that landed `cd37452fac` finished its review of `b22dff99f6`
-  at `12:19:53`,
+  The round that landed `cd37452fac` finished its review of `b22dff99f6` at `12:19:53`,
   so the push waited for the earlier landing's round to end.
-- `2026-11-10T12:50:25-05:00`
-  `7801a67ad0`:
+- `2026-11-10T12:50:25-05:00` `7801a67ad0`:
   4 946 s,
   by `14:12:50`,
   in one push that carried seven records (`items=7`).
@@ -162,21 +146,18 @@ In each of them the service also made no maintenance and no review.
   `13:59:07` `6c039edb19` (823 s).
   No `pushed`,
   `automatic maintenance ran`
-  or
-  `the review of ... is done` line appears between `12:35:56` and `14:12:50`.
+  or `the review of ... is done` line appears between `12:35:56` and `14:12:50`.
   `doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`
   records the same interval and the same reading:
   one round holds the pushes.
-- `2026-11-10T14:25:14-05:00`
-  `b4ed7deb73`:
+- `2026-11-10T14:25:14-05:00` `b4ed7deb73`:
   3 748 s,
   by `15:27:42` (`items=3`).
   `14:53:48` `807f3ea26d`:
   2 033 s.
   `15:13:53` `483bbc6587`:
   829 s.
-- `2026-11-10T15:33:10-05:00`
-  `cd04c67508`:
+- `2026-11-10T15:33:10-05:00` `cd04c67508`:
   2 106 s,
   by `16:08:16` (`items=4`).
   `15:43:45` `fdf651a9be`:
@@ -185,8 +166,7 @@ In each of them the service also made no maintenance and no review.
   414 s.
   `16:06:46` `953b68b0fc`:
   90 s.
-- `2026-11-10T17:29:14-05:00`
-  `cefec4667f`:
+- `2026-11-10T17:29:14-05:00` `cefec4667f`:
   932 s,
   by `17:44:46`.
   `17:42:03` `77bc0860fc`:
@@ -206,16 +186,15 @@ In each of them the service also made no maintenance and no review.
   because a held record leaves no line of its own in the release this checkout runs
   (`0.6.1-alpha.8`).
 - Still waiting when the measurement stopped:
-  `2026-11-10T17:46:00-05:00`
-  `630cba63d4`,
+  `2026-11-10T17:46:00-05:00` `630cba63d4`,
   whose push item was in `pending` at `17:47:50`
   while the remote was at `77bc0860fc`.
 
 ### One wait the day's own record could not state
 
 Twenty retry lines of the day's real worktrees,
- including the one for `a46a2230ce` at `2026-11-10T01:42:43-05:00`,
- named the remote as the cause and nothing else:
+including the one for `a46a2230ce` at `2026-11-10T01:42:43-05:00`,
+named the remote as the cause and nothing else:
 
 ```text
 01:42:43 push will be tried again branch="refs/heads/main" oid=a46a2230ce... next_try=2 in_seconds=10
@@ -225,49 +204,41 @@ cause: To https://github.com/Aquaticats/Monochromatic
 ```
 
 Git writes the remote it pushed to above every line it writes about the references
- (`transport.c`,
- `print_push_status`,
- Git 2.56.0).
+(`transport.c`,
+`print_push_status`,
+Git 2.56.0).
 So the journal's cause line named where the push went and not why it failed.
 That is fixed here.
-`cause_line` in
- `package/git-policy/cli/src/native/push/push_retry.rs`
- returns the first of Git's own lines that is not that remote line,
- and both records that name a cause use it
- (`landing/service_work_handlers_replanning_and_acceptance.rs`,
- `landing/service_work_drains_awaiting.rs`).
-The control is
- `the_cause_a_retry_names_is_a_reason_and_not_the_remote`
- in
- `package/git-policy/cli/src/native/push/push_retry_tests.rs`.
-It failed before the change with
- `left: Some("To https://github.com/example/repository")`.
+`cause_line` in `package/git-policy/cli/src/native/push/push_retry.rs`
+returns the first of Git's own lines that is not that remote line,
+and both records that name a cause use it
+(`landing/service_work_handlers_replanning_and_acceptance.rs`,
+`landing/service_work_drains_awaiting.rs`).
+The control is `the_cause_a_retry_names_is_a_reason_and_not_the_remote` in
+`package/git-policy/cli/src/native/push/push_retry_tests.rs`.
+It failed before the change with `left: Some("To https://github.com/example/repository")`.
 
 ## A round that serves a push holds no slow step
 
 Measured `2026-11-10T21:06:00-05:00`,
 over the whole day,
 from the work items of the main checkout's Git directory
-(`.git/monochromatic-git-policy-cli/work/`)
-and the moment each of them left `pending`:
+(`.git/monochromatic-git-policy-cli/work/`) and the moment each of them left `pending`:
 
 - 160 push records of `refs/heads/main` were created on the day,
   and 28 of them settled more than a minute after their commit landed.
 - 192 trash records were created on the same day.
   The six longest ran 6 507 s to 7 263 s each,
   emptying worktrees of `pi-ready-issues-*` and `pi-wrapper-issues-*`.
-- Each of the 28 late pushes settled within 43 s of a trash record of the same
-  work directory settling:
+- Each of the 28 late pushes settled within 43 s of a trash record of the same work directory settling:
   21 of them after it,
   and 7 in the same second.
-  The trash record each push is compared with is the one of that directory that
-  settled nearest to it.
+  The trash record each push is compared with is the one of that directory that settled nearest to it.
 
 One stretch of the day,
 from the records:
 
-- at `18:14:05` a trash record for
-  `.claude/worktrees/pi-kimi-all-waits-findings-reproduced-then-fixed` was written,
+- at `18:14:05` a trash record for `.claude/worktrees/pi-kimi-all-waits-findings-reproduced-then-fixed` was written,
   and it settled at `18:34:04`.
 - five landings of `refs/heads/main` waited inside that stretch:
   `18:16:51` `9036aa4b4b` 1 072 s,
@@ -292,17 +263,14 @@ The day's other late pushes have causes of their own and not this one:
 a server hook's decline that clears on a retry (the section
 "A decline that clears on a retry and the options for the owner"),
 the push URL of the shared remote settings,
-fixed on
-`feat/git-policy-cli-shared-remote-settings-refused-in-worktrees`,
+fixed on `feat/git-policy-cli-shared-remote-settings-refused-in-worktrees`,
 and a held push whose command died,
-fixed on
-`fix/git-policy-cli-held-push-released-by-the-retry`.
+fixed on `fix/git-policy-cli-held-push-released-by-the-retry`.
 
 ### The two claim lists, and the lane that holds the slow kinds
 
 The kinds the service runs are two lists that partition them,
-and `the_two_claim_lists_partition_the_kinds_the_service_runs`
-fails when a kind is added to one list alone.
+and `the_two_claim_lists_partition_the_kinds_the_service_runs` fails when a kind is added to one list alone.
 
 - `PUSH_KINDS` is the push alone.
   The round that answers a wake claims it,
@@ -311,8 +279,7 @@ fails when a kind is added to one list alone.
   prewarm,
   subvolume delete,
   trash and review.
-  `SlowLane` (`landing/service_work_slow_lane.rs`) claims them on a task of the
-  service's runtime,
+  `SlowLane` (`landing/service_work_slow_lane.rs`) claims them on a task of the service's runtime,
   one repository and one step at a time,
   and the loop hands it the wakes the round is given
   (`work_loop_awaiting` in `service/service_server_work_loop_awaiting.rs`).
@@ -334,19 +301,16 @@ so neither claims the other's records and no lock was added.
 What the change does not do:
 
 - it leaves the socket's read and the heartbeats where they were,
-  so the other limit of
-  `doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`
+  so the other limit of `doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`
   stands;
 - two pushes of one directory still run one after the other,
   in the order their records were written;
-- a service stopped while the lane holds a claim leaves that claim to its
-  lease,
+- a service stopped while the lane holds a claim leaves that claim to its lease,
   as the round did before.
 
 ### What each control fails on, before the change
 
-The five controls are in
-`landing/service_work_slow_lane_tests.rs`,
+The five controls are in `landing/service_work_slow_lane_tests.rs`,
 and all five passed in one run:
 `Summary [   0.910s] 5 tests run: 5 passed, 6471 skipped`.
 Each was then run against the shape it is for.
@@ -381,8 +345,7 @@ The loop not handing its wakes to the lane,
 which is the pre-change service:
 the round claims the pushes alone and nothing claims the slow kinds,
 so `a_push_is_taken_while_the_service_is_inside_a_trash`
-and `the_lane_settles_the_trash_the_loop_was_woken_for`
-both ran into the runner's own per-test limit:
+and `the_lane_settles_the_trash_the_loop_was_woken_for` both ran into the runner's own per-test limit:
 `Summary [ 300.013s] 5 tests run: 3 passed, 2 timed out, 6471 skipped`.
 A control of this shape ends at that limit rather than at a failed assertion,
 because `wait_until` gives up only when the run stops moving
@@ -390,13 +353,12 @@ because `wait_until` gives up only when the run stops moving
 and a runtime with a live task keeps moving.
 
 ## Which causes are fixed,
- and where
+and where
 
 - A server's rejection that this release does not know is retried,
  and the day shows the retry working.
  `remote: fatal error in commit_refs_rules` at `00:08:03` landed on try 2 at `00:08:18`.
- `! [remote rejected] main -> main (missing necessary objects)` at `01:42:43`
-  landed on try 2 at `01:42:57`.
+ `! [remote rejected] main -> main (missing necessary objects)` at `01:42:43` landed on try 2 at `01:42:57`.
  The words of such a retry now name the reason instead of the remote (`cause_line`).
 - The push URL of the shared remote settings:
  fixed on `feat/git-policy-cli-shared-remote-settings-refused-in-worktrees`,
@@ -420,9 +382,7 @@ The day's evidence for it:
  in "A round that serves a push holds no slow step".
 The round that answers a wake claims `PUSH_KINDS` alone,
 and a lane of its own task claims `SLOW_KINDS`,
-which
- `a_push_is_taken_while_the_service_is_inside_a_trash`
- asserts.
+which `a_push_is_taken_while_the_service_is_inside_a_trash` asserts.
 Of the twenty four late pushes listed above it was the cause of eighteen.
 The whole day's measure of the same cause is in that section.
 - A server hook's decline that clears on a retry:
@@ -433,18 +393,14 @@ The evidence for asking about it is in the next section.
 
 Known:
 
-- `2026-11-09T23:30:11-05:00`
-  `main` was refused with
-  `GH006: Protected branch update failed for refs/heads/main.`,
+- `2026-11-09T23:30:11-05:00` `main` was refused with `GH006: Protected branch update failed for refs/heads/main.`,
   the reason after the code empty.
   A plain `git push origin main` of the same commit then succeeded.
-- `2026-11-10T02:24:59-05:00`
-  the same code and the empty reason on `1535eab9bf`.
+- `2026-11-10T02:24:59-05:00` the same code and the empty reason on `1535eab9bf`.
   Every one of its 14 unpushed commits was already signed
   (`git log --format=%G?` printed `G`),
   and a push by hand landed the same commit.
-- `2026-11-10T10:37:02-05:00`
-  `GH006` again,
+- `2026-11-10T10:37:02-05:00` `GH006` again,
   this time with the reason the wrapper reads as a hook's decline
   (`protected branch hook declined`).
   The commit reached the remote only with the next commit,
@@ -455,8 +411,7 @@ Known:
   so no call chain can name what it refused.
 
 The rule in force,
- quoted in
- `package/git-policy/cli/src/native/push/push_retry.rs`:
+quoted in `package/git-policy/cli/src/native/push/push_retry.rs`:
 
 > Offline is retried,
 > but auth and server hook declines stop until your next commit.
@@ -494,10 +449,10 @@ This record changes none of them.
    and it makes an ordinary read command carry a push.
 
 Ranking:
- 2 > 1 > 3,
- because 2 is the only option that lands a refusal which clears without a person,
- 1 is what runs now and costs the two waits named here,
- and 3 keeps the cost of 1 while adding work to commands that change nothing.
+2 > 1 > 3,
+because 2 is the only option that lands a refusal which clears without a person,
+1 is what runs now and costs the two waits named here,
+and 3 keeps the cost of 1 while adding work to commands that change nothing.
 
 ## How to read this again
 
@@ -513,4 +468,4 @@ ls --time-style=full-iso --long \
 ```
 
 The suffix of a push item's name (`f921bd05e68b0374`) is the hash of the push destination,
- so a name from an earlier day may carry another suffix.
+so a name from an earlier day may carry another suffix.

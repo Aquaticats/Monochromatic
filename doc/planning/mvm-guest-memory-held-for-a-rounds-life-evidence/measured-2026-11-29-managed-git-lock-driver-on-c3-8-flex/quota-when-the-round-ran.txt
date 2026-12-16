@@ -1,0 +1,27 @@
+# The project's own quota numbers, from
+# mise run //package/mvm/cli:run -- --backend ovh update
+# The catalogue id, the floor size and the active-image count each line carries are dropped.
+# No machine of this round stood in any region named here.
+
+## Read at 2026-11-29T21:12:28-05:00, in the round's first hour.
+## Copied from this round's own console at that time.
+BHS5: 3 of 8 instances, 6 of 34 cores and 24000 of 44000 MB of memory used
+DE1: 3 of 3 instances, 6 of 6 cores and 24000 of 25000 MB of memory used
+EU-SOUTH-MIL: 2 of 3 instances, 4 of 6 cores and 16000 of 25000 MB of memory used
+EU-WEST-PAR: 3 of 3 instances, 6 of 6 cores and 24000 of 25000 MB of memory used
+GRA11: 3 of 3 instances, 6 of 6 cores and 24000 of 25000 MB of memory used
+RBX-A: 2 of 3 instances, 4 of 6 cores and 16000 of 25000 MB of memory used
+SBG5: 0 of 3 instances, 0 of 6 cores and 0 of 25000 MB of memory used
+UK1: 0 of 3 instances, 0 of 6 cores and 0 of 25000 MB of memory used
+WAW1: 0 of 3 instances, 0 of 6 cores and 0 of 25000 MB of memory used
+
+## Read at 2026-11-30T02:51:01-05:00, after this round's last machine was destroyed.
+BHS5: 1 of 8 instances, 8 of 34 cores and 16000 of 44000 MB of memory used
+DE1: 3 of 3 instances, 6 of 6 cores and 24000 of 25000 MB of memory used
+EU-SOUTH-MIL: 2 of 3 instances, 6 of 6 cores and 24000 of 25000 MB of memory used
+EU-WEST-PAR: 2 of 3 instances, 6 of 6 cores and 24000 of 25000 MB of memory used
+GRA11: 2 of 3 instances, 6 of 6 cores and 24000 of 25000 MB of memory used
+RBX-A: 1 of 3 instances, 4 of 6 cores and 16000 of 25000 MB of memory used
+SBG5: 1 of 3 instances, 4 of 6 cores and 16000 of 25000 MB of memory used
+UK1: 1 of 3 instances, 4 of 6 cores and 16000 of 25000 MB of memory used
+WAW1: 0 of 3 instances, 0 of 6 cores and 0 of 25000 MB of memory used

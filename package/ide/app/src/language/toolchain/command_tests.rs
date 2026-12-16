@@ -1,16 +1,26 @@
 //! The sandbox request's contents.
 
-use super::{Invocation, LOCATION_VARIABLES, launch_request};
-use crate::language::{confine::recipe::recipe, toolchain::ToolchainRequest};
+use super::{
+    Invocation,
+    LOCATION_VARIABLES,
+    launch_request,
+};
+use crate::language::{
+    confine::recipe::recipe,
+    toolchain::ToolchainRequest,
+};
 use std::{
     fs,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// The program the lookup would run:
-///  the worktree's own `mpm-shadow` link,
+///  the worktree's own `chromapm` link,
 /// absolute.
-const PROGRAM: &str = "/home/someone/Monochromatic/.cache/toolchain-bin/mpm-shadow";
+const PROGRAM: &str = "/home/someone/Monochromatic/.cache/toolchain-bin/chromapm";
 
 /// The arguments of the lookup after the program name.
 const BIN: [&str; 2] = ["bin", "--json"];
@@ -32,7 +42,10 @@ fn lookup(root: &str) -> Invocation {
 }
 
 /// The exact arguments bubblewrap gets for a lookup run.
-fn arguments(root: &str, locations: &[(String, String)]) -> Vec<String> {
+fn arguments(
+    root: &str,
+    locations: &[(String, String)],
+) -> Vec<String> {
     let request = launch_request(&lookup(root), &project(root), locations);
     let inherited = vec![("HOME".to_string(), "/home/someone".to_string())];
     return recipe(
@@ -57,7 +70,10 @@ fn separator(args: &[String]) -> usize {
 }
 
 /// The index where the arguments `wanted` first appear in a row.
-fn position(args: &[String], wanted: &[&str]) -> Option<usize> {
+fn position(
+    args: &[String],
+    wanted: &[&str],
+) -> Option<usize> {
     for (index, window) in args.windows(wanted.len()).enumerate() {
         let mut same = true;
         for (argument, expected) in window.iter().zip(wanted.iter()) {
@@ -73,7 +89,10 @@ fn position(args: &[String], wanted: &[&str]) -> Option<usize> {
     return None;
 }
 
-fn setenv(arguments: &[String], name: &str) -> Option<String> {
+fn setenv(
+    arguments: &[String],
+    name: &str,
+) -> Option<String> {
     for window in arguments.windows(3) {
         if window[0] == "--setenv" && window[1] == name {
             return Some(window[2].clone());
@@ -93,7 +112,7 @@ fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_env
         "--clearenv",
     ] {
         assert!(
-            args.contains(&flag.to_string()),
+            args.iter().any(|argument| return argument == flag),
             "{flag} is missing from {args:?}"
         );
     }
@@ -124,7 +143,7 @@ fn the_lookup_runs_in_the_servers_sandbox_without_network_and_with_a_cleared_env
     assert_eq!(
         args[after + 1..],
         [PROGRAM, BIN[0], BIN[1]].map(str::to_string),
-        "the sandbox runs the worktree's mpm-shadow by its explicit path, then the two lookup arguments"
+        "the sandbox runs the worktree's chromapm by its explicit path, then the two lookup arguments"
     );
 }
 
@@ -208,10 +227,6 @@ fn a_location_variable_below_a_replaced_directory_is_shown_again_read_only() {
         )],
     );
     assert_eq!(request.read_only_binds, [data]);
-    let none = launch_request(
-        &lookup("/work/project"),
-        &project("/work/project"),
-        &[],
-    );
+    let none = launch_request(&lookup("/work/project"), &project("/work/project"), &[]);
     assert!(none.read_only_binds.is_empty());
 }

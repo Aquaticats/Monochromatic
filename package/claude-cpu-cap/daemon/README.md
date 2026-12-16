@@ -2,13 +2,12 @@
 
 Caps the CPU use of Claude Code tool commands,
 lowers their disk I/O weight so the desktop wins under contention,
-and records CPU temperature,
-power and fan samples on this host.
+records CPU temperature,
+power and fan samples on this host,
+and watches every Claude Code session's descendants and the host's memory.
 The operating notes (what the limits mean,
-how to tone the cap down or up) are in
-`doc/runbook/claude-cpu-cap.md`;
-the evidence behind the settings is in
-`doc/handover/claude-cpu-cap-and-thermal-watch.md`.
+how to tone the cap down or up) are in `doc/runbook/claude-cpu-cap.md`;
+the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-watch.md`.
 
 ## What is in the package
 
@@ -20,6 +19,7 @@ the evidence behind the settings is in
   power,
   pressure,
   thermal,
+  the session watch,
   burst mode,
   sample row).
 - `src/cap.ts`,
@@ -30,6 +30,18 @@ the evidence behind the settings is in
   `src/samples.ts`,
   `src/streak.ts`:
   the pieces a pass uses.
+- `src/hook-run-watch.ts`:
+  the test for a hook run that makes no progress,
+  the two signals that end it,
+  and the one line each writes.
+- `src/hook-run-counters.ts`:
+  one member of a run,
+  the set a run is,
+  whether the set moved since the last reading,
+  and the start-time check a signal waits for.
+- `src/hook-run-ending.ts`:
+  the word that chooses between reporting and ending (`CPU_WATCH_HOOK_RUN_MODE`),
+  and the one boundary a signal leaves through.
 - `src/io-weight.ts`:
   re-applies the cgroup's default IO weight (10,
   against the kernel default of 100) every pass,
@@ -40,15 +52,31 @@ the evidence behind the settings is in
 - `src/paths.ts`:
   every location and limit,
   each overridable by environment variable.
+- `src/process-table.ts`:
+  one walk of the process table under the watcher's own `/proc` root,
+  in two parts:
+  one `stat` read per process,
+  then the memory,
+  cgroup and executable of the descendants of a session only.
+- `src/memory-taken.ts`:
+  how much of the host's memory is in use,
+  counted as the repository counts it (`MemAvailable` plus the ZFS ARC above its `c_min`).
+- `src/session-watch.ts`:
+  the limits one Claude Code session's descendants and the host's memory are judged by,
+  the alert lines and the one notification an episode sends.
+- `src/desktop-notification.ts`:
+  one `notify-send`,
+  one attempt,
+  bounded and never awaited,
+  the shape `package/pi-shared/subagent-driver` uses.
 - `src/summarize-samples.ts`:
   Tctl per package-power bucket from the sample log.
 - `src/analyze-episode.ts`:
   medians,
-  minima and maxima of every sample column between two UTC times.
+  minima and maxima of the sample columns named in its `COLUMNS` list between two UTC times.
 - `systemd/claude-cpu-watch.service`:
   the unit;
-  `ExecStart` runs `src/cpu-watch.ts` from this checkout,
-  after an `ExecStartPre` that checks the repository link.
+  `ExecStart` runs `src/cpu-watch.ts` from this checkout with the `node` on the user manager's `PATH`.
 
 ## Overrides
 
@@ -58,7 +86,11 @@ the evidence behind the settings is in
 `_LAG`,
 `_TEMP`,
 `_BOOST_OFF_MHZ` and `_BURST_STEP_W`
-(all prefixed `CPU_WATCH_LIMIT_`) change the limits.
+(all prefixed `CPU_WATCH_LIMIT_`) change the limits,
+and so do `_SESSION_PROCESSES`,
+`_SESSION_RESIDENT_MIB`,
+`_SESSION_HOOK_RUN_AGE_S` and `_MEMORY_TAKEN_PERCENT`
+for the session watch.
 `CPU_WATCH_CAP_FILE`,
 `_CGROUP_FILE`,
 `_IO_WEIGHT_FILE`,
@@ -70,6 +102,349 @@ which is how the tests run it on a disposable host.
 A limit of 0,
 for example `CPU_WATCH_LIMIT_CPU_SOME=0`,
 is the positive control that makes an alert fire.
+
+## The session watch
+
+Every pass reads the process table and judges each Claude Code session,
+and the host's memory,
+against four limits.
+Nothing has to remember it and no process is started per tool call:
+the same user unit that applies the cap does this every 2 seconds.
+
+The incident it answers is
+`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`:
+164 runs of one hook stood under four Claude Code sessions on 2026-12-02 and held 101 GiB of memory and swap between them,
+every run of them outside the `claude-code-bash` cgroup that Claude Code caps a session's tool commands in,
+and the only watcher that noticed logged one line into a journal nobody was reading.
+
+### What a pass samples
+
+- The process table under `<procRoot>`,
+  which is `/proc` unless `CPU_WATCH_PROC_ROOT` points it at a fixture:
+  one `stat` read per process gives the parent,
+  the program name the kernel holds,
+  the start time,
+  the POSIX session and the controlling terminal.
+- The memory,
+  cgroup and executable of the descendants of every session only,
+  which are a handful:
+  measuring one pass on this host at 2026-12-03T05:09:32Z took 29.3 ms at the median against a control arm of one read per
+  process at 19.7 ms,
+  which is 1.46 percent of the 2 second interval
+  (the first shape,
+  four reads for every one of 1 069 processes,
+  took 172.6 ms a pass,
+  which is why it is split).
+- `<procRoot>/meminfo`,
+  `<procRoot>/spl/kstat/zfs/arcstats` and,
+  for the alert text,
+  nothing else.
+  Room is `MemAvailable` plus the ZFS ARC above its `c_min`,
+  because `MemAvailable` leaves the ARC out
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`).
+- No command line and no environment is read,
+  so nothing a pass keeps can hold a credential.
+
+### What a hook run is, and what a pass does when it cannot tell
+
+Claude Code starts a command hook in a session of its own,
+with no controlling terminal.
+The hooks reference says both things,
+and its own words are:
+
+> command hooks run in their own session without a controlling terminal
+
+> Shell form runs when `args` is absent.
+> The command string is passed to a shell:
+> `sh -c` on macOS and Linux,
+> Git Bash on Windows,
+> or PowerShell when Git Bash isn't installed.
+
+> Source:
+> `https://code.claude.com/docs/en/hooks`,
+> the page titled "Hooks reference - Claude Code Docs",
+> read 2026-12-04 with `agent-browser` (the quotes are in
+> `doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`).
+
+So the hook program itself is a direct child of the session,
+it leads a POSIX session of its own,
+and its controlling terminal is 0.
+Every other child of a session inherits the session's own session and its terminal:
+the two standing servers,
+and the shell of a tool command (which leads a session of its own too,
+as a hook does,
+and is told from one by its cgroup).
+
+A pass therefore judges a direct child of a session a hook run when all three hold:
+
+- `stat` field 6,
+  the POSIX session,
+  is the child's own process id;
+- `stat` field 7,
+  the controlling terminal,
+  is 0;
+- the child is outside the `claude-code-bash` cgroup,
+  where Claude Code caps a session's tool commands.
+  The whole cgroup path is compared by component,
+  not its last,
+  so a cgroup nested below the tool cgroup stays inside it.
+
+No age is read,
+and no command line:
+the two fields come from the one `stat` read a pass already makes for every process.
+
+What cannot be told is never judged a hook run and never alerts:
+
+- a child whose `cgroup` line cannot be read;
+- every child on a host whose tool cgroup directory does not exist,
+  which is a host where a tool command would itself read as a hook run.
+  The pass says so once with `SESSION-WATCH-CANNOT-TELL`.
+
+A session's alert line names which of those states left it without a judged run,
+and says `no hook run open` when every child was judged and none was one;
+the three clauses stand in "What the owner sees".
+
+What the test still misses,
+and what it can take that is not a hook,
+measured on this host on 2026-12-04:
+
+- a hook run that Claude Code ever starts inside the session's own session is not told and is left alone;
+  no run of this host had that shape.
+- a helper Claude Code starts for its own purposes the same way is judged a hook run.
+  Seven processes of the `claude` program itself had the shape in the measurement below,
+  the longest of them 129 ms old;
+  no run judged there lived past 2.9 seconds,
+  so a window of 3 seconds or more ends none of them.
+- a session whose `comm` is not `claude` is not seen at all,
+  which every session of this host is.
+
+### The limits
+
+Each stands in `src/paths.ts` beside the measurement or the record that set it and can be overridden,
+and a limit of 0 is the positive control that makes it fire.
+
+- `session-processes` 600:
+  descendants of one session,
+  of every depth.
+  The most one session held in 464 samples at 1 second was 15,
+  and the tool cgroup's `pids.peak` read 612 for every session together since it was made
+  (read 2026-12-03T01:47:51-05:00).
+- `session-resident-mib` 8192:
+  summed resident memory of one session's descendants.
+  The most measured was 253 MiB,
+  and the tool cgroup's `memory.peak` read 3,622,117,376 bytes (3.4 GiB).
+  The pile of 2026-12-02 was about 34 GiB for each of four sessions if every run of 850 MiB had stayed resident,
+  and most of its 101 GiB was swap,
+  so resident memory under-reads such a pile.
+- `session-hook-run-age-s` 30:
+  the age of the oldest hook run of one session.
+  No hook run lived longer than the 50 ms poll of a 150 second watch,
+  the slowest run of the incident took 0.65 seconds on a quiet host,
+  and the pile lived minutes.
+  A later measurement of 2026-12-04 saw the same:
+  of the runs it watched,
+  the median lived tens of milliseconds and the
+  longest lived seconds (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`).
+- `memory-taken-percent` 85:
+  percent of the host's memory not available.
+  The measurement above saw at most 52.9 percent taken (29.7 GiB of room of 61.7 GiB),
+  and during the guest stall of 2026-11-30T05:50:15-05:00 `MemAvailable` moved between 4.0 GB and 9.8 GB,
+  which is 84 to 93.5 percent taken.
+
+### What the owner sees
+
+One `ALERT` line per session that newly passes a limit,
+naming the session's process id,
+each kind that passed with its value and its limit,
+the descendant count,
+the summed resident memory,
+how many of them are outside the tool cgroup,
+and the hook runs:
+the oldest run judged with its program,
+or,
+when no run was judged,
+which of three states left it unjudged.
+Those three read `no hook run open`,
+`no hook run told: this host has no claude-code-bash cgroup, so a hook run cannot be told from a tool command`,
+and `no hook run told: the cgroup line of <n> children could not be read`.
+The lines below were produced by a pass of this package on this host at 2026-12-03T05:19:52Z with every limit at 0,
+which is the positive control;
+its last clause is the wording before the change of 2026-12-03 that split those three states apart
+(commit `6fa32ccdcd`),
+and a pass of the code since that change reads one of the three clauses above in its place.
+
+```text
+ALERT session 2028283 session-processes=16 (limit 0), session-resident-mib=226 (limit 0), session-hook-run-age-s=0.0 (limit 0); 16 descendants, 226 MiB resident, 2 of them outside the tool cgroup, no hook run could be told
+ALERT memory-taken-percent=49.2 (limit 0), 31.4 GiB of room in 61.7 GiB, MemAvailable 22.9 GiB plus 8.5 GiB of ZFS ARC above its minimum
+```
+
+Every line goes through the tagged logger,
+which puts its level,
+its timestamp and the tag in front of the event name;
+the alert itself starts at `ALERT`.
+
+A kind that stops passing its limit logs `CLEAR`,
+a session that ends while alerting logs `CLEAR session <pid> ended while alerting`,
+and a `limit` of 0 makes every session and the memory fire on the first three passes.
+
+Beside the lines,
+**one desktop notification per episode**,
+not one per pass:
+it is sent when a kind newly alerts,
+carries every line that newly alerted in that pass as its body,
+and is not sent again while the alert stands.
+A clear followed by a new alert is a new episode and sends one more.
+The notification is one `notify-send --app-name=Claude Code watch <title> <body>`,
+one attempt,
+killed with `SIGKILL` at 6 seconds,
+started and never awaited,
+exactly as `package/pi-shared/subagent-driver` tells the desktop about a tool call open too long.
+Its title is `Claude Code session over its limits`,
+`Host memory running short`,
+or the two joined when both newly alerted in the same pass.
+
+With no desktop session the executable exits nonzero or is killed at its bound:
+the alert lines are already in the journal,
+the pass is not delayed,
+and one line `NOTIFICATION-NOT-SENT` names what the executable reported.
+A machine with no notification server therefore loses the popup and keeps everything else.
+
+### A hook run that makes no progress
+
+The owner's answer of 2026-12-04 makes this watcher the program that ends a hook run which makes no progress
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of the owner,
+recorded at 2026-12-04T05:48:50-05:00"),
+and the test below is the session's determination from the measurement that answer asked for
+(the same page,
+"A hook run makes no progress when nothing of it moved across two of the watcher's own intervals").
+The ending writes one line that names the session,
+the process and why,
+and it ends the run's descendants with it.
+
+#### When a run makes no progress
+
+A run is judged as the set it is ended as:
+the hook's own process and every descendant of it alive at the reading,
+each named by its process number and its start time,
+because a number alone is given back to a later process.
+The set made progress when any member's counters moved or when the set's members changed,
+and it made none when the same members show the same counters.
+
+The counters are the kernel's own,
+read from the files that own them:
+`rchar` plus `wchar` of `/proc/<pid>/io`,
+the bytes the process asked the kernel to read and write,
+and `utime` plus `stime` of `/proc/<pid>/stat`,
+the ticks it was scheduled for.
+The time a process inherits is kept in its own fields,
+`cutime` and `cstime`,
+and the watcher reads neither:
+`utime` and `stime` are the process's own,
+so a child that works moves the child's ticks and never its parent's.
+The bytes are not separable that way:
+`/proc/<pid>/io` is the thread group's file,
+and the kernel adds a child's bytes to its parent's totals at the moment that child is waited for,
+so a parent's byte counters jump by a child's bytes then.
+That is movement of the set,
+which is progress,
+and the watcher never compares a living process's own ticks against the `c*` fields,
+where a dead child's work would stand in for it.
+
+Nothing is typed as a threshold:
+the test is an equality of two readings of counters the kernel keeps,
+across two of the watcher's own intervals in a row,
+so the only clock is the watcher's own interval
+(`HOOK_RUN_QUIET_INTERVALS` in `src/constants.ts`).
+The count of two cites the measurement of the progress real hook runs make on this host,
+1,011 real hook runs and one planted stand-in that only sleeps,
+read every 20 ms for 20 minutes
+(`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`):
+with one interval one of those 1,011 runs would have been ended,
+a `Stop` hook whose counters stood still for 2,010 ms before it finished its work,
+with two none,
+and the stand-in is ended either way.
+
+#### How it ends
+
+- The pass that judged the run sends the ordinary end signal,
+  `SIGTERM`,
+  to every member of the set.
+- The watcher's next pass sends the signal that cannot be refused,
+  `SIGKILL`,
+  to each member that is still the same process.
+  It decides that from the record it kept and not from a fresh reading of the session,
+  so a program the hook started and left behind is still killed after the run's own process has gone.
+  There is no wait of the watcher's own between the two and no number of seconds.
+- The pass that judged it writes one line at `warn`:
+  `HOOK-RUN-ENDED session <pid> run <pid> (<program>) made no progress for 2 intervals of 2000 ms; sent SIGTERM to 3 processes: <pid> (<program>), ...`,
+  and the pass that could not be refused writes `HOOK-RUN-KILLED` in the same shape.
+  A signal the kernel refused is named in that same line as refused,
+  with the system's own reason,
+  and is never counted as sent.
+- A run one of whose processes cannot be read is never judged and never ended,
+  and one line `HOOK-RUN-CANNOT-TELL` names it and the file that refused.
+- Each signal is sent only after the member's start time has been read again and found to be the one the run
+  was judged by,
+  so a process number the kernel gave to another process in between is not signalled.
+  The number was first judged a member of this run by the pass's own process table,
+  so a descendant table entry and a reading that disagree about a start time leave the run one the watcher
+  cannot tell rather than one it ends.
+  What that leaves open is the time between that read and the kernel taking the signal,
+  and node offers no handle on a process that closes that gap.
+
+#### The two modes, and what the test gives up
+
+One word where the unit starts the watcher chooses what happens,
+`Environment=CPU_WATCH_HOOK_RUN_MODE` in `systemd/claude-cpu-watch.service`:
+
+- `end`,
+  the mode the repository's unit file names,
+  ends the run as described above.
+- `report` names a run it would end and signals nothing:
+  it writes the line it would write,
+  `HOOK-RUN-WOULD-END` at `info` and then `HOOK-RUN-WOULD-KILL`.
+  It is still a mode this watcher has,
+  and `DEFAULT_HOOK_RUN_MODE` in `src/hook-run-ending.ts` is `report`,
+  so a watcher started with no word starts in it.
+
+The word is `end` because the day of lines that was waited for has been read.
+The unit was active from 2026-12-04 16:34:31 EST,
+and a bounded read of its journal at 2026-12-06T07:28:26-05:00 held 73 lines,
+with one hook run that made no progress in it:
+`HOOK-RUN-WOULD-END` for session 2033084,
+run 1809553 (`node-MainThread`),
+at 2026-12-05T04:42:15.640Z,
+and the `HOOK-RUN-WOULD-KILL` line the pass after it wrote at 2026-12-05T04:42:17.643Z.
+The run was named and left alone.
+The owner switched the ending on at 2026-12-06T07:48:51-05:00,
+after the session named the two hooks this can cut,
+each with the file and line of its wait in `doc/hooks-that-wait-by-design-2026-12-04.md`:
+`ccssh`,
+whose notice is dropped when a read stands still for 4 seconds instead of waiting its 40,
+and `ccsr`,
+whose check is dropped at 4 seconds of its 5
+(the same decision page,
+"The owner told which hooks wait by design").
+
+Two limits the test gives up,
+both named in the determination:
+
+- A run that moves even one byte or uses even one tick of processor time in each interval is never ended.
+  It is not established that the runs of 2026-12-02 ever stood still,
+  so this test does not promise that pile would have been ended.
+- A hook that waits longer than two intervals for something outside its own processes is ended:
+  a network answer,
+  a person's answer,
+  or a lock another program holds.
+  None of the 1,011 measured runs did.
+  `doc/hooks-that-wait-by-design-2026-12-04.md` lists the hook commands this repository's plugins
+  register and the ones in this workstation's settings that can wait that long on purpose,
+  each with the file and line that shows the wait.
+
+The unit is not restarted by a change to this package;
+the coordinating session restarts `claude-cpu-watch.service` after a merge,
+and `doc/runbook/claude-cpu-cap.md` says how to plant the positive control once.
 
 ## IO weight
 
@@ -126,25 +501,21 @@ so this package follows the file descriptions and the C sources.
 - Only one file exists (a kernel without BFQ cgroup support,
   or one without iocost):
   that file is written,
-  and the
-  absent one is skipped without a log line.
+  and the absent one is skipped without a log line.
 - The wanted weight is outside a file's range:
   it is moved to the nearest bound,
-  and `IO-WEIGHT-CLAMPED` is logged at
-  `warn` when the file is rewritten.
+  and `IO-WEIGHT-CLAMPED` is logged at `warn` when the file is rewritten.
   The clamped value counts as correct afterwards,
   so the line is not repeated while the file holds it.
 - The cgroup directory does not exist yet (Claude Code creates it in every boot):
   nothing happens (a `debug` line).
 - The cgroup directory exists but holds neither file (its io controller is off):
-  `IO-WEIGHT-UNAVAILABLE` is logged at
-  `warn`,
+  `IO-WEIGHT-UNAVAILABLE` is logged at `warn`,
   naming both paths and where to look.
 - A file cannot be read or written:
   the other file is still tried,
   and `IO-WEIGHT-FAILED` is logged at `error`,
-  naming
-  the file and the system error.
+  naming the file and the system error.
 - The two failure lines repeat on every pass (every 2 seconds) while the condition lasts,
   like `CAP-FILE-INVALID`.
   A weight failure never stops the CPU cap,
@@ -155,8 +526,7 @@ so this package follows the file descriptions and the C sources.
 - The watcher used to write only `io.weight`.
   The live cgroup then showed `io.weight` `default 10` and `io.bfq.weight` `default 100`.
 - `/var/home` is on LUKS over `nvme0n1p6`,
-  and `/sys/block/nvme0n1/queue/scheduler` reads
-  `none mq-deadline kyber [bfq]`,
+  and `/sys/block/nvme0n1/queue/scheduler` reads `none mq-deadline kyber [bfq]`,
   so the disk obeys `io.bfq.weight` only.
   `/sys/fs/cgroup/io.cost.qos` and `io.cost.model` are empty,
   so iocost is not configured.
@@ -166,15 +536,45 @@ so this package follows the file descriptions and the C sources.
   `io.bfq.weight` printed `default 10`,
   so a write to `io.bfq.weight` is the one that takes effect.
 
+### When the weight files exist
+
+`claude-code-bash` sits in the user manager's `app.slice`,
+and its weight files exist only while `app.slice/cgroup.subtree_control` lists `io`.
+In the measurement below,
+systemd listed `io` there while a unit in `app.slice` set `IOWeight=`,
+and took it away when that unit stopped;
+other IO properties were not tried.
+On the owner's workstation that unit is the terminal:
+drop-ins named `app-<terminal app ID>-.scope.d/10-io-weight.conf`,
+`app-<terminal app ID>-.service.d/10-io-weight.conf` and `app-<terminal app ID>@.service.d/10-io-weight.conf`
+under `~/.config/systemd/user/` set `IOWeight=1` for each terminal.
+With odytty,
+whose app ID had no drop-in,
+`io` stayed off,
+and the watcher logged `IO-WEIGHT-UNAVAILABLE` every pass.
+The drop-ins are host configuration,
+not part of this package.
+
+The measurement behind this,
+on the CachyOS install of 2026-11-17T12:33:47-05:00,
+where odytty's app ID had become `io.unfinished_works.odytty` and no drop-in matched it:
+
+- `app.slice/cgroup.subtree_control` read `cpu memory pids dmem`,
+  and the watcher logged `IO-WEIGHT-UNAVAILABLE` every pass.
+- `systemd-run --user --scope --property=IOWeight=1 sleep 15` added `io` to that file,
+  both weight files appeared in `claude-code-bash`,
+  and the watcher logged `IO-WEIGHT-APPLIED` for each.
+- When the scope ended,
+  `io` left the file and `IO-WEIGHT-UNAVAILABLE` came back.
+- A drop-in for `app-io.unfinished_works.odytty@.service` put `io` back for as long as the terminal runs.
+
 ### Disks this does not cover
 
 `sda` uses `kyber` (`none mq-deadline [kyber] bfq`),
 which reads neither weight file,
-so with iocost off
-no cgroup weight limits I/O to that disk.
+so with iocost off no cgroup weight limits I/O to that disk.
 Two changes would make a weight work there:
-switching its scheduler to `bfq` (a udev rule like
-`/etc/udev/rules.d/61-nvme-bfq.rules`),
+switching its scheduler to `bfq` (a udev rule like `/etc/udev/rules.d/61-nvme-bfq.rules`),
 or enabling iocost for it with `enable=1` in `io.cost.qos`.
 Both need root,
 and both change how every cgroup shares the disk,
@@ -182,13 +582,17 @@ so they are out of scope for this package.
 
 ## Install
 
-The unit file in `~/.config/systemd/user/` is a regular copy of the file in `systemd/`, not a link into the repository:
-the user manager reads it while loading units, and a link into a repository that lives on the 860 drive would leave the
-unit unloaded whenever the drive is not mounted at manager start or at a daemon reload.
-The copy's `ExecStartPre` runs the repository link check installed outside the repository
-(`~/.local/share/monochromatic-dev/repository-link/check.mjs`), so a start before the mount fails with the plain
-message and status 75, and `Restart=on-failure` with `RestartSec=30` and no start limit retries until the mount is
-there.
+The unit file in `~/.config/systemd/user/` is a regular copy of the file in `systemd/`,
+not a link into the repository:
+the user manager reads it while loading units,
+and a copy stays loadable whatever happens to the checkout.
+`ExecStart` finds `node` through `/usr/bin/env` on the user manager's `PATH`,
+which `~/.config/environment.d/` can extend,
+and `Restart=on-failure` with `RestartSec=30` and no start limit starts the watcher again after it fails,
+so it never ends in a failed state.
+Until the 2026-11-17 move to CachyOS the unit also ran the repository link check before each start,
+because the repository lived on the 860 drive and could be unmounted when the manager started;
+the repository now lives on the home volume.
 Copy again after every edit of the file in `systemd/`:
 
 ```bash

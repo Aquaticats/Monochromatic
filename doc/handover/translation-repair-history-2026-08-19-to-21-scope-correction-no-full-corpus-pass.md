@@ -29,12 +29,10 @@ ever."
 READ THIS BEFORE PLANNING ANY RUN.
 Several sections above size their work against a
 corpus-wide pass and treat it as the thing standing between the pipeline and the release.
-It
-is not,
+It is not,
 and it never was:
 the deliverable is THE PIPELINE PACKAGE,
-and "production ready for
-at least this corpus" means the pipeline handles the corpus rather than that the corpus gets
+and "production ready for at least this corpus" means the pipeline handles the corpus rather than that the corpus gets
 processed end to end.
 
 WHAT THAT DELETES from the plan:
@@ -46,43 +44,33 @@ that made an eight-hour verify feel cheap by comparison.
 
 THE RULE THAT REPLACES IT:
 SIZE THE RUN TO THE QUESTION.
-A pipeline change is validated on
-the entries that can actually show it,
+A pipeline change is validated on the entries that can actually show it,
 and no others.
 
 `#107`'s window is the worked example.
 Its two concrete pieces of damage live in two entries,
 `lintong` for the duplicated farewell and `saurikissa` for the severed sentence,
-so its
-validation is those TWO entries and roughly two hours.
-The five-entry version was sized by
-the flag list rather than by the question,
-and the extra three would have bought a slightly
-wider replacement-rate reading for six more hours.
+so its validation is those TWO entries and roughly two hours.
+The five-entry version was sized by the flag list rather than by the question,
+and the extra three would have bought a slightly wider replacement-rate reading for six more hours.
 
 ### What this cost before the instruction arrived
 
 One 92-entry launch,
 killed after four minutes with zero settled artifacts.
-One five-entry
-verify,
+One five-entry verify,
 killed after forty minutes with zero settled artifacts.
-Both stops were right on
-their own reasoning at the time,
+Both stops were right on their own reasoning at the time,
 so the waste is about forty minutes of one entry.
 
 ### What is running now
 
 `--only lintong,saurikissa` into `~/temp/agent/win107-min-20260820`,
-on the build carrying
-`#126`'s key fix,
+on the build carrying `#126`'s key fix,
 detached.
-Gates read with
-`node ~/temp/agent/window-gates.mjs --new ~/temp/agent/win107-min-20260820/artifacts`.
+Gates read with `node ~/temp/agent/window-gates.mjs --new ~/temp/agent/win107-min-20260820/artifacts`.
 
 `#126` LANDED FIRST AND ON PURPOSE,
-which is the one piece of sequencing that still mattered
-under the new scope:
+which is the one piece of sequencing that still mattered under the new scope:
 it re-keys every windowed slice,
-so any run started before it would have
-had its slice cache invalidated the moment it landed.
+so any run started before it would have had its slice cache invalidated the moment it landed.

@@ -9,8 +9,7 @@
 //! date",
 //! <https://pnpm.io/settings/build>,
 //! read 2026-11-03) for lockfiles:
-//! a stale lock is brought in line by the same code as
-//! the install command (`install.rs`),
+//! a stale lock is brought in line by the same code as the install command (`install.rs`),
 //! in CI or under the user's own `--locked` or `--frozen` it fails naming the stale lock
 //! instead (pnpm's `frozenLockfile`),
 //! and the user's cargo command is then run unchanged by the caller.
@@ -55,7 +54,10 @@ use std::fs;
 /// ```ts
 /// import { Path, PathBuf } from 'std/path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// `use monochromatic_dependency_catalog::{CatalogDocument, parse_catalog};` imports `CatalogDocument`,
@@ -69,8 +71,21 @@ use std::path::{Path, PathBuf};
 /// ```ts
 /// import { CatalogDocument, parse_catalog } from 'monochromatic_dependency_catalog';
 /// ```
-use monochromatic_dependency_catalog::{CatalogDocument, parse_catalog};
+use monochromatic_dependency_catalog::{
+    CatalogDocument,
+    parse_catalog,
+};
 
+/// What:
+/// `use crate::adapt::text_of;` imports `text_of` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `text_of` is used by `read_catalog`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { text_of } from 'crate/adapt';
+/// ```
+use crate::adapt::text_of;
 /// What:
 /// `use crate::cargo_run::CargoRunner;` imports `CargoRunner` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -93,7 +108,10 @@ use crate::cargo_run::CargoRunner;
 /// ```ts
 /// import { CATALOG_MARKER, LOCKFILE_NAME } from 'crate/constants';
 /// ```
-use crate::constants::{CATALOG_MARKER, LOCKFILE_NAME};
+use crate::constants::{
+    CATALOG_MARKER,
+    LOCKFILE_NAME,
+};
 /// What:
 /// `use crate::install::{InstallError, InstallReport, InstallRequest, LockBaseFactory, VERIFY_ARGS, arguments_for, install_rust_lockfiles, verification_cached};` imports `InstallError`,
 /// `InstallReport`,
@@ -113,7 +131,16 @@ use crate::constants::{CATALOG_MARKER, LOCKFILE_NAME};
 /// ```ts
 /// import { InstallError, InstallReport, InstallRequest, VERIFY_ARGS, arguments_for, install_rust_lockfiles } from 'crate/install';
 /// ```
-use crate::install::{InstallError, InstallReport, InstallRequest, LockBaseFactory, VERIFY_ARGS, arguments_for, install_rust_lockfiles, verification_cached};
+use crate::install::{
+    InstallError,
+    InstallReport,
+    InstallRequest,
+    LockBaseFactory,
+    VERIFY_ARGS,
+    arguments_for,
+    install_rust_lockfiles,
+    verification_cached,
+};
 /// What:
 /// `use crate::lockfile::LockedVersion;` imports `LockedVersion` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -150,29 +177,30 @@ use crate::registry::Registry;
 /// ```ts
 /// import { is_fresh, manifests_from_metadata, record, stamp_file } from 'crate/stamp';
 /// ```
-use crate::stamp::{is_fresh, manifests_from_metadata, record, stamp_file};
+use crate::stamp::{
+    is_fresh,
+    manifests_from_metadata,
+    record,
+    stamp_file,
+};
 /// What:
-/// `use crate::workspace::{find_cargo_root, find_catalog_root};` imports `find_cargo_root`,
-/// `find_catalog_root` from another module of this crate so this file can name them unqualified.
+/// `use crate::workspace::{find_cargo_root, find_catalog_root, relative_crate_dir};` imports `find_cargo_root`,
+/// `find_catalog_root`,
+/// `relative_crate_dir` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `find_cargo_root` is used by `run_install_step`;
-/// `find_catalog_root` is used by `run_install_step`.
+/// `find_catalog_root` is used by `run_install_step`;
+/// `relative_crate_dir` is used by `run_install_step`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { find_cargo_root, find_catalog_root } from 'crate/workspace';
+/// import { find_cargo_root, find_catalog_root, relative_crate_dir } from 'crate/workspace';
 /// ```
-use crate::workspace::{find_cargo_root, find_catalog_root};
-/// What:
-/// `use crate::adapt::text_of;` imports `text_of` from another module of this crate so this file can name it unqualified.
-/// Why:
-/// `text_of` is used by `read_catalog`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { text_of } from 'crate/adapt';
-/// ```
-use crate::adapt::text_of;
+use crate::workspace::{
+    find_cargo_root,
+    find_catalog_root,
+    relative_crate_dir,
+};
 
 /// What the install step did.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -188,7 +216,7 @@ pub enum StepOutcome {
         /// `&str`,
         /// borrowed).
         /// Why:
-        /// The shadow ignores a skip silently,
+        /// The shadow ignores this skip silently,
         /// but tests and logs can say why no install check ran.
         ///
         /// In TS you'd write (pseudocode):
@@ -248,7 +276,8 @@ pub struct StepRequest<'a> {
     pub frozen: bool,
     /// Keep every cargo call offline;
     /// false in CI,
-    /// where no registry index is cached yet.
+    /// where no registry index is cached yet,
+    /// unless the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline.
     pub offline: bool,
     /// The current time in milliseconds.
     pub now: i64,
@@ -262,65 +291,6 @@ pub struct StepRequest<'a> {
     /// or `HEAD`):
     /// part of the key of a remembered policy pass.
     pub trust_base: &'a str,
-}
-
-/// The crate root relative to the repository,
-/// with forward slashes;
-/// `None` when it is not inside it.
-fn relative_crate_dir(catalog_root: &Path, cargo_root: &Path) -> Option<String> {
-    // What:     `expr?` is the propagation operator: if `expr` is `Err` (or `None`) the whole function returns that failure at once, otherwise the success value is unwrapped and used.
-    // Why:      A failure stops the step at its source and reaches the caller as a returned value, with no `try`/`catch` in between.
-    // Gotcha:   `?` only works in a function whose own return type is a `Result` (or `Option`) of a compatible kind.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const value = await expr;   // throws to the caller on failure
-    // ```
-    // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.
-    // Why:      Large values (lists, texts, paths) are passed without copying and the callee cannot keep them.
-    // Gotcha:   A borrow cannot outlive the value it points to; the compiler rejects code that would keep one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS passes objects by reference already; `&x` is just `x`, `&mut x` is `x` that the callee may mutate
-    // ```
-    // What:     `.ok()` turns a `Result` into an `Option` (dropping the error); `.ok_or(e)` turns an `Option` into a `Result` with the given error.
-    // Why:      The next step wants a value-or-nothing, or a value-or-error, not the other form.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { return compute(); } catch { return undefined; }
-    // ```
-    // What:     `let name: Type = value;` declares a variable with an explicit type, written after a colon, as in TS.
-    // Why:      The type is stated so the reader sees what the value is without tracing the right-hand side.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const name: Type = value;
-    // ```
-    let relative: &Path = cargo_root.strip_prefix(catalog_root).ok()?;
-    // Typed binding: `text: String`.
-    // What:     `String` is an owned, growable UTF-8 text; the sibling `&str` is a borrowed read-only view that owns nothing.
-    // Why:      A returned value or a stored field must own its text, so `String` and not `&str`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: string
-    // ```
-    let text: String = relative.to_string_lossy().replace('\\', "/");
-    if text.is_empty() {
-        // What:     `Some(value)` is the "present" variant of `Option<T>` and `None` is the "absent" one (siblings: `Result<T, E>`, which carries an error; a TS `T | undefined`).
-        // Why:      Absence is a value the caller must check; there is no `null`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // Some(value) is  value
-        // // None        is  undefined
-        // ```
-        return None;
-    }
-    // `Some`: the present or the absent value of an `Option`.
-    return Some(text);
 }
 
 /// Reads and validates `rust-catalog.toml`.
@@ -372,9 +342,18 @@ fn read_catalog(catalog_root: &Path) -> Result<CatalogDocument, String> {
 
 /// Records the stamp after a pass:
 /// one `cargo metadata` call lists the manifests the lockfile was resolved from.
-fn write_stamp(request: &StepRequest, catalog_root: &Path, crate_dir: &str) {
-    // Typed binding: `cargo_root: PathBuf`.
-    let cargo_root: PathBuf = catalog_root.join(crate_dir);
+/// Why:
+/// `cargo_root` is the folder the step read the lockfile in,
+/// so the stamp names the very path `is_fresh` is later given;
+/// a stamp built from the crate dir instead would record `./Cargo.lock`
+/// where the next call asks about `Cargo.lock`,
+/// and no pass would ever answer from it.
+fn write_stamp(
+    request: &StepRequest,
+    catalog_root: &Path,
+    crate_dir: &str,
+    cargo_root: &Path,
+) {
     // What:     `match value { pattern => result, ... }` runs the arm whose pattern fits the value and binds the parts the pattern names. The compiler checks that every case is covered.
     // Why:      It separates the success and failure (or present and absent) cases explicitly, with no fall-through.
     //
@@ -383,7 +362,10 @@ fn write_stamp(request: &StepRequest, catalog_root: &Path, crate_dir: &str) {
     // switch (kind) { case "a": ...; case "b": ...; }  // or a type-narrowing if/else
     // ```
     // Borrow `&cargo_root`: lends the value without copying or giving it away.
-    let outcome = match request.runner.run(&cargo_root, &arguments_for(&VERIFY_ARGS, request.offline)) {
+    let outcome = match request
+        .runner
+        .run(cargo_root, &arguments_for(&VERIFY_ARGS, request.offline))
+    {
         // What:     `Ok(value)` and `Err(error)` build the two variants of `Result<T, E>`, Rust's success-or-failure value (siblings: `Option<T>`, a value or nothing; a TS function that throws has no value form of this).
         // Why:      Failure is returned as an ordinary value, so the caller must handle or forward it; nothing is thrown.
         //
@@ -413,7 +395,11 @@ fn write_stamp(request: &StepRequest, catalog_root: &Path, crate_dir: &str) {
         return;
     }
     // Borrow `&stamp_file`: lends the value without copying or giving it away.
-    record(&stamp_file(catalog_root, crate_dir), &cargo_root.join(LOCKFILE_NAME), &manifests);
+    record(
+        &stamp_file(catalog_root, crate_dir),
+        &cargo_root.join(LOCKFILE_NAME),
+        &manifests,
+    );
 }
 
 /// What:
@@ -422,8 +408,10 @@ fn write_stamp(request: &StepRequest, catalog_root: &Path, crate_dir: &str) {
 /// Outside a catalog repository,
 /// or in a workspace without a lockfile,
 /// the step does nothing.
-/// Otherwise a matching stamp
-/// answers at once;
+/// The crate it reads is the one cargo resolves for the working directory:
+/// a crate whose folder is the catalog root is read like any other,
+/// through the crate dir `relative_crate_dir` answers for it.
+/// Otherwise a matching stamp answers at once;
 /// without one,
 /// the install over this one crate root answers,
 /// and a pass or a kept update records a stamp.
@@ -440,7 +428,11 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         Some(found) => found,
         // `None`: the present or the absent value of an `Option`.
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        None => return StepOutcome::Skipped("no rust-catalog.toml above the working directory".to_string()),
+        None => {
+            return StepOutcome::Skipped(
+                "no rust-catalog.toml above the working directory".to_string(),
+            );
+        }
     };
     // `match`: picks the arm whose pattern fits the value.
     // Typed binding: `cargo_root: PathBuf`.
@@ -449,7 +441,9 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         Some(found) => found,
         // `None`: the present or the absent value of an `Option`.
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        None => return StepOutcome::Skipped("no Cargo.toml above the working directory".to_string()),
+        None => {
+            return StepOutcome::Skipped("no Cargo.toml above the working directory".to_string());
+        }
     };
     // `match`: picks the arm whose pattern fits the value.
     // Borrow `&catalog_root`: lends the value without copying or giving it away.
@@ -459,7 +453,13 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         Some(found) => found,
         // `None`: the present or the absent value of an `Option`.
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        None => return StepOutcome::Skipped("the Cargo workspace is not below the catalog repository".to_string()),
+        None => {
+            // The workspace that holds the working directory stands above the catalog repository, so this step has no
+            // lockfile of the repository to read for it.
+            return StepOutcome::Skipped(
+                "the Cargo workspace is not below the catalog repository".to_string(),
+            );
+        }
     };
     // Typed binding: `lock: PathBuf`.
     let lock: PathBuf = cargo_root.join(LOCKFILE_NAME);
@@ -488,7 +488,15 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
     // Macro `vec!`: builds or prints text (or a list) from a template.
     let crate_dirs_for_cache: Vec<String> = vec![crate_dir.clone()];
     // Borrow `&catalog_root`: lends the value without copying or giving it away.
-    if fresh && verification_cached(&catalog_root, &crate_dirs_for_cache, &document.settings, request.frozen, request.trust_base) {
+    if fresh
+        && verification_cached(
+            &catalog_root,
+            &crate_dirs_for_cache,
+            &document.settings,
+            request.frozen,
+            request.trust_base,
+        )
+    {
         // The fast path starts no transaction, so it announces the kept files itself (promised on every run past the count).
         crate::journal_transaction::announce_kept_files_for(&catalog_root, &crate_dirs_for_cache);
         return StepOutcome::FastPath;
@@ -531,7 +539,14 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
         // A refusal of the policy or a lockfile that could not be put back stops the command; no `--locked` fallback may build it.
-        Err(error @ (InstallError::Refused { .. } | InstallError::Unsettled { .. })) => return StepOutcome::Refused(error.to_string()),
+        Err(
+            error @ (InstallError::Refused {
+                ..
+            }
+            | InstallError::Unsettled {
+                ..
+            }),
+        ) => return StepOutcome::Refused(error.to_string()),
         Err(error) => return StepOutcome::Failed(error.to_string()),
     };
     if !finished.problems.is_empty() {
@@ -554,16 +569,40 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
             lines.push(format!("- {problem}"));
         }
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        lines.push("Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md.".to_string());
+        lines.push(
+            "Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md."
+                .to_string(),
+        );
         // Delegated pick (2026-11-03): a policy refusal stops the command on every path, frozen or local, as pnpm's frozen
         // install fails on a rejected lockfile entry before any fetch. A stale lockfile or an operational failure is not a
         // policy refusal and stays a warning plus `--locked`.
         return StepOutcome::Refused(lines.join("\n"));
     }
     // Borrow `&catalog_root`: lends the value without copying or giving it away.
-    write_stamp(request, &catalog_root, &crate_dir);
+    write_stamp(request, &catalog_root, &crate_dir, &cargo_root);
     if finished.stale.is_empty() {
         return StepOutcome::Passed;
     }
-    return StepOutcome::Updated { crate_dir, added: finished.added };
+    return StepOutcome::Updated {
+        crate_dir,
+        added: finished.added,
+    };
 }
+
+/// What:
+/// `#[cfg(test)] mod install_step_tests;` declares the tests in `src/install_step_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the shadow's install step:"
+/// so the behavior of `install_step` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // install_step_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "install_step_tests.rs"]
+mod install_step_tests;

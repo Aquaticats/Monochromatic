@@ -5,15 +5,16 @@
  across every glyph (deck.gl's `SimpleMeshLayer` instances the mesh
  per-datum via `getPosition`/`getScale`/`getColor`/`getOrientation`).
  
- Three geometries:
+ Five geometries:
  
  - {@link sphereGeometry}: leaf glyphs and the unknown cluster.
    Smooth-shaded per-vertex normals via {@link SphereGeometry}.
  - {@link octahedronGeometry}: non-leaf glyphs. Flat-shaded with one
    face normal per triangle (vertices duplicated 24 times so each
    face's three corners share a normal).
- - {@link coneGeometry}: axis arrowheads. Smooth-shaded cone with apex
-   along +Y; rotate via `getOrientation` to align with +x/+y/+z axes.
+ - {@link coneGeometryX}, {@link coneGeometryY}, and {@link coneGeometryZ}:
+   axis arrowheads. Smooth-shaded cones pre-rotated to the +x/+y/+z axes
+   via luma.gl's `verticalAxis`; no runtime rotation is needed.
  
  @example
  ```ts

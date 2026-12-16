@@ -81,8 +81,7 @@ Numbered annotations match markers on the relevant source lines.
 There is no independent output-reveal state.
 Full programs and captured output use an explicit inspection dialog.
 
-The previous local artifact is preserved as
-`doc/troubleshooting/module-test-explainer-before-ux.local.html`.
+The previous local artifact is preserved as `doc/troubleshooting/module-test-explainer-before-ux.local.html`.
 It is evidence,
 not a second candidate being presented to the reader.
 All six embedded standalone sources and their captures are preserved unchanged.

@@ -1,7 +1,6 @@
 //! What:
 //! How a run is contained and stopped:
 //! the choice between a control group scope and a process group,
-//! the start of the child inside it,
 //! and the stop that shows nothing of the run is left.
 //! Why:
 //! Split out of `bounded_run.rs`,
@@ -9,95 +8,306 @@
 //! to keep that file under the code-line limit.
 //! The items are re-exported from `bounded_run`,
 //! so their paths there are unchanged.
-
-/// The trace text,
-/// the notice gate and the start hook that exist in a test build only.
-#[cfg(test)]
-use crate::bounded_run::{NOTICE_ENTERED, NOTICE_GATE, START_HOOK, trace_text};
-/// The bounds,
-/// the scope state,
-/// the error and the helpers of the bounded run that the containment uses.
-use crate::bounded_run::{Bound, QUIESCE_BOUND, POLL_INTERVAL, READER_GRACE, REAP_BOUND, RunError, ScopeState, WEAKER_NOTICE_GIVEN, append_record, append_record_with, configure_stdio, find_route, trace};
-
-/// Imports `std::io` for this file.
-use std::io;
-
-
-/// Imports `std::os::fd::OwnedFd` for this file.
-use std::os::fd::OwnedFd;
-
-/// Imports `std::os::unix::process::CommandExt` for this file.
-use std::os::unix::process::CommandExt;
-
-/// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{Path, PathBuf};
-
-/// Imports `std::process::{Child, Command, ExitStatus, Output, Stdio}` for this file.
-use std::process::{Child, Command, ExitStatus};
-
-/// Imports `std::rc::Rc` for this file.
-use std::rc::Rc;
-
-/// Imports `std::sync::Arc` for this file.
-use std::sync::Arc;
-
-/// Imports `std::sync::atomic::{AtomicBool, Ordering}` for this file.
-use std::sync::atomic::{AtomicBool, Ordering};
-
-/// Imports `std::sync::mpsc::{Receiver, RecvTimeoutError}` for this file.
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
-
-/// Imports `std::thread` for this file.
-use std::thread;
-
-/// Imports `std::time::{Duration, Instant}` for this file.
-use std::time::{Duration, Instant};
-
-
-/// Imports `rustix::event::{PollFd, PollFlags, Timespec, poll}` for this file.
-use rustix::event::{PollFd, PollFlags, Timespec, poll};
-
-/// Imports `rustix::io::Errno` for this file.
-use rustix::io::Errno;
-
-/// Imports `rustix::process::{Pid, Signal, kill_process_group, test_kill_process_group}` for this file.
-use rustix::process::{Pid, PidfdFlags, Signal, kill_process_group, pidfd_open, test_kill_process_group};
-
-
-/// Imports the control group pieces for this file.
-use crate::control_group::{ControlGroup, GroupUnavailable, Record, Route};
+//! The start of the child inside the containment is `bounded_run_start.rs`,
+//! and the end of the run,
+//! with the stop of its scope unit after it,
+//! is `bounded_run_end.rs`.
 
 /// What:
-/// `fn reap(child: &mut Child) -> Option<ExitStatus>` waits for the direct child,
-/// a few milliseconds at a time,
-/// up to `REAP_BOUND`.
+/// `mod process_group;` declares the stop of a bare process group and its refusal's words.
 /// Why:
-/// `Child::wait` has no deadline.
+/// The weaker path is a subject of its own beside the scope,
+/// and the file that held both passed the code-line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function reap(child: ChildProcess): ExitStatus | undefined
+/// // the stop of a process group, beside the stop of a scope
 /// ```
-pub(crate) fn reap(child: &mut Child) -> Option<ExitStatus> {
-    // A child that cannot be reaped within its bound is "not reaped"; a test makes that so without a process in an uninterruptible wait.
-    #[cfg(test)]
-    if crate::failpoints::fires(crate::failpoints::Point::ReapStuck) {
-        return None;
-    }
-    let deadline: Instant = Instant::now() + REAP_BOUND;
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Some(status),
-            Ok(None) => {}
-            Err(_) => return None,
-        }
-        if Instant::now() >= deadline {
-            return None;
-        }
-        thread::sleep(POLL_INTERVAL);
-    }
-}
+#[path = "bounded_run_containment_process_group.rs"]
+pub(crate) mod process_group;
+/// What:
+/// `use self::process_group::{GroupStop, stop_process_group};` re-exports what the weaker path's stop found and that stop.
+/// Why:
+/// The end of a run and the start that failed to record a group both call it,
+/// and their paths stay `bounded_run_containment::stop_process_group` and `bounded_run_containment::GroupStop`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { GroupStop, stopProcessGroup } from './bounded_run_containment_process_group.ts';
+/// ```
+pub(crate) use self::process_group::{
+    GroupStop,
+    stop_process_group,
+};
 
+/// What:
+/// `mod reap_of_the_child;` declares the wait for the direct child and what became of it.
+/// Why:
+/// The reap and the stop are separate subjects,
+/// and a file that held both would pass the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the reap of the direct child, beside the stop that calls it
+/// ```
+#[path = "bounded_run_containment_reap_of_the_child.rs"]
+pub(crate) mod reap_of_the_child;
+/// What:
+/// `use self::reap_of_the_child::{ReapShortfall, Reaped, reap};` re-exports the wait and its two answers.
+/// Why:
+/// The stop of a scope and of a process group both read them,
+/// and their paths stay `bounded_run_containment::reap` and `bounded_run_containment::Reaped`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ReapShortfall, Reaped, reap } from './bounded_run_containment_reap_of_the_child.ts';
+/// ```
+pub(crate) use self::reap_of_the_child::{
+    ReapShortfall,
+    Reaped,
+    reap,
+};
+
+/// What:
+/// `mod refusal_tests;` declares the controls of what a refusal says when a stop could not settle the run.
+/// Why:
+/// A unit control belongs in a sidecar file,
+/// and declaring it here keeps the crate root's list of modules out of the change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a sidecar test file next to the module it tests
+/// ```
+#[cfg(test)]
+#[path = "bounded_run_containment_refusal_tests.rs"]
+mod refusal_tests;
+
+/// What:
+/// `use crate::bounded_run::{NOTICE_ENTERED, NOTICE_GATE, trace_text};` imports the flag and the gate that let a test hold the weaker notice,
+/// and the one way a test build turns a trace event into text.
+/// Why:
+/// They exist in a test build only,
+/// so this import is compiled for tests alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOTICE_ENTERED, NOTICE_GATE, trace_text } from 'crate/bounded_run';
+/// ```
+#[cfg(test)]
+use crate::bounded_run::{
+    NOTICE_ENTERED,
+    NOTICE_GATE,
+    trace_text,
+};
+/// What:
+/// `use crate::bounded_run::{Bound, POLL_INTERVAL, QUIESCE_BOUND, READER_GRACE, REAP_BOUND, RunError, ScopeState, WEAKER_NOTICE_GIVEN, append_record, find_route};`
+/// imports the bounds of a run,
+/// its error and journal state,
+/// the flag that says the weaker notice was printed,
+/// the one record write and the route search.
+/// Why:
+/// Every wait here is bounded by one of those values,
+/// the stop writes the record that settles the run,
+/// and the containment is planned on the route the search finds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Bound, POLL_INTERVAL, QUIESCE_BOUND, READER_GRACE, REAP_BOUND, RunError, ScopeState, WEAKER_NOTICE_GIVEN, append_record, find_route } from 'crate/bounded_run';
+/// ```
+use crate::bounded_run::{
+    POLL_INTERVAL,
+    QUIESCE_BOUND,
+    READER_GRACE,
+    REAP_BOUND,
+    RunError,
+    ScopeState,
+    WEAKER_NOTICE_GIVEN,
+    append_record,
+    find_route,
+};
+/// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The two lines printed when a scope cannot be shown empty and when the end of a run cannot be recorded begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
+/// `use crate::control_group::{ControlGroup, GroupUnavailable, Record, Route};` imports the scope itself,
+/// the reason a scope cannot be had,
+/// the journal record and the route a scope is planned on.
+/// Why:
+/// The choice of containment holds a scope and its route,
+/// the weaker path is chosen with the reason the scope was refused,
+/// and the stop records the end of the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ControlGroup, GroupUnavailable, Record, Route } from 'crate/control_group';
+/// ```
+use crate::control_group::{
+    ControlGroup,
+    GroupUnavailable,
+    Record,
+    Route,
+};
+/// What:
+/// `use crate::control_group_stop::report::StopReport;` imports what the stop of a scope answers.
+/// Why:
+/// The shortfall of a run that cannot be shown stopped is built from that report,
+/// so the same facts reach the refusal and the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StopReport } from 'crate/control_group_stop/report';
+/// ```
+use crate::control_group_stop::report::StopReport;
+/// What:
+/// `use rustix::event::{PollFd, PollFlags, Timespec, poll};` imports the descriptor watcher and its timeout shape.
+/// Why:
+/// A pidfd wakes the wait when the child ends,
+/// instead of the wait sleeping for its whole interval.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node exposes no poll(2); this is what fs.watch does internally
+/// ```
+use rustix::event::{
+    PollFd,
+    PollFlags,
+    Timespec,
+    poll,
+};
+/// What:
+/// `use rustix::process::{Pid, PidfdFlags, pidfd_open};` imports the process id type,
+/// the flag of a pidfd and the call that opens one.
+/// Why:
+/// The wait is woken by the child's pidfd becoming readable;
+/// the process group's own signal and test live in `bounded_run_containment_process_group.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fs.watch on the child's pidfd
+/// ```
+use rustix::process::{
+    Pid,
+    PidfdFlags,
+    pidfd_open,
+};
+/// What:
+/// `use std::io;` imports the standard library's input/output module so this file can name it unqualified.
+/// Why:
+/// A worker that could not report its output is an I/O failure of the run,
+/// and so is a child that cannot be reaped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // an I/O failure is an ordinary thrown Error in TS
+/// ```
+use std::io;
+/// What:
+/// `use std::os::fd::OwnedFd;` imports the owning descriptor type (its siblings are `BorrowedFd`,
+/// a view,
+/// and `RawFd`,
+/// the bare number).
+/// Why:
+/// The pidfd is closed when this value is dropped,
+/// so no path of the wait can leak it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node closes a descriptor when its object is collected
+/// ```
+use std::os::fd::OwnedFd;
+/// What:
+/// `use std::process::Child;` imports the handle of a started child.
+/// Why:
+/// Every stop and every wait here acts on the child the start answered,
+/// and the reap only needs to know that it ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChildProcess } from 'node:child_process';
+/// ```
+use std::process::Child;
+/// What:
+/// `use std::rc::Rc;` imports the reference-counted pointer type (its sibling `Arc` is the one that is safe to share between threads).
+/// Why:
+/// The journal state is shared inside this one thread only,
+/// so the cheaper single-threaded count is enough.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // every object reference in TS is shared and counted by the garbage collector
+/// ```
+use std::rc::Rc;
+/// What:
+/// `use std::sync::Arc;` imports the atomically counted pointer type (its sibling `Rc` counts without atomics,
+/// for one thread only).
+/// Why:
+/// The cancel flag is read by the pipe workers on other threads,
+/// so the count must be atomic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shared object references in TS need no count
+/// ```
+use std::sync::Arc;
+/// What:
+/// `use std::sync::atomic::{AtomicBool, Ordering};` imports a boolean that threads may set and read.
+/// Why:
+/// The cancel flag is set by the drop of the guard and read by every worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let cancelled = false; // single-threaded in Node
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// What:
+/// `use std::sync::mpsc::{Receiver, RecvTimeoutError};` imports the receiving end of a channel and the error a bounded receive answers.
+/// Why:
+/// Each output worker answers once through one channel,
+/// and a worker that never answers leaves a prefix that must not be returned as the output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a Promise with Promise.race against a timer
+/// ```
+use std::sync::mpsc::{
+    Receiver,
+    RecvTimeoutError,
+};
+/// What:
+/// `use std::thread;` imports the standard library's thread module so this file can name it unqualified.
+/// Why:
+/// A wait without a pidfd sleeps between polls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // await new Promise((resolve) => setTimeout(resolve, ms))
+/// ```
+use std::thread;
+/// What:
+/// `use std::time::Duration;` imports a span of time (its sibling `Instant` is a point on the clock).
+/// Why:
+/// The wait here is given the time that is left,
+/// and its own deadline lives with the reap and the process group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a number of milliseconds
+/// ```
+use std::time::Duration;
+
+/// The start of a child inside the containment (split out of this module).
+pub(crate) use crate::bounded_run_start::start_contained;
 /// What:
 /// `fn wait_for_exit(watch: Option<&OwnedFd>, remaining: Duration)` waits until the child ends or `remaining` passes.
 /// Why:
@@ -112,12 +322,18 @@ pub(crate) fn reap(child: &mut Child) -> Option<ExitStatus> {
 /// ```ts
 /// function waitForExit(watch: Descriptor | undefined, remainingMs: number): void
 /// ```
-pub(crate) fn wait_for_exit(watch: Option<&OwnedFd>, remaining: Duration) {
+pub(crate) fn wait_for_exit(
+    watch: Option<&OwnedFd>,
+    remaining: Duration,
+) {
     let Some(descriptor) = watch else {
         thread::sleep(POLL_INTERVAL.min(remaining));
         return;
     };
-    let timeout: Timespec = Timespec { tv_sec: i64::try_from(remaining.as_secs()).unwrap_or(0), tv_nsec: i64::from(remaining.subsec_nanos()) };
+    let timeout: Timespec = Timespec {
+        tv_sec: i64::try_from(remaining.as_secs()).unwrap_or(0),
+        tv_nsec: i64::from(remaining.subsec_nanos()),
+    };
     let mut watched = [PollFd::new(descriptor, PollFlags::IN)];
     // An interrupted or failed poll only means the next turn of the loop asks `try_wait` again.
     let _ = poll(&mut watched, Some(&timeout));
@@ -129,7 +345,15 @@ pub(crate) enum Containment {
     /// quiescence is shown by the kernel.
     Scope {
         /// The scope of this run.
-        group: ControlGroup,
+        /// Shared behind an `Rc`.
+        /// Its siblings are `Box`,
+        /// which owns its value,
+        /// and `Arc`,
+        /// which shares across threads.
+        /// Why `Rc` and not `Box` or `Arc`:
+        /// this variant has to stay small enough for `clippy::large_enum_variant` now that a route names two programs,
+        /// and the count is cheap because one thread uses it.
+        group: Rc<ControlGroup>,
         /// The route it was planned on.
         route: Route,
     },
@@ -150,26 +374,85 @@ pub(crate) enum Containment {
 /// export function weakerNotice(unavailable: GroupUnavailable): string
 /// ```
 pub(crate) fn weaker_notice(unavailable: &GroupUnavailable) -> String {
-    return format!("cargo-shadow: no delegated control group ({unavailable}); a process that leaves the process group cannot be stopped or found, so quiescence is not shown and a recovery of this run waits for `cargo-shadow acknowledge`");
+    return format!(
+        "cargo-shadow: no delegated control group ({unavailable}); a process that leaves the process group cannot be stopped or found, so quiescence is not shown and a recovery of this run waits for `cargo-shadow acknowledge`"
+    );
 }
 
 /// What:
-/// `fn contain() -> Containment` plans a scope,
-/// or says in one line which capability is missing and falls back to a process group.
+/// `fn contain() -> Result<Containment, RunError>` plans a scope,
+/// or says in one line which capability is missing and falls back to a process group,
+/// or refuses the call where the route is one no wait of this tool ends.
 /// Why:
-/// The notice is printed once per process.
+/// The notice is printed once per process,
+/// and a refused route is the one answer that must not become a process group:
+/// the manager has a job on the slice,
+/// so a scope made there is refused,
+/// and a scope launcher that waited for the job would wait with no bound of this tool's (`RouteRefused`).
+/// A manager that refuses the deadline a scope is given is not one of those:
+/// its refusal is read from the launcher's own answer
+/// (`crate::bounded_run_deadline_refusal`),
+/// and this function answers that memory before it discovers anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function contain(): Containment
+/// function contain(): Containment  // throws RunError when the route is refused
 /// ```
-pub(crate) fn contain() -> Containment {
+pub(crate) fn contain() -> Result<Containment, RunError> {
+    // What:     `the_deadline_refusal()` is the reason a run of this process already met for the scope's deadline, or `None` for
+    //           a process whose manager took it.
+    // Why:      A manager that refuses `RuntimeMaxSec=` refuses every scope this run would make, so once one of its refusals was
+    //           read the process takes the weaker path without starting another launcher that would be refused again.
+    //           The refusal is the manager's answer about itself, exactly as a missing `systemd-run` is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusedTheDeadline = theDeadlineRefusal()
+    // if (refusedTheDeadline !== undefined) return weaker({ reason: refusedTheDeadline, stopsTheCall: false })
+    // ```
+    if let Some(reason) = crate::bounded_run_deadline_refusal::the_deadline_refusal() {
+        return Ok(weaker(GroupUnavailable {
+            reason,
+            stops_the_call: false,
+        }));
+    }
     return match find_route() {
         Ok(route) => match ControlGroup::plan(&route) {
-            Ok(group) => Containment::Scope { group, route },
-            Err(error) => weaker(GroupUnavailable { reason: format!("a scope name cannot be made ({error})") }),
+            Ok(group) => {
+                // What:     `crate::control_group::sweep::sweep_scopes(&route)` stops the empty scope units an earlier run of
+                //           this account left, once per process, before this run asks for a scope of its own.
+                // Why:      A leftover unit is cleared by the next run that starts a scope, and this is that moment: the route
+                //           is found, so the manager and the slice are known, and nothing of this run is in a group yet.
+                //           The step never fails a run: a manager it cannot reach is one warning line.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // sweepScopes(route)   // prints one line per scope it stopped, and nothing otherwise
+                // ```
+                crate::control_group::sweep::sweep_scopes(&route);
+                Ok(Containment::Scope {
+                    group: Rc::new(group),
+                    route,
+                })
+            }
+            Err(error) => Ok(weaker(GroupUnavailable {
+                reason: format!("a scope name cannot be made ({error})"),
+                stops_the_call: false,
+            })),
         },
-        Err(unavailable) => weaker(unavailable),
+        // What:     `Err(unavailable) if unavailable.stops_the_call` is the refusal of a moment no wait ends, which stops the run
+        //           before anything is started.
+        // Why:      The weaker path would run the command behind another unit's stop, which is the wait this refusal exists to
+        //           avoid.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (unavailable.stopsTheCall) throw new RunError.RouteRefused(unavailable.reason)
+        // ```
+        Err(unavailable) if unavailable.stops_the_call => Err(RunError::RouteRefused {
+            reason: unavailable.reason,
+        }),
+        Err(unavailable) => Ok(weaker(unavailable)),
     };
 }
 
@@ -195,73 +478,107 @@ pub(crate) fn weaker(unavailable: GroupUnavailable) -> Containment {
 }
 
 /// What:
-/// `fn stop_process_group(child: &mut Child, group: Pid) -> bool` kills the process group,
-/// reaps the direct child,
-/// and returns `true` once no member of the group is left.
+/// `fn stop_containment(containment, child) -> Result<(), String>` kills and reaps the direct child,
+/// stops what the containment holds,
+/// and answers `Ok` only if all of it is shown gone,
+/// or the words a refusal carries saying what was not shown and why.
 /// Why:
-/// This is all the weaker path can show.
+/// This is the proof of quiescence on its own,
+/// so `stop_everything` can add the end of the scope unit after it on every outcome,
+/// the refusal paths included.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stopProcessGroup(child: ChildProcess, group: number): boolean
+/// function stopContainment(containment: Containment, child: ChildProcess): string | undefined
 /// ```
-pub(crate) fn stop_process_group(child: &mut Child, group: Pid) -> bool {
-    let reaped: bool = {
-        let _ = kill_process_group(group, Signal::KILL);
-        reap(child).is_some()
+pub(crate) fn stop_containment(
+    containment: &Containment,
+    child: &mut Child,
+) -> Result<(), String> {
+    return match containment {
+        Containment::Scope {
+            group,
+            ..
+        } => {
+            let _ = child.kill();
+            let reaped: Reaped = reap(child);
+            let report: StopReport = match group.stop(QUIESCE_BOUND) {
+                Ok(found) => found,
+                Err(error) => {
+                    eprintln!(
+                        "{WARNING_LEAD}{STOP_NOT_SHOWN_EMPTY_LEAD}{}{STOP_NOT_SHOWN_EMPTY_TAIL}{error})",
+                        group.directory().display()
+                    );
+                    return Err(format!(
+                        "the stop of {} could not be shown empty ({error})",
+                        group.directory().display()
+                    ));
+                }
+            };
+            let scope: String = report.sentence(group.directory());
+            return match refusal_of_scope(&report, &reaped, &scope) {
+                Some(refusal) => Err(refusal),
+                None => Ok(()),
+            };
+        }
+        Containment::ProcessGroup => match Pid::from_raw(i32::try_from(child.id()).unwrap_or(0)) {
+            Some(group) => match stop_process_group(child, group) {
+                GroupStop::Gone => Ok(()),
+                other => Err(other.refusal()),
+            },
+            None => Err(GroupStop::Unnamed.refusal()),
+        },
     };
-    let deadline: Instant = Instant::now() + QUIESCE_BOUND;
-    loop {
-        if test_kill_process_group(group) == Err(Errno::SRCH) {
-            return reaped;
-        }
-        if Instant::now() >= deadline {
-            return false;
-        }
-        let _ = kill_process_group(group, Signal::KILL);
-        thread::sleep(POLL_INTERVAL);
-    }
 }
 
 /// What:
-/// `fn stop_everything(containment, child) -> bool` ends the run early or at its normal exit:
-/// it kills and reaps the direct child,
-/// stops what the containment holds,
-/// and returns `true` only if all of it is shown gone.
+/// `fn refusal_of_scope(report: &StopReport, reaped: &Reaped, scope: &str) -> Option<String>` is the refusal of a scope that did
+/// not settle the run,
+/// or `None` when it did.
 /// Why:
-/// This is the one way a run is ended,
-/// on timeout,
-/// on a normal exit and on every error path.
-/// The direct child goes first:
-/// it is the process that becomes the program,
-/// so once it is reaped nothing of this program's can
-/// still start the program in a scope that is not there yet.
-/// A scope that cannot be stopped,
-/// and any failure to inspect or stop it,
-/// is "not shown gone".
+/// Which of the two the stop could not show (the program,
+/// or what the scope left) is one decision,
+/// and every branch of it is a sentence that must say only what was found,
+/// so the words are built in one place a control can drive with any report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stopEverything(containment: Containment, child: ChildProcess): boolean
+/// function refusalOfScope(report: StopReport, reaped: Reaped, scope: string): string | undefined
 /// ```
-pub(crate) fn stop_everything(containment: &Containment, child: &mut Child) -> bool {
-    return match containment {
-        Containment::Scope { group, .. } => {
-            let _ = child.kill();
-            let reaped: bool = reap(child).is_some();
-            let stopped: bool = match group.stop(QUIESCE_BOUND) {
-                Ok(done) => done,
-                Err(error) => {
-                    eprintln!("cargo-shadow: warning: the scope {} could not be shown empty ({error})", group.directory().display());
-                    false
-                }
-            };
-            reaped && stopped
+pub(crate) fn refusal_of_scope(
+    report: &StopReport,
+    reaped: &Reaped,
+    scope: &str,
+) -> Option<String> {
+    // A direct child that was not reaped is a reason of its own, and the sentence after it says what the scope itself held.
+    if let Reaped::NotReaped(shortfall) = reaped {
+        return Some(format!("{}; {scope}", not_reaped_text(shortfall)));
+    }
+    if report.empty() {
+        return None;
+    }
+    // The kernel did not read the scope as empty: the refusal names what the listing found and nothing more.
+    return Some(format!("{}; {scope}", report.headline()));
+}
+
+/// What:
+/// `fn not_reaped_text(shortfall: &ReapShortfall) -> String` is why the direct child could not be shown ended.
+/// Why:
+/// A bound that passed and a wait the kernel would not answer are different facts,
+/// and only the first was a wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function notReapedText(shortfall: ReapShortfall): string
+/// ```
+fn not_reaped_text(shortfall: &ReapShortfall) -> String {
+    return match shortfall {
+        ReapShortfall::Bound => {
+            format!("the program did not end within {REAP_BOUND:?} after it was killed")
         }
-        Containment::ProcessGroup => match Pid::from_raw(i32::try_from(child.id()).unwrap_or(0)) {
-            Some(group) => stop_process_group(child, group),
-            None => false,
-        },
+        ReapShortfall::Unreadable(reason) => format!(
+            "the exit of the program could not be read after it was killed ({reason}), so it cannot be shown to have ended"
+        ),
     };
 }
 
@@ -280,31 +597,29 @@ pub(crate) fn stop_everything(containment: &Containment, child: &mut Child) -> b
 /// ```ts
 /// function settle(containment: Containment, scope: ScopeState | undefined): void
 /// ```
-pub(crate) fn settle(containment: &Containment, scope: &Option<Rc<ScopeState>>) {
-    if let (Containment::Scope { group, .. }, Some(state)) = (containment, scope)
-        && let Err(error) = append_record(&state.log, &Record::Settled { path: group.directory().to_path_buf() })
+pub(crate) fn settle(
+    containment: &Containment,
+    scope: &Option<Rc<ScopeState>>,
+) {
+    if let (
+        Containment::Scope {
+            group,
+            ..
+        },
+        Some(state),
+    ) = (containment, scope)
+        && let Err(error) = append_record(
+            &state.log,
+            &Record::Settled {
+                path: group.directory().to_path_buf(),
+            },
+        )
     {
-        eprintln!("cargo-shadow: warning: the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement", group.directory().display());
+        eprintln!(
+            "{WARNING_LEAD}the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement",
+            group.directory().display()
+        );
     }
-}
-
-/// What:
-/// `fn fail_started(containment, child, scope, bound, error) -> RunError` ends a run that failed after its program started.
-/// Why:
-/// Any failure on the containment path after the start is "not quiescent" unless everything is shown gone (contract A2):
-/// it must not become an ordinary failure that lets the caller roll back or accept under a writer that may remain (7a F3).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function failStarted(containment: Containment, child: ChildProcess, scope: ScopeState | undefined, bound: Bound, error: RunError): RunError
-/// ```
-pub(crate) fn fail_started(containment: &Containment, child: &mut Child, scope: &Option<Rc<ScopeState>>, bound: &Bound, error: RunError) -> RunError {
-    if stop_everything(containment, child) {
-        settle(containment, scope);
-        return error;
-    }
-    lose(scope);
-    return RunError::NotQuiescent { what: bound.what.clone() };
 }
 
 /// What:
@@ -317,11 +632,18 @@ pub(crate) fn fail_started(containment: &Containment, child: &mut Child, scope: 
 /// ```ts
 /// function finished(receiver: Promise<Buffer>, what: string): Buffer  // throws RunError
 /// ```
-pub(crate) fn finished(receiver: &Receiver<io::Result<Vec<u8>>>, what: &str) -> Result<Vec<u8>, RunError> {
+pub(crate) fn finished(
+    receiver: &Receiver<io::Result<Vec<u8>>>,
+    what: &str,
+) -> Result<Vec<u8>, RunError> {
     return match receiver.recv_timeout(READER_GRACE) {
         Ok(Ok(bytes)) => Ok(bytes),
         Ok(Err(error)) => Err(RunError::Io(error)),
-        Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => Err(RunError::IncompleteOutput { what: what.to_string() }),
+        Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
+            Err(RunError::IncompleteOutput {
+                what: what.to_string(),
+            })
+        }
     };
 }
 
@@ -351,114 +673,31 @@ impl Drop for CancelOnDrop {
 }
 
 /// What:
-/// `fn lose(scope: &Option<Rc<ScopeState>>)` marks the open transaction as one whose writers may remain.
+/// `fn lose(scope: &Option<Rc<ScopeState>>, reason: String)` marks the open transaction as one whose writers may remain,
+/// and keeps the reason a refusal carries.
 /// Why:
-/// The caller of the transaction reads the mark and stops the command instead of rolling back or finishing.
+/// The caller of the transaction reads the mark and stops the command instead of rolling back or finishing,
+/// and two failed stops under one transaction must both be named:
+/// the reason is appended,
+/// never replaced (issue 6528's review,
+/// Low 9).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lose(scope: ScopeState | undefined): void
+/// function lose(scope: ScopeState | undefined, reason: string): void
 /// ```
-pub(crate) fn lose(scope: &Option<Rc<ScopeState>>) {
+pub(crate) fn lose(
+    scope: &Option<Rc<ScopeState>>,
+    reason: String,
+) {
     if let Some(state) = scope {
         state.lost.set(true);
+        let kept: Option<String> = state.lost_reason.borrow_mut().take();
+        *state.lost_reason.borrow_mut() = match kept {
+            Some(earlier) => Some(format!("{earlier}; {reason}")),
+            None => Some(reason),
+        };
     }
-}
-
-/// What:
-/// `fn program_resolves(command: &Command) -> bool` says whether the program of the command exists as an executable file,
-/// searched on the `PATH` the command will have when its name has no slash.
-/// Why:
-/// `systemd-run` reports a program it cannot start as an exit status like any other,
-/// so a program that does not exist is found before the launcher is started and reported as the I/O error it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function programResolves(command: Command): boolean
-/// ```
-pub(crate) fn program_resolves(command: &Command) -> bool {
-    let program: &std::ffi::OsStr = command.get_program();
-    let relative_to: PathBuf = command.get_current_dir().map(Path::to_path_buf).unwrap_or_default();
-    if program.as_encoded_bytes().contains(&b'/') {
-        return crate::control_group::is_executable_file(&relative_to.join(program));
-    }
-    let mut own_path: Option<std::ffi::OsString> = None;
-    for (name, value) in command.get_envs() {
-        if name == "PATH" {
-            own_path = value.map(std::ffi::OsStr::to_os_string);
-            break;
-        }
-    }
-    if own_path.is_none() {
-        own_path = std::env::var_os("PATH");
-    }
-    if let Some(search) = own_path {
-        for directory in std::env::split_paths(&search) {
-            if crate::control_group::is_executable_file(&relative_to.join(directory).join(program)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `fn run_start_hook()` runs the hook a test put inside the start of a run,
-/// if any.
-/// Why:
-/// It is the boundary at which a test overlaps other work with a start,
-/// or kills a wrapper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runStartHook(): void
-/// ```
-#[cfg(test)]
-pub(crate) fn run_start_hook() {
-    if let Some(hook) = START_HOOK.with(|slot| { return slot.borrow().clone(); }) {
-        hook();
-    }
-}
-
-/// The production build has no hook.
-#[cfg(not(test))]
-pub(crate) fn run_start_hook() {}
-
-/// What:
-/// `fn note_launcher(log: &Path, scope: &Path, child: &Child)` appends the launcher record:
-/// the process id,
-/// the start time and the
-/// process id namespace of the process that is about to become the program.
-/// Why:
-/// A recovery that finds this process gone knows it can never join the scope,
-/// so it can read the scope as final without an
-/// acknowledgement (round 11).
-/// A line that cannot be written is only a missing proof:
-/// the journal then waits for an acknowledgement like an older journal,
-/// so the
-/// run goes on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noteLauncher(log: string, scope: string, child: ChildProcess): void
-/// ```
-pub(crate) fn note_launcher(log: &Path, scope: &Path, child: &Child) {
-    let pid: i32 = i32::try_from(child.id()).unwrap_or(0);
-    let noted: io::Result<()> = match crate::control_group::process_start(pid) {
-        Ok(start) => record_launcher(log, scope, pid, start),
-        Err(error) => Err(error),
-    };
-    if let Err(error) = noted {
-        eprintln!("cargo-shadow: warning: the launcher of {} could not be recorded ({error}); if this wrapper is killed, a recovery will ask for an acknowledgement", scope.display());
-    }
-}
-
-/// What:
-/// `fn reason_of(unavailable: &GroupUnavailable) -> String` clones the reason of a refusal.
-/// Why:
-/// `Result::map_err` takes it by path instead of a closure.
-pub(crate) fn reason_of(unavailable: &GroupUnavailable) -> String {
-    return unavailable.reason.clone();
 }
 
 /// What:
@@ -470,97 +709,33 @@ pub(crate) fn open_pidfd(pid: Pid) -> Option<OwnedFd> {
     return pidfd_open(pid, PidfdFlags::empty()).ok();
 }
 
-/// What:
-/// `fn record_launcher(log: &Path, scope: &Path, pid: i32, start: u64) -> io::Result<()>` appends the launcher record.
-/// Why:
-/// A function replaces the closure that `note_launcher` passed to `and_then`.
-pub(crate) fn record_launcher(log: &Path, scope: &Path, pid: i32, start: u64) -> io::Result<()> {
-    let pid_namespace: u64 = crate::control_group::pid_namespace_id()?;
-    return append_record_with(log, &Record::Launcher { pid, start, pid_namespace, path: scope.to_path_buf() }, false);
-}
+//region the words the warning carries
+// What the region covers: the sentences the printer writes verbatim, so a control can quote the code that writes them
+// instead of retyping them.
 
 /// What:
-/// `fn scope_record_failed(error: io::Error) -> RunError` is the refusal for a scope record that could not be written.
+/// `pub(crate) const STOP_NOT_SHOWN_EMPTY_LEAD: &str = "the scope "` is the beginning of the warning `stop_containment`
+/// prints when the stop of a scope could not be shown empty.
 /// Why:
-/// `Result::map_err` takes it by path instead of a closure.
-pub(crate) fn scope_record_failed(error: io::Error) -> RunError {
-    return RunError::Io(io::Error::new(error.kind(), format!("{error} (a program whose scope cannot be recorded is not started)")));
-}
-
-/// What:
-/// `fn group_announcement_failed(error: io::Error) -> RunError` is the refusal for a process-group announcement that could not be written.
-/// Why:
-/// `Result::map_err` takes it by path instead of a closure.
-pub(crate) fn group_announcement_failed(error: io::Error) -> RunError {
-    return RunError::Io(io::Error::new(error.kind(), format!("{error} (a child whose process group cannot be announced is not started)")));
-}
-
-/// What:
-/// `fn start_contained(command, containment, scope, has_input, clean_environment) -> Result<Child, RunError>` records the
-/// containment in the journal and starts the child inside it.
-/// Why:
-/// For a scope the record is forced to disk before the program starts,
-/// and a record that cannot be written means the program is not started.
-/// For the weaker path the process group is only known once the child exists,
-/// so a `pgroup starting` line is forced to disk first and the group's line follows the start;
-/// a child whose group cannot be recorded is stopped at once.
+/// The control of a run whose scope the manager had already removed has to say that no such line was printed,
+/// and a retyped prefix would drift from the printer (issue 6804).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startContained(command: Command, containment: Containment, scope: ScopeState | undefined, hasInput: boolean, cleanEnvironment: boolean): ChildProcess  // throws RunError
+/// export const STOP_NOT_SHOWN_EMPTY_LEAD = 'the scope '
 /// ```
-pub(crate) fn start_contained(command: &mut Command, containment: &Containment, scope: Option<&Rc<ScopeState>>, has_input: bool, clean_environment: bool) -> Result<Child, RunError> {
-    match containment {
-        Containment::Scope { group, route } => {
-            if !program_resolves(command) {
-                return Err(RunError::Io(io::Error::new(io::ErrorKind::NotFound, format!("{:?} was not found (os error 2)", command.get_program()))));
-            }
-            if let Some(state) = scope {
-                append_record(&state.log, &group.record()).map_err(scope_record_failed)?;
-            }
-            run_start_hook();
-            let mut launch: Command = group.launcher(route, command, clean_environment);
-            configure_stdio(&mut launch, has_input);
-            // The text computes a file name, so this statement exists in a test build only.
-            #[cfg(test)]
-            trace_text(format!("launch scope {}", group.directory().file_name().map_or_else(String::new, |name| { return name.to_string_lossy().into_owned(); })));
-            let child: Child = launch.spawn().map_err(RunError::Io)?;
-            // The direct child of this process, as the kernel numbered it: a test compares it with what the program says it is.
-            trace(format_args!("spawned {}", child.id()));
-            crate::bounded_run::run_after_launch_hook(child.id());
-            if let Some(state) = scope {
-                note_launcher(&state.log, group.directory(), &child);
-            }
-            return Ok(child);
-        }
-        Containment::ProcessGroup => {
-            if let Some(state) = scope {
-                state.process_group_only.set(true);
-            }
-            command.process_group(0);
-            // The child's group is its process id, known only after the spawn: a "starting" line is durable before it, so a
-            // wrapper killed in between is seen by a recovery as one that may have a child running.
-            if let Some(state) = scope {
-                append_record(&state.log, &Record::ProcessGroupStarting).map_err(group_announcement_failed)?;
-            }
-            run_start_hook();
-            trace(format_args!("launch pgroup"));
-            let mut child: Child = command.spawn().map_err(RunError::Io)?;
-            trace(format_args!("spawned {}", child.id()));
-            let leader: i32 = i32::try_from(child.id()).unwrap_or(0);
-            if let Some(state) = scope
-                && let Err(error) = append_record(&state.log, &Record::ProcessGroup(leader))
-            {
-                let stopped: bool = match Pid::from_raw(leader) {
-                    Some(group) => stop_process_group(&mut child, group),
-                    None => false,
-                };
-                if !stopped {
-                    lose(&Some(Rc::clone(state)));
-                }
-                return Err(RunError::Io(io::Error::new(error.kind(), format!("{error} (the child was stopped because its process group could not be recorded)"))));
-            }
-            return Ok(child);
-        }
-    }
-}
+pub(crate) const STOP_NOT_SHOWN_EMPTY_LEAD: &str = "the scope ";
+
+/// What:
+/// `pub(crate) const STOP_NOT_SHOWN_EMPTY_TAIL: &str = " could not be shown empty ("` is the middle of that warning:
+/// the group's own directory stands between this and the reason the read failed.
+/// Why:
+/// A control that judged the line by its first words alone would match another warning about a scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const STOP_NOT_SHOWN_EMPTY_TAIL = ' could not be shown empty ('
+/// ```
+pub(crate) const STOP_NOT_SHOWN_EMPTY_TAIL: &str = " could not be shown empty (";
+
+//endregion the words the statics above

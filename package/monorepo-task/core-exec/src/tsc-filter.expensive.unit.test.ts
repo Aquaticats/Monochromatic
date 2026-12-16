@@ -98,7 +98,7 @@ await describe({
             const fixtures = setup();
             const { cliPath, testDir, } = fixtures;
 
-            // Create a tsconfig that references a non-existent file
+            // Create a tsconfig whose included file has a type error
             const tsconfig = join(testDir, 'tsconfig.json',);
             writeFileSync(tsconfig, JSON.stringify({
               compilerOptions: { strict: true, noEmit: true, },

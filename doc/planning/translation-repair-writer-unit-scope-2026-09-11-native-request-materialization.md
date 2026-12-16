@@ -64,23 +64,20 @@ Those are corrected without changing native payloads or the capture contract.
 The non-serving positive control now asserts successful materialization through `Promise.allSettled`,
 so a removed transport binding can produce a designated assertion rather than an uncaught network/capture exception.
 R6 passes all verification phases under Node 26.8.2.
-The actual full-suite `unit exit 0` was inspected at line 9735 of
-`preparation-request-capture-unit-r6-20260912.out`.
+The actual full-suite `unit exit 0` was inspected at line 9735 of `preparation-request-capture-unit-r6-20260912.out`.
 Independent review found no remaining capture-adapter defect,
 but requested stronger verification:
 compare production capture against independently constructed native clients,
 exercise every provider's HTTP retry ceiling,
 and separate timeout-only from roster-order-only digest changes.
-`preparation-native-clients.test-fixture.ts` now constructs every provider through its corresponding
-native factory,
+`preparation-native-clients.test-fixture.ts` now constructs every provider through its corresponding native factory,
 not the production capture factory being checked.
 The native lost-round/HTTP test is parameterized across Synthetic,
 Hyper,
 Bedrock and OpenRouter.
 Timeout-only and roster-order-only digest controls are separate.
 R7 passes all verification phases under Node 26.8.2.
-The actual full-suite `unit exit 0` was inspected at line 9833 of
-`preparation-request-capture-unit-r7-20260912.out`.
+The actual full-suite `unit exit 0` was inspected at line 9833 of `preparation-request-capture-unit-r7-20260912.out`.
 The independent native-constructor,
 per-provider retry,
 route-fallback and separate digest-sensitivity controls pass.

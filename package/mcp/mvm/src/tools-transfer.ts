@@ -51,7 +51,8 @@ export const pushTool: ToolEntry = defineTool({
       const guestPath = requiredStringArgument(args.guestPath,);
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         await backend.pushFile({
@@ -101,7 +102,8 @@ export const pullTool: ToolEntry = defineTool({
       const hostPath = requiredStringArgument(args.hostPath,);
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**

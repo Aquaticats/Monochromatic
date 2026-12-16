@@ -91,13 +91,17 @@ class FirstRunStateTest {
     }
 
     // What:     `systemNoAudioTitleIsExact` checks the device library headline word for word.
-    // Why:      The study's headline is the approved copy for the device library with no audio.
+    // Why:      The first-run study (`package/music-player/design/questions/first-run-access.template.html`)
+    //           gives the approved headline for the device library with no audio.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("system title", () => expect(copy.title).toBe("No audio found in the device music library"));
     // ```
-    /** Confirms the device library no-audio headline matches the study text exactly. */
+    /**
+     * Confirms the device library no-audio headline matches the
+     * `package/music-player/design/questions/first-run-access.template.html` text exactly.
+     */
     @Test
     fun systemNoAudioTitleIsExact() {
         assertEquals(
@@ -113,7 +117,10 @@ class FirstRunStateTest {
     // ```ts
     // test("system body", () => expect(copy.body).toBe("The device music library was checked completely. ..."));
     // ```
-    /** Confirms the device library no-audio body matches the study text exactly. */
+    /**
+     * Confirms the device library no-audio body matches the
+     * `package/music-player/design/questions/first-run-access.template.html` text exactly.
+     */
     @Test
     fun systemNoAudioBodyIsExact() {
         assertEquals(
@@ -177,7 +184,10 @@ class FirstRunStateTest {
     // ```ts
     // test("folder body", () => expect(copy.body).toBe("The chosen folder was checked completely ..."));
     // ```
-    /** Confirms the folder no-audio body matches the study text exactly. */
+    /**
+     * Confirms the folder no-audio body matches the
+     * `package/music-player/design/questions/first-run-access.template.html` text exactly.
+     */
     @Test
     fun folderNoAudioBodyIsExact() {
         assertEquals(
@@ -306,13 +316,17 @@ class FirstRunStateTest {
     }
 
     // What:     `analysisExplanationIsExact` checks the true-peak sentence word for word.
-    // Why:      The study sentence is the approved explanation and must not be paraphrased.
+    // Why:      The first-run study (`package/music-player/design/questions/first-run-access.template.html`)
+    //           gives the approved explanation, which must not be paraphrased.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("analysis text", () => expect(ANALYSIS_EXPLANATION).toBe("True peak is measured automatically ..."));
     // ```
-    /** Confirms the true-peak explanation matches the study sentence exactly. */
+    /**
+     * Confirms the true-peak explanation matches the
+     * `package/music-player/design/questions/first-run-access.template.html` sentence exactly.
+     */
     @Test
     fun analysisExplanationIsExact() {
         assertEquals(

@@ -21,6 +21,12 @@
 //!  with `<drivers>` being `DYLINT_DRIVER_PATH` or `<home>/.dylint_drivers`,
 //!  and a driver counts as current unless its `-V` fails or reports a version below `cargo-dylint`'s.
 //!  A driver that is not current is acceptable when `cargo metadata --offline` resolves the same throwaway crate.
+//!  A toolchain the library's own directory selects but this machine has not installed is a missing prerequisite,
+//!  so its packages are skipped with the command that fills that gap,
+//!  and any other failed answer of `rustup` is a check that could not be made,
+//!  which keeps the packages in the run and fails a package the run then leaves unchecked.
+//!  The facts that are read here and the reads themselves live in `closure_driver_probe`,
+//!  and this module turns them into one verdict per library.
 //!  Doc:
 //! `doc/troubleshooting/cargo-dylint-driver-pin-offline-after-upgrade.md`.
 //!
@@ -31,43 +37,40 @@
 //! function driverGaps(packages: ClosurePackage[], cargo: Path, site: DriverSite, version: string, cwd: Path): Gaps;
 //! ```
 
-/// Import the package grouping and the display of paths.
-use crate::{closure_packages::ClosurePackage, run_paths::display_name};
-/// Import native paths and the process types.
-use std::{
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+/// Import the probe manifest,
+///  which the controls below name.
+#[cfg(test)]
+use crate::closure_driver_probe::probe_manifest;
+/// Re-export the machine facts and the reader that fills them,
+///  so a caller asks the driver check for both.
+pub use crate::closure_driver_probe::{
+    DriverSite,
+    driver_site_from_environment,
 };
-
-/// What:
-///  The machine facts the driver check reads.
-/// Why:
-///  The facts come from the process environment in production and are explicit in tests,
-///  so no test changes process-wide variables.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type DriverSite = { rustup: Path; drivers: Path | undefined; scratch: Path | undefined };
-/// ```
-#[derive(Clone, Debug)]
-pub struct DriverSite {
-    /// The `rustup` program that names the active toolchain.
-    pub rustup: PathBuf,
-    /// The directory of the driver cache:
-    ///  `DYLINT_DRIVER_PATH`,
-    ///  or `.dylint_drivers` in the home directory,
-    ///  or nothing when neither is known.
-    pub drivers: Option<PathBuf>,
-    /// The directory in which the throwaway crate is written,
-    ///  or nothing when no per-user cache directory is known.
-    pub scratch: Option<PathBuf>,
-}
+/// Import the readers of one machine and the package grouping.
+use crate::{
+    closure_driver_probe::{
+        ToolchainGap,
+        Uninstalled,
+        active_toolchain,
+        driver_unresolved,
+        driver_version,
+        parse_version,
+    },
+    closure_packages::ClosurePackage,
+    run_paths::display_name,
+};
+/// Import native paths of the library and of the driver the check looks for.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The result of checking one library's driver.
 /// Why:
-///  A machine that lacks the driver is a skip,
-///  and a check that could not be made must not hide the run,
+///  A prerequisite the machine lacks is a skip with the command that fills it,
+///  and a check that failed for another reason must not hide the run,
 ///  so it falls through to the run itself and is noted for `--debug`.
 ///
 /// In TS you'd write (pseudocode):
@@ -79,10 +82,10 @@ pub enum DriverState {
     /// A current driver exists,
     ///  or the cargo cache can build one.
     Ready,
-    /// The driver is absent or outdated and the cargo cache cannot build one.
+    /// A prerequisite of the check is absent or out of date and nothing on this machine fills it.
     Missing(
-        /// Why the driver cannot be built,
-        /// as the first error line of the failed resolve.
+        /// Why the prerequisite is missing,
+        ///  including the command that fills it.
         String,
     ),
     /// The check itself could not be made.
@@ -99,7 +102,7 @@ pub enum DriverState {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Gaps = { gaps: Gap[]; notes: string[] };
+/// type Gaps = { gaps: Gap[]; notes: string[]; unknown: DriverUnknown[] };
 /// ```
 #[derive(Debug, Default)]
 pub struct DriverGaps {
@@ -107,6 +110,31 @@ pub struct DriverGaps {
     pub gaps: Vec<DriverGap>,
     /// Notes for checks that could not be made.
     pub notes: Vec<String>,
+    /// One entry per library whose check could not be made,
+    ///  so that a package that is then run and prints nothing can name the reason.
+    pub unknown: Vec<DriverUnknown>,
+}
+
+/// What:
+///  One library whose driver check could not be made and why.
+/// Why:
+///  The reason is the `--debug` note and part of a finding's message,
+///  because a package the check then left unchecked has to name the cause that was already known,
+///  and the two sentences differ:
+///  one says the check did not run,
+///  the other that it could not be made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DriverUnknown = { library: Path; reason: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub struct DriverUnknown {
+    /// The library directory the check was asked about.
+    pub library: PathBuf,
+    /// Why the check could not be made,
+    ///  as the machine's own answer.
+    pub reason: String,
 }
 
 /// What:
@@ -118,13 +146,38 @@ pub struct DriverGaps {
 /// ```ts
 /// function gapsHoldLibrary(gaps: Gap[], library: Path): boolean;
 /// ```
-pub fn gaps_hold_library(gaps: &[DriverGap], library: &Path) -> bool {
+pub fn gaps_hold_library(
+    gaps: &[DriverGap],
+    library: &Path,
+) -> bool {
     for gap in gaps {
         if gap.library.as_path() == library {
             return true;
         }
     }
     return false;
+}
+
+/// What:
+///  Why a library's driver check could not be made.
+/// Why:
+///  The packages of such a library are run anyway,
+///  and one that prints no record has to say which known cause left it unchecked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unknownReason(unknown: DriverUnknown[], library: Path): string | undefined;
+/// ```
+pub fn unknown_reason<'unknown>(
+    unknown: &'unknown [DriverUnknown],
+    library: &Path,
+) -> Option<&'unknown str> {
+    for entry in unknown {
+        if entry.library.as_path() == library {
+            return Some(entry.reason.as_str());
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -150,279 +203,6 @@ pub struct DriverGap {
 }
 
 /// What:
-///  The default directory of the Dylint drivers in a home directory.
-/// Why:
-///  A named function can stand in for the closure that `Option::map` would run over the home directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function dylintDriversDirectory(home: Path): Path;
-/// ```
-fn dylint_drivers_directory(home: &Path) -> PathBuf {
-    return home.join(".dylint_drivers");
-}
-
-/// What:
-///  The per-user cache directory in a home directory.
-/// Why:
-///  A named function can stand in for the closure that `Option::map` would run over the home directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cacheDirectory(home: Path): Path;
-/// ```
-fn cache_directory(home: &Path) -> PathBuf {
-    return home.join(".cache");
-}
-
-/// What:
-///  This tool's scratch directory in a cache directory.
-/// Why:
-///  A named function can stand in for the closure that `Option::map` would run over the cache directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scratchDirectory(cache: Path): Path;
-/// ```
-fn scratch_directory(cache: &Path) -> PathBuf {
-    return cache.join("monochromatic-lint");
-}
-
-/// What:
-///  Read the machine's facts from the process environment.
-/// Why:
-///  `DYLINT_DRIVER_PATH` replaces the default driver directory as it does for `cargo-dylint`.
-///  The scratch directory is under the per-user cache directory,
-///  because the system temporary directory is not a place this repository writes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function driverSiteFromEnvironment(): DriverSite;
-/// ```
-pub fn driver_site_from_environment() -> DriverSite {
-    let home: Option<PathBuf> = std::env::home_dir();
-    let drivers: Option<PathBuf> = match std::env::var_os("DYLINT_DRIVER_PATH") {
-        Some(set) => Some(PathBuf::from(set)),
-        None => home.as_deref().map(dylint_drivers_directory),
-    };
-    let cache: Option<PathBuf> = match std::env::var_os("XDG_CACHE_HOME") {
-        Some(set) if !set.is_empty() => Some(PathBuf::from(set)),
-        _ => home.as_deref().map(cache_directory),
-    };
-    return DriverSite {
-        rustup: PathBuf::from("rustup"),
-        drivers,
-        scratch: cache.as_deref().map(scratch_directory),
-    };
-}
-
-/// What:
-///  Parse a plain `major.minor.patch` version from the last word of a tool's version line.
-/// Why:
-///  `cargo dylint --version` prints `cargo-dylint 6.3.0` and the driver's `-V` prints a line ending in its version;
-///  upstream reads the last space-separated word of each.
-///  A version with a pre-release or build suffix is not read,
-///  because comparing it needs the full ordering rules and Dylint releases do not use them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parseVersion(line: string): [number, number, number] | undefined;
-/// ```
-pub fn parse_version(line: &str) -> Option<(u64, u64, u64)> {
-    let word: &str = line.split_whitespace().last()?;
-    let mut parts = word.split('.');
-    let major: u64 = parts.next()?.parse::<u64>().ok()?;
-    let minor: u64 = parts.next()?.parse::<u64>().ok()?;
-    let patch: u64 = parts.next()?.parse::<u64>().ok()?;
-    if parts.next().is_some() {
-        return None;
-    }
-    return Some((major, minor, patch));
-}
-
-/// What:
-///  The first word of the output of `rustup show active-toolchain` in a directory.
-/// Why:
-///  That word names the driver directory.
-///  The environment is cleaned as `cargo-dylint` cleans it,
-///  because an inherited `RUSTUP_TOOLCHAIN` is not what it asks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function activeToolchain(rustup: Path, directory: Path): string; // throws string
-/// ```
-fn active_toolchain(rustup: &Path, directory: &Path) -> Result<String, String> {
-    let output = match Command::new(rustup)
-        .args(["show", "active-toolchain"])
-        .current_dir(directory)
-        .env_remove("RUSTUP_TOOLCHAIN")
-        .env_remove("CARGO")
-        .env_remove("RUSTC")
-        .stdin(Stdio::null())
-        .output()
-    {
-        Ok(done) => done,
-        Err(error) => return Err(format!("rustup does not run ({error})")),
-    };
-    if !output.status.success() {
-        return Err(format!(
-            "`rustup show active-toolchain` failed ({})",
-            output.status
-        ));
-    }
-    return match String::from_utf8_lossy(&output.stdout)
-        .split_ascii_whitespace()
-        .next()
-    {
-        Some(word) => Ok(word.to_string()),
-        None => Err(String::from(
-            "`rustup show active-toolchain` printed no toolchain",
-        )),
-    };
-}
-
-/// What:
-///  The version a driver binary reports,
-///  or nothing when it is absent or does not report one.
-/// Why:
-///  Upstream treats a driver that fails to run or to report a version as outdated.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function driverVersion(driver: Path): [number, number, number] | undefined;
-/// ```
-fn driver_version(driver: &Path) -> Option<(u64, u64, u64)> {
-    if !driver.is_file() {
-        return None;
-    }
-    let output = Command::new(driver)
-        .arg("-V")
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    return parse_version(String::from_utf8_lossy(&output.stdout).trim_end());
-}
-
-/// What:
-///  The manifest of the throwaway crate that `cargo-dylint` builds a driver from,
-///  without the toolchain-specific name.
-/// Why:
-///  Resolving it offline answers whether the registry holds the pinned `dylint_driver`
-///  and everything it depends on.
-///  The empty `[workspace]` table keeps cargo from joining a workspace above the scratch directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function probeManifest(version: string): string;
-/// ```
-fn probe_manifest(version: &str) -> String {
-    return format!(
-        "[package]\nname = \"dylint-driver-probe\"\nversion = \"0.1.0\"\nedition = \"2018\"\n\n[workspace]\n\n[dependencies]\nanyhow = \"1.0\"\nenv_logger = \"0.11\"\ndylint_driver = {{ version = \"={version}\" }}\n"
-    );
-}
-
-/// What:
-///  Resolve the throwaway driver crate offline.
-/// Why:
-///  A resolution that succeeds means `cargo dylint` can build the driver without the network;
-///  the first error line of cargo's message explains a failure.
-///  The crate lives in a directory named for this process and is removed afterwards.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function driverUnresolved(cargo: Path, scratch: Path, version: string): string | undefined; // throws string
-/// ```
-fn driver_unresolved(
-    cargo: &Path,
-    scratch: &Path,
-    version: &str,
-) -> Result<Option<String>, String> {
-    let run_directory: PathBuf = scratch.join(format!("driver-probe-{}", std::process::id()));
-    let package: PathBuf = run_directory.join("dylint-driver-probe");
-    let prepared: std::io::Result<()> = prepare_probe(&package, version);
-    let verdict: Result<Option<String>, String> = match prepared {
-        Err(error) => Err(format!(
-            "the scratch crate in {} cannot be written ({error})",
-            package.display()
-        )),
-        Ok(()) => resolve_probe(cargo, &package),
-    };
-    let _removed: std::io::Result<()> = std::fs::remove_dir_all(&run_directory);
-    return verdict;
-}
-
-/// Write the throwaway crate.
-fn prepare_probe(package: &Path, version: &str) -> std::io::Result<()> {
-    std::fs::create_dir_all(package.join("src"))?;
-    std::fs::write(package.join("Cargo.toml"), probe_manifest(version))?;
-    return std::fs::write(package.join("src").join("main.rs"), "fn main() {}\n");
-}
-
-/// What:
-///  Whether a line of Cargo's standard error is an error line.
-/// Why:
-///  A named function can stand in for the closure that `Iterator::find` would run over the lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isErrorLine(line: string): boolean;
-/// ```
-fn is_error_line(line: &&str) -> bool {
-    return line.starts_with("error");
-}
-
-/// What:
-///  Run the offline resolution of the throwaway crate.
-/// Why:
-///  The run starts in the crate's directory,
-///  as the build of `cargo-dylint` does in its own temporary directory,
-///  so no configuration of the repository applies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resolveProbe(cargo: Path, package: Path): string | undefined; // throws string
-/// ```
-fn resolve_probe(cargo: &Path, package: &Path) -> Result<Option<String>, String> {
-    let output = match Command::new(cargo)
-        .args([
-            "metadata",
-            "--offline",
-            "--format-version",
-            "1",
-            "--manifest-path",
-        ])
-        .arg(package.join("Cargo.toml"))
-        .current_dir(package)
-        .env_remove("RUSTUP_TOOLCHAIN")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .output()
-    {
-        Ok(done) => done,
-        Err(error) => return Err(format!("cargo does not run ({error})")),
-    };
-    if output.status.success() {
-        return Ok(None);
-    }
-    // Cargo prints progress notes such as "Locking 81 packages" before its error, so the first error line is quoted.
-    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
-    let explanation: &str = stderr
-        .lines()
-        .find(is_error_line)
-        .or(stderr.lines().next())
-        .unwrap_or("none");
-    return Ok(Some(
-        explanation
-            .strip_prefix("error: ")
-            .unwrap_or(explanation)
-            .to_string(),
-    ));
-}
-
-/// What:
 ///  Format a version as dotted text.
 /// Why:
 ///  Messages quote versions in the form the tools print.
@@ -442,16 +222,26 @@ fn dotted(version: (u64, u64, u64)) -> String {
 ///  a current driver is reused,
 ///  and only otherwise does it build,
 ///  which needs the pinned crates in the cargo cache.
-///  `warm` is the command that fills the caches and is quoted in the reason.
+///  `library_name` is how the caller shows the library directory,
+///  and `warm` is the command that fills the caches;
+///  both are quoted in the reason.
+///  A `rustup` that reports the directory's toolchain as not installed is a missing prerequisite,
+///  because no driver can exist for a toolchain this machine has not installed,
+///  and the record gives a missing prerequisite a skip and not a failure;
+///  each kind of absent toolchain gets the command that fills it.
+///  A `rustup` that cannot name the toolchain for any other reason is a check that could not be made,
+///  because nothing on this machine is known to be absent,
+///  and the record keeps such failures at status `2`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function driverState(cargo: Path, site: DriverSite, library: Path, needed: [number, number, number], warm: string): DriverState;
+/// function driverState(cargo: Path, site: DriverSite, library: Path, libraryName: string, needed: [number, number, number], warm: string): DriverState;
 /// ```
 pub fn driver_state(
     cargo: &Path,
     site: &DriverSite,
     library: &Path,
+    library_name: &str,
     needed: (u64, u64, u64),
     warm: &str,
 ) -> DriverState {
@@ -462,7 +252,69 @@ pub fn driver_state(
     };
     let toolchain: String = match active_toolchain(&site.rustup, library) {
         Ok(name) => name,
-        Err(reason) => return DriverState::Unknown(reason),
+        Err(ToolchainGap::NoRustup(reason)) => {
+            return DriverState::Missing(format!(
+                "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `mise run chromapm:install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
+            ));
+        }
+        // What: a toolchain the library's directory selects, whose name rustup cannot tell apart.
+        // Why: `rustup toolchain install` with no toolchain named installs whatever that directory selects,
+        // whether a toolchain file names it or `rustup override set` recorded it,
+        // and rustup builds the same `specifies an uninstalled toolchain` ending for both
+        // (`ActiveSource::ToolchainFile` and `ActiveSource::OverrideDb`, rustup 1.29.3's `src/toolchain.rs`),
+        // so the advice may not claim a toolchain file names it.
+        // The same words also describe a custom toolchain that is linked rather than downloaded,
+        // and the install cannot create one:
+        // the installed rustup 1.29.3 answered `rustup toolchain install` in that directory
+        // with the same refusal, and `rustup toolchain link` is what made the directory answer
+        // (captured 2026-11-29,
+        // `doc/closure-check-a-run-that-checked-nothing-2026-11-28/custom-override/`).
+        // So both commands are named: the words cannot say which name this is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return missing('run `rustup toolchain install`, or `rustup toolchain link`, in ' + library);
+        // ```
+        Err(ToolchainGap::NotInstalled(Uninstalled::Selected(reason))) => {
+            return DriverState::Missing(format!(
+                "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs the toolchain that directory selects when rustup can download it, whether a toolchain file names it or `rustup override set` does, and a toolchain file that changes names it again; a name rustup cannot download is a custom toolchain, which `rustup toolchain link <name> <toolchain directory>` creates instead, and rustup's own words do not say which of the two it is reading; or point that selection at an installed toolchain"
+            ));
+        }
+        // What: a custom toolchain, which rustup links by name and never downloads.
+        // Why: advising an install would name a command that cannot create it;
+        // the link is the one command that fills this gap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return missing('run `rustup toolchain link <name> <directory>`');
+        // ```
+        Err(ToolchainGap::NotInstalled(Uninstalled::Custom(reason))) => {
+            return DriverState::Missing(format!(
+                "the custom toolchain the library {library_name} names is not linked on this machine, so no package of that library can be checked: {reason}. A custom toolchain is linked rather than installed: run `rustup toolchain link <name> <toolchain directory>` with the name that file gives and a directory that holds a toolchain, which makes it rustup's own without downloading anything, or point that file at an installed toolchain"
+            ));
+        }
+        // What: this machine's default toolchain, which fills a directory that names no installed toolchain.
+        // Why: the advice must not claim a toolchain file names it,
+        // and it may not offer an install as the only command,
+        // because rustup builds the same default phrase for a default that names a linked custom toolchain
+        // whose directory is gone (`ActiveSource::Default`, rustup 1.29.3's `src/toolchain.rs`),
+        // and `rustup toolchain install` refuses that one at its `Toolchain::with_source` call
+        // (`ensure_active_toolchain`, `src/config.rs`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return missing('install it, or link the custom name, or set another default');
+        // ```
+        Err(ToolchainGap::NotInstalled(Uninstalled::Default(reason))) => {
+            return DriverState::Missing(format!(
+                "the toolchain the directory of the library {library_name} selects is this machine's default toolchain, which is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs this machine's default toolchain when rustup can install it; a default that names a linked custom toolchain cannot be installed, so link that name again with `rustup toolchain link <name> <toolchain directory>`, or set an installed toolchain as the default with `rustup default <toolchain>`, or add a toolchain file there that names an installed one"
+            ));
+        }
+        Err(ToolchainGap::Unreadable(reason)) => {
+            return DriverState::Unknown(format!(
+                "the toolchain active in the library {library_name} cannot be read: {reason}"
+            ));
+        }
     };
     let driver: PathBuf = drivers.join(&toolchain).join("dylint-driver");
     let found: Option<(u64, u64, u64)> = driver_version(&driver);
@@ -506,7 +358,10 @@ pub fn driver_state(
 /// ```ts
 /// function warmCommand(library: string, manifest: string): string;
 /// ```
-pub fn warm_command(library: &str, manifest: &str) -> String {
+pub fn warm_command(
+    library: &str,
+    manifest: &str,
+) -> String {
     return format!(
         "env --unset=CARGO_NET_OFFLINE cargo dylint --path {library} --manifest-path {manifest} -- --locked"
     );
@@ -521,7 +376,10 @@ pub fn warm_command(library: &str, manifest: &str) -> String {
 /// ```ts
 /// function packagesUsing(packages: ClosurePackage[], library: Path): number;
 /// ```
-fn packages_using(packages: &[ClosurePackage], library: &Path) -> usize {
+fn packages_using(
+    packages: &[ClosurePackage],
+    library: &Path,
+) -> usize {
     let mut count: usize = 0;
     for other in packages {
         if other.library.as_path() == library {
@@ -537,6 +395,8 @@ fn packages_using(packages: &[ClosurePackage], library: &Path) -> usize {
 ///  The driver depends on the toolchain active in the library directory and not on the package,
 ///  so a repository of many packages with one library is checked once.
 ///  A `cargo-dylint` version that cannot be read is noted and the run proceeds.
+///  A library whose driver check could not be made keeps its packages in the run and records the reason,
+///  which is both the `--debug` note and what a package that printed no record reports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -551,10 +411,24 @@ pub fn driver_gaps(
 ) -> DriverGaps {
     let mut result: DriverGaps = DriverGaps::default();
     let Some(needed) = parse_version(version_text) else {
-        result.notes.push(format!(
-            "the Dylint driver check did not run: `cargo dylint --version` printed no readable version ({})",
+        let reason: String = format!(
+            "`cargo dylint --version` printed no readable version ({})",
             version_text.trim()
-        ));
+        );
+        result
+            .notes
+            .push(format!("the Dylint driver check did not run: {reason}"));
+        let mut known: Vec<&PathBuf> = Vec::<&PathBuf>::new();
+        for package in packages {
+            if known.contains(&&package.library) {
+                continue;
+            }
+            known.push(&package.library);
+            result.unknown.push(DriverUnknown {
+                library: package.library.clone(),
+                reason: reason.clone(),
+            });
+        }
         return result;
     };
     let mut seen: Vec<&PathBuf> = Vec::<&PathBuf>::new();
@@ -568,11 +442,24 @@ pub fn driver_gaps(
             library_name.as_str(),
             display_name(&package.manifest, cwd).as_str(),
         );
-        match driver_state(cargo, site, &package.library, needed, warm.as_str()) {
+        match driver_state(
+            cargo,
+            site,
+            &package.library,
+            library_name.as_str(),
+            needed,
+            warm.as_str(),
+        ) {
             DriverState::Ready => {}
-            DriverState::Unknown(note) => result.notes.push(format!(
-                "the Dylint driver check for the library {library_name} did not run: {note}"
-            )),
+            DriverState::Unknown(reason) => {
+                result.notes.push(format!(
+                    "the Dylint driver check for the library {library_name} did not run: {reason}"
+                ));
+                result.unknown.push(DriverUnknown {
+                    library: package.library.clone(),
+                    reason,
+                });
+            }
             DriverState::Missing(reason) => {
                 let count: usize = packages_using(packages, &package.library);
                 let subject: String = if count == packages.len() {

@@ -15,6 +15,9 @@ import {
   extname,
   join,
 } from 'node:path';
+import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
+import { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
+import { POOL_LIMITS_VARIABLE, } from './pool-limits.ts';
 
 /**
  How long the batch's own unit may last, in seconds. The longest wall a launcher gives a run is 43,500 seconds, a flex pool doubles
@@ -23,14 +26,19 @@ import {
 export const BATCH_UNIT_SECONDS = 172_800;
 
 /**
- The processor share the batch's unit gets, in percent. The launchers only link dependencies and wait; the agents run in units of
+ The processor share the batch's unit gets, in percent. The launchers only make a worktree and wait; the agents run in units of
  their own, so the batch needs room to read its list and start the next launcher, not room for the work itself.
  */
 export const BATCH_UNIT_CPU_PERCENT = 400;
 
 /**
- The memory the batch's unit may hold. Launchers link dependencies with `pnpm install --offline`, which fits in this several times
- over, and the runs they start are bounded by their own units.
+ The memory the batch's unit may hold. It was sized while every launcher ran `pnpm install --offline` in the worktree it had
+ just made; a launcher now only waits while the wrapper's `git worktree add` copies the checkout's ignored files, so the value
+ is kept as it was, and what that copy needs is not measured here. The runs they start are bounded by their own units.
+
+ The swap it may hold is this same value, so the unit's whole allowance is twice what one launcher needs, and a batch's launcher
+ that ran away cannot page this machine out the way the two rounds of 2026-12-08 did (see `swapCapOf` in
+ `unit-command-of-a-run.ts` for that measurement).
  */
 export const BATCH_UNIT_MEMORY = '16G';
 
@@ -84,6 +92,13 @@ export type BatchUnitRequest = {
   readonly home: string;
 
   /**
+   The pool limits `PI_RUNS_POOL_LIMITS` holds, when the caller set it, so a pool this command reopened for one batch is open for
+   the gate and the launcher the unit starts. A unit inherits nothing, so without this word a batch's gate reads the shipped table
+   and a pool the caller closed is open to it.
+   */
+  readonly poolLimits?: string;
+
+  /**
    The node that runs the batch command.
    */
   readonly node: string;
@@ -124,6 +139,22 @@ export function batchUnitNameOf({ batchFile, }: { readonly batchFile: string },)
 }
 
 /**
+ Reads the systemd name of one batch's unit, with its suffix: the name the manager starts it under and `systemctl` answers about.
+
+ @param batchFile - the batch list
+
+ @returns the unit's name as systemd writes it
+
+ @example
+ ```ts
+ const unit = batchUnitServiceNameOf({ batchFile: '/runs/agents-batch-round-231.json', },);
+ ```
+ */
+export function batchUnitServiceNameOf({ batchFile, }: { readonly batchFile: string },): string {
+  return `${batchUnitNameOf({ batchFile, },)}.service`;
+}
+
+/**
  Reads the file a batch's unit writes both of its streams to, which is the list's own name beside it.
 
  @param batchFile - the batch list
@@ -148,6 +179,9 @@ export function batchOutputFileOf({ batchFile, }: { readonly batchFile: string }
 /**
  Builds the command that starts one batch's unit.
 
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in a batch file path,
+ an output file path or any other value, so the driver receives the paths it was given (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+
  @param request - the batch, its deadline, where its output goes, and the environment its unit gets
 
  @returns the program and its arguments, each kept whole
@@ -165,17 +199,22 @@ export function batchUnitCommandOf(request: BatchUnitRequest,): {
     command: 'systemd-run',
     words: [
       '--user',
+      `--slice=${AGENT_WORK_SLICE}`,
       `--unit=${batchUnitNameOf({ batchFile: request.batchFile, },)}`,
       '--collect',
+      '--expand-environment=no',
       `--property=RuntimeMaxSec=${String(BATCH_UNIT_SECONDS,)}`,
       `--property=MemoryMax=${BATCH_UNIT_MEMORY}`,
+      `--property=MemorySwapMax=${BATCH_UNIT_MEMORY}`,
       `--property=CPUQuota=${String(BATCH_UNIT_CPU_PERCENT,)}%`,
       `--property=TasksMax=${String(BATCH_UNIT_TASK_COUNT,)}`,
       `--property=IOWeight=${String(BATCH_UNIT_IO_WEIGHT,)}`,
+      `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
       `--property=StandardOutput=append:${request.outputFile}`,
       `--property=StandardError=append:${request.outputFile}`,
       `--setenv=PATH=${request.pathOfMiseEnvironment}`,
       `--setenv=HOME=${request.home}`,
+      ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
       `--working-directory=${request.checkoutFolder}`,
       request.node,
       request.batchEntry,

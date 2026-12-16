@@ -32,8 +32,7 @@ commit `4ab0e80be9e3bb1db2e6038e6d4316d35fb7ba8b`.
 The same ordering remains in upstream commit `6797ce7600556138081382441bbc6104f35736e2`.
 
 `btrfs scrub start` initializes `throughput_limit` to zero.
-It saves every previous per-device value and writes `throughput_limit`
-even when the command has no `--limit` option.
+It saves every previous per-device value and writes `throughput_limit` even when the command has no `--limit` option.
 It then starts one blocking scrub thread per device.
 
 The join loop restores each device before joining that device's thread:
@@ -206,8 +205,7 @@ Torstein Eide reported the same multi-device symptom to `linux-btrfs` on 2026-04
 The [mailing-list thread][existing-report] still has no reply.
 This is stronger prior art than issue 943 because it reports the defect rather than the feature request.
 
-The defect originated in commit
-[`1b28dd73de42fae29e2fc18dde1e70d6daedecbd`][introducing-commit],
+The defect originated in commit [`1b28dd73de42fae29e2fc18dde1e70d6daedecbd`][introducing-commit],
 which added `scrub start --limit` for [issue 943][issue-943] through [pull request 947][pr-947].
 
 ## Upstream filing assessment

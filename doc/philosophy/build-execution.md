@@ -2,8 +2,7 @@
 
 ## Node scripts vs single-file executables
 
-Direct `node <script>.ts` execution in `mise.toml` is the default for source-run
-workspace tasks:
+Direct `node <script>.ts` execution in `mise.toml` is the default for source-run workspace tasks:
 
 - Platform portability:
    Node runs consistently across the supported host set.
@@ -12,5 +11,4 @@ workspace tasks:
 - Performance:
    Startup cost is acceptable for portability.
 
-Bun execution stays limited to explicit Bun islands that document why Node is not
-the target runtime.
+Bun execution stays limited to explicit Bun islands that document why Node is not the target runtime.

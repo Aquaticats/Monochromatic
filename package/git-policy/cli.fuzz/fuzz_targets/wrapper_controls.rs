@@ -7,8 +7,7 @@
 //!  generated tokens place controls,
 //!      hatches,
 //!  values and separators in every order;
-//!  the separated view pins what
-//!      survives after `--`;
+//!  the separated view pins what survives after `--`;
 //!  the frontier view drives the whole wrapped-command lifecycle.
 //!
 //! In TS you'd write (pseudocode):
@@ -20,7 +19,12 @@
 /// Import the libFuzzer entry macro and the sidecar's shared generators and checks.
 use git_policy_cli_fuzz::arguments::arguments_from_bytes;
 use git_policy_cli_fuzz::controls::{
-    MODE_BYTES, Mode, check_control_removal, check_frontier, check_separator, control_arguments,
+    MODE_BYTES,
+    Mode,
+    check_control_removal,
+    check_frontier,
+    check_separator,
+    control_arguments,
     separated_arguments,
 };
 use libfuzzer_sys::fuzz_target;

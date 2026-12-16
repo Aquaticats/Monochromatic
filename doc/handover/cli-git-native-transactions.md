@@ -12,8 +12,7 @@ these tasks this document names no longer exist:
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -32,8 +31,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Purpose and how to respond
@@ -73,8 +71,7 @@ The behavior to reproduce is in `doc/planning/cli-git-rust-behavior-ledger.md`
 `Locks`,
 `Durable formats`,
 `Linked-worktree ignored-state copy`,
-`Auto-push`)
-and in `SPEC.md` section `Transaction protocol`.
+`Auto-push`) and in `SPEC.md` section `Transaction protocol`.
 The settled decisions are in `doc/handover/cli-git-rust-implementation.md` [moved on 2026-11-03 to
 `doc/planning/cli-git-rust-open-decisions.md`],
 section `User decisions 2026-10-05`.
@@ -621,8 +618,7 @@ Modules:
 
 Behavior now:
 every guarded,
-read-only and direct command that reads the repository location
-recovers dead transactions first,
+read-only and direct command that reads the repository location recovers dead transactions first,
 oldest first,
 taking the landing lock for dead landings.
 A live transaction still refuses guarded and direct commands
@@ -651,8 +647,7 @@ so the sidecar does not build at `d74fa16e2`.
 
 Interoperability (`native-interop/phase-recovery.mjs`,
 evidence `target/verification/interop-zGaVqG`):
-the incumbent committed `a.txt` and killed itself at each of
-`capture-locked`,
+the incumbent committed `a.txt` and killed itself at each of `capture-locked`,
 `preparation-done`,
 `landing-locked`,
 `objects-migrated`,
@@ -671,8 +666,7 @@ For `ref-updated` the native recovery installed the recorded post-index
 
 Fuzz (`package/git-policy/cli.fuzz`):
 targets `owner_records` and `transaction_records`,
-with generator controls (26 sidecar controls pass on the host)
-and five planted defects.
+with generator controls (26 sidecar controls pass on the host) and five planted defects.
 The planted-defect run and the 30-second smoke campaign are recorded under Slice 3 (partial).
 
 ### Slice 3 (partial)
@@ -687,8 +681,7 @@ Modules:
 the seam its controls use),
 `index_lock_holders.rs`,
 `index_lock_holder_parsers.rs` (the `lsof -F` and Restart Manager parsers,
-split
-off to stay under the 300-code-line limit),
+split off to stay under the 300-code-line limit),
 `index_lock_evidence.rs`,
 `forwarded_command.rs`,
 `index_writer_commands.rs`,
@@ -698,8 +691,7 @@ and `js_text::trim_javascript_end`.
 Corrections made against the incumbent source before the gate:
 
 - `splitAliasCommand` starts with `started: true`,
-  so an empty value is one empty word and untrimmed
-  leading whitespace yields an empty first word;
+  so an empty value is one empty word and untrimmed leading whitespace yields an empty first word;
   the native splitter now does the same.
   The incumbent trims the value before splitting,
   so the native path trims too.
@@ -724,8 +716,7 @@ not the repository):
 the candidate consumer,
 and Clippy.
 Phase 1 of the mutation campaign (planted guard removals,
-`bin/native-planted-controls.mjs`) ran against the
-gate image and every planted removal was noticed,
+`bin/native-planted-controls.mjs`) ran against the gate image and every planted removal was noticed,
 including the four added here.
 
 Fuzz:
@@ -733,8 +724,7 @@ Fuzz:
 Its generator controls pass on the host (29 controls in the helper library).
 `test:planted` noticed all 21 planted defects,
 the two new ones among them.
-The 30-second ASAN smoke campaign (`mise run //package/git-policy/cli.fuzz:smoke`) exited 0 for all eleven
-targets,
+The 30-second ASAN smoke campaign (`mise run //package/git-policy/cli.fuzz:smoke`) exited 0 for all eleven targets,
 including `index_lock_records` (2,532,981 executions) and the slice 2 targets `owner_records`
 (265,109) and `transaction_records` (62,739);
 this closes the slice 2 fuzz item.
@@ -760,8 +750,7 @@ and the rebase deadlock test.
 ### Git 2.55.0 evidence
 
 The owner accepted Git 2.55.0 on 2026-10-10,
-so `MINIMUM_GIT_VERSION` in
-`package/git-policy/cli/src/native/invocation/git_version.rs` is now 2.55.0.
+so `MINIMUM_GIT_VERSION` in `package/git-policy/cli/src/native/invocation/git_version.rs` is now 2.55.0.
 The version check runs once per process on the index-writer coordination path,
 before any landing lock is taken.
 
@@ -776,8 +765,7 @@ run as real invocations:
   The slice 3 plan's premise that a native commit waiting in its editor holds `index.lock` is wrong on both.
   The binary control for the wait uses a live holder that keeps the lock file open instead.
 - A busy `index.lock`:
-  both print `fatal: Unable to create '...index.lock': File exists.`
-  followed by the same "Another git process" line,
+  both print `fatal: Unable to create '...index.lock': File exists.` followed by the same "Another git process" line,
   and both exit 128.
 - `git merge-tree --help`:
   exit 128 on 2.56.0 and 0 on 2.55.0.
@@ -827,12 +815,10 @@ checks the Git version,
 waits for a foreign `index.lock` (unbounded for a proven owner,
 budgeted otherwise,
 `index-lock-unproven-owner` at exit 2),
-and runs real Git as a child that inherits
-`CLI_GIT_LANDING_LEASE`;
+and runs real Git as a child that inherits `CLI_GIT_LANDING_LEASE`;
 the lock is released when Git returns.
 A nested wrapper with the lease proceeds;
-`CLI_GIT_PREPARATION_LEASE` and `CLI_GIT_WORKTREE_COPY_LEASE`
-still refuse.
+`CLI_GIT_PREPARATION_LEASE` and `CLI_GIT_WORKTREE_COPY_LEASE` still refuse.
 A direct fix holds the landing lock.
 A live commit transaction no longer refuses a guarded command;
 commits still stop at their frontier.
@@ -842,8 +828,7 @@ recorded for review:
 
 - Recovery runs before the landing lock is taken,
   not under it,
-  because the native recovery takes the
-  landing lock itself.
+  because the native recovery takes the landing lock itself.
 - The real index lock's journal write waits for the landing slice,
   since transaction directories do not exist yet.
   The primitive (`real_index_lock.rs`) creates,
@@ -857,12 +842,10 @@ Corrections found by probing:
   The wait controls use a live holder that keeps the lock file open.
 - `git rebase --exec 'git add'` resolves `git` to real Git,
   not the wrapper,
-  because rebase puts its libexec
-  directory first on PATH.
+  because rebase puts its libexec directory first on PATH.
   The rebase control names the wrapper's path,
   so the nested invocation really goes through the wrapper.
-- A stale `landing.lock.<id>.pending` staging directory left by a killed acquirer does not block a later
-  acquisition;
+- A stale `landing.lock.<id>.pending` staging directory left by a killed acquirer does not block a later acquisition;
   the recovery of such staging directories is not ported and is open.
 
 Gates run for slice 3 (container gate on Git 2.56.0 at the tree before `c740d902f7`):
@@ -870,8 +853,7 @@ Gates run for slice 3 (container gate on Git 2.56.0 at the tree before `c740d902
 43 binary tests,
 the candidate consumer,
 Clippy,
-and planted-guard phase 1 (noticed for every
-planted removal at that tree,
+and planted-guard phase 1 (noticed for every planted removal at that tree,
 including the version check and the real-lock identity).
 Host runs on Git 2.55.0:
 851 library tests passed with 10 failures and 39 binary tests passed with 4 failures,
@@ -905,13 +887,10 @@ worktree-copy (`ec597deb26`),
 and the signal relay flake fix
 (`5451745557`,
 which replaces the earlier open item:
-the test child was a shell that absorbed SIGINT while it waited
-in the foreground;
+the test child was a shell that absorbed SIGINT while it waited in the foreground;
 the fix runs the relayed child directly).
 Native Clippy and the container gate passed on `ec597deb26`;
-the host library tests pass except the ten recorded Git
-2.55
-option-table comparisons.
+the host library tests pass except the ten recorded Git 2.55 option-table comparisons.
 
 Built,
 with controls (`src/native/`):
@@ -919,8 +898,7 @@ with controls (`src/native/`):
 - `policy_patch_validate.rs`,
   `policy_patch.rs`:
   the incumbent's `validatePolicyPatch` grammar and
-- `git apply --cached --3way`
-  on the private index.
+- `git apply --cached --3way` on the private index.
   Not on the convergence path:
   the Rust content layer proposes byte corrections,
   not patch text,
@@ -933,28 +911,23 @@ with controls (`src/native/`):
 - `policy_checks.rs`,
   `policy_final_newline.rs`:
   `ShippedChecks::can_apply_patches` lets a pass propose the
-- final-newline
-  correction outside `DirectFix`;
+- final-newline correction outside `DirectFix`;
   the commit path's convergence sets it.
 - `private_index_stage.rs`:
   writes a correction's bytes as a blob and an index entry in the private index.
 - `commit_convergence.rs`:
   the bounded convergence over the private index (the shared `converge` loop).
-  Snapshots are
-  compared in memory as exact states;
+  Snapshots are compared in memory as exact states;
   the incumbent also streams them to `candidate-N.state` files,
   which only serve
-  that
-  comparison.
+  that comparison.
 - `commit_policy_preparation.rs`:
   converge,
   then either prepare the commit in the shadow (`prepare_native_commit`),
-- report
-  a `commit-normalization/no-change` core finding with exit 1 when the corrected tree equals `HEAD`,
+- report a `commit-normalization/no-change` core finding with exit 1 when the corrected tree equals `HEAD`,
   or stop as blocked.
   The no-change path installs the worktree copies (the direct-fix installer,
-  which leaves the real index alone) and then
-  points each real-index entry at its corrected blob,
+  which leaves the real index alone) and then points each real-index entry at its corrected blob,
   only when the entry still names the uncorrected blob.
 
 Acceptance cases:
@@ -965,28 +938,22 @@ Acceptance cases:
 - Pre-commit hook re-stages a selected file and the change is kept:
   passes
   (`commit_preparation::tests::a_pre_commit_hook_restaging_a_selected_file_is_kept_in_the_prepared_commit`);
-  the hooks
-  directory is passed explicitly through `core.hooksPath`,
+  the hooks directory is passed explicitly through `core.hooksPath`,
   which is the setting Git 2.55.0 needs.
 - No-change normalization:
   passes
 - (`commit_preparation::tests::a_correction_that_restores_head_is_a_no_change_normalization`).
 - Added path failing admission ends in `patch-conflict`:
   accepted as not reachable in slice 6.
-  The proof is the
-  shipped policy set:
+  The proof is the shipped policy set:
   the content layer's `Correction` covers candidate paths only,
   and no shipped policy proposes a
   path outside the candidate set (`rg` finds no added-path proposal in `policy_content.rs`,
-  `policy_checks.rs` or the
-  policy modules).
+  `policy_checks.rs` or the policy modules).
   `assertAddablePath` and `installAddedWorktreeFiles` are not ported.
-  The case returns when a policy
-  first proposes an added path;
+  The case returns when a policy first proposes an added path;
   that change must port the admission rule with it.
-  A `patch-conflict` control exists for
-  a
-  correction whose blob cannot be written
+  A `patch-conflict` control exists for a correction whose blob cannot be written
   (`commit_convergence::tests::a_correction_the_index_cannot_take_is_a_patch_conflict`).
 - Differential JSONL against the incumbent and binary-level acceptance:
   moved to slice 9,
@@ -999,8 +966,7 @@ Slice 6 is accepted as library-level done with the admission case recorded in th
 
 Push state:
 this branch is pushed to origin at its current head.
-The earlier refusal came from the
-`markdown/autofix` plugin,
+The earlier refusal came from the `markdown/autofix` plugin,
 which reported that `mise.lock` needed `mise lock --upgrade`;
 main carries that upgrade
 (`88a3d5a295`),
@@ -1009,8 +975,7 @@ and the retried push is accepted.
 Merge of main:
 not merged into this branch.
 `git merge origin/main` (main at `5d09211486`) conflicts in 13 files,
-one
-conflict block each except `cli.fuzz/Cargo.toml` (two).
+one conflict block each except `cli.fuzz/Cargo.toml` (two).
 The conflicts are in `package/git-policy/cli.fuzz/*`,
 `package/git-policy/cli/Cargo.toml`,
 `Cargo.lock`,
@@ -1019,8 +984,7 @@ and the native sources `candidate_store.rs`,
 `management.rs`,
 `binary_tests.rs`,
 `binary_frontier_tests.rs` and `wrapped_command_tests.rs`.
-Main brings the
-dependent-version lane,
+Main brings the dependent-version lane,
 the markdown linter and the manual-push refusals,
 which this branch does not have.
 The merge was aborted to keep the branch in a known state;
@@ -1034,37 +998,29 @@ corrected in the next commit):
 - `commit_transaction.rs`:
   recovery on start,
   then the transaction directory and shadow repository,
-  the seeded private
-  index,
+  the seeded private index,
   and the policy preparation.
   It does not take the landing lock.
-  The incumbent takes the landing lock inside the
-  landing attempt,
+  The incumbent takes the landing lock inside the landing attempt,
   held until the attempt returns (`src/policy-engine/commit-landing.ts`,
   `landTransaction`,
-  `await usin
-  g
-  _landingLock`);
+  `await usin g _landingLock`);
   holding it through preparation would serialize concurrent commits and break the bystander and
   concurrent-paths scenarios.
   Recovery takes what it needs itself,
   as the incumbent's recovery scan does
   (`src/policy-engine/commit-transaction-recovery-scan.ts`).
-  `transaction_paths` gives the caller the commit index and
-  object store the policy checks read.
+  `transaction_paths` gives the caller the commit index and object store the policy checks read.
 - `commit_lifecycle.rs`:
   only the guarded-child order:
   install the signal guard,
   run the child,
-  release the locks and
-  the transaction,
+  release the locks and the transaction,
   drop the guard,
   then exit with `forwarding::exit_code`.
-  Release failures are reported after the child
-  ends.
+  Release failures are reported after the child ends.
   The order after a landed commit is not here:
-  the incumbent runs automatic maintenance and then always runs the
-  post-commit hook,
+  the incumbent runs automatic maintenance and then always runs the post-commit hook,
   without stopping on a maintenance failure (`src/policy-engine/commit-transaction-conclusion.ts`,
   around `runAutoMaintenance` and `runPostCommitHook`).
   The post-landing lane owns that sequence.
@@ -1079,18 +1035,15 @@ native Clippy exit 0;
 container gate
 (`native:test:container`,
 Git 2.56.0) exit 0 with 1331 library tests passing.
-The host library run passes except the
-ten recorded Git 2.55 option-table comparisons.
+The host library run passes except the ten recorded Git 2.55 option-table comparisons.
 
 Slice 6 mutation,
 scoped runs through `gate-slot.ts`,
 one per file.
-The five sources below are unchanged since
-`44abe6639a`,
+The five sources below are unchanged since `44abe6639a`,
 the head the runs started from,
 so the results apply to the current code.
-A mutant is killed when a
-control fails under it;
+A mutant is killed when a control fails under it;
 a timeout is recorded separately and is not a kill.
 
 - `commit_convergence.rs`:
@@ -1101,8 +1054,7 @@ a timeout is recorded separately and is not a kill.
   The timeouts (`snapshots_equal`,
   `record_path`
   and the `!` in `record_path`) hit the 300 second bound and are unverified.
-  They need a multi-pass control before they
-  count.
+  They need a multi-pass control before they count.
 - `commit_policy_preparation.rs`:
   18 tested,
   15 caught,
@@ -1110,8 +1062,7 @@ a timeout is recorded separately and is not a kill.
   2 missed.
   Both are killed by
   `commit_preparation::tests::a_correction_that_changes_the_tree_prepares_the_commit` (`85b146e469`),
-  which fails under
-  each mutant when applied on the host.
+  which fails under each mutant when applied on the host.
 - `private_index_stage.rs`:
   8 tested,
   7 caught,
@@ -1127,37 +1078,30 @@ a timeout is recorded separately and is not a kill.
   50 caught,
   7 missed.
   All seven are killed:
-  the six header-count and directive
-  mutants by `header_and_directive_violations_are_rejected` with duplicated,
+  the six header-count and directive mutants by `header_and_directive_violations_are_rejected` with duplicated,
   missing and extra-file headers
   (`a2db4d71af`),
   and the delimiter-offset mutant by a short new revision,
   which panics under the mutant (`a20665fc44`).
-  Each was
-  applied on the host and restored.
+  Each was applied on the host and restored.
 - `policy_patch.rs`:
   2 tested,
   1 caught,
   1 missed.
   The missed mutant replaces the `Display` body with `Ok`;
   it is
-- killed by
-  `policy_patch::tests::each_failure_displays_exactly_its_message` (`529950eceb`),
+- killed by `policy_patch::tests::each_failure_displays_exactly_its_message` (`529950eceb`),
   applied on the host and restored.
 
 Stop of feature work in this branch.
-The remaining slice 8 work and the slice 9 wiring (command path to
-`run_commit_transaction`,
+The remaining slice 8 work and the slice 9 wiring (command path to `run_commit_transaction`,
 landing,
 the post-landing lane's API,
-the command frontier change) move to a separate
-integrator on `feat/cli-git-native-integration`,
+the command frontier change) move to a separate integrator on `feat/cli-git-native-integration`,
 which merges this branch.
-The post-landing order is on
-`feat/cli-git-native-post-landing` (`post_landing.rs`,
+The post-landing order is on `feat/cli-git-native-post-landing` (`post_landing.rs`,
 `landed_disposal.rs`,
-`post_commit_hook.rs`) and is not merged
-here.
+`post_commit_hook.rs`) and is not merged here.
 
 Still open for the integrator:
 
@@ -1169,31 +1113,26 @@ under `package/git-policy/cli/e2e`):
 
 - The catalog is `scenario-catalog-fixture.ts`.
   It concatenates fifteen fixture files,
-  which together define about 70
-  scenarios (per-file `name:` counts,
+  which together define about 70 scenarios (per-file `name:` counts,
   measured with `rg -c`).
   The largest groups are baseline commit (6),
-  baseline
-  amend (4),
+  baseline amend (4),
   baseline hook (8),
   hooked (6),
   reservation (6),
   shared file (5),
   lock GC (5),
   replay degradation (8),
-  concurrent
-  paths (4),
+  concurrent paths (4),
   subsumption (4),
   foreign unproven (4),
   amend switch (4),
   index writer (3),
   sigkill (2) and phase kill (3 names,
-  see
-  below).
+  see below).
 - Commit path:
   all 15 scenario-defining fixtures mention `commit` (measured with `rg -c`),
-  so most scenarios need the
-  native commit path once it is enabled.
+  so most scenarios need the native commit path once it is enabled.
 - Phase kill:
   `scenario-phase-kill-fixture.ts` runs five landing phases (`preparation-done`,
   `landing-locked`,
@@ -1202,11 +1141,9 @@ under `package/git-policy/cli/e2e`):
   `index-installed`).
   Each phase has three steps:
   the victim reaches the phase,
-  the
-  bystander succeeds,
+  the bystander succeeds,
   and a follow-up commit succeeds.
-  The victim is paused through `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` and
-  killed as a process group.
+  The victim is paused through `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` and killed as a process group.
 - SIGKILL:
   `scenario-sigkill-fixture.ts` has two scenarios (bystander succeeds,
   follow-up commit succeeds).
@@ -1222,12 +1159,10 @@ not yet built):
   order (Git 2.39.5,
   2.40.0 and 2.55.0 under `/opt/git/<version>`).
   The native executable goes in the same place,
-  as the
-  `git` on `PATH` ahead of the real Git,
+  as the `git` on `PATH` ahead of the real Git,
   so each scenario's Git choice is unchanged.
 - The native executable refuses Git below 2.55.0 (the settled floor),
-  so it does not degrade on Git 2.39.5 the way the
-  incumbent does;
+  so it does not degrade on Git 2.39.5 the way the incumbent does;
   the native run uses `--git 2.55.0` only,
   and the two `replay-unavailable-*` scenarios,
   which prove
@@ -1241,12 +1176,9 @@ not yet built):
 Gates:
 container suite on the native executable for each Git version,
 the differential on the same seeds,
-and the
-binary-level acceptance for the three slice 6 cases (final newline in the prepared tree,
+and the binary-level acceptance for the three slice 6 cases (final newline in the prepared tree,
 pre-commit restage kept,
-and
-the
-added-path case,
+and the added-path case,
 which returns only if a policy proposes an added path).
 Mutation for slice 9 stays gated.
 
@@ -1257,53 +1189,43 @@ Mutation rerun 1 ran over `src/native/index_lock_*.rs`,
 `real_index_lock*.rs`,
 `landing_location*.rs`,
 `process_start*.rs`,
-`git_version*.rs` and `forwarded_command*.rs` on the snapshot of
-`883950ab8e`:
+`git_version*.rs` and `forwarded_command*.rs` on the snapshot of `883950ab8e`:
 277 mutants,
 155 caught,
 27 unviable,
 14 missed and 81 timeouts.
 The missed mutants were `check_git_version` constants (5),
 `is_pid_name` and `is_digit` (2),
-the ctime rounding
-`+` in `read_lock_metadata`,
+the ctime rounding `+` in `read_lock_metadata`,
 `io_text`,
 `release_quietly`,
-the `||` operators and the `Ok(())` body of
-`same_file_identity`,
+the `||` operators and the `Ok(())` body of `same_file_identity`,
 plus the macOS and Windows holder scans (4).
 Commit `b911c98f5b` adds controls for each non-platform survivor:
-the process check is compared with a direct
-query of Git,
+the process check is compared with a direct query of Git,
 digit names and digit bytes are checked,
-the change time is compared with its
-whole-millisecond formula,
+the change time is compared with its whole-millisecond formula,
 a wrong device or inode alone is refused,
 a quiet release frees the landing lock,
-and
-an unreadable lock path reports the operating system text.
+and an unreadable lock path reports the operating system text.
 The 81 timeouts are hangs that the 90 second bound ended,
 not assertion failures;
-they are reported as such and
-are not counted as clean kills.
+they are reported as such and are not counted as clean kills.
 Most of them sit in the index lock wait and holder scan,
 where a mutant can make a bounded wait unbounded.
 
 Mutation rerun 2 ran over the six files that gained controls,
 on the snapshot of `b911c98f5b`.
 It was stopped by the coordinator's trailing-gate decision after 18 timeouts,
-with its `io_text` mutant
-running,
+with its `io_text` mutant running,
 so it is partial.
 Its four missed mutants are all inside platform-gated code that the Linux gate cannot compile:
 `scan_lsof_holders` is under `#[cfg(target_os = "macos")]` in `src/native/lock/index_lock_holders.rs`,
-and
-`scan_restart_manager_holders` is under `#[cfg(windows)]` in the same file.
+and `scan_restart_manager_holders` is under `#[cfg(windows)]` in the same file.
 The Linux test binary contains neither function,
 so no Linux test can observe a mutant of them.
 The same holds for the `#[cfg(not(unix))]` `same_file_identity` in `src/native/real_index_lock.rs`,
-whose
-Linux build does not contain the mutated body.
+whose Linux build does not contain the mutated body.
 These survivors are justified by the cfg attributes,
 and a macOS or Windows mutation run is a trailing gate.
 
@@ -1311,8 +1233,7 @@ Holder race,
 fixed in `2ab2269238`:
 the real-child holder test polled until `/proc/<pid>/fd/3` existed.
 The dynamic loader opens shared libraries on descriptor 3 before the shell's `exec 3<"$0"` runs,
-so the
-readiness check passed early and the scan ran before the lock was open.
+so the readiness check passed early and the scan ran before the lock was open.
 A probe that scanned as soon as descriptor 3 existed missed 12 to 17 of 300 spawns under CPU stress in the
 mutation image;
 at the miss,
@@ -1337,25 +1258,21 @@ capture (`a6102a184a`) as `d62795fa27`,
 signals (`1cb4b1e9d6`) as `d9f3136fd8`.
 The replay-core merge left a planted entry unclosed;
 `519cfc61a5` closes it after the merge had been pushed,
-and
-the later merges do not reintroduce it.
+and the later merges do not reintroduce it.
 Conflicts were additive in `mise.toml`,
 `binary_tests.rs`,
 `lib.rs` and `native-planted-controls.mjs`;
-both sides
-were kept.
+both sides were kept.
 Dependent-version,
 auto-push and worktree-copy are not merged yet.
 
 Clippy:
 the reported `action.rs` large enum variant is already boxed (`ForwardCoordinated`);
-the other reported
-findings are gone on this head.
+the other reported findings are gone on this head.
 Host Clippy and Windows Clippy both exit 0 on the merged head.
 Host library tests on the merged head:
 1119 passed and 10 failed,
-the 10 being the recorded Git 2.55 option-table
-comparisons.
+the 10 being the recorded Git 2.55 option-table comparisons.
 The container gate on the merged head (Git 2.56.0) exits 0 with 1129 library tests passing.
 
 #### Trailing gates, mutation reruns
@@ -1463,8 +1380,7 @@ all already in the lockfile:
 - `serde_json`,
   already linked through the forbidden-strings scanner:
   JSON records with `JSON.parse` semantics (last duplicate key wins,
-  numbers as doubles)
-  and `JSON.stringify` string escaping.
+  numbers as doubles) and `JSON.stringify` string escaping.
 - `getrandom`,
   already linked through `tempfile`:
   random bytes for `randomUUID`-shaped tokens and transaction IDs.
@@ -1528,8 +1444,7 @@ The incumbent visits them a second time and fails reading the removed directory.
 ### Git input through a file
 
 Bytes for a Git child's standard input are written to a private,
-already unlinked file
-in the temporary directory instead of a pipe,
+already unlinked file in the temporary directory instead of a pipe,
 so a child that writes before reading all its input cannot deadlock against this process.
 
 ### Recovery's Git commands replay the global options

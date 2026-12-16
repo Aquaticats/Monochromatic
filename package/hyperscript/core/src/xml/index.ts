@@ -124,15 +124,17 @@ type XmlOptions = {
  self-closing tags (`<tag />`). Otherwise produces `<tag>...</tag>`.
  Attribute values and text content pass through {@link escapeXml}.
  
- @param tag - XML element name
+ @param options - Named parameters describing the element
  
- @param text - text content (XML-escaped automatically)
+ @param options.tag - XML element name
  
- @param raw - raw inner XML (NOT escaped)
+ @param options.text - text content (XML-escaped automatically)
  
- @param attrs - attributes as key="value" pairs
+ @param options.raw - raw inner XML (NOT escaped)
  
- @param children - child XML strings to concatenate
+ @param options.attrs - attributes as key="value" pairs
+ 
+ @param options.children - child XML strings to concatenate
  
  @returns well-formed XML element string
  

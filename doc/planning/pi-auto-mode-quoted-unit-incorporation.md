@@ -102,7 +102,7 @@ or an automatic approval request.
 ## Ranking and risks
 
 Ranking:
- express same-source incorporation > explicit host registration > retaining unresolved scope.
+express same-source incorporation > explicit host registration > retaining unresolved scope.
 Express incorporation follows established instructions without per-unit configuration.
 Host registration can resolve scope explicitly but imposes that configuration burden.
 Retaining unresolved scope is preferable to fabricated authority,

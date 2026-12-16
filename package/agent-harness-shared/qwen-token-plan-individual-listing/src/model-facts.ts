@@ -41,19 +41,66 @@ export const QWEN_TOKEN_PLAN_MEDIA_NAME_MARKERS = [
 export type QwenTokenPlanModelInput = 'text' | 'image';
 
 /**
- Wire-compat pins copied verbatim by both harness projections: the builtin
- catalog's own pins, measured on all 10 rows it carries
- (`doc/planning/qwen-token-plan-individual-provider.md` section "Settled
- decisions"), so an overlapping model dispatches identically to the builtin.
- `supportsReasoningEffort` is true exactly when the model offers efforts. The
- key order matches the builtin rows' `compat` blocks byte for byte.
+ Resize options one image-input row pins, mirrored field for field from
+ `@earendil-works/pi-ai` `providers/model-schema.ts` `ModelImageResizeOptionsSchema`,
+ so a value read out of Pi's catalog copies straight back into a Pi model.
+ Any field Pi omits stays absent rather than guessed.
+ */
+export type QwenTokenPlanImageResizeOptions = {
+  readonly maxWidth?: number;
+  readonly maxHeight?: number;
+  readonly maxBytes?: number;
+  readonly jpegQuality?: number;
+};
+
+/**
+ One model's image-input limits, mirrored from Pi's
+ `ModelImageInputLimitsSchema`: the resize block plus the per-message and
+ per-request counts Pi's schema allows.
+ */
+export type QwenTokenPlanImageInputLimits = {
+  readonly resize?: QwenTokenPlanImageResizeOptions;
+  readonly maxPerMessage?: number;
+  readonly maxPerRequest?: number;
+};
+
+/**
+ The input limits one row pins, mirrored from Pi's `ModelInputLimitsSchema`.
+ Both harness projections copy it only where the row names image input, so a
+ text-only row carries no block at all.
+ */
+export type QwenTokenPlanModelInputLimits = {
+  readonly maxRequestBytes?: number;
+  readonly images?: QwenTokenPlanImageInputLimits;
+};
+
+/**
+ Wire-compat pins copied verbatim by both harness projections: the pins all 13
+ rows of the installed `@earendil-works/pi-ai` 1.10.0 catalog carry
+ (`dist/providers/data/qwen-token-plan-individual.json`), so an overlapping
+ model dispatches identically to the builtin. `supportsReasoningEffort` is true
+ exactly when the model offers efforts. The key order matches the builtin rows'
+ `compat` blocks byte for byte.
+
+ No `supportsDeveloperRole` pin is here. The rows the plugin's first pinned
+ table recorded (`package/pi-plugin/qwen-token-plan-individual/src/`
+ `builtin-catalog.fixture.json`, pi-ai 1.5.2) carried one set to `false`, and
+ every row since 1.8.0's carries none, so
+ `dist/api/openai-completions.js:1284` resolves the role from
+ `detectCompat`'s answer for the route (`:1232`: false for a host that is not
+ OpenAI's). A pin Pi has withdrawn would be this table's own decision, not a
+ copy of Pi's.
+
+ `thinkingTokenBudgetField` names the request field Pi caps reasoning tokens
+ with. Since 1.10.0 Pi pins it on exactly the rows that offer no efforts, whose
+ thinking has no other dial.
  */
 export type QwenTokenPlanCompatPins = {
   readonly thinkingFormat: 'qwen';
-  readonly supportsDeveloperRole: false;
   readonly supportsStore: false;
   readonly supportsStrictMode: true;
   readonly supportsReasoningEffort: boolean;
+  readonly thinkingTokenBudgetField?: 'thinking_budget';
 };
 
 /**
@@ -63,28 +110,28 @@ export type QwenTokenPlanCompatPins = {
 export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS: QwenTokenPlanCompatPins = {
   supportsStrictMode: true,
   thinkingFormat: 'qwen',
-  supportsDeveloperRole: false,
   supportsStore: false,
   supportsReasoningEffort: true,
 };
 
 /**
  Wire-compat pins for a model with no selectable efforts: identical to the
- builtin's pins for `qwen3.6-flash`, `qwen3.7-max`, and `qwen3.7-plus`, and the
- base every sibling-walked or default-served id derives its own pins from.
+ builtin's pins for `qwen3.6-flash`, `qwen3.7-max`, and `qwen3.7-plus`, and what
+ a sibling-walked or default-served id that inherits no efforts is served with.
  */
 export const QWEN_TOKEN_PLAN_COMPAT_PINS_WITHOUT_EFFORTS: QwenTokenPlanCompatPins = {
   supportsStrictMode: true,
   thinkingFormat: 'qwen',
-  supportsDeveloperRole: false,
   supportsStore: false,
   supportsReasoningEffort: false,
+  thinkingTokenBudgetField: 'thinking_budget',
 };
 
 /**
  One curated facts row: identity, the kind that decides serviceability, and
  the capabilities the table documents for the id. Optional fields stay absent
  rather than guessed, so the sibling walk can tell "unknown" from "known".
+ `imageInputLimits` is present exactly where the row names image input.
  */
 export type QwenTokenPlanModelFacts = {
   readonly id: string;
@@ -95,6 +142,7 @@ export type QwenTokenPlanModelFacts = {
   readonly input: readonly QwenTokenPlanModelInput[];
   readonly reasoning: boolean;
   readonly efforts?: QwenTokenPlanEffortsDict;
+  readonly imageInputLimits?: QwenTokenPlanModelInputLimits;
   readonly compat: QwenTokenPlanCompatPins;
 };
 
@@ -114,23 +162,30 @@ export type QwenTokenPlanResolvedModelFacts = {
   readonly input: readonly QwenTokenPlanModelInput[];
   readonly reasoning: boolean;
   readonly efforts?: QwenTokenPlanEffortsDict;
+  readonly imageInputLimits?: QwenTokenPlanModelInputLimits;
   readonly compat: QwenTokenPlanCompatPins;
 };
 
 /**
- Context window an id with no family falls back to: pi's schema default,
- owner-settled beside the value in
- `doc/planning/qwen-token-plan-individual-provider.md` sections "Settled
- decisions" (facts priority) and "Model facts table" (the `auto` row).
+ One catalog row as the generated file carries it: the facts the installed
+ Pi's own Qwen catalog owns, with no effort map and no compat pins, because Pi's
+ catalog states neither in the shape the table serves.
  */
-export const QWEN_TOKEN_PLAN_DEFAULT_CONTEXT_WINDOW = 128_000;
+export type QwenTokenPlanCatalogFactsFromPi = {
+  readonly name: string;
+  readonly contextWindow: number;
+  readonly maxTokens: number;
+  readonly input: readonly QwenTokenPlanModelInput[];
+  readonly reasoning: boolean;
+  readonly imageInputLimits?: QwenTokenPlanModelInputLimits;
+};
 
 /**
- Max output an id with no family falls back to: pi's schema default,
- owner-settled beside the value in
- `doc/planning/qwen-token-plan-individual-provider.md` sections "Settled
- decisions" (facts priority) and "Model facts table" (the `auto` row).
+ One generated row: the facts the installed Pi states for a table id, under the
+ id the table names them by.
  */
-export const QWEN_TOKEN_PLAN_DEFAULT_MAX_TOKENS = 16_384;
+export type QwenTokenPlanCatalogRowFacts = QwenTokenPlanCatalogFactsFromPi & {
+  readonly id: string;
+};
 
 //endregion Public API

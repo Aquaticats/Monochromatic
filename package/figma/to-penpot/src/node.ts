@@ -285,9 +285,14 @@ export function convertNode(
    */
   const geom = geometryOf(nc,);
   /**
-   Frame ancestor UUID: this shape when it is a frame, else the enclosing frame.
+   Frame this shape belongs to: the enclosing frame passed down by its parent.
    */
-  const frameId = penpotType === 'frame' ? shapeUuid : frameUuid;
+  const frameId = frameUuid;
+  /**
+   Frame UUID inherited by children: a frame opens its own frame scope, every
+   other shape keeps the enclosing frame.
+   */
+  const childFrameUuid = penpotType === 'frame' ? shapeUuid : frameId;
 
   /**
    Penpot shape record; type-specific fields are layered on below.
@@ -347,7 +352,7 @@ export function convertNode(
     const childUuid = convertNode({
       nodeKey: childKey,
       parentUuid: shapeUuid,
-      frameUuid: frameId,
+      frameUuid: childFrameUuid,
       pageId,
       ctx,
     },);

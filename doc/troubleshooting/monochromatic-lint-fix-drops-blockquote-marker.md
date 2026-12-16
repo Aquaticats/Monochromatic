@@ -37,8 +37,7 @@ a full stop,
 or a colon.
 When the rule breaks a line,
 it writes the new line with the prefix of the paragraph's own opening line,
-and `continuation_prefix` in
-`package/linter/monochromatic-lint/src/markdown_prose_context.rs`
+and `continuation_prefix` in `package/linter/monochromatic-lint/src/markdown_prose_context.rs`
 copied that prefix while blanking every marker character,
 so a break inside a blockquote produced a line with no `>`.
 
@@ -83,8 +82,7 @@ The fixer only changes the line it splits.
 An existing lazy line the author wrote keeps its bytes,
 so a document that already mixes marked and lazy lines keeps that mix.
 
-The whitespace-token property in
-`package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`
+The whitespace-token property in `package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`
 now sets aside line-leading quote markers,
 the way it already set aside Rust doc-comment markers,
 because a marker is container structure rather than a token a reader sees.

@@ -8,7 +8,7 @@
     android:maxSdkVersion='32'
   />
 
-  <!-- Background playback runs in a mediaPlayback foreground service. At targetSdk 36 (>= 34) both
+  <!-- Background playback runs in a mediaPlayback foreground service. At targetSdk 37 (>= 34) both
          the base permission and the typed FOREGROUND_SERVICE_MEDIA_PLAYBACK are mandatory or
          startForeground throws. POST_NOTIFICATIONS is asked for once, when the first true-peak analysis starts
          (decision D107), because the analysis progress notification needs it on Android 13 and later; the
@@ -63,5 +63,20 @@
       android:name='.AnalysisActionReceiver'
       android:exported='false'
     />
+
+    <!-- Receives the hardware media Play key, including while this app's process is dead: media3's legacy stub
+         treats the presence of this receiver as "the app resumes its last track" and points the platform session's
+         media-button intent at it (MediaSessionLegacyStub, the queryPackageManagerForMediaButtonReceiver call).
+         Without it, on API 31 and later the platform session carries no media-button receiver at all, so a Play key
+         pressed after the system killed the process reaches nothing. Its onPlaybackResumption answers the key with
+         the saved session's track and position (D86). MediaButtonReceiver starts PlaybackService as a media-playback
+         foreground service and hands it the key event, so the service's own intent-filter needs no change. -->
+    <receiver
+      android:name='androidx.media3.session.MediaButtonReceiver'
+      android:exported='true'>
+      <intent-filter>
+        <action android:name='android.intent.action.MEDIA_BUTTON' />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

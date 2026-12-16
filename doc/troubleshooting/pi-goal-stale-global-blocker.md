@@ -51,8 +51,7 @@ function pauseGoal(ctx: StatusContext) {
 ```
 
 A non-retryable aborted or errored turn reaches the same flag.
-Installed package file `@narumitw/pi-goal/src/goal.ts:342-365` delegates to
-`pauseGoalAfterAgentEnd()`,
+Installed package file `@narumitw/pi-goal/src/goal.ts:342-365` delegates to `pauseGoalAfterAgentEnd()`,
 and lines 574 to 588 set the flag before persisting the paused state:
 
 ```ts
@@ -119,8 +118,7 @@ They do not remove the global handler.
 
 ### Source inspected on 2026-07-17 still intentionally owns a blocker
 
-The source inspected at commit `2142918467385daf4afbdadadce52527761264d1`
-is `@narumitw/pi-goal` 0.17.0.
+The source inspected at commit `2142918467385daf4afbdadadce52527761264d1` is `@narumitw/pi-goal` 0.17.0.
 Its `extensions/pi-goal/src/goal.ts:643-673` still registers `tool_call` and returns:
 
 ```ts
@@ -305,8 +303,7 @@ Pi stores a local package path relative to your home directory,
 so the entry written to `~/.pi/agent/settings.json` reads
 `../../../../var/home/user/Monochromatic/package/pi-plugin/goal`
 rather than the absolute path given on the command line.
-Measured 2026-10-02 on pi 1.0.0 while installing
-`package/pi-plugin/model-retirement`,
+Measured 2026-10-02 on pi 1.0.0 while installing `package/pi-plugin/model-retirement`,
 whose stored entry took that form beside an identically stored `openai-fast` entry.
 The form resolves correctly,
 and `pi remove` accepts the absolute path anyway.
@@ -347,9 +344,7 @@ Do not use restart as a substitute for removing the retired package from setting
 
 ### Treating an unreferenced package directory as active configuration
 
-The directory
-`/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal`
-still exists locally,
+The directory `/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal` still exists locally,
 but `pi list` and `/var/home/user/.pi/agent/settings.json` contain no retired package entry.
 Deleting this directory is unnecessary for migration and does not prove which packages Pi loads.
 Use settings and `pi list` as the authority.
@@ -392,8 +387,7 @@ The `.out-of-scope/` directory contains no exemption for Pi goal packages or unr
 Duplicate search found closed upstream issue
 [narumiruna/pi-extensions#124](https://github.com/narumiruna/pi-extensions/issues/124),
 `Unable to run tools after /goal compaction`,
-and merged pull request
-[narumiruna/pi-extensions#133](https://github.com/narumiruna/pi-extensions/pull/133),
+and merged pull request [narumiruna/pi-extensions#133](https://github.com/narumiruna/pi-extensions/pull/133),
 `fix(pi-goal): release stale tool block on clear`.
 The issue has no comments.
 The pull request records clear-path self-healing and tests.
@@ -413,8 +407,7 @@ The filing constraints resolve as follows:
     Upstream supports autonomous goals,
     but its current source and tests support a different stopped-goal policy.
 4.  **Contribution welcome:
-    ** No explicit external-contribution or AI-assisted-contribution ban was found
-    in `README.md` or `.github/`.
+    ** No explicit external-contribution or AI-assisted-contribution ban was found in `README.md` or `.github/`.
 5.  **Likely upstream action:
     ** No evidence supports removing the intentional current policy.
     The maintainer already fixed the distinct stale-clear bug in pull request 133.

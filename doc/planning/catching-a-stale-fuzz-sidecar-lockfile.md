@@ -16,8 +16,7 @@ and `toml-edit-fuzz.yml` and `logger-fuzz.yml` gained no lock check of their own
 
 `package/git-policy/cli.fuzz` is an independent Cargo workspace
 that links `package/git-policy/cli` by path.
-Its `Cargo.lock` therefore records the wrapper's whole dependency graph
-at the versions the wrapper locked,
+Its `Cargo.lock` therefore records the wrapper's whole dependency graph at the versions the wrapper locked,
 so any dependency the wrapper gains,
 drops or moves makes that lock stale.
 A stale lock makes cargo refuse the sidecar's build,
@@ -42,8 +41,7 @@ Both failures were measured on 2026-11-09 at `main` `33562f4ff7`.
   and the wrapper's container gate runs it before it builds anything.
   Measured cost:
   2.84 s with a warm registry and build cache.
-- `//package/git-policy/cli.fuzz:lint:types` runs
-  `cargo check --all-targets --locked --offline`
+- `//package/git-policy/cli.fuzz:lint:types` runs `cargo check --all-targets --locked --offline`
   and Clippy with `-D warnings`,
   so cargo's own refusal of a stale lock fails the sidecar's build too.
   It is the sidecar's `lint`,
@@ -52,8 +50,7 @@ Both failures were measured on 2026-11-09 at `main` `33562f4ff7`.
   5.2 s for the check and 13.1 s for Clippy when warm,
   and 152 s for the check from an empty `target/` on four CPUs,
   where it first failed.
-- `//package/git-policy/cli.fuzz:lock:members` records moved versions again
-  with `cargo update --offline --workspace`;
+- `//package/git-policy/cli.fuzz:lock:members` records moved versions again with `cargo update --offline --workspace`;
   `lock:subject` seeds the sidecar's lock from the wrapper's before that.
   Neither is a hand edit.
 
@@ -216,11 +213,9 @@ E beats F because F keeps the failure that was measured.
 
 G,
 narrowly:
-the wrapper's `lint` gains one task that runs
-`mise run //package/git-policy/cli.fuzz:lint:types`,
+the wrapper's `lint` gains one task that runs `mise run //package/git-policy/cli.fuzz:lint:types`,
 next to the existing `lint:sidecar-locks`.
-The sidecar's `lint:types` compiles the targets against the wrapper with
-`--locked --offline`,
+The sidecar's `lint:types` compiles the targets against the wrapper with `--locked --offline`,
 so it fails on a stale lock and on a wrapper API change alike,
 and it is the same task the root `lint` fanout already runs.
 The wrapper's own `lint:sidecar-locks` stays,
@@ -287,9 +282,7 @@ Three departures from the step list drafted under option A:
   `lint:sidecar-locks` stays in the wrapper's own `lint`,
   where it fails in seconds and names the repair task;
   the owner has not decided whether it goes.
-- The merge-group scope step reuses
-  `package/toml-edit/core.fuzz/src/ci-scope.ts`
-  with `SCOPE_PACKAGE_PREFIXES`,
+- The merge-group scope step reuses `package/toml-edit/core.fuzz/src/ci-scope.ts` with `SCOPE_PACKAGE_PREFIXES`,
   `SCOPE_CONTRACT_PATHS` and `SCOPE_SUBJECT`,
   the reuse that program was written for
   (`doc/decision/toml-edit-ci-scope.md`),
@@ -300,8 +293,7 @@ Three departures from the step list drafted under option A:
   no `$(` and no `||`
   (`.github/workflows/monochromatic-lint.config.jsonc`).
 
-Measured on 2026-11-10 in a worktree of
-`ci/git-policy-cli-fuzz-sidecar-compile-workflow`,
+Measured on 2026-11-10 in a worktree of `ci/git-policy-cli-fuzz-sidecar-compile-workflow`,
 at 400 percent CPU quota on eight host CPUs:
 
 - The check passes at that branch's `main`:
@@ -336,3 +328,75 @@ at 400 percent CPU quota on eight host CPUs:
   so the other sidecars gain the same check.
 - Whether `toml-edit-fuzz.yml` and `logger-fuzz.yml` should gain the lock check for their own sidecars,
   which have the same second lockfile.
+
+## What option G cost, built on 2026-11-29
+
+Status of this section:
+unapproved and non-final.
+The work is done and gated here;
+the owner declares it complete.
+
+The round for issue 6683 built option G,
+with one change from the recommendation above:
+the wrapper's `lint` gains `lint:sidecar-compiles`
+(`package/git-policy/cli/bin/native-sidecar-compiles.ts`,
+`bin/native-sidecar-compile-check.ts`),
+which runs the sidecar's own first command,
+`cargo check --all-targets --locked --offline`,
+in the sidecar's directory,
+rather than `mise run //package/git-policy/cli.fuzz:lint:types`.
+The two differ in what they run,
+not in what they catch:
+the compile is the command that fails,
+and Clippy after it adds a Clippy compile from cold and about half a second when warm
+(three warm rounds:
+492 ms,
+470 ms and 1538 ms).
+Both of the wrapper's sidecar tasks are `lint:*` children of the same package,
+so the wrapper's `lint` runs them and the root `lint` reaches them through it,
+and the sidecar's own `lint` still compiles it a second time in a root run,
+where the second compile is warm and costs seconds.
+
+Measured on 2026-11-29 in the worktree of issue 6683,
+each round in its own `systemd-run --user --scope --slice=agent-work.slice`,
+alternating the two tasks so one arm's load is the other's:
+
+- `lint:sidecar-locks` alone,
+  warm:
+  5122 ms,
+  4803 ms and 3507 ms.
+- `lint:sidecar-compiles` beside it,
+  warm:
+  4466 ms,
+  3375 ms and 2846 ms.
+  The two arms' spread is 2846 ms to 5122 ms,
+  and the added step sits inside it,
+  because both pay `mise`'s start and cargo-shadow's own snapshot and verify,
+  and a warm `cargo check` of the sidecar is 444 ms to 560 ms.
+- From a build directory that does not exist the step costs one cold compile of the sidecar's 335-package graph:
+  213 s at `CPUQuota=200%` and 584 s at `CPUQuota=66%`
+  (`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`
+  carries those two measurements and the tree they were taken with).
+
+The way not taken was the container gate.
+`test-native-container.ts` already calls the lock check on the host before it builds an image,
+so the same compile could join that call.
+It costs the same host compile and adds nothing the wrapper's `lint` does not,
+and no round runs the whole gate
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+"A round runs no whole container gate"),
+so a gate-only check is the check nobody runs.
+The workflow stays as it is,
+and what it was worth as a report is measured:
+`gh run list --workflow=git-policy-cli-fuzz.yml --limit 400` lists its newest success at `2026-11-26T17:02:02Z`
+(run 45864159487,
+head `1755e4d894`,
+which holds neither `4b93e55708` nor `fa29175b9e`,
+since `git merge-base --is-ancestor <commit> 1755e4d894` answers 1 for each),
+and every one of the 274 runs after it failed or was cancelled,
+132 failures and 142 cancellations and no success
+(`gh run list --workflow=git-policy-cli-fuzz.yml --limit 400`,
+read at 2026-11-28T20:02:47-05:00,
+whose oldest run is `2026-11-25T01:30:48Z`).
+A red run on `main` opens no issue and names no file a person reads,
+so the sidecar stayed uncompilable for two days with a check on it running all along.

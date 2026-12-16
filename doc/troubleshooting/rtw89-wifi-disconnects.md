@@ -7,14 +7,14 @@ The durable local mitigation is to disable Wi-Fi power saving through IWD and le
 
 The mitigation survived an IWD restart and restored connectivity without manual activation.
 It is verified as a workaround,
- not as proof that the adapter,
- firmware,
- or access point contains a specific defect.
+not as proof that the adapter,
+firmware,
+or access point contains a specific defect.
 The leading hypothesis is that an RTL8852C power-save and scan interaction contributed to the reported beacon loss.
 
 Do not infer stability from an empty or incomplete journal interval.
 The user reported frequent disconnects with the earlier `wpa_supplicant` backend,
- but no retained correlated capture establishes whether they had the same mechanism.
+but no retained correlated capture establishes whether they had the same mechanism.
 Changing to IWD therefore does not establish when the problem began.
 
 ## Affected environment
@@ -35,7 +35,7 @@ The diagnosed host had:
 
 The user-visible symptom was a spontaneous loss of network connectivity.
 The connection could sometimes be restored manually,
- but reconnect attempts could first encounter:
+but reconnect attempts could first encounter:
 
 - association status `30`,
    meaning the access point rejected association temporarily;
@@ -46,8 +46,8 @@ The connection could sometimes be restored manually,
 
 Those values describe stages in recovery.
 They do not,
- by themselves,
- identify the event that caused the original link loss.
+by themselves,
+identify the event that caused the original link loss.
 
 ## Diagnostic capture
 
@@ -75,7 +75,7 @@ sudo nmcli general logging level TRACE domains WIFI:TRACE,DEVICE:TRACE,PLATFORM:
 ```
 
 After capture,
- logging was returned to its normal runtime level:
+logging was returned to its normal runtime level:
 
 ```sh
 sudo nmcli general logging level INFO domains DEFAULT
@@ -95,17 +95,17 @@ The correlated failure proceeded as follows:
 
 A full scan is not proof of a fault because successful connections also scan.
 The diagnostic value is the ordering of scan,
- reachability loss,
- beacon loss,
- and local disconnection.
+reachability loss,
+beacon loss,
+and local disconnection.
 
 JEV:
- Wi-Fi drop debugging:
- reproduce with live link,
- supplicant,
- kernel,
- and reachability capture;
- journal silence or later recovery isn't cause.
+Wi-Fi drop debugging:
+reproduce with live link,
+supplicant,
+kernel,
+and reachability capture;
+journal silence or later recovery isn't cause.
 
 ## Source-level explanation
 
@@ -121,8 +121,7 @@ The inspected OGC Linux source explains the captured sequence:
   `WLAN_REASON_DISASSOC_DUE_TO_INACTIVITY` when the probes are not acknowledged.
 
 This is why reason `4` is a local consequence of failed reachability checks,
- not evidence that the access point
-first chose to disconnect the station.
+not evidence that the access point first chose to disconnect the station.
 
 RTL8852C firmware `0.27.129.4` is new enough for both mitigations recognized by the inspected driver:
 
@@ -133,9 +132,9 @@ RTL8852C firmware `0.27.129.4` is new enough for both mitigations recognized by 
 
 The driver configures `RTW89_BCN_LOSS_CNT` as `60`.
 With the observed 100 TU beacon interval,
- that corresponds to about 6.1 seconds.
+that corresponds to about 6.1 seconds.
 This is consistent with the measured gap from scan completion to beacon loss,
- but does not prove when the timer began or what caused the missed beacons.
+but does not prove when the timer began or what caused the missed beacons.
 The beacon-tracking path operates only while low-power state is enabled.
 The installed kernel and firmware therefore already contain the known tolerance and tracking mechanisms,
 but the failure still occurred while power saving was on.
@@ -162,11 +161,10 @@ The causal confidence is moderate:
   with driver power-save disablement as the workaround.
 
 The capture does not prove whether the initiating defect is in RTL8852C firmware,
- the Linux driver,
- or the access
-point's handling of power-save state.
+the Linux driver,
+or the access point's handling of power-save state.
 A short observation without recurrence is supporting evidence,
- not proof of permanent stability.
+not proof of permanent stability.
 
 ## Durable workaround
 
@@ -181,7 +179,7 @@ PowerSaveDisable=rtw89_8852ce
 
 The value must match the kernel driver name reported by `ethtool --driver <interface>`.
 On the diagnosed host,
- IWD logged both the driver-quirk match and power-save disablement after restart.
+IWD logged both the driver-quirk match and power-save disablement after restart.
 
 The existing NetworkManager setting did not provide this result:
 
@@ -191,7 +189,7 @@ wifi.powersave=2
 ```
 
 While that setting was present,
- `iw dev <interface> get power_save` still reported `on` under the IWD backend.
+`iw dev <interface> get power_save` still reported `on` under the IWD backend.
 The IWD driver quirk addresses the owner that actually configures this interface.
 
 Disabling power saving can increase energy use.
@@ -209,9 +207,8 @@ wifi.iwd.autoconnect=no
 
 NetworkManager `1.56.1` defaults `wifi.iwd.autoconnect` to `yes`.
 In that mode,
- IWD controls ranking and autoconnection,
- and NetworkManager ignores connection settings including
-`autoconnect-priority` and `autoconnect-retries`.
+IWD controls ranking and autoconnection,
+and NetworkManager ignores connection settings including `autoconnect-priority` and `autoconnect-retries`.
 Setting it to `no` lets the NetworkManager profile's retry policy take effect while retaining IWD as the backend.
 
 Configure the saved profile to reconnect indefinitely:
@@ -260,7 +257,7 @@ ping -c 3 <internet-address>
 ```
 
 For restart persistence,
- restart only IWD and observe recovery without activating the profile manually:
+restart only IWD and observe recovery without activating the profile manually:
 
 ```sh
 sudo systemctl restart iwd.service
@@ -268,8 +265,8 @@ sudo systemctl restart iwd.service
 
 The diagnosed host briefly showed the Wi-Fi device as unavailable while IWD re-registered it.
 NetworkManager then selected the saved profile automatically,
- completed association,
- restored global connectivity,
+completed association,
+restored global connectivity,
 and left `iw` power saving off.
 Temporary unavailability during backend restart is not a failed verification if automatic recovery completes.
 
@@ -279,39 +276,38 @@ Temporary unavailability during backend restart is not a failed verification if 
 
 The user reported that the earlier `wpa_supplicant` backend also disconnected frequently.
 An absence of retained journal entries from that period cannot establish that it was stable or that its failures had
- the same mechanism.
+the same mechanism.
 Retain IWD unless a new,
- correlated comparison demonstrates a backend-specific failure.
+correlated comparison demonstrates a backend-specific failure.
 
 ### NetworkManager power-save configuration alone
 
 `wifi.powersave=2` was already configured,
- but the live IWD-managed interface reported power saving as on.
+but the live IWD-managed interface reported power saving as on.
 Use IWD's `PowerSaveDisable` driver quirk for this backend and verify live state with `iw`.
 
 ### Retry settings while IWD owns autoconnect
 
-`connection.autoconnect-retries=0` does not control IWD's autonomous reconnection while
-`wifi.iwd.autoconnect=yes`.
+`connection.autoconnect-retries=0` does not control IWD's autonomous reconnection while `wifi.iwd.autoconnect=yes`.
 Set `wifi.iwd.autoconnect=no` when NetworkManager profile retry semantics are required.
 
 ### Treating recovery errors as the original cause
 
 Association status `30` and reason `15` occurred after the local beacon-loss disconnection.
 They describe failures during immediate recovery attempts,
- not why the established connection first vanished.
+not why the established connection first vanished.
 
 ## Rollback
 
 To restore power saving,
- remove only this entry from `/etc/iwd/main.conf` and restart IWD:
+remove only this entry from `/etc/iwd/main.conf` and restart IWD:
 
 ```ini
 PowerSaveDisable=rtw89_8852ce
 ```
 
 To return autoconnection to IWD,
- set:
+set:
 
 ```ini
 wifi.iwd.autoconnect=yes
@@ -319,36 +315,34 @@ wifi.iwd.autoconnect=yes
 
 Then restart NetworkManager.
 When IWD owns autoconnection,
- do not expect NetworkManager's per-profile priority and retry settings to apply.
+do not expect NetworkManager's per-profile priority and retry settings to apply.
 
 ## Upstream status
 
 No new upstream report was filed during this diagnosis.
 The issue is actionable locally,
- but an upstream report still lacks reproduction on an unmodified current upstream
+but an upstream report still lacks reproduction on an unmodified current upstream
 kernel and isolation from access-point behavior.
 
 The closest known report is `lwfinger/rtw89` issue `121` for RTL8852AE.
 It describes strong-signal beacon loss across access points,
- attributes the behavior to power-save disagreement,
+attributes the behavior to power-save disagreement,
 and recommends disabling driver power saving.
 It is a related predecessor,
- not an exact duplicate for RTL8852CE.
+not an exact duplicate for RTL8852CE.
 That repository directs in-kernel driver reports to Linux wireless maintainers rather than using it as the canonical
 issue tracker.
 
 The inspected OGC kernel already includes RTL8852C beacon-loss count version 1,
- beacon tracking,
- beacon timeout
-calculation,
- and beacon diagnostics.
+beacon tracking,
+beacon timeout calculation,
+and beacon diagnostics.
 Those mechanisms reduce known failure modes but did not prevent this captured event with power saving enabled.
 
 A future report should go to `linux-wireless@vger.kernel.org`,
- copying the `rtw89` maintainer listed in
-`MAINTAINERS`.
+copying the `rtw89` maintainer listed in `MAINTAINERS`.
 Before sending it,
- reproduce on a current upstream kernel and include:
+reproduce on a current upstream kernel and include:
 
 - exact adapter PCI ID,
    driver,

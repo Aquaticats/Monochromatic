@@ -1,0 +1,73 @@
+ref	variant	cell	ARCH	KERNEL_ARCH	CC	exit	warnings	errors	procs_bytes	procs_sha256
+v1.7.2	stock	x86_64	x86			0	2	0	306792	34dd1bdc6c9abb34c47578bb79a13a4e2d1f029401a44d9025f301d9792ae2c2
+v1.7.2	stock	x86_64-kver6.0	x86	x86_64		0	2	0	306792	34dd1bdc6c9abb34c47578bb79a13a4e2d1f029401a44d9025f301d9792ae2c2
+v1.7.2	old-patch	x86_64	x86			0	2	0	307320	916625799055c6a69732fa3472a298759499734669d6b09caeb7580f7abd2d98
+v1.7.2	old-patch	x86_64-kver6.0	x86	x86_64		0	2	0	307320	916625799055c6a69732fa3472a298759499734669d6b09caeb7580f7abd2d98
+v1.7.2	mended	x86_64	x86			0	2	0	308648	4344ff1c038b89fdb92c6c636a557ce967440eb812ca62d451337063554e1d2b
+v1.7.2	mended	x86_64-kver6.0	x86	x86_64		0	2	0	308648	4344ff1c038b89fdb92c6c636a557ce967440eb812ca62d451337063554e1d2b
+v1.8.0	stock	x86_64	x86			0	2	0	306792	45ddc39e40994a35705b1ba03567c948de91f89f284e6dc64b24ed5dcd850939
+v1.8.0	stock	x86_64-kver6.0	x86	x86_64		0	2	0	306792	45ddc39e40994a35705b1ba03567c948de91f89f284e6dc64b24ed5dcd850939
+v1.8.0	old-patch	x86_64	x86			0	2	0	307320	8ead8745886e094b5ad560c82651421a14e602c1141fe2cc099582a3aac5adb9
+v1.8.0	old-patch	x86_64-kver6.0	x86	x86_64		0	2	0	307320	8ead8745886e094b5ad560c82651421a14e602c1141fe2cc099582a3aac5adb9
+v1.8.0	mended	x86_64	x86			0	2	0	308648	7d62806b0810db94f77f7673c1675862f0d599dfc2a725459d7ca41c6ddaec63
+v1.8.0	mended	x86_64-kver6.0	x86	x86_64		0	2	0	308648	7d62806b0810db94f77f7673c1675862f0d599dfc2a725459d7ca41c6ddaec63
+master	stock	x86_64	x86			0	2	0	306792	807df0771ab44215df391054e24120440f8aeb6b15f6a183ca1c55dd427dbb4e
+master	stock	x86_64-kver6.0	x86	x86_64		0	2	0	306792	807df0771ab44215df391054e24120440f8aeb6b15f6a183ca1c55dd427dbb4e
+master	old-patch	x86_64	x86			0	2	0	307320	aebaeb9ed462322355a41d95c0ffe9699b6b8d58100c86f77c1eeae4d936b139
+master	old-patch	x86_64-kver6.0	x86	x86_64		0	2	0	307320	aebaeb9ed462322355a41d95c0ffe9699b6b8d58100c86f77c1eeae4d936b139
+master	mended	x86_64	x86			0	2	0	308632	d4043326f72d8899eaf5b1a72b51316f3b2cf5aee1ed7fbbdccd7fcde0e6d22e
+master	mended	x86_64-kver6.0	x86	x86_64		0	2	0	308632	d4043326f72d8899eaf5b1a72b51316f3b2cf5aee1ed7fbbdccd7fcde0e6d22e
+v1.7.2	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+v1.7.2	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+v1.7.2	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+v1.8.0	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+v1.8.0	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+v1.8.0	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+master	stock	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+master	old-patch	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+master	mended	i386	x86	i686	clang --target=i686-linux-gnu	2	56	19	0	none
+v1.7.2	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	232136	3a0a78cf765aad971871089fe4e4758f3612bf04832b50c1c47975217f22c763
+v1.7.2	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	232656	b2f2428df77143325a7e10e46567ed162bc0a421e130b1f3595f3a71f194fe5f
+v1.7.2	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	234064	4203cb7a9da1968ce24576cd848b2a4913149f01899df86eda9c178e71418f33
+v1.8.0	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	232136	31effaa459d1e894182728aec39165f32aaae15a5ccf582bb1611ce270a5c4f7
+v1.8.0	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	232656	593f1871266650ad6e37c7438c36010a9f8ecdb4e9ec4db168041b1dad4c0dbd
+v1.8.0	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	234064	40b7d660a3c100ab0fa9f6d422929aec37954ea39e771cbe047e08a6478917c8
+master	stock	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	230960	e905ae8d9fec5c164fbce0121d4c9919f5f81b2fc965b558f7d91a8fae59e551
+master	old-patch	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	231312	554c20d2c248ddbddacb762df3508b6016afcc5e1ccc1938545565526bbe3f7f
+master	mended	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf	0	2	0	232688	4f2b60e631defe3de1f721089acb84345c745d48f8a8437fa1c7ce9e71167df9
+v1.7.2	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	269632	e7c187f1f04972582c277a90bc94bd47589729c98b199fdbf13e5a56a4fc5132
+v1.7.2	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	269992	dec84a7a2342813e7961760d0ce34f5f6374570163d609f5afff569c432d3c4a
+v1.7.2	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	271296	664c3fd85354d95e34d7e9187f94f9b7a0cc7070cfe7e3e83bf8fec5fea2c43a
+v1.8.0	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	269632	769188b83c1e08d1430a21f86d71facf8da01e72ae153d57b7b80f06f0259488
+v1.8.0	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	269992	1dfbf3dd3e4ca588aa03da4aa6ee78a569b727e370929aa97ebdf519be1d5f0a
+v1.8.0	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	271296	9523a6d2b386035a9d2b22c9cb46f7976a3cb8471a21e959e481463253713ee1
+master	stock	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	250456	41334eb10a7cbad5207237346b6238c433eddc76bb63d62ca93da2800bfc6645
+master	old-patch	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	250808	2e10740d5ea110755294945ca7cad69bd56f29b9cd5145c9e9d18cfa962598df
+master	mended	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu	0	2	0	252096	e142f07a86a2f7810b52a67a9c9e7da910553bf88498c610b7a755c3941823d1
+v1.7.2	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+v1.7.2	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+v1.7.2	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+v1.8.0	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+v1.8.0	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+v1.8.0	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+master	stock	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+master	old-patch	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+master	mended	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu	2	49	6	0	none
+v1.7.2	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	260040	a857233c09531532be2c01cc343969d622ef67306de6dbbbe88605ccb306f305
+v1.7.2	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	260560	d2caeed6ab1decce21877421cdee29adfae510b38d62cfbdede45b001b3c29b7
+v1.7.2	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	261896	a4e1ea6f4494f7a43008455593ae527a21083c1e6f09cf7bfd5a6abaf919d248
+v1.8.0	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	260040	e745faedd9984b61cb1edf9603d43bf1c48a916d872ff96eb217e144b28a90c0
+v1.8.0	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	260560	0df7a181bd3a923cdb3117b8e6205c2bb670100a0573dd7eaf220442057383ee
+v1.8.0	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	261896	c12fcb6529ade80a2b3aad9a20e4442ef702ae5417d03edce4f2406083e0dc95
+master	stock	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	260040	eb304917809eb7e2f8b1f00366ae02a3762f2b49010783f42f31091c48be11a2
+master	old-patch	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	260560	88f92d5d3d56ba0caa3a125c28b31dcf39d35eab1ee18638df8e5ffec4d95c01
+master	mended	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu	0	2	0	261880	d779ee99c4e8922d17478efcbe83fc62edd3f10060552f01b77542d79430cc5f
+v1.7.2	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	270352	7c7ab77cb30b82c5740746e64987cacf5bcdd666985be6a9439c080d76a39d6a
+v1.7.2	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	270872	e011cb98d3b1be83a6d413b2f9b9554f1605325e6e584f026deeb074699d5a24
+v1.7.2	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	272208	9c769138297910b83a6b690029947f461030303cb1dad25f26941c1d4a70b2eb
+v1.8.0	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	270352	2d95cc9eddec0e78d371be17a99b839a1a78593d00f5450d98156e7b25aa1f3d
+v1.8.0	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	270872	c9ac306b7af61d576adbc76d8867bba32707af535c71a46ca5f210b4977a7b65
+v1.8.0	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	272208	c2659e47415bb92ebf28a98ee5f06b0c182d23346765a1630fa6e9e940557d81
+master	stock	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	270352	2d49d7c26f55263342b7bf9cdbe11631055d8366bbd1692789aa5c45a2fbafc9
+master	old-patch	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	270872	9a7efcfb95d797dc38491eaf84c16570fd6c184ffa69c55b72ad6e29702fe03f
+master	mended	s390x	s390	s390x	clang --target=s390x-linux-gnu	0	2	0	272192	e41c2be88abc98a6bf53a7685b7a4db9c042f04a9a51c2f254d6bd5f440714c2

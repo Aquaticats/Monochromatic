@@ -1,0 +1,35 @@
+test "$(hostname)" = mvm-yr-a1 || { echo "DONE=1" >> /home/ubuntu/yr/build.log; exit 1; }
+timeout 7200 sh -ec 'set -eu
+export PATH=/root/.cargo/bin:$PATH
+mkdir --parents /home/ubuntu/yr /opt/step22-measurement
+script_start=$(date --iso-8601=seconds)
+{
+  while true; do
+    printf "%s" "$(date --iso-8601=seconds)"
+    for key in AnonPages MemAvailable SwapFree SwapTotal; do
+      printf " %s" "$(grep -E "^${key}:" /proc/meminfo)"
+    done
+    printf "\n"
+    sleep 5
+  done
+} > /home/ubuntu/yr/meminfo.log 2>&1 &
+sampler=$!
+tar --extract --gzip --file /home/ubuntu/subject.tar.gz --directory /opt/step22-measurement
+cd /opt/step22-measurement/package/git-policy/cli
+df --human-readable /
+free
+if ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi
+free
+build_start=$(date --iso-8601=seconds)
+status=0
+CARGO_BUILD_JOBS=1 cargo build --release --tests --locked > /home/ubuntu/yr/cargo.log 2>&1 || status=$?
+build_end=$(date --iso-8601=seconds)
+tail --lines=3 /home/ubuntu/yr/cargo.log || true
+kill "$sampler" || true
+wait "$sampler" || true
+script_end=$(date --iso-8601=seconds)
+echo "script-start=$script_start build-start=$build_start build-end=$build_end script-end=$script_end"
+ls target/release/deps | grep -E "native_binary|native_candidates" || true
+exit "$status"' > /home/ubuntu/yr/build.log 2>&1
+status=$?
+echo "DONE=$status" >> /home/ubuntu/yr/build.log

@@ -62,10 +62,12 @@ The container had two CPUs,
 no network,
 and no host mounts.
 
-The executable output was:
+The task's assertions covered these three phases and outputs:
+the task prints them as JSON objects
+and also prints the `cargo --version --verbose` banner and a `stat` line:
 
 ```text
-# cargo-cache-repro task output
+# summary of the assertions the cargo-cache-repro task proves
 first change: changed source
 second change with old mtime: Hello, world!
 package invalidation: changed source
@@ -91,8 +93,7 @@ that attempt provided no cache verification evidence.
 
 `package/music-player/desktop-app/depot-trial/cache-repro/mise.toml` exists only on an unmerged
 branch (newest commit `67f7340dd5` (test(music-player-desktop-app):
-preserve stale-source cache
-reproducer [skip ci]) on 2026-10-15) and is not in the working tree.
+preserve stale-source cache reproducer [skip ci]) on 2026-10-15) and is not in the working tree.
 
 Working patterns are a newly timestamped source change and a package clean followed by a rebuild.
 The failing pattern is an older changed source snapshot paired with a newer artifact for different source content.

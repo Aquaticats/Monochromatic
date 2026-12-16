@@ -27,8 +27,7 @@ Scope:
 every place the wrapper starts,
 skips,
 shims or installs a Git hook,
-found with
-`rg 'hooksPath|hook_shim|run_hook|hooks_off|NO_HOOKS' package/git-policy/cli/src/native`:
+found with `rg 'hooksPath|hook_shim|run_hook|hooks_off|NO_HOOKS' package/git-policy/cli/src/native`:
 `invocation/hooks_off.rs`,
 `invocation/forwarding.rs`,
 `invocation/entry.rs`,
@@ -45,24 +44,18 @@ found with
 `service/service_main.rs`,
 plus the two binary suites that pin the behavior
 (`binary/binary_hooks_off_tests.rs`,
-`binary/binary_hooks_off_escape_tests.rs`)
-and the guard that keeps a hook entry out of the commit path
+`binary/binary_hooks_off_escape_tests.rs`) and the guard that keeps a hook entry out of the commit path
 (`source_guard/hook_self_invocation_tests.rs`).
 
 Purpose:
-the four owner rules this route carries are
-"Commits should never fail.",
+the four owner rules this route carries are "Commits should never fail.",
 "never discard user data",
 "nothing should ever wait forever or indefinitely",
-and
-"We should never invoke ourselves recursively...".
-The owner's decision on hooks themselves is
-"Only hooks we declare,
+and "We should never invoke ourselves recursively...".
+The owner's decision on hooks themselves is "Only hooks we declare,
 run natively;
-no external hook commands"
-("Stop supporting them and port anything in.",
-chosen label
-"B:
+no external hook commands" ("Stop supporting them and port anything in.",
+chosen label "B:
 Only hooks we declare,
 natively",
 2026-11-01T02:13:03-05:00,
@@ -83,12 +76,10 @@ The wrapper runs no hook program of its own and declares none.
 Two argument-level switches carry that,
 and a third fact limits it:
 
-- Every real Git the wrapper starts gets
-  `-c core.hooksPath=/dev/null/cli-git-no-hooks`
+- Every real Git the wrapper starts gets `-c core.hooksPath=/dev/null/cli-git-no-hooks`
   (`invocation/hooks_off.rs:43`,
   a directory below a device,
-  so nothing can create it)
-  and `-c hook.<event>.enabled=false` for each of the 28 hook events of Git 2.56.0
+  so nothing can create it) and `-c hook.<event>.enabled=false` for each of the 28 hook events of Git 2.56.0
   (`invocation/hooks_off.rs:46-77`).
   The first stops a hook file in `.git/hooks` or in a configured hooks directory.
   The second stops a hook the configuration defines
@@ -139,21 +130,17 @@ so there is no wait to bound on the client side.
 `hooks_off::activate()` runs once per process before any start
 (`invocation/entry.rs:342`,
 `service/service_main.rs:257`),
-and `hooks_off::add_arguments` adds the switches to every start built by
-`invocation/forwarding.rs:86-103`
+and `hooks_off::add_arguments` adds the switches to every start built by `invocation/forwarding.rs:86-103`
 (`run_real_git` at `:187`,
-`replace_process_with_real_git` at `:230`)
-and by `push/auto_push_single_flight.rs:153-160`.
-Every transaction start reaches it through
-`transaction/transaction_git.rs:113` (`build_command`)
+`replace_process_with_real_git` at `:230`) and by `push/auto_push_single_flight.rs:153-160`.
+Every transaction start reaches it through `transaction/transaction_git.rs:113` (`build_command`)
 and `push/auto_push_single_flight.rs:153`.
 
 The waits those starts get are the ordinary step bounds,
 not hook bounds:
 
 - A transaction step started at `transaction/transaction_git.rs:388`
-  (`run_git_watched`)
-  is stopped on a stall,
+  (`run_git_watched`) is stopped on a stall,
   at the ceiling of its class,
   or by a stop of the service,
   and the paths that may be run twice are run again once
@@ -245,15 +232,13 @@ in "A stalled `post-receive` hook".
 
 The sequence:
 
-1.  The repository's `origin` is a local path or a `file://` URL whose target holds a
-    `post-receive` hook,
+1.  The repository's `origin` is a local path or a `file://` URL whose target holds a `post-receive` hook,
     for example a deploy,
     a mirror,
     or a ledger append.
 2.  A commit's auto-push,
     or the service's push of a landed commit,
-    starts `git push` through `push/bounded_push.rs:408`
-    with the default 30 second window,
+    starts `git push` through `push/bounded_push.rs:408` with the default 30 second window,
     or the window `CLI_GIT_PUSH_DEADLINE_SECONDS` sets.
 3.  The push delivers the pack and the remote updates the ref,
     and then runs `post-receive`,
@@ -265,8 +250,7 @@ The sequence:
     or a wait on a stalled disk that `/proc/<pid>/io` cannot show.
 4.  The window passes with no bytes and no processor time anywhere in the tree,
     so `push/bounded_push.rs:439` stops the push,
-    and `stop_of_a_push_and_sweep_of_its_locks.rs:187` and `:213` end the hook with
-    `SIGTERM`,
+    and `stop_of_a_push_and_sweep_of_its_locks.rs:187` and `:213` end the hook with `SIGTERM`,
     then `SIGKILL` after the grace.
 
 The wrong result:
@@ -340,38 +324,31 @@ The sequence:
     a clean or smudge filter,
     an alias the person wrote with `!`,
     or a pager.
-    Every one of them inherits the wrapper's `-c` switches as
-    `GIT_CONFIG_PARAMETERS`
+    Every one of them inherits the wrapper's `-c` switches as `GIT_CONFIG_PARAMETERS`
     (`binary/binary_hooks_off_escape_tests.rs:124` proves the editor case),
     and a `git` it starts through `PATH` is the wrapper again,
     which `SPEC.md:4661-4664` relies on on purpose.
 2.  That nested wrapper answers a configuration question.
     `doctor`'s `core.hooksPath` query
-    (`health/doctor.rs:287`)
-    and the commit warning's snapshot query
-    (`config/config_snapshot.rs:645-648`)
-    go without the wrapper's switches by design,
+    (`health/doctor.rs:287`) and the commit warning's snapshot query
+    (`config/config_snapshot.rs:645-648`) go without the wrapper's switches by design,
     so they see the inherited command-scope entries as the highest-precedence values.
 3.  Whether the in-process reader answers or declines decides what is read:
     it honours `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`
-    (`repo_read/repo_read_query_refs_tests.rs:51-65`)
-    and does not read `GIT_CONFIG_PARAMETERS`,
+    (`repo_read/repo_read_query_refs_tests.rs:51-65`) and does not read `GIT_CONFIG_PARAMETERS`,
     and it declines a listing with a conditional include
     (`:66-68`).
     When it declines,
     the answer comes from real Git,
-    whose last entry for the key is the wrapper's own
-    `/dev/null/cli-git-no-hooks`.
+    whose last entry for the key is the wrapper's own `/dev/null/cli-git-no-hooks`.
 
 The wrong result:
 with a conditional include anywhere in the configuration
 (`includeIf.gitdir:`,
 `includeIf.onbranch:` or `includeIf.hasconfig:`,
 which the reader leaves to Git),
-a repository that keeps its hooks in `core.hooksPath=.myhooks`
-gets no commit warning at all
-(the wrapper's value is recognised and suppressed at
-`health/traditional_hook_warning.rs:119`),
+a repository that keeps its hooks in `core.hooksPath=.myhooks` gets no commit warning at all
+(the wrapper's value is recognised and suppressed at `health/traditional_hook_warning.rs:119`),
 and `doctor` scans `/dev/null/cli-git-no-hooks` instead of `.myhooks`,
 lists nothing,
 and exits 0,
@@ -423,13 +400,11 @@ The wrong result:
 so a run that had already found the repository reports that it could not examine it,
 lists none of the hooks it did look at,
 and says nothing about the ones that are there.
-The report a person reads after a commit warning is then empty of information while the
-hooks are still in place.
+The report a person reads after a commit warning is then empty of information while the hooks are still in place.
 
 Suggested fix (a suggestion,
 not a decision):
-treat `ErrorKind::NotFound` from `symlink_metadata` as "that entry is not a hook now"
-and go on,
+treat `ErrorKind::NotFound` from `symlink_metadata` as "that entry is not a hook now" and go on,
 as the same function already does for a missing directory at `:157`,
 and keep every other failure an error.
 
@@ -445,8 +420,7 @@ the Git side is reproduced in "The event switch disables every hook of its event
 
 The sequence:
 
-1.  A repository defines `hook.control.event=pre-commit` and
-    `hook.control.command=<script>`,
+1.  A repository defines `hook.control.event=pre-commit` and `hook.control.command=<script>`,
     and then switches the event off the way Git offers:
     `git config hook.pre-commit.enabled false`.
 2.  Every wrapper command that runs a hook event passes
@@ -472,8 +446,7 @@ which Git never runs.
 
 Suggested fix (a suggestion,
 not a decision):
-drop a hook whose every event is one the snapshot holds
-`hook.<event>.enabled=false` for,
+drop a hook whose every event is one the snapshot holds `hook.<event>.enabled=false` for,
 and drop a hook with no command,
 in the same loop that drops `hook.<name>.enabled=false`.
 
@@ -491,8 +464,7 @@ a bare remote with a `post-receive` hook that records itself,
 writes its own pid,
 and then sleeps,
 and runs the wrapper's own bounded push
-(`push/bounded_push.rs:361`)
-with a two second window instead of the default 30,
+(`push/bounded_push.rs:361`) with a two second window instead of the default 30,
 so the control is quick and nothing depends on timing luck.
 It asserts that the hook ran,
 that the remote's `refs/heads/main` equals the local `HEAD`,
@@ -573,8 +545,7 @@ $ /usr/bin/git -c core.hooksPath=/dev/null/cli-git-no-hooks checkout main
 
 ## What I could not determine
 
-- Whether a hook that starts the wrapper in the same repository can wait behind the outer
-  command's own work.
+- Whether a hook that starts the wrapper in the same repository can wait behind the outer command's own work.
   A hook's `git` is not stopped by the recursion guard on purpose
   (`SPEC.md:4661-4664`),
   so a `post-receive` hook that runs `git commit` through the wrapper in the pushing
@@ -602,11 +573,9 @@ $ /usr/bin/git -c core.hooksPath=/dev/null/cli-git-no-hooks checkout main
 ## What I checked and found sound
 
 - The event list is complete for Git 2.56.0:
-  `invocation/hooks_off.rs:46-77` lists all 28 names of
-  `Documentation/githooks.adoc` at `v2.56.0`,
+  `invocation/hooks_off.rs:46-77` lists all 28 names of `Documentation/githooks.adoc` at `v2.56.0`,
   and the control `every_listed_event_is_a_hook_event_of_real_git`
-  (`invocation/hooks_off_tests.rs:181`)
-  asks Git about each one.
+  (`invocation/hooks_off_tests.rs:181`) asks Git about each one.
 - The switches win against everything a caller can write:
   the options follow every global option
   (`invocation/global_arguments.rs:99-176`),
@@ -616,8 +585,7 @@ $ /usr/bin/git -c core.hooksPath=/dev/null/cli-git-no-hooks checkout main
   (`binary/binary_hooks_off_tests.rs:118`),
   an alias that carries its own `-c` runs no hook
   (`binary/binary_hooks_off_escape_tests.rs:74`),
-  and an inherited `GIT_CONFIG_PARAMETERS` or
-  `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n` pair for `core.hooksPath`
+  and an inherited `GIT_CONFIG_PARAMETERS` or `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n` pair for `core.hooksPath`
   loses to the wrapper's later `-c`:
 
 ```text
@@ -630,8 +598,7 @@ $ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hookspath GIT_CONFIG_VALUE_0='<repo>/
 ```
 
 - An unknown global option cannot be used to place the switches early:
-  `global_layout` reports it at
-  `invocation/global_arguments.rs:167-171`,
+  `global_layout` reports it at `invocation/global_arguments.rs:167-171`,
   the switches then go first,
   and Git itself refuses the command,
   so no hook runs.
@@ -640,36 +607,28 @@ $ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hookspath GIT_CONFIG_VALUE_0='<repo>/
   ("unknown option:
   --super-prefix=x",
   exit 129),
-  and every global option of its usage line is in
-  `VALUE_OPTIONS` or `INLINE_OPTIONS`
+  and every global option of its usage line is in `VALUE_OPTIONS` or `INLINE_OPTIONS`
   (`invocation/global_arguments.rs:48-86`).
 - `core.fsmonitor` is left alone and reaches no hook:
-  in Git 2.56.0 `fsmonitor-settings.c:104-146`
-  reads `core.fsmonitor` as a boolean (builtin monitor) or as a path,
+  in Git 2.56.0 `fsmonitor-settings.c:104-146` reads `core.fsmonitor` as a boolean (builtin monitor) or as a path,
   and never through `find_hook`,
   so neither the hooks path nor an event switch reaches it,
-  which is what `SPEC.md:4540-4547` says and
-  `binary/binary_hooks_off_escape_tests.rs:102` controls.
+  which is what `SPEC.md:4540-4547` says and `binary/binary_hooks_off_escape_tests.rs:102` controls.
 - The commit path repeats the hooks path itself:
   `commit/commit_preparation.rs:139-146` puts it after the caller's global options and after
   the shadow's own `--git-dir`,
-  and `shadow/shadow_git.rs:88-93` puts the shadow's own
-  `core.hooksPath` before it,
+  and `shadow/shadow_git.rs:88-93` puts the shadow's own `core.hooksPath` before it,
   so the shadow's config can only lose.
-  The source guard that keeps a hook entry writer out of the commit path exists and
-  names the sources it covers
+  The source guard that keeps a hook entry writer out of the commit path exists and names the sources it covers
   (`source_guard/hook_self_invocation_tests.rs:24-42`,
   with the planted-token control at `:113-121`).
 - The wrapper's dry-run probes run no server hook:
   measured on Git 2.56.0,
-  `git push --dry-run --porcelain` to a local bare remote runs
-  `pre-receive` zero times,
+  `git push --dry-run --porcelain` to a local bare remote runs `pre-receive` zero times,
   so the three probes
   (`push/manual_push_probe.rs:75-100`,
-  `SPEC.md:4601-4605`)
-  are side-effect free on the remote,
-  and their own `core.hooksPath` and `hook.pre-push.enabled=false`
-  are redundant with,
+  `SPEC.md:4601-4605`) are side-effect free on the remote,
+  and their own `core.hooksPath` and `hook.pre-push.enabled=false` are redundant with,
   and earlier than,
   the ones every start carries.
 - A push that is up to date runs no server hook either,
@@ -689,8 +648,7 @@ $ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hookspath GIT_CONFIG_VALUE_0='<repo>/
   `:327`),
   which is `git-lfs` and not Git.
 - `doctor` handles the two unusual `core.hooksPath` values that a person really sets:
-  `/dev/null` and a directory that does not exist are both "no hooks"
-  (`health/doctor.rs:157`),
+  `/dev/null` and a directory that does not exist are both "no hooks" (`health/doctor.rs:157`),
   a relative value resolves where Git runs hooks
   (`:274-320`,
   measured:

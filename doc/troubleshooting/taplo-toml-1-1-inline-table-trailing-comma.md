@@ -9,7 +9,7 @@ and that `module-toml-edit` emits when it creates an inline table
 It surfaced as research case `t20` in
 [the Rust structured-edit research](../planning/monorepo-manager-route-research/rust-structured-edits.md)
 ("Probe results by candidate",
- "TOML").
+"TOML").
 
 This is a spec-version gap,
 not a parser bug:
@@ -17,10 +17,9 @@ not a parser bug:
 which forbids the form,
 and it was released before TOML 1.1.0 existed.
 Support for trailing commas and newlines in inline tables landed on `tamasfe/taplo` master
-in [tamasfe/taplo#849][pr-849] (merged 2026-03-11)
-but is not in any crates.io release as of 2026-09-17.
+in [tamasfe/taplo#849][pr-849] (merged 2026-03-11) but is not in any crates.io release as of 2026-09-17.
 Other TOML 1.1 syntax (`\e` and `\xHH` escapes,
- times without seconds) is still rejected on master.
+times without seconds) is still rejected on master.
 
 ## Symptom
 
@@ -186,8 +185,7 @@ The diagnostic is correct for the spec version the release targets.
 Commit `d6e4a8f` ("support trailing commas and newlines for inline tables (toml 1.1.0)",
 authored 2026-02-22,
 merged through [tamasfe/taplo#849][pr-849] on 2026-03-11,
-a port of [tamasfe/taplo#774][pr-774])
-replaces the loop with a comma-or-end state machine
+a port of [tamasfe/taplo#774][pr-774]) replaces the loop with a comma-or-end state machine
 and deletes the `inline_table_trailing_comma` invalid test
 (`crates/taplo/src/parser/mod.rs:789-830` at master `08f343b`):
 
@@ -228,7 +226,7 @@ and the only one touching `crates/taplo/src/syntax.rs` is `4c8ecf4` ("Allow lead
 
 crates.io still lists 0.14.0 as `max_stable_version`
 (`https://crates.io/api/v1/crates/taplo`,
- fetched 2026-09-17),
+fetched 2026-09-17),
 and master still declares `version = "0.14.0"` in `crates/taplo/Cargo.toml`.
 The project is in minimal maintenance:
 the owner announced stepping down in [tamasfe/taplo#715][issue-715] (opened 2024-12-20)
@@ -250,8 +248,7 @@ though the repository is not archived and a collaborator still merges changes.
    regex quantifiers such as `{250,}` in `package/forbidden-strings/cli/data/betterleaks-default-config.toml`)
    or in a TOML 1.1 test fixture under `package/test-fixture/toml-edit/src/valid/`.
   The form enters Cargo manifests only if `module-toml-edit` creates an inline table
-   (`toml-set.unit.test.ts:484`)
-   or someone writes it by hand.
+   (`toml-set.unit.test.ts:484`) or someone writes it by hand.
 - Calling this a `taplo` bug is wrong for 0.14.0:
    the release predates TOML 1.1.0 and states TOML 1.0.0 as its target.
   The actionable fact is that the fix exists on master but is unreleased.
@@ -263,15 +260,14 @@ though the repository is not archived and a collaborator still merges changes.
 (`Cargo.toml:39`),
 and `taplo` at `release-taplo-0.12.1` carries the same two diagnostics
 (`crates/taplo/src/parser/mod.rs:807`,
- `:818`).
+`:818`).
 Commit `3c1ec63e9` ("fix(config-dprint):
- exclude unsupported TOML fixtures",
+exclude unsupported TOML fixtures",
 2026-05-15) excludes the TOML 1.1 fixtures from dprint
 (`package/config/dprint/index.json:16-30`),
 including `toml10-invalid-toml11-valid-invalid28-inline-table-trailing-comma-input.toml`.
 `dprint-plugin-toml` 0.8.0 (2026-08-18) lists "feat:
- use a custom TOML parser and support TOML 1.1 (#34)"
-in its release notes and no longer depends on `taplo`;
+use a custom TOML parser and support TOML 1.1 (#34)" in its release notes and no longer depends on `taplo`;
 whether 0.8.0 formats those fixtures was not probed here (Unverified).
 
 ### Frozen Cargo formatter failure in the October 17 Depot replay
@@ -478,7 +474,7 @@ failing `inline-table-sample01-1.1`,
 the five `toml10-invalid-toml11-valid-*` fixtures,
 and several date and exponent fixtures
 (`rust-structured-edits.md`,
- "Probe results by candidate";
+"Probe results by candidate";
 the date and exponent failures were not re-examined here).
 
 ### Accepted cleanly by 0.14.0 and master (TOML 1.0 forms)
@@ -585,10 +581,10 @@ let accepted_by_filter = (errors.is_empty() || only_trailing_comma) && dom_valid
 ```
 
 Verified on 0.14.0:
- `cargo-inline-table-trailing-comma` and `incumbent-created-inline-table`
- print `accepted_by_trailing_comma_filter=true`,
- and the former reads `clap.version=Some("3")`;
- `inline-table-double-comma` still prints `false` because it also carries `unexpected ","`.
+`cargo-inline-table-trailing-comma` and `incumbent-created-inline-table`
+print `accepted_by_trailing_comma_filter=true`,
+and the former reads `clap.version=Some("3")`;
+`inline-table-double-comma` still prints `false` because it also carries `unexpected ","`.
 
 Tradeoffs:
 
@@ -624,8 +620,7 @@ with dependencies on code published outside of [crates.io][]",
 ### Emit TOML 1.0-valid inline tables
 
 Writing `clap = { version = "4", features = [ "derive", ] }`
-(trailing comma inside the array only)
-or `clap = { version = "4", features = ["derive"] }`
+(trailing comma inside the array only) or `clap = { version = "4", features = ["derive"] }`
 parses cleanly on 0.14.0 (cases `cargo-inline-table-no-trailing-comma` and `cargo-inline-table-compact`).
 
 Tradeoffs:
@@ -660,21 +655,21 @@ Tradeoffs:
 ### Upstream filing decision
 
 `.out-of-scope/` was checked first:
- `rg --ignore-case 'toml|taplo' .out-of-scope/` matched only `bun-install.md` and `cargo-workspace.md`,
- which mention `mise.toml` and `Cargo.toml` files,
- not `taplo`,
- so no exemption applies.
+`rg --ignore-case 'toml|taplo' .out-of-scope/` matched only `bun-install.md` and `cargo-workspace.md`,
+which mention `mise.toml` and `Cargo.toml` files,
+not `taplo`,
+so no exemption applies.
 
 Candidate-fix applicability gate:
- the known fix `d6e4a8f` is absent from the installed 0.14.0 source
- (the rejecting branch is still at `crates/taplo/src/parser/mod.rs:802-808`),
- and its issue and test inputs match the observed failure
- ([tamasfe/taplo#333][issue-333]:
- "Line breaks and trailing comma in inline tables";
- added test `inline_table_with_linebreaks_and_trailing_comma`).
+the known fix `d6e4a8f` is absent from the installed 0.14.0 source
+(the rejecting branch is still at `crates/taplo/src/parser/mod.rs:802-808`),
+and its issue and test inputs match the observed failure
+([tamasfe/taplo#333][issue-333]:
+"Line breaks and trailing comma in inline tables";
+added test `inline_table_with_linebreaks_and_trailing_comma`).
 The harness shows master accepting the exact failing inputs,
 so the incident is "fixed upstream,
- unreleased",
+unreleased",
 not a new defect.
 
 Walking the six constraints:
@@ -727,8 +722,8 @@ Walking the six constraints:
     already tracked by #332 and skipped deliberately in master CI.
 
 Decision:
- file nothing,
- comment nothing.
+file nothing,
+comment nothing.
 
 ### Duplicate search
 
@@ -738,26 +733,26 @@ and `gh search prs --repo tamasfe/taplo -- <term>`
 so open and closed both returned),
 plus every issue and pull request created since 2026-01-01
 (`gh search issues --repo tamasfe/taplo --created '>=2026-01-01'`,
- same for `prs`).
+same for `prs`).
 Issue terms:
- `toml 1.1`,
- `1.1.0`,
- `trailing comma`,
- `inline table newline`,
- `trailing comma is not allowed`,
- `newline is not allowed in an inline table`,
- `inline table`,
- `release`,
- `new release`,
- `publish crates.io`,
- `crates.io release`.
+`toml 1.1`,
+`1.1.0`,
+`trailing comma`,
+`inline table newline`,
+`trailing comma is not allowed`,
+`newline is not allowed in an inline table`,
+`inline table`,
+`release`,
+`new release`,
+`publish crates.io`,
+`crates.io release`.
 Pull request terms:
- `toml 1.1`,
- `1.1.0`,
- `trailing comma`,
- `inline table`,
- `release`,
- `spec 1.1`.
+`toml 1.1`,
+`1.1.0`,
+`trailing comma`,
+`inline table`,
+`release`,
+`spec 1.1`.
 Threads read in full:
 
 - [tamasfe/taplo#333][issue-333] (closed 2026-03-11 by #849,
@@ -781,12 +776,12 @@ Threads read in full:
    so not a duplicate.
 
 Nothing to add:
- #333 is closed as fixed,
- #332 already carries user requests for a TOML 1.1 release and the collaborator's publishing constraint,
- and a request to publish a crates.io release would be a "+1" on that thread.
+#333 is closed as fixed,
+#332 already carries user requests for a TOML 1.1 release and the collaborator's publishing constraint,
+and a request to publish a crates.io release would be a "+1" on that thread.
 Post nothing.
 No draft is kept,
- because no finding here is absent from those threads.
+because no finding here is absent from those threads.
 
 [issue-332]: https://github.com/tamasfe/taplo/issues/332
 [issue-333]: https://github.com/tamasfe/taplo/issues/333

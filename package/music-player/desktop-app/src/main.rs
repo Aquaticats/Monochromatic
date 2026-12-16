@@ -1,12 +1,9 @@
 //! Binary entry point.
 //!  Builds the Slint window,
-//!  spawns the engine on its own
-//! thread,
+//!  spawns the engine on its own thread,
 //!  and wires the two together:
-//!  UI callbacks send `Command`s to the
-//! engine,
-//!  and engine `Update`s are applied to the window's properties from the
-//! event-loop thread.
+//!  UI callbacks send `Command`s to the engine,
+//!  and engine `Update`s are applied to the window's properties from the event-loop thread.
 //!  Also handles CLI path arguments and the file-open dialog.
 //!
 //! On Windows the executable is linked for the GUI subsystem,
@@ -21,22 +18,14 @@
 /// What:
 ///      `mod slint_generated;` loads the sibling `slint_generated.rs` module,
 ///           the private lint boundary around Rust emitted by Slint.
-///  That file
-///           carries the generated-code Clippy allowances,
-///  while package-owned
-///           Rust remains under the manifest's denied `implicit_return` and
-///           shadow lints.
+///  That file carries the generated-code Clippy allowances,
+///  while package-owned Rust remains under the manifest's denied `implicit_return` and shadow lints.
 /// Why:
-///       Slint's generated output needs restriction-lint exemptions that must
-///           not leak into maintained modules,
-///  and keeping the boundary in its
-///           own file keeps those exemption lines out of this file's max-lines
-///           budget;
-///  see
-///           `doc/troubleshooting/slint-generated-rust-implicit-return.md`.
+///       Slint's generated output needs restriction-lint exemptions that must not leak into maintained modules,
+///  and keeping the boundary in its own file keeps those exemption lines out of this file's max-lines budget;
+///  see `doc/troubleshooting/slint-generated-rust-implicit-return.md`.
 /// Gotcha:
-///    The direct attribute on `slint::include_modules!()` is ignored by
-///           rustc;
+///    The direct attribute on `slint::include_modules!()` is ignored by rustc;
 ///  a module boundary is required for the lint level to apply.
 ///
 /// In TS you'd write (pseudocode):
@@ -51,12 +40,10 @@ mod slint_generated;
 use slint_generated::*;
 
 /// What:
-///      `mod ui_progress;` loads the sibling `ui_progress.rs` module into this
-///           binary crate.
+///      `mod ui_progress;` loads the sibling `ui_progress.rs` module into this binary crate.
 /// Why:
 ///       The progress debounce bridge uses generated Slint types,
-///  so it belongs
-///           beside `main.rs`,
+///  so it belongs beside `main.rs`,
 ///  not in the reusable library crate.
 ///
 /// In TS you'd write (pseudocode):
@@ -188,117 +175,44 @@ mod ui_hints;
 /// for the end-to-end run.
 mod ui_state_log;
 
-/// Shared helpers of the window tests that press real key events.
+/// What:
+///      `mod test_modules;` declares the binary's test modules,
+///           each in its own `src/<name>_tests.rs` file,
+///           from one sibling list.
+/// Why:
+///       `main.rs` wires the window and the engine,
+///           and the test list belongs in one place of its own,
+///           which also keeps this file inside the code-line budget of `AGENTS.md` rule `MXL`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testModules from "./test_modules";
+/// ```
 #[cfg(test)]
-mod ui_test_support;
+mod test_modules;
 
-/// Window tests of the focus model:
-/// Tab order,
-/// rings and the lists' focus keys.
+/// What:
+///      `pub(crate) use test_modules::{...};` re-exports five test helpers under the crate root's own names:
+///           the shared window-test helpers,
+///           the pixel-rendering helpers,
+///           the focus-ring helper,
+///           the synthetic library and the scratch root.
+/// Why:
+///       the other test files reach them as `crate::ui_test_support` and the like,
+///           and those paths must keep answering now that the declarations live in `test_modules.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { uiTestSupport, uiRenderSupport, uiFocusRingTests, scaleLibraryTests, testScratch } from "./test_modules";
+/// ```
 #[cfg(test)]
-mod ui_keys_focus_tests;
-
-/// Window tests of every D106 shortcut,
-/// pressed as real key events on the testing backend.
-#[cfg(test)]
-mod ui_keys_window_tests;
-
-/// Window tests of Auto-play on select (D129):
-/// the Settings switch row and what a click,
-/// Enter and a Search result do.
-#[cfg(test)]
-mod ui_auto_play_window_tests;
-
-/// Window tests of the Text size setting:
-/// the steppers,
-/// the reset row,
-/// the live window,
-/// the saves and the layout at the
-/// ends of the range.
-#[cfg(test)]
-mod ui_text_size_window_tests;
-
-/// Window tests of the Licenses row of Settings and the Licenses page:
-/// the row,
-/// the AboutSlint widget,
-/// the keys and the ring.
-#[cfg(test)]
-mod ui_licenses_window_tests;
-
-/// Window tests of the empty,
-/// reading and failure states.
-#[cfg(test)]
-mod ui_states_window_tests;
-
-/// Window tests of the second polish review's interaction defects:
-/// click-through,
-/// menu position,
-/// rings,
-/// headers,
-/// fades.
-#[cfg(test)]
-mod ui_interaction_window_tests;
-
-/// Window tests of the list defects of the second polish review:
-/// long names,
-/// picker reveal,
-/// breakpoint scroll,
-/// scrollbars.
-#[cfg(test)]
-mod ui_lists_window_tests;
-
-/// Window tests of the folded folder picker:
-/// it never opens blank,
-/// whatever the library,
-/// the saved selection or the size.
-#[cfg(test)]
-mod ui_picker_window_tests;
-
-/// Rendered tests of the list defects:
-/// the ellipsis,
-/// the playing-row marker and the scrollbar,
-/// read from pixels.
-#[cfg(test)]
-mod ui_lists_render_tests;
-
-/// Shared helpers of the rendered window tests:
-/// the software-rendered window,
-/// its pixels and rounded-box geometry.
-#[cfg(test)]
-mod ui_render_support;
-
-/// Tests of the shared render support:
-/// its clock step against the animation times written in the markup.
-#[cfg(test)]
-mod ui_render_support_tests;
-
-/// Rendered tests of the focus ring on the player page (D117):
-/// its band,
-/// its shape and what focus leaves unchanged.
-#[cfg(test)]
-mod ui_focus_ring_tests;
-
-/// Rendered tests of the focus ring on the other pages (D117) and of the menu card's color (D119).
-#[cfg(test)]
-mod ui_focus_ring_pages_tests;
-
-/// Rendered tests of the Search page restyle (D126):
-/// the canvas header,
-/// the divider,
-/// the rounded rows and the status block.
-#[cfg(test)]
-mod ui_search_restyle_tests;
-
-/// Rendered tests of the track menu:
-/// the ring on a row (D117) and the card's color and outline (D119).
-#[cfg(test)]
-mod ui_focus_ring_menu_tests;
-
-/// Rendered tests of the focus ring component alone:
-/// its shapes,
-/// and a ring above a clipping parent.
-#[cfg(test)]
-mod ui_focus_ring_fixture_tests;
+pub(crate) use test_modules::{
+    scale_library_tests,
+    test_scratch,
+    ui_focus_ring_tests,
+    ui_render_support,
+    ui_test_support,
+};
 
 /// Window binding for the track menu:
 /// opens it for a row,
@@ -316,26 +230,10 @@ mod ui_overlays;
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
 
-/// Headless layout tests for the composed window at the cover and unfolded widths.
-#[cfg(test)]
-#[path = "ui_layout_tests.rs"]
-mod ui_layout_tests;
-
-/// Synthetic libraries for the scale tests;
-/// the library crate compiles the same file.
-#[cfg(test)]
-#[path = "scale_library_tests.rs"]
-mod scale_library_tests;
-
-/// Scale tests of the window projection and the Search service at 1k to 1M tracks (`src/scale_tests.rs`).
-#[cfg(test)]
-mod scale_tests;
-
-/// Search page tests with the testing backend:
-/// refresh in place while a slow scan adds tracks (D111).
-#[cfg(test)]
-#[path = "ui_search_ingest_tests.rs"]
-mod ui_search_ingest_tests;
+/// The overlay's row list:
+/// one model the window keeps,
+/// rewritten row by row.
+mod ui_overlays_rows;
 
 /// What:
 ///      `mod ui_theme;` loads the sibling `ui_theme.rs` module.
@@ -365,16 +263,19 @@ mod ui_theme;
 mod main_startup_helpers;
 
 /// Imports the startup lookups and constructors that `main` calls.
-use main_startup_helpers::{color_scheme_from_env, music_dir, start_analysis_notifier, start_unplayable_notifier};
+use main_startup_helpers::{
+    color_scheme_from_env,
+    music_dir,
+    start_analysis_notifier,
+    start_unplayable_notifier,
+};
 
 /// What:
 ///      `mod ui_font_scale;` loads the sibling `ui_font_scale.rs` module.
 /// Why:
 ///       The OS-font-tracking scale handler uses the generated `AppWindow`,
-///  so it
-///           belongs beside `main.rs`;
-///  splitting it out also keeps `main.rs` under the
-///           max-lines limit.
+///  so it belongs beside `main.rs`;
+///  splitting it out also keeps `main.rs` under the max-lines limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -383,29 +284,9 @@ use main_startup_helpers::{color_scheme_from_env, music_dir, start_analysis_noti
 mod ui_font_scale;
 
 /// What:
-///      `#[cfg(test)] #[path = "ui_binding_tests.rs"] mod ui_binding_tests;` loads
-///           the headless UI regression tests,
-///  compiled ONLY under `cargo test` /
-///           `cargo nextest run`.
-///  `#[path]` names the sibling file explicitly because
-///           the module name differs from the default `ui_binding_tests/mod.rs` lookup.
-/// Why:
-///       They instantiate `AppWindow` (in scope here from `include_modules!`) and
-///           drive its Sliders via `i-slint-backend-testing`,
-///  so they belong beside
-///           `main.rs` in the binary crate,
-///  not in the reusable library crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // test-only import, tree-shaken from production builds
-/// import "./ui_binding_tests.test";
-/// ```
-/// What:
 ///      `use std::path::PathBuf;`.
 ///  The OWNED filesystem path type:
-///  a heap-
-///           allocated,
+///  a heap- allocated,
 ///  growable path buffer.
 ///  Sibling:
 ///  `&Path`,
@@ -415,10 +296,8 @@ mod ui_font_scale;
 ///           for paths).
 /// Why:
 ///       Picked folders and the music dir become owned `PathBuf`s,
-///  and the two
-///           path helpers below return `Option<PathBuf>`;
-///  `PathBuf` (not `&Path`)
-///           because these paths outlive the calls that produce them.
+///  and the two path helpers below return `Option<PathBuf>`;
+///  `PathBuf` (not `&Path`) because these paths outlive the calls that produce them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -427,10 +306,8 @@ mod ui_font_scale;
 use std::path::PathBuf;
 
 /// What:
-///      `use anyhow::Result;` imports `anyhow`'s one-parameter application
-///           result alias.
-///  Sibling typed results name exact error types like
-///           `slint::PlatformError`.
+///      `use anyhow::Result;` imports `anyhow`'s one-parameter application result alias.
+///  Sibling typed results name exact error types like `slint::PlatformError`.
 /// Why:
 ///       Startup and event-loop failures share one user-facing error channel.
 ///
@@ -442,20 +319,16 @@ use anyhow::Result;
 
 /// What:
 ///      `use std::rc::Rc;`.
-///  `Rc<T>` is a single-threaded shared-ownership
-///           pointer (reference counted).
+///  `Rc<T>` is a single-threaded shared-ownership pointer (reference counted).
 ///  Sibling:
 ///  `Arc<T>` (atomic refcount,
-///  safe
-///           to share across threads);
+///  safe to share across threads);
 ///  `Box<T>` (single owner,
 ///  no sharing).
 /// Why:
 ///       Several UI callbacks need to share the one `Engine`;
-///  they all run on
-///           the UI thread,
-///  so non-atomic `Rc` is enough (and cheaper than `Arc`'s
-///           atomic counter),
+///  they all run on the UI thread,
+///  so non-atomic `Rc` is enough (and cheaper than `Arc`'s atomic counter),
 ///  and we never need `Box`'s single-owner model.
 /// Gotcha:
 ///    `Rc` is NOT thread-safe;
@@ -474,43 +347,39 @@ use std::rc::Rc;
 ///           (atomic refcount;
 ///  sibling:
 ///  single-thread `Rc<T>`),
-///  and `Mutex<T>` is a
-///           lock that lets one thread mutate `T` at a time (sibling:
+///  and `Mutex<T>` is a lock that lets one thread mutate `T` at a time (sibling:
 ///  `RwLock<T>`,
 ///           many readers OR one writer).
 /// Why:
 ///       The engine update callback must be `Send`,
-///  so progress debounce state
-///           cannot be an `Rc`;
-///  an `Arc<Mutex<_>>` crosses into the UI callback
-///           safely and still mutates only one small state object (no need for
+///  so progress debounce state cannot be an `Rc`;
+///  an `Arc<Mutex<_>>` crosses into the UI callback safely and still mutates only one small state object (no need for
 ///           `RwLock`'s reader/writer split).
 /// Gotcha:
 ///    a `Mutex` in Rust WRAPS the data it guards;
-///  you reach the value only
-///           by locking.
+///  you reach the value only by locking.
 ///  There is no "forgot to lock" path like a bare JS object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const progressDebouncer = new ProgressDebouncer(); // GC + single thread: no lock
 /// ```
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// What:
 ///      `use std::time::Instant;`.
-///  `Instant` is a monotonic timestamp (only
-///           ever moves forward).
+///  `Instant` is a monotonic timestamp (only ever moves forward).
 ///  Sibling:
 ///  `Duration`,
-///  the elapsed span produced by
-///           `Instant::elapsed`;
+///  the elapsed span produced by `Instant::elapsed`;
 ///  `SystemTime`,
 ///  the wall clock that can jump.
 /// Why:
 ///       Progress debounce decisions use elapsed time since startup,
-///  which needs
-///           the monotonic `Instant`,
+///  which needs the monotonic `Instant`,
 ///  not the jumpy `SystemTime`.
 ///
 /// In TS you'd write (pseudocode):
@@ -521,12 +390,10 @@ use std::time::Instant;
 
 /// What:
 ///      `use music_player::command::{Command, PlaybackMode, Update};`.
-///  The
-///           message types from our library crate.
+///  The message types from our library crate.
 ///  The package is `music-player`
 ///           but a Rust crate identifier cannot contain `-`,
-///  so the lib crate is
-///           `music_player` (the hyphen becomes an underscore).
+///  so the lib crate is `music_player` (the hyphen becomes an underscore).
 /// Why:
 ///       We build `Command`s and read `Update`s.
 ///
@@ -534,12 +401,14 @@ use std::time::Instant;
 /// ```ts
 /// import { Command, PlaybackMode, Update } from "music-player/command";
 /// ```
-use music_player::command::{Command, Update};
+use music_player::command::{
+    Command,
+    Update,
+};
 
 /// What:
 ///      `use music_player::cli::Cli;`.
-///  The clap-derived argument-parser struct
-///           from our library crate (its fields are `start_playing` and `paths`).
+///  The clap-derived argument-parser struct from our library crate (its fields are `start_playing` and `paths`).
 /// Why:
 ///       `main` calls `Cli::parse()` to turn the command line into that struct.
 ///
@@ -566,8 +435,7 @@ use music_player::engine::Engine;
 
 /// What:
 ///      `use music_player::progress::ProgressDebouncer;`.
-///  The pure debounce
-///           state shared with the binary-only UI bridge.
+///  The pure debounce state shared with the binary-only UI bridge.
 /// Why:
 ///       The binary owns the state object;
 ///  `ui_progress` owns the Slint wiring.
@@ -592,15 +460,11 @@ use music_player::session::Session;
 
 /// What:
 ///      `use music_player::launcher::{self, Launcher};`.
-///  The desktop-shell
-///           integration:
-///  `self` re-imports the MODULE itself (so `launcher::set_window_app_id`
-///           still resolves),
-///  and `Launcher` pulls in the struct that emits KDE
-///           taskbar progress.
+///  The desktop-shell integration:
+///  `self` re-imports the MODULE itself (so `launcher::set_window_app_id` still resolves),
+///  and `Launcher` pulls in the struct that emits KDE taskbar progress.
 /// Why:
-///       `main` installs the app-id hook via the module path and constructs a
-///           `Launcher`,
+///       `main` installs the app-id hook via the module path and constructs a `Launcher`,
 ///  so it needs both the module and the type in scope.
 ///
 /// In TS you'd write (pseudocode):
@@ -608,7 +472,10 @@ use music_player::session::Session;
 /// import * as launcher from "music-player/launcher";
 /// import { Launcher } from "music-player/launcher";
 /// ```
-use music_player::launcher::{self, Launcher};
+use music_player::launcher::{
+    self,
+    Launcher,
+};
 
 /// What:
 /// `use music_player::sweep_gate::SweepGate;`.
@@ -619,22 +486,17 @@ use music_player::sweep_gate::SweepGate;
 
 /// What:
 ///      `use clap::Parser;`.
-///  The `Parser` TRAIT whose `parse()` method reads the
-///           process arguments into a `Cli`.
-///  The matching `#[derive(Parser)]` MACRO
-///           lives beside the struct in `cli.rs`;
-///  here we import only the trait so we
-///           can CALL `Cli::parse()` (a trait method needs its trait in scope).
+///  The `Parser` TRAIT whose `parse()` method reads the process arguments into a `Cli`.
+///  The matching `#[derive(Parser)]` MACRO lives beside the struct in `cli.rs`;
+///  here we import only the trait so we can CALL `Cli::parse()` (a trait method needs its trait in scope).
 /// Why:
 ///       Without the trait in scope,
 ///  `Cli::parse()` would not resolve.
 /// Gotcha:
 ///    in Rust a method can come from a TRAIT,
-///  and the trait must be imported
-///           to call it,
+///  and the trait must be imported to call it,
 ///  even though `Cli` is already in scope.
-///  There is no TS
-///           analogue:
+///  There is no TS analogue:
 ///  TS methods always live on the value itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -654,8 +516,7 @@ use music_player::startup_failure::StartupStep;
 /// What:
 ///      `use i_slint_backend_winit::Backend;`.
 ///  Slint's winit backend,
-///  built
-///           explicitly so a window-attributes hook can run.
+///  built explicitly so a window-attributes hook can run.
 /// Why:
 ///       The default backend selector gives no hook to set the Wayland app id.
 ///
@@ -667,19 +528,13 @@ use i_slint_backend_winit::Backend;
 
 /// What:
 ///      `use slint::{ComponentHandle, Model, SharedString, VecModel};`.
-///           `ComponentHandle` is the trait giving `.as_weak()`/`.run()` on the
-///           window;
-///  `Model` is the trait whose `.iter()` reads a list property
-///           back (we re-read the full `queue` model to repaginate);
-///  `SharedString`
-///           is Slint's cheap-to-clone string (sibling:
+///           `ComponentHandle` is the trait giving `.as_weak()`/`.run()` on the window;
+///  `Model` is the trait whose `.iter()` reads a list property back (we re-read the full `queue` model to repaginate);
+///  `SharedString` is Slint's cheap-to-clone string (sibling:
 ///  `String`,
-///  which would force
-///           a fresh allocation on every clone);
-///  `VecModel` builds the list model
-///           behind a list property.
-///  (The `ModelRc` a setter wants is produced by
-///           `.into()`,
+///  which would force a fresh allocation on every clone);
+///  `VecModel` builds the list model behind a list property.
+///  (The `ModelRc` a setter wants is produced by `.into()`,
 ///  so it needs no import.)
 /// Why:
 ///       Needed to drive the window,
@@ -695,147 +550,68 @@ use i_slint_backend_winit::Backend;
 use slint::ComponentHandle;
 
 /// What:
-///      `fn format_time(secs: f64) -> String`.
-///  Format seconds as "m:ss".
-///           `f64` is a 64-bit float (sibling:
-///  `f32`);
-///  `String` is an owned heap
-///           string (sibling:
-///  `&str`,
-///  a borrowed view we could not return here
-///           because it would point at this function's freed locals).
+///      `mod main_format_time;` loads the sibling `src/main_format_time.rs`,
+///  the one function that writes a duration as text.
 /// Why:
-///       Slint number-to-string is awkward,
-///  so we format here and pass strings;
-///           the result is `String` (owned) so the caller can keep it past this call.
+///       The seek bar and the duration label show the same text,
+///  and the entry point itself has no formatting to do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function formatTime(secs: number): string { ... }
+/// import * as mainFormatTime from "./main_format_time";
 /// ```
-pub(crate) fn format_time(secs: f64) -> String {
-    // What:     `let whole = if secs > 0.0 { secs as u64 } else { 0 };`. `if/else`
-    //           used as an EXPRESSION (both arms yield a value). `secs as u64` is a
-    //           numeric CAST that truncates the float toward zero into a 64-bit
-    //           unsigned integer (`u64`; siblings: `u32`, `usize`). The else arm
-    //           clamps negatives and NaN to 0.
-    // Why:      Avoid negative or garbage times; `u64` because a track length never
-    //           needs a sign and easily fits a 64-bit count of seconds.
-    // Gotcha:   `as u64` is a SATURATING/truncating cast, not TS's `Number` coercion:
-    //           NaN becomes 0 and the fraction is dropped, with no exception.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const whole = secs > 0 ? Math.floor(secs) : 0;
-    // ```
-    let whole = if secs > 0.0 { secs as u64 } else { 0 };
-    // What:     `format!("{}:{:02}", whole / 60, whole % 60)`. The `format!` MACRO
-    //           builds an owned `String` from a template: `{}` interpolates minutes
-    //           (`whole / 60`, integer division) and `{:02}` interpolates seconds
-    //           (`whole % 60`) zero-padded to 2 digits. No trailing `;`, so this is
-    //           the function's tail expression and is returned.
-    // Why:      "3:07" style display.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-    // ```
-    return format!("{}:{:02}", whole / 60, whole % 60)
-}
+#[path = "main_format_time.rs"]
+mod main_format_time;
 
 /// What:
-///      `fn forced_failure(step: StartupStep) -> Result<(), slint::PlatformError>`.
-///  In a Windows debug build,
-/// fails `step` on purpose when `MUSIC_PLAYER_FORCE_STARTUP_FAILURE` names it.
+///      `pub(crate) use main_format_time::format_time;` re-exports the formatter at this module's path.
 /// Why:
-///       The Windows runner proves the failure report by forcing each step and reading the message box back
-///           (`.github/workflows/music-player-release.yml`,
-/// job `test-windows`).
-/// The error goes through the same
-///           path as a real one.
-#[cfg(all(windows, debug_assertions))]
-fn forced_failure(step: StartupStep) -> Result<(), slint::PlatformError> {
-    /// Imports the startup failure injection variable and the helpers that read it.
-    use music_player::startup_failure::{FORCE_STARTUP_FAILURE_ENV, forced_failure_detail, forced_startup_failure};
-    let value = std::env::var(FORCE_STARTUP_FAILURE_ENV).ok();
-    if forced_startup_failure(value.as_deref()) == Some(step) {
-        tracing::warn!(?step, "failing a startup step on purpose ({FORCE_STARTUP_FAILURE_ENV})");
-        return Err(slint::PlatformError::from(forced_failure_detail(step)));
-    }
-    return Ok(());
-}
-
-/// What:
-///      `fn forced_failure(_step: StartupStep) -> Result<(), slint::PlatformError>`.
-///  Release builds and non-Windows builds:
-/// never fails.
-/// Why:
-///       The test hook is compiled out of the release;
-/// the call sites stay the same on every build.
-#[cfg(not(all(windows, debug_assertions)))]
-fn forced_failure(_step: StartupStep) -> Result<(), slint::PlatformError> {
-    return Ok(());
-}
-
-/// What:
-///      `fn startup_failed(step: StartupStep, error: slint::PlatformError) -> anyhow::Error`.
-///  Windows:
-/// reports the failed step (a message box when stderr reaches nobody,
-/// the text on stderr otherwise),
-/// then
-///  hands the error on to `main`.
-/// Why:
-///       A double-click start has no console,
-/// so the error `main` returns would be written nowhere.
-#[cfg(windows)]
-fn startup_failed(step: StartupStep, error: slint::PlatformError) -> anyhow::Error {
-    music_player::startup_failure_win32::report_startup_failure(step, &error.to_string());
-    tracing::debug!(?step, "the startup failure was reported; main returns the error and drops its state");
-    return anyhow::Error::from(error);
-}
-
-/// What:
-///      `fn startup_failed(_step: StartupStep, error: slint::PlatformError) -> anyhow::Error`.
-///  Linux and macOS:
-/// hands the error on to `main` unchanged,
-/// which prints it as before.
-/// Why:
-///       Those builds always have a terminal or a session log for stderr.
-#[cfg(not(windows))]
-fn startup_failed(_step: StartupStep, error: slint::PlatformError) -> anyhow::Error {
-    return anyhow::Error::from(error);
-}
-
-/// What:
-/// `finish_step` gives the value of a startup step,
-/// or the startup failure for that step.
-/// Why:
-/// each step that can fail names itself in the failure the user sees.
+///       The screen projection and the update path call `crate::format_time`,
+///  and only where it is declared moved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishStep<T>(step: StartupStep, outcome: T | PlatformError): T { if (outcome instanceof PlatformError) throw startupFailed(step, outcome); return outcome; }
+/// export { format_time } from "./main_format_time";
 /// ```
-fn finish_step<T>(step: StartupStep, outcome: Result<T, slint::PlatformError>) -> Result<T> {
-    return match outcome {
-        Ok(value) => Ok(value),
-        Err(error) => Err(startup_failed(step, error)),
-    };
-}
+pub(crate) use main_format_time::format_time;
 
+/// What:
+///      `mod main_startup_failure;` loads the sibling `src/main_startup_failure.rs`,
+///  which reports a failed startup step.
+/// Why:
+///       The failure report has to reach a person with no terminal,
+///  and it is the same path for a real failure and a forced one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mainStartupFailure from "./main_startup_failure";
+/// ```
+#[path = "main_startup_failure.rs"]
+mod main_startup_failure;
+
+/// What:
+///      `use main_startup_failure::{...}` brings the two helpers `main` calls.
+/// Why:
+///       Each fallible step asks `forced_failure` first,
+///  and `finish_step` then turns the outcome into a result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { finish_step, forced_failure } from "./main_startup_failure";
+/// ```
+use main_startup_failure::{
+    finish_step,
+    forced_failure,
+};
 /// What:
 ///      `fn main() -> Result<()>`.
 ///  The entry point.
-///  The return type is
-///           `anyhow`'s success-or-error enum:
-///  `Ok(())` (success with the unit
-///           value,
+///  The return type is `anyhow`'s success-or-error enum:
+///  `Ok(())` (success with the unit value,
 ///  like `void`) or `Err(anyhow::Error)`.
-///  Returning `Err` from
-///           `main` makes the process exit non-zero and prints the error.
+///  Returning `Err` from `main` makes the process exit non-zero and prints the error.
 /// Why:
-///       Propagate window/backend failure (e.g. no display server) as the exit
-///           status,
+///       Propagate window/backend failure (e.g. no display server) as the exit status,
 ///  rather than panicking.
 ///
 /// In TS you'd write (pseudocode):
@@ -907,7 +683,8 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     // Windows: the same parse, with clap's colors off when a console refused VT processing.
     #[cfg(windows)]
-    let cli = music_player::cli::parse_with_color(music_player::console_color::cli_color(console_colors));
+    let cli =
+        music_player::cli::parse_with_color(music_player::console_color::cli_color(console_colors));
     // A debug-build test hook: `MUSIC_PLAYER_FORCE_STARTUP_FAILURE=panic` panics here, on the main thread.
     if let Err(error) = forced_failure(StartupStep::Panic) {
         panic!("{error}");
@@ -1054,7 +831,8 @@ fn main() -> Result<()> {
     // ```ts
     // app.theme.schemeOverride = colorSchemeFromEnv();
     // ```
-    app.global::<Theme>().set_scheme_override(color_scheme_from_env());
+    app.global::<Theme>()
+        .set_scheme_override(color_scheme_from_env());
     // What:     `ui_theme::apply_accent_override_from_env(&app);` then `ui_theme::install_accent_tracking(&app);`.
     //           Apply the optional accent override, derive the theme roles for the current root (the system accent,
     //           or the baseline when none exists), and register the callback that re-derives them on an accent change.
@@ -1094,19 +872,6 @@ fn main() -> Result<()> {
     // applyOsFontScale(app);
     // ```
     ui_font_scale::apply_os_font_scale(&app);
-
-    // What:     `ui_led_rows::apply(&app);` derives measured cap row membership.
-    // Why:      Full-width plate paint stays in Slint while Rust marks physical first and
-    //           last caps so exposed ends retain source corner geometry.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // applyLedRowGeometry(app);
-    // ```
-
-    // Derive every runtime LED pigment through OKLCH coordinates.
-
-    // Register settings persistence.
 
     // What:     `let launcher = Launcher::new();`. Construct the KDE taskbar-progress
     //           emitter (a cheap-to-clone session-bus handle, or a no-op without a
@@ -1170,7 +935,11 @@ fn main() -> Result<()> {
         // What:     post the sweep's progress to the system indicator before the window sees the update.
         // Why:      D107: the indicator runs on its own thread, so this only queues a message; the window draws no
         //           analysis indicator at all.
-        if let Update::Analysis { done, total } = &update {
+        if let Update::Analysis {
+            done,
+            total,
+        } = &update
+        {
             update_notifier.report(*done, *total);
         }
         // What:     hand the files that cannot be played to the system notification, before the window sees the update.
@@ -1182,7 +951,11 @@ fn main() -> Result<()> {
         // What:     hand tracks the folder walk has found to the Search index, on the engine thread.
         // Why:      D111: Search works while the library is still being scanned; the window needs no part in it.
         if matches!(update, Update::ScanBatch { .. }) {
-            if let Update::ScanBatch { first_index, names } = update {
+            if let Update::ScanBatch {
+                first_index,
+                names,
+            } = update
+            {
                 scan_service.stream_batch(first_index, names);
             }
             return;
@@ -1291,7 +1064,7 @@ fn main() -> Result<()> {
     // ```
     match cli.path {
         // What:     `Some(path) => { ... }`. A CLI path: a directory becomes the Source
-        //           Root with nothing selected; a file becomes its parent directory as the
+        //           Root with nothing selected; a file becomes its parent path as the
         //           root with that file preselected. `path.is_dir()` tests the filesystem.
         // Why:      Exactly one directory Source Root; a single file is cued inside its
         //           folder.
@@ -1299,7 +1072,7 @@ fn main() -> Result<()> {
         // In TS you'd write (pseudocode):
         // ```ts
         // if (isDir(path)) engine.send(OpenRoot({ root: path, select: null, play }));
-        // else engine.send(OpenRoot({ root: dirname(path), select: path, play }));
+        // else engine.send(OpenRoot({ root: path.parent() ?? ".", select: path, play }));
         // ```
         Some(path) => {
             if path.is_dir() {
@@ -1310,13 +1083,13 @@ fn main() -> Result<()> {
                 });
             } else {
                 // What:     `let root = match path.parent() { Some(parent) => parent.to_path_buf(), None =>
-                //           PathBuf::from(".") };` is the folder that holds the path, or `.` for a path with no
-                //           parent.
+                //           PathBuf::from(".") };` is `path.parent()`, or `.` only when `parent()` returns
+                //           `None`; a bare filename's parent is `Some("")`, so `root` is the empty path.
                 // Why:      The parent folder is the Source Root for a single-file launch.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const root = dirname(path) || ".";
+                // const root = path.parent() ?? ".";
                 // ```
                 let root = match path.parent() {
                     Some(parent) => parent.to_path_buf(),
@@ -1393,7 +1166,9 @@ fn main() -> Result<()> {
                 // What:     `engine.send(Command::NoLibrary);`. Say that there is nothing to open.
                 // Why:      The window shows "No folder is open" only when told so (EM1); the engine no longer says it
                 //           at start, before this decision.
-                tracing::info!("no saved folder and no music folder; the window offers to open one");
+                tracing::info!(
+                    "no saved folder and no music folder; the window offers to open one"
+                );
                 engine.send(Command::NoLibrary);
             }
         }
@@ -1424,10 +1199,5 @@ fn main() -> Result<()> {
     unplayable_notifier.shutdown();
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
-    return Ok(())
+    return Ok(());
 }
-
-/// Registers the unit-test scratch root,
-/// placed in the build directory instead of `/tmp`.
-#[cfg(test)]
-mod test_scratch;

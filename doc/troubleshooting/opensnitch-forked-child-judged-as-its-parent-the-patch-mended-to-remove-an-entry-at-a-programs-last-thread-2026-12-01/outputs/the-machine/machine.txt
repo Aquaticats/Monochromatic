@@ -1,0 +1,5 @@
+kernel 7.0.0-28-generic
+processor x86_64
+processors online 2
+memory 7932640 kB
+disk    48485M

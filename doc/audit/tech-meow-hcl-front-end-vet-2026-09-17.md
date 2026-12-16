@@ -1,34 +1,34 @@
 # Technology vet: meow HCL front end
 
 Status:
- complete.
+complete.
 Lifecycle phase:
- recommended;
- discovery saturated,
- three finalists validated and scored,
- the winner stable under every one-at-a-time sensitivity test,
- recommendation `hcl-edit` 0.9.7 carried with two local patches
- ("Recommendation").
+recommended;
+discovery saturated,
+three finalists validated and scored,
+the winner stable under every one-at-a-time sensitivity test,
+recommendation `hcl-edit` 0.9.7 carried with two local patches
+("Recommendation").
 Not adopted:
- no decision record exists.
+no decision record exists.
 
 Subject:
- meow HCL front end.
+meow HCL front end.
 
 Decision scope:
- select the library that lexes,
- parses,
- and writes back HCL for meow
- (placeholder name of the single-file all-Rust monorepo manager),
- under which meow owns the evaluator,
- the function library,
- and the formatter.
+select the library that lexes,
+parses,
+and writes back HCL for meow
+(placeholder name of the single-file all-Rust monorepo manager),
+under which meow owns the evaluator,
+the function library,
+and the formatter.
 
 Start date:
- 2026-09-17.
+2026-09-17.
 
 Last updated:
- 2026-09-17.
+2026-09-17.
 
 Governing skill:
 
@@ -38,28 +38,28 @@ Governing skill:
 - SHA-256 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `78c5879d60feefa00c38c70c134fc5713739acd2c139476d11a34dd6aa78170d`.
+`78c5879d60feefa00c38c70c134fc5713739acd2c139476d11a34dd6aa78170d`.
 Fingerprint input and lock tooling:
- `~/temp/agent/hcl-evaluator-2026-09-17/scripts/vet-fingerprint-lock.ts`.
+`~/temp/agent/hcl-evaluator-2026-09-17/scripts/vet-fingerprint-lock.ts`.
 
 Active audit owner:
- Claude Code session `e28ad59c-f3f5-46e9-8c8c-59a61c331610` (subagent).
+Claude Code session `e28ad59c-f3f5-46e9-8c8c-59a61c331610` (subagent).
 
 Prior compatible report:
- none.
+none.
 When this audit started,
- no file in `doc/audit/` started with `tech-meow-hcl-front-end-vet-`.
+no file in `doc/audit/` started with `tech-meow-hcl-front-end-vet-`.
 Related but incompatible:
- [`tech-monorepo-manager-vet-2026-09-16.md`](tech-monorepo-manager-vet-2026-09-16.md) selects the tool itself,
- and [`tech-meow-cache-key-hash-vet-2026-09-17.md`](tech-meow-cache-key-hash-vet-2026-09-17.md)
- selects a hash for the same tool.
+[`tech-monorepo-manager-vet-2026-09-16.md`](tech-monorepo-manager-vet-2026-09-16.md) selects the tool itself,
+and [`tech-meow-cache-key-hash-vet-2026-09-17.md`](tech-meow-cache-key-hash-vet-2026-09-17.md)
+selects a hash for the same tool.
 
 Process deviation recorded up front:
- this report was written in one pass at the end of the audit,
- rather than created at threshold crossing and updated at each phase
- as the skill's "Update throughout the audit" section asks.
- The evidence it cites was collected before it was written,
- and every command is reproducible.
+this report was written in one pass at the end of the audit,
+rather than created at threshold crossing and updated at each phase
+as the skill's "Update throughout the audit" section asks.
+The evidence it cites was collected before it was written,
+and every command is reproducible.
 
 ## Context
 
@@ -95,12 +95,10 @@ Measured or read on 2026-09-17.
    (data loss on write-back,
    process aborts,
    conformance failures,
-   build constraints)
-   and never on a missing feature.
+   build constraints) and never on a missing feature.
    That resolves,
    explicitly,
-   the tension with the skill's
-   "Existing tools before custom implementation" rule:
+   the tension with the skill's "Existing tools before custom implementation" rule:
    the custom parts here are the evaluator,
    the function library,
    and the formatter,
@@ -110,7 +108,7 @@ Measured or read on 2026-09-17.
 ## Classification
 
 Base category:
- inspectable open-source local technology.
+inspectable open-source local technology.
 
 Overlays:
 
@@ -195,9 +193,9 @@ owns the parser outright,
 or accepts the two measured write-back defects unpatched.
 The recommendation below assumes the first,
 and the question with options,
- pros,
- cons,
- and a ranking is in the design appendix
+pros,
+cons,
+and a ranking is in the design appendix
 that accompanies this audit.
 
 ## Discovery protocol
@@ -205,8 +203,8 @@ that accompanies this audit.
 ### Frozen query schedule
 
 Source class 1,
- the category registry,
- crates.io:
+the category registry,
+crates.io:
 
 1.  free-text `hcl`;
 2.  keyword `hcl`;
@@ -218,8 +216,8 @@ Source class 1,
      `cty`.
 
 Source class 2,
- the repository host,
- GitHub:
+the repository host,
+GitHub:
 
 1.  `hcl language:rust`;
 2.  `hashicorp configuration language rust`;
@@ -228,17 +226,17 @@ Source class 2,
      `martinohmann`.
 
 Source class 3,
- the broader web:
+the broader web:
 peer implementations of HCL outside Rust,
 used to establish the reference implementation and the semantics to conform to,
 namely `hashicorp/hcl`,
- `zclconf/go-cty`,
- `opentofu/opentofu`,
- `opentofu/tofu-ls`,
- `hashicorp/hcl-lang`.
+`zclconf/go-cty`,
+`opentofu/opentofu`,
+`opentofu/tofu-ls`,
+`hashicorp/hcl-lang`.
 
 Source class 4,
- this repository:
+this repository:
 `file-enforcer.config.ts` as the incumbent configuration;
 `doc/planning/monorepo-manager-route-research/stack-declarative-config.md` as the prior design;
 `doc/decision/monorepo-manager-all-rust.md` as the governing decision;
@@ -280,195 +278,194 @@ Recorded in `~/temp/agent/hcl-evaluator-2026-09-17/data/crates-queries.jsonl`.
 
 No filter removed results before recording.
 De-duplicated across queries,
- 282 distinct crates were seen,
+282 distinct crates were seen,
 of which 89 mention HCL,
- HashiCorp,
- Terraform,
- or OpenTofu in name or description.
+HashiCorp,
+Terraform,
+or OpenTofu in name or description.
 
 ### Discovery ledger
 
 Each row is a candidate,
- its discovery source,
- its category,
- and its screening result.
+its discovery source,
+its category,
+and its screening result.
 
 #### `hcl-edit` 0.9.7
 
 Source class 1,
- free-text `hcl`.
+free-text `hcl`.
 Category:
- HCL parser and write-back tree.
+HCL parser and write-back tree.
 Screening result:
- survivor,
- promoted to finalist.
+survivor,
+promoted to finalist.
 Verified metadata:
- published 2026-08-09,
- `MIT OR Apache-2.0`,
- 68561-byte crate,
- 53 versions,
+published 2026-08-09,
+`MIT OR Apache-2.0`,
+68561-byte crate,
+53 versions,
 6 releases in the past year,
- 5 reverse dependencies,
- 2077344 all-time downloads.
+5 reverse dependencies,
+2077344 all-time downloads.
 
 #### `hcl-rs` 0.19.8
 
 Source class 1,
- free-text `hcl`.
+free-text `hcl`.
 Category:
- HCL parser,
- value tree,
- evaluator,
- and serde support.
+HCL parser,
+value tree,
+evaluator,
+and serde support.
 Screening result:
- survivor,
- promoted to finalist.
+survivor,
+promoted to finalist.
 Verified metadata:
- published 2026-08-09,
- `MIT OR Apache-2.0`,
- 108039-byte crate,
- 81 versions,
+published 2026-08-09,
+`MIT OR Apache-2.0`,
+108039-byte crate,
+81 versions,
 6 releases in the past year,
- 77 reverse dependencies,
- 1923525 all-time downloads.
+77 reverse dependencies,
+1923525 all-time downloads.
 
 #### `hcl-primitives` 0.1.12
 
 Source class 1.
 Category:
- shared primitives of the same project.
+shared primitives of the same project.
 Screening result:
- not an independent candidate;
+not an independent candidate;
 it is a dependency of both crates above.
 
 #### `tree-sitter-hcl` 1.1.0
 
 Source class 1,
- free-text `hcl`.
+free-text `hcl`.
 Category:
- generated incremental parser with a C runtime.
+generated incremental parser with a C runtime.
 Screening result:
- survivor,
- promoted to finalist.
+survivor,
+promoted to finalist.
 Verified metadata:
- published 2025-05-16,
- `Apache-2.0`,
- 60729-byte crate,
- 1 version on crates.io,
+published 2025-05-16,
+`Apache-2.0`,
+60729-byte crate,
+1 version on crates.io,
 0 releases in the past year,
- 51 reverse dependencies,
- 2352404 all-time downloads.
+51 reverse dependencies,
+2352404 all-time downloads.
 
 #### `arborium-hcl` 2.18.2
 
 Source class 1.
 Category:
- alternative packaging of the same tree-sitter grammar.
+alternative packaging of the same tree-sitter grammar.
 Screening result:
- exit,
- duplicate of `tree-sitter-hcl` for this decision,
+exit,
+duplicate of `tree-sitter-hcl` for this decision,
 and it carries the same generated-C boundary.
 
 #### `babbel_hcl` 0.2.1
 
 Source class 1.
 Category:
- HCL parser in Rust.
+HCL parser in Rust.
 Screening result:
- exit at HC1.
+exit at HC1.
 Verified:
- rejects 199 of the 2185 corpus files the reference accepts.
+rejects 199 of the 2185 corpus files the reference accepts.
 Verified metadata:
- 14 all-time downloads,
- 1 version,
- repository `clockworkengineer/babbel`
-with 1 star and 1 contributor.
+14 all-time downloads,
+1 version,
+repository `clockworkengineer/babbel` with 1 star and 1 contributor.
 
 #### `hashicorp-configuration-language-rs`
 
 Source class 2,
- GitHub.
+GitHub.
 Category:
- HCL parser,
- evaluator,
- formatter,
- and language server in Rust.
+HCL parser,
+evaluator,
+formatter,
+and language server in Rust.
 Screening result:
- exit at HC1,
- HC6,
- and HC9.
+exit at HC1,
+HC6,
+and HC9.
 Verified:
- rejects 85 valid files and panics on 1;
+rejects 85 valid files and panics on 1;
 aborts by stack overflow at nesting depth 20000;
 panics with `byte range starts at 2 but ends at 1` on nested interpolations at depth 10;
 returns 404 from the crates.io API;
 repository has 0 stars,
- 0 releases,
- 1 contributor,
- 4 commits.
+0 releases,
+1 contributor,
+4 commits.
 
 #### `ensan` 0.2.1
 
 Source class 1,
- free-text `hcl`.
+free-text `hcl`.
 Category:
- evaluator layered on `hcl-rs`.
+evaluator layered on `hcl-rs`.
 Screening result:
- exit.
+exit.
 Verified:
- last release 2024-05-28,
- 0 releases in the past year,
- 0 reverse dependencies,
+last release 2024-05-28,
+0 releases in the past year,
+0 reverse dependencies,
 17571-byte crate,
- 33 recent downloads.
+33 recent downloads.
 It inherits every `hcl-rs` evaluation defect measured in this audit,
 and adds no parse or write-back capability.
 
 #### `DanielMSchmidt/rust-hcl` and `DanielMSchmidt/rust-cty`
 
 Source class 2,
- GitHub.
+GitHub.
 Category:
- hand ports of the Go implementation.
+hand ports of the Go implementation.
 Screening result:
- exit at HC6.
+exit at HC6.
 Verified:
- 290 `todo!()` bodies in `rust-hcl` and 369 in `rust-cty`,
+290 `todo!()` bodies in `rust-hcl` and 369 in `rust-cty`,
 and neither is published to crates.io.
 
 #### `jimmycuadra/rust-hcl`, `evq/molysite`, `miller-time/hq`
 
 Source class 2,
- GitHub.
+GitHub.
 Category:
- older or partial HCL parsers and a command-line processor.
+older or partial HCL parsers and a command-line processor.
 Screening result:
- exit.
+exit.
 Verified:
- `jimmycuadra/rust-hcl` last updated 2025-10-03 with 16 stars,
+`jimmycuadra/rust-hcl` last updated 2025-10-03 with 16 stars,
 `molysite` last updated 2023-02-04 with 10 stars,
 `hq` is a consumer tool rather than a library.
 
 #### Consumers and unrelated name collisions
 
 `hcl2json`,
- `nu_plugin_hcl`,
- `cloud_terrastodon_hcl`,
- `cloud_terrastodon_hcl_types`,
- `hclua`,
- `template-cli`,
+`nu_plugin_hcl`,
+`cloud_terrastodon_hcl`,
+`cloud_terrastodon_hcl_types`,
+`hclua`,
+`template-cli`,
 `hq-rs`,
- `slo-converter`,
- `envhub`,
- `nomadcfg`:
+`slo-converter`,
+`envhub`,
+`nomadcfg`:
 consumers of an HCL library rather than candidates.
 `hcl` (a cryptography crate),
- `hcloud`,
- `ghcl`,
- `mathcli`,
- `oauthcli`,
- `dixscript`,
- `ncl`:
+`hcloud`,
+`ghcl`,
+`mathcli`,
+`oauthcli`,
+`dixscript`,
+`ncl`:
 name collisions or different languages.
 All exit at category mismatch.
 
@@ -476,28 +473,27 @@ All exit at category mismatch.
 
 Taxonomy terms collected from the ledger:
 `tree-sitter grammar`,
- `cty`,
- `terraform parser`,
- `winnow`,
- `rowan`,
- `cstree`,
- `logos`.
+`cty`,
+`terraform parser`,
+`winnow`,
+`rowan`,
+`cstree`,
+`logos`.
 The expansion round searched for parser-construction libraries meow could build on directly
 (`winnow` 1.0,
- `rowan`,
- `cstree`,
- `logos`),
-which are recorded as inputs to the own-parser option in the design appendix rather than as
-front-end candidates,
+`rowan`,
+`cstree`,
+`logos`),
+which are recorded as inputs to the own-parser option in the design appendix rather than as front-end candidates,
 because none of them parses HCL.
 
 ### Terminal discovery result
 
 Saturated with at least two survivors:
 three finalists,
- `hcl-edit`,
- `hcl-rs`,
- and `tree-sitter-hcl`.
+`hcl-edit`,
+`hcl-rs`,
+and `tree-sitter-hcl`.
 Source class 1 finished its frozen schedule with the reported totals above,
 each under one page beyond the last new survivor.
 No provider cap was hit in this vet's queries.
@@ -505,17 +501,17 @@ No provider cap was hit in this vet's queries.
 ## Execution manifest
 
 Every build,
- benchmark,
- and suite ran through `~/temp/agent/hcl-evaluator-2026-09-17/scripts/run-box.ts`,
+benchmark,
+and suite ran through `~/temp/agent/hcl-evaluator-2026-09-17/scripts/run-box.ts`,
 which records each run in `data/logs/executions.jsonl` with image,
- digest,
- bounds,
- workdir,
- command,
+digest,
+bounds,
+workdir,
+command,
 status,
- signal,
- elapsed seconds,
- and log path.
+signal,
+elapsed seconds,
+and log path.
 
 - Image `localhost/hashvet-rusttest:2`,
    digest `sha256:efe5b287e1875e44129878945b0a2cbc630bec17eec0b9b063fbf5e37822c3bf`.
@@ -535,55 +531,54 @@ The reference implementation used as the oracle is a small Go program,
 `lab/go-oracle/main.go`,
 built against the local `hashicorp/hcl` and `zclconf/go-cty` clones through `replace` directives,
 with modes `validate`,
- `eval`,
- `evalfile`,
- `format`,
- `formatall`,
- and `bench`.
+`eval`,
+`evalfile`,
+`format`,
+`formatall`,
+and `bench`.
 
 The corpus is 2246 files and 1317750 bytes:
 every `.tf`,
- `.tofu`,
- `.hcl`,
- and `.tfvars` file in the `opentofu`,
- `hcl`,
- `hcl-rs`,
- `tofu-ls`,
- and `hcl-lang`
-clones,
+`.tofu`,
+`.hcl`,
+and `.tfvars` file in the `opentofu`,
+`hcl`,
+`hcl-rs`,
+`tofu-ls`,
+and `hcl-lang` clones,
 plus `corpus/meow-inventory.hcl` (12618 bytes,
- every `hcl` fence of the meow configuration research),
+every `hcl` fence of the meow configuration research),
 `corpus/hetzner.tf` (27689 bytes),
 and `corpus/comments.hcl` (1318 bytes,
- a comment in every position the grammar allows).
+a comment in every position the grammar allows).
 
 ## Evidence records
 
 Each record names the candidate and version,
- the method,
- the command,
- the artifact,
- and the date.
+the method,
+the command,
+the artifact,
+and the date.
 All dates are 2026-09-17.
 
 ### E1: acceptance against the reference
 
 Candidates:
- `hcl-edit` 0.9.7,
- `babbel_hcl` 0.2.1,
- `hashicorp-configuration-language-rs` `b665927`,
+`hcl-edit` 0.9.7,
+`babbel_hcl` 0.2.1,
+`hashicorp-configuration-language-rs` `b665927`,
 `tree-sitter-hcl` 1.1.0 with `tree-sitter` 0.27.0.
 Method:
- parse all 2246 corpus files with each engine and with `hclsyntax.ParseConfig`,
- compare outcomes.
+parse all 2246 corpus files with each engine and with `hclsyntax.ParseConfig`,
+compare outcomes.
 Commands:
 `run-box.ts go-oracle-validate ... oracle validate /w/corpus/list-all.txt`,
 `run-box.ts roundtrip-hcl-edit ... /t/probe-hcl/release/roundtrip`,
 `run-box.ts probe-others-run ... /t/probe-others/release/probe-others`.
 Artifacts:
- `data/go-validate.jsonl`,
- `data/roundtrip-hcl-edit.jsonl`,
- `data/probe-others.jsonl`.
+`data/go-validate.jsonl`,
+`data/roundtrip-hcl-edit.jsonl`,
+`data/probe-others.jsonl`.
 Result:
 reference accepts 2185 and rejects 61;
 `hcl-edit` matches exactly on both sets;
@@ -594,63 +589,62 @@ reference accepts 2185 and rejects 61;
 ### E2: write-back fidelity
 
 Candidate:
- `hcl-edit` 0.9.7.
+`hcl-edit` 0.9.7.
 Method:
- parse and print each accepted file,
- compare bytes,
- classify differences.
+parse and print each accepted file,
+compare bytes,
+classify differences.
 Artifacts:
- `data/roundtrip-hcl-edit.jsonl`,
- `data/roundtrip-hcl-edit-diffs.txt`.
+`data/roundtrip-hcl-edit.jsonl`,
+`data/roundtrip-hcl-edit-diffs.txt`.
 Result:
- 2153 of 2185 byte identical;
- 32 differ;
+2153 of 2185 byte identical;
+32 differ;
 1 file loses 2 comments inside binary operations;
 31 files lose a `<<-` heredoc introducer or change heredoc body indentation.
-Root causes and prototype fixes are recorded in
-`doc/troubleshooting/hcl-edit-binary-operator-decor.md` and
+Root causes and prototype fixes are recorded in `doc/troubleshooting/hcl-edit-binary-operator-decor.md` and
 `doc/troubleshooting/hcl-edit-heredoc-dedent.md`.
 
 ### E3: prototype fixes verified
 
 Candidate:
- `hcl-edit` 0.9.7 in a disposable clone with pushes disabled.
+`hcl-edit` 0.9.7 in a disposable clone with pushes disabled.
 Method:
- build a targeted harness,
- run it before and after the patch,
+build a targeted harness,
+run it before and after the patch,
 then run the whole upstream workspace suite.
 Artifacts:
- `data/logs/proto-operator-build-pre.log`,
- `proto-operator-build-post.log`,
+`data/logs/proto-operator-build-pre.log`,
+`proto-operator-build-post.log`,
 `proto-heredoc-pre.log`,
- `proto-heredoc-post.log`,
+`proto-heredoc-post.log`,
 `proto-operator-upstream-test-post.log`,
- `proto-heredoc-upstream-test-post.log`,
+`proto-heredoc-upstream-test-post.log`,
 patches in `data/hcl-edit-operator-decor.patch` and `data/hcl-edit-heredoc-dedent.patch`.
 Result:
- the harness reproduces the loss before each patch and preserves the bytes after;
+the harness reproduces the loss before each patch and preserves the bytes after;
 the upstream workspace suite is 243 passed and 0 failed across 23 test binaries with each patch applied.
 
 ### E4: evaluator conformance
 
 Candidate:
- `hcl-rs` 0.19.8.
+`hcl-rs` 0.19.8.
 Method:
- 21 semantic cases evaluated by `hcl::eval` and by `hclsyntax` plus `go-cty`,
- compared.
+21 semantic cases evaluated by `hcl::eval` and by `hclsyntax` plus `go-cty`,
+compared.
 Artifacts:
- `data/logs/semantics-release.log`,
- `data/logs/semantics-checked.log`,
+`data/logs/semantics-release.log`,
+`data/logs/semantics-checked.log`,
 `data/logs/go-oracle-eval.log`.
 Result:
- 12 of 21 diverge,
- including wrapping integer arithmetic,
- saturation instead of infinity,
+12 of 21 diverge,
+including wrapping integer arithmetic,
+saturation instead of infinity,
 insertion-order object iteration against the specification's lexicographic order,
 a panic on remainder by zero,
 and a `-9223372036854775809` literal that evaluates to `9223372036854775807`.
 Rebuilt with overflow checks,
- 4 of those cases panic instead of returning a wrong value.
+4 of those cases panic instead of returning a wrong value.
 A prototype fix and a new 12-case conformance test are recorded in
 `doc/troubleshooting/hcl-rs-eval-arithmetic-and-iteration-order.md`;
 the new test failed 5 assertions before the patch and the whole workspace passes 248 tests after.
@@ -658,14 +652,14 @@ the new test failed 5 assertions before the patch and the whole workspace passes
 ### E5: spans
 
 Candidates:
- `hcl-edit` 0.9.7,
- `hcl-rs` 0.19.8.
+`hcl-edit` 0.9.7,
+`hcl-rs` 0.19.8.
 Method:
- source reading.
+source reading.
 Result:
- `hcl-edit` exposes `fn span(&self) -> Option<Range<usize>>` on `Spanned`,
- `Decorated`,
- and `Formatted`
+`hcl-edit` exposes `fn span(&self) -> Option<Range<usize>>` on `Spanned`,
+`Decorated`,
+and `Formatted`
 (`crates/hcl-edit/src/repr.rs` lines 91 to 94);
 `rg 'span' crates/hcl-rs/src/` returns no matches,
 and evaluation errors carry `expr: Option<Expression>` (`crates/hcl-rs/src/eval/error.rs` line 168).
@@ -673,19 +667,19 @@ and evaluation errors carry `expr: Option<Expression>` (`crates/hcl-rs/src/eval/
 ### E6: robustness
 
 Candidates:
- `hcl-edit` 0.9.7,
- `tree-sitter-hcl` 1.1.0,
- `hashicorp-configuration-language-rs`,
+`hcl-edit` 0.9.7,
+`tree-sitter-hcl` 1.1.0,
+`hashicorp-configuration-language-rs`,
 and the Go reference as a control.
 Method:
- nested and adversarial inputs,
- each parsed in a child process with a wall clock cap.
+nested and adversarial inputs,
+each parsed in a child process with a wall clock cap.
 Artifacts:
- `data/logs/depth-hcl.log`,
- `data/logs/robust-run.log`,
- `data/logs/go-deep.log`.
+`data/logs/depth-hcl.log`,
+`data/logs/robust-run.log`,
+`data/logs/go-deep.log`.
 Result:
- `hcl-edit` aborts with signal 6 at nesting depth 5000 for every shape;
+`hcl-edit` aborts with signal 6 at nesting depth 5000 for every shape;
 the Go reference survives depth 20000 and dies at depth 100000 with
 `runtime: goroutine stack exceeds 1000000000-byte limit`;
 `tree-sitter-hcl` survives every shape at every size tested;
@@ -695,19 +689,18 @@ Neither `hcl-edit` nor `hclsyntax` has a configurable depth limit.
 ### E7: build and size
 
 Candidates:
- all three finalists.
+all three finalists.
 Method:
- one feature per library,
- built for `x86_64-unknown-linux-musl` with
-`opt-level = 3`,
- `lto = true`,
- `codegen-units = 1`,
- `strip = true`,
- `panic = "abort"`.
+one feature per library,
+built for `x86_64-unknown-linux-musl` with `opt-level = 3`,
+`lto = true`,
+`codegen-units = 1`,
+`strip = true`,
+`panic = "abort"`.
 Artifact:
- `data/sizes.jsonl`.
+`data/sizes.jsonl`.
 Result:
- baseline 455424 bytes;
+baseline 455424 bytes;
 `hcl-edit` 799488 (344064 added);
 `hcl-rs` with evaluation 951072 (495648 added);
 `tree-sitter` with `tree-sitter-hcl` 639808 (184384 added).
@@ -717,30 +710,30 @@ All three built for static musl inside the container.
 ### E8: speed
 
 Candidates:
- `hcl-edit` 0.9.7,
- `hcl-rs` 0.19.8,
- Go reference.
+`hcl-edit` 0.9.7,
+`hcl-rs` 0.19.8,
+Go reference.
 Method:
- 7 runs each,
- median and band recorded per rule QNB.
+7 runs each,
+median and band recorded per rule QNB.
 Artifacts:
- `data/logs/bench-hcl.log`,
- `data/logs/bench-go.log`.
+`data/logs/bench-hcl.log`,
+`data/logs/bench-go.log`.
 Result at 12618 bytes:
 `hcl-edit` parse 371.1 microseconds median with a 30.5 percent band,
 `hcl-rs` parse 431.8,
 Go parse 1245.5.
 At 1024529 bytes:
- `hcl-edit` 33.2 MiB per second,
- Go about 10.4 MiB per second.
+`hcl-edit` 33.2 MiB per second,
+Go about 10.4 MiB per second.
 Speed decides no pair here:
- every candidate is far inside an editor's and a CLI's budget,
+every candidate is far inside an editor's and a CLI's budget,
 and the run-to-run band at realistic sizes exceeds the differences that matter.
 
 ### E9: license and dependency surface
 
 Method:
- manifest reading.
+manifest reading.
 Result:
 `hcl-edit` and `hcl-rs` are `MIT OR Apache-2.0`;
 `tree-sitter-hcl` is `Apache-2.0` and `tree-sitter` is `MIT`;
@@ -750,18 +743,18 @@ All are compatible with distribution inside an LGPL-3.0-or-later binary,
 so HC7 passes for every candidate and is not a differentiator.
 `hcl-edit` has five direct dependencies:
 `fnv`,
- `hcl-primitives`,
- `pratt`,
- `vecmap-rs`,
- `winnow`,
- all pure Rust.
+`hcl-primitives`,
+`pratt`,
+`vecmap-rs`,
+`winnow`,
+all pure Rust.
 `tree-sitter-hcl` depends on `tree-sitter`,
- which builds a C runtime and a generated C parser.
+which builds a C runtime and a generated C parser.
 
 ### E10: source auditability
 
 Method:
- line counts and pattern counts over the cloned sources.
+line counts and pattern counts over the cloned sources.
 Result:
 `hcl-edit` is 9934 lines of Rust across 37 source files with 36 test functions and zero `unsafe`;
 `hcl-rs` is 14962 lines with 90 test functions;
@@ -772,25 +765,24 @@ plus an external scanner in C.
 ### E11: maintenance
 
 Method:
- GitHub API through `gh`,
- recorded in `data/maintenance.jsonl`.
+GitHub API through `gh`,
+recorded in `data/maintenance.jsonl`.
 Result:
 `martinohmann/hcl-rs` pushed 2026-09-05,
- 185 stars,
- 11 open issues,
- not archived,
+185 stars,
+11 open issues,
+not archived,
 releases `hcl-rs-v0.19.8`,
- `hcl-edit-v0.9.7`,
- and `hcl-primitives-v0.1.12` all on 2026-08-09,
+`hcl-edit-v0.9.7`,
+and `hcl-primitives-v0.1.12` all on 2026-08-09,
 contributor concentration 406 commits by the maintainer with the next humans at 4,
- 2,
- and 2.
+2,
+and 2.
 `tree-sitter-grammars/tree-sitter-hcl` pushed 2026-09-17,
- 146 stars,
- 11 open issues,
+146 stars,
+11 open issues,
 tags through `v1.2.0` on 2025-06-16 while crates.io serves 1.1.0,
-issue 49 "Infinite loop on fuzzing input" open since 2024-06-22 with a 2026 comment saying it no longer
-reproduces,
+issue 49 "Infinite loop on fuzzing input" open since 2024-06-22 with a 2026 comment saying it no longer reproduces,
 issues 77 and 78 describing scanner serialization and a host-dependent `CHAR_MAX` in the external scanner,
 contributor concentration 141 commits by one maintainer.
 
@@ -805,8 +797,7 @@ per the skill's rule that a sparse tracker is not a hard failure.
    HC2 pass with bounded and fixed deviations (E2,
    E3),
    HC3 pass (E5),
-   HC4 pass with the
-   same patches (E2,
+   HC4 pass with the same patches (E2,
    E3),
    HC5 pass (E7),
    HC6 pass,
@@ -882,7 +873,7 @@ not only compiled.
 
 Upstream suites run:
 the `hcl-rs` workspace suite,
- 243 passed and 0 failed across 23 binaries at the patched revisions,
+243 passed and 0 failed across 23 binaries at the patched revisions,
 248 passed across 24 binaries with the added conformance test.
 The `tree-sitter-hcl` grammar suite was not run;
 its robustness was measured directly through the Rust binding instead,
@@ -895,42 +886,42 @@ Computed by `~/temp/agent/hcl-evaluator-2026-09-17/scripts/score.ts`.
 
 `hcl-edit` 0.9.7:
 SC1 4 high,
- SC2 2 high,
- SC3 4 high,
- SC4 1 high,
- SC5 3 medium,
- SC6 3 high,
- SC7 4 high,
- SC8 3 high,
+SC2 2 high,
+SC3 4 high,
+SC4 1 high,
+SC5 3 medium,
+SC6 3 high,
+SC7 4 high,
+SC8 3 high,
 SC9 4 medium.
 Earned 105 of 132,
- normalized 79.5.
+normalized 79.5.
 
 `tree-sitter-hcl` 1.1.0:
 SC1 1 high,
- SC2 3 medium,
- SC3 4 high,
- SC4 4 high,
- SC5 2 medium,
- SC6 2 medium,
- SC7 1 high,
- SC8 4 high,
+SC2 3 medium,
+SC3 4 high,
+SC4 4 high,
+SC5 2 medium,
+SC6 2 medium,
+SC7 1 high,
+SC8 4 high,
 SC9 2 medium.
 Earned 80 of 132,
- normalized 60.6.
+normalized 60.6.
 
 `hcl-rs` 0.19.8:
 SC1 4 high,
- SC2 1 high,
- SC3 1 high,
- SC4 0 high,
- SC5 3 medium,
- SC6 3 high,
- SC7 4 high,
- SC8 2 high,
+SC2 1 high,
+SC3 1 high,
+SC4 0 high,
+SC5 3 medium,
+SC6 3 high,
+SC7 4 high,
+SC8 2 high,
 SC9 2 medium.
 Earned 75 of 132,
- normalized 56.8.
+normalized 56.8.
 
 Rating justifications for the values that carry the decision:
 
@@ -966,7 +957,7 @@ Result:
 The order of the two non-recommended finalists is not stable:
 5 weight tests and 1 rating test swap `tree-sitter-hcl` and `hcl-rs`,
 namely lowering SC2 or SC3 to 1 or 2,
- lowering SC4 to 1,
+lowering SC4 to 1,
 and moving `tree-sitter-hcl`'s medium-confidence SC2 from 3 to 2.
 Those are exactly the criteria on which the two differ most,
 so the swap is expected rather than a sign of an unstable rubric.
@@ -989,14 +980,14 @@ five pure-Rust dependencies and zero `unsafe`;
 9934 readable lines;
 344064 bytes added;
 the same tree serves evaluation,
- formatting,
- managed edits,
- and the language server.
+formatting,
+managed edits,
+and the language server.
 
 Cons:
 32 files change on write-back until the two patches land;
 no error recovery,
- so a syntactically broken file yields one error and no tree;
+so a syntactically broken file yields one error and no tree;
 a process abort at nesting depth 5000 with no knob;
 a project whose commit history is 406 commits by one maintainer.
 
@@ -1004,20 +995,20 @@ a project whose commit history is 406 commits by one maintainer.
 
 Pros:
 the most robust parser measured,
- including on the input from its own open fuzzing issue;
+including on the input from its own open fuzzing issue;
 native error recovery;
 smallest binary addition at 184384 bytes;
 51 reverse dependencies and heavy editor use.
 
 Cons:
 accepts 5 invalid files,
- so it cannot be the validator;
+so it cannot be the validator;
 a C toolchain in the build,
- which is an open user question;
+which is an open user question;
 crates.io serves 1.1.0 while the repository tags v1.2.0;
 open issues on the external scanner;
 no comment-preserving write-back model,
- so managed edits and the formatter would be built twice.
+so managed edits and the formatter would be built twice.
 
 ### `hcl-rs` 0.19.8
 
@@ -1031,8 +1022,8 @@ Cons:
 12 of 21 semantic cases diverge from the reference;
 a panic on remainder by zero;
 numbers limited to `u64`,
- `i64`,
- and `f64` against a specification that requires at least 256-bit integers
+`i64`,
+and `f64` against a specification that requires at least 256-bit integers
 and infinities;
 no spans in evaluation errors;
 its formatter deletes every comment and is not idempotent;
@@ -1080,14 +1071,13 @@ Adjacent-pair reasons.
 
 Adopt `hcl-edit` 0.9.7 as meow's HCL front end:
 lexing,
- parsing,
- the comment-preserving tree,
- spans,
- and write-back.
+parsing,
+the comment-preserving tree,
+spans,
+and write-back.
 Carry it with the two verified patches
 (`data/hcl-edit-operator-decor.patch`,
- `data/hcl-edit-heredoc-dedent.patch`)
-until equivalent fixes land upstream,
+`data/hcl-edit-heredoc-dedent.patch`) until equivalent fixes land upstream,
 and re-run the 2246-file round-trip probe on every upgrade,
 which takes under a second in the container.
 Apply meow's own nesting pre-scan before handing bytes to the parser,
@@ -1099,8 +1089,8 @@ it remains the right thing for editors that already bundle it,
 and nothing here argues against that use.
 
 The evaluator,
- the function library,
- and the formatter are meow code,
+the function library,
+and the formatter are meow code,
 which the user's settled requirements already decided,
 and the design for each is in the accompanying appendix.
 
@@ -1110,8 +1100,8 @@ This report recommends;
 it does not adopt.
 Adoption needs a decision record under `doc/decision/`,
 created only after the user accepts or delegates the decision,
- per rule DRR.
+per rule DRR.
 One preference remains open and is asked in the appendix:
 patched dependency,
- owned parser,
- or unpatched dependency.
+owned parser,
+or unpatched dependency.

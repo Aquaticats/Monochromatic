@@ -3,8 +3,7 @@
 //! on top of the catalog library's version parser.
 //! Why:
 //! A refused version is replaced by the newest older release in the same caret class,
-//! so the update needs "newest first"
-//! ordering and the caret-compatibility test.
+//! so the update needs "newest first" ordering and the caret-compatibility test.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,7 +36,11 @@ use std::cmp::Ordering;
 /// ```ts
 /// import { ParsedVersion, compare_versions, parse_version } from 'monochromatic_dependency_catalog/version';
 /// ```
-use monochromatic_dependency_catalog::version::{ParsedVersion, compare_versions, parse_version};
+use monochromatic_dependency_catalog::version::{
+    ParsedVersion,
+    compare_versions,
+    parse_version,
+};
 
 /// Parses a full version;
 /// `None` when the text is not a version.
@@ -47,7 +50,10 @@ pub fn parsed(version: &str) -> Option<ParsedVersion> {
 
 /// Orders two version texts;
 /// text that is not a version sorts first.
-pub fn compare_texts(left: &str, right: &str) -> Ordering {
+pub fn compare_texts(
+    left: &str,
+    right: &str,
+) -> Ordering {
     return match (parsed(left), parsed(right)) {
         (Some(a), Some(b)) => compare_versions(&a, &b),
         (Some(_), None) => Ordering::Greater,
@@ -87,7 +93,10 @@ pub fn is_prerelease_text(version: &str) -> bool {
 /// ```ts
 /// export function caretCompatible({ version, candidate }): boolean
 /// ```
-pub fn caret_compatible(version: &str, candidate: &str) -> bool {
+pub fn caret_compatible(
+    version: &str,
+    candidate: &str,
+) -> bool {
     let (a, b) = match (parsed(version), parsed(candidate)) {
         (Some(first), Some(second)) => (first, second),
         _ => return false,
@@ -106,3 +115,21 @@ pub fn caret_compatible(version: &str, candidate: &str) -> bool {
     }
     return a.patch == b.patch;
 }
+
+/// What:
+/// `#[cfg(test)] mod version_order_tests;` declares the tests in `src/version_order_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the version ordering,"
+/// so the behavior of `version_order` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // version_order_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "version_order_tests.rs"]
+mod version_order_tests;

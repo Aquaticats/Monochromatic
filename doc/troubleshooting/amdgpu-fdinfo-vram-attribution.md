@@ -46,8 +46,7 @@ Surface patterns:
 
 ### Step 1: fdinfo memory keys describe one `drm_file`, not one file descriptor
 
-The contract is documented in [drm-usage-stats-rst] (quote confirmed 2026-10-30 via
-`agent-browser read`):
+The contract is documented in [drm-usage-stats-rst] (quote confirmed 2026-10-30 via `agent-browser read`):
 
 > Unique value relating to the open DRM file descriptor used to distinguish duplicated
 > and shared file descriptors.
@@ -55,8 +54,7 @@ The contract is documented in [drm-usage-stats-rst] (quote confirmed 2026-10-30 
 > usage statistics by using the above described criteria in order to associate data to
 > individual clients
 
-amdgpu prints the counters per `drm_file` in
-`drivers/gpu/drm/amd/amdgpu/amdgpu_fdinfo.c:58` ([pinned source]):
+amdgpu prints the counters per `drm_file` in `drivers/gpu/drm/amd/amdgpu/amdgpu_fdinfo.c:58` ([pinned source]):
 
 ```c
 void amdgpu_show_fdinfo(struct drm_printer *p, struct drm_file *file)
@@ -79,8 +77,7 @@ deduped totals as denominator:
 `gearlever` 125 MiB over 1 fd = 1.0x,
 `plasmashell` 2432 MiB over 3 fds = 3.0x,
 `firefox-bin` 907 MiB over 6 fds holding 2 clients = 3.0x,
-`equibop` 1169 MiB and
-`Xwayland` 920 MiB = about 4x.
+`equibop` 1169 MiB and `Xwayland` 920 MiB = about 4x.
 The factor tracks fds repeating the dominant client,
 not app behavior.
 
@@ -96,38 +93,29 @@ not app behavior.
 
 `kwin_wayland` reports 3620 MiB total of which 3446 MiB is `drm-shared-vram`:
 its handle table is mostly imports of client window buffers,
-which also appear in the
-owning apps' totals.
+which also appear in the owning apps' totals.
 The card arithmetic closes once:
-exclusive sum 2018 MiB plus about
-2302 MiB of unique shared buffers equals the 4320 MiB card counter,
-while
-`drm-purgeable-vram` across all clients is only about 55 MiB,
-so almost nothing is
-reclaimable cache.
+exclusive sum 2018 MiB plus about 2302 MiB of unique shared buffers equals the 4320 MiB card counter,
+while `drm-purgeable-vram` across all clients is only about 55 MiB,
+so almost nothing is reclaimable cache.
 
 ### Step 4: the compositor is invisible to unprivileged scans
 
 `kwin_wayland` runs non-dumpable (its `/proc/6397/fd` denies the owning user),
-so user-level walks attribute nothing to it while its imports inflate every other
-holder's shared column.
+so user-level walks attribute nothing to it while its imports inflate every other holder's shared column.
 Root reads see it;
 the harness below is run with `sudo` for
 that reason.
 
 ### Superseded reading from the 2026-10-30 session
 
-The first diagnosis blamed shared-buffer double counting alone and called
-`plasmashell` a 2.4 GiB holder.
-That is disproved by the fd-count factor match in
-Step 2 and by the GEM cross-check:
-deduped fdinfo totals match `amdgpu_gem_info`
-per-pid sums exactly (`plasmashell` 808 = 808,
+The first diagnosis blamed shared-buffer double counting alone and called `plasmashell` a 2.4 GiB holder.
+That is disproved by the fd-count factor match in Step 2 and by the GEM cross-check:
+deduped fdinfo totals match `amdgpu_gem_info` per-pid sums exactly (`plasmashell` 808 = 808,
 `ghostty` 498 = 498,
 `coolercontrol` 445 vs 442).
 A GEM-dump parser keyed to the most recently inserted
-pid also misattributed `kwin_wayland`'s 120 objects to `systemd-logind` (2344 MiB)
-and `Xwayland` (1502 MiB);
+pid also misattributed `kwin_wayland`'s 120 objects to `systemd-logind` (2344 MiB) and `Xwayland` (1502 MiB);
 the corrected parse and an independent `awk` agree on
 `kwin_wayland` 3618 MiB / 120 objects and `Xwayland` 227 MiB / 24 objects.
 
@@ -225,20 +213,16 @@ sudo cat /sys/kernel/debug/dri/1/amdgpu_gem_info | awk '
   `plasmashell` 808 / 113,
   `ghostty` 498 / 44).
 - Card arithmetic closes:
-  2018 MiB exclusive + about 2302 MiB unique shared = 4320 MiB
-  `mem_info_vram_used`.
-- A root GEM read attributes nothing to `systemd-logind` once blocks are keyed to their
-  own header pid,
+  2018 MiB exclusive + about 2302 MiB unique shared = 4320 MiB `mem_info_vram_used`.
+- A root GEM read attributes nothing to `systemd-logind` once blocks are keyed to their own header pid,
   so the "logind holds 2.3 GiB" reading disappears with the parse fix.
 
 ### Patterns that fail (dup-fd inflation)
 
 - The per-fd sum catalog in the Symptom section,
-  up to 4x overstatement per app and
-  8788 MiB against a 4320 MiB card.
+  up to 4x overstatement per app and 8788 MiB against a 4320 MiB card.
 - Any unprivileged attribution that reports a full picture:
-  `kwin_wayland` is missing
-  entirely (`/proc/6397/fd`:
+  `kwin_wayland` is missing entirely (`/proc/6397/fd`:
   `Permission denied`).
 
 ## Verified workarounds
@@ -248,20 +232,16 @@ sudo cat /sys/kernel/debug/dri/1/amdgpu_gem_info | awk '
 The harness above.
 Tradeoff:
 shared buffers still count in every holder's total,
-so
-holder sums still exceed card usage;
-use `total - shared` for exclusive holdings and
-accept that the unique shared size is not exported by the interface.
+so holder sums still exceed card usage;
+use `total - shared` for exclusive holdings and accept that the unique shared size is not exported by the interface.
 
 ### Cross-check with the root GEM dump and the card counter
 
 The `awk` line above plus `mem_info_vram_used`.
 Tradeoff:
 needs root,
-and per-pid handle
-tables include imported buffers,
-so per-pid sums double count shared buffers across
-holders;
+and per-pid handle tables include imported buffers,
+so per-pid sums double count shared buffers across holders;
 agreement with deduped fdinfo totals is the validation,
 not the raw sum.
 
@@ -277,11 +257,9 @@ and nothing else in the report changes.
 
 - Per-fd summing of `drm-resident-vram` or `drm-total-vram` (failing catalog).
 - `/sys/kernel/debug/dri/1/gem_names` for de-duplicating shared buffers:
-  it prints only
-  a header row here (`name size handles refcount`) because no legacy GEM flinks are used.
+  it prints only a header row here (`name size handles refcount`) because no legacy GEM flinks are used.
 - Unprivileged per-process attribution on a session whose compositor is non-dumpable.
-- A GEM-dump parser that keys object lines to the most recently inserted pid instead of
-  the current block header;
+- A GEM-dump parser that keys object lines to the most recently inserted pid instead of the current block header;
   it moved `kwin_wayland`'s 120 objects onto `systemd-logind`
   (2344 MiB) and `Xwayland` (1502 MiB).
 
@@ -291,30 +269,25 @@ Why the corrected holders hold what they hold (buffer sizes from `amdgpu_gem_inf
 `2160x3840x4 = 31.6 MiB` per full-screen RGBA layer on the 4K portrait outputs):
 
 - `kwin_wayland` 3618 MiB / 120 objects:
-  imports of visible window buffers plus its own
-  render targets;
+  imports of visible window buffers plus its own render targets;
   3446 MiB is shared with the apps that own the windows.
 - `plasmashell` 808 MiB / 113:
-  wallpaper and panels across four outputs (one 64 MiB
-  surface,
+  wallpaper and panels across four outputs (one 64 MiB surface,
   five 41 MiB layers,
   many small widget textures).
 - `ghostty` 498 MiB / 44:
   fourteen 31 MiB screen-sized render buffers plus atlas buffers.
   A throwaway 20x20 window measured 191 MiB including one 31 MiB buffer,
-  so ghostty
-  allocates screen-resolution targets regardless of window size.
+  so ghostty allocates screen-resolution targets regardless of window size.
 - `coolercontrol` 445 MiB / 31:
-  Qt 6 with `libQt6WebEngineWidgets` (embedded Chromium)
-  and Qt Quick;
+  Qt 6 with `libQt6WebEngineWidgets` (embedded Chromium) and Qt Quick;
   one 142 MiB texture (about 6100x6100 RGBA) plus six 31 MiB surfaces.
 - `firefox-bin` 302 MiB / 82:
   two 32 MiB surfaces plus many 2-8 MiB layer textures.
 - `equibop` 289 MiB / 59 (Electron):
   three 31 MiB surfaces plus textures.
 - `Xwayland` 227 MiB / 24:
-  X11 client surfaces at full scale (two 74 MiB buffers behind
-  the JetBrains Toolbox window).
+  X11 client surfaces at full scale (two 74 MiB buffers behind the JetBrains Toolbox window).
 - `music-player` 133 MiB / 15,
   `gearlever` 123 MiB / 14,
   `xwaylandvideobridge` 38 MiB / 8.
@@ -369,24 +342,20 @@ the objects below are the GEM inventory with named exports removed:
   seven 2 MiB,
   three 1 MiB.
 - `Xwayland`:
-  at the 19:50 inventory 227 MiB in 24 buffers (two 74 MiB glamor surfaces behind
-  the JetBrains Toolbox window,
+  at the 19:50 inventory 227 MiB in 24 buffers (two 74 MiB glamor surfaces behind the JetBrains Toolbox window,
   three 11.7,
   two 8.5,
   thirteen 2 MiB).
   fdinfo counted 114 MiB as multi-handle,
-  part of it shared between Xwayland's own
-  two drm clients,
+  part of it shared between Xwayland's own two drm clients,
   so its app-versus-compositor split is softer than the others.
-  By 19:52 the totals fell to 84 MiB with 43 MiB private when the Toolbox window
-  left the map.
+  By 19:52 the totals fell to 84 MiB with 43 MiB private when the Toolbox window left the map.
 - `gearlever` 4 MiB private (four tiny objects;
   its four 30.3 MiB window surfaces are all exported).
 - `xwaylandvideobridge` 21 MiB private:
   one 11.1 and five 2 MiB.
 
-The recurring 2 MiB class is the dominant count across apps (over 200 objects
-session-wide):
+The recurring 2 MiB class is the dominant count across apps (over 200 objects session-wide):
 small texture tiles and icons,
 cheap per object but numerous.
 
@@ -426,14 +395,12 @@ Direct cross-checks:
   2719 MiB (GTT-resident ones included).
   Named exports match the app-side shared columns:
   `plasmashell` 341 MiB in 29 buffers,
-  `ghostty` 125 MiB in 4 buffers of 31 MiB (its
-  window surfaces),
+  `ghostty` 125 MiB in 4 buffers of 31 MiB (its window surfaces),
   `firefox` 64 MiB in 2,
   `music-player` 61 MiB in 2,
   `coolercontrol` 62 MiB in 2,
   `xwaylandvideobridge` 17 MiB in 2.
-- Twenty unnamed 64 MiB buffers with four file references each (1280 MiB) sit in
-  kwin's handle tables:
+- Twenty unnamed 64 MiB buffers with four file references each (1280 MiB) sit in kwin's handle tables:
   per-output compositing buffers,
   not app imports.
 - Fence identifiers in that dump are fence context values,
@@ -446,8 +413,7 @@ Direct cross-checks:
 `amd-requested-vram` equals `drm-total-vram` for every client and `amd-evicted-vram`
 is 0 everywhere (requested sum 6343 MiB,
 evicted 0 MiB),
-with `drm-purgeable-vram`
-about 55 MiB.
+with `drm-purgeable-vram` about 55 MiB.
 Nothing is being displaced or reclaimed;
 usage falls only when a process releases buffers.
 
@@ -461,22 +427,18 @@ A 30-second sampler over 9 minutes (`/proc` fdinfo plus sysfs counters) shows:
   `equibop` 288,
   `plasmashell` 810).
 - A 442 MiB step down when the `coolercontrol` GUI exited,
-  matching its 445 MiB
-  holding exactly.
+  matching its 445 MiB holding exactly.
 - Activity-driven swings after that (`equibop` breathing 288 to 383 MiB,
-  card
-  3725 to 3989 MiB) with no monotonic growth:
+  card 3725 to 3989 MiB) with no monotonic growth:
   no leak,
   the usage tracks visible application activity.
 
 ## Session change recorded 2026-10-30
 
 `coolercontrol` now runs daemon-only by default:
-its autostart entry was moved to
-`~/.config/autostart/org.coolercontrol.CoolerControl.desktop.disabled` and the GUI
+its autostart entry was moved to `~/.config/autostart/org.coolercontrol.CoolerControl.desktop.disabled` and the GUI
 process was stopped,
-while `coolercontrold.service` stays enabled and active (fan
-curves are daemon-side).
+while `coolercontrold.service` stays enabled and active (fan curves are daemon-side).
 Card usage fell from 4169 MiB to 3725 MiB idle.
 The GUI can still be launched manually.
 
@@ -491,28 +453,23 @@ The GUI can still be launched manually.
   zero hits;
   no one is fixing anything here.
 - Prior art found by web search:
-  the [rework series] reworked amdgpu stat tracking and
-  clarified `drm-usage-stats.rst` in November 2024.
-  No tracker report of this consumer
-  misreading exists.
+  the [rework series] reworked amdgpu stat tracking and clarified `drm-usage-stats.rst` in November 2024.
+  No tracker report of this consumer misreading exists.
 
 ### The 6-constraint check
 
 1.  Is it upstream's fault?
     No. The kernel documents the per-client contract and the
     non-double-accounting requirement in [drm-usage-stats-rst];
-    the failure is in
-    consumers that aggregate per fd.
+    the failure is in consumers that aggregate per fd.
 2.  Can upstream fix it?
     Not applicable:
     nothing in the interface is broken.
-    An aggregate
-    key or client-name enforcement would be an extension,
+    An aggregate key or client-name enforcement would be an extension,
     not a fix.
 3.  Are they supporting this use case?
     Yes:
-    the doc states the output exists to enable
-    "top(1) like userspace monitoring tools".
+    the doc states the output exists to enable "top(1) like userspace monitoring tools".
 4.  Would the repo welcome our contribution?
     Not evaluated:
     nothing is being filed.
@@ -531,17 +488,14 @@ The durable artifact is this doc.
 
 ### Out-of-scope check
 
-`.out-of-scope/` was listed 2026-10-30 (`bun-install.md` through
-`typescript-project-references.md`);
+`.out-of-scope/` was listed 2026-10-30 (`bun-install.md` through `typescript-project-references.md`);
 no entry matches kernel GPU memory accounting.
 
 ### Risk to the poster
 
 Nothing is filed.
 If a future session drafts anything upstream,
-posting puts the
-poster's account in front of maintainers and trust or blocklist systems can follow a
+posting puts the poster's account in front of maintainers and trust or blocklist systems can follow a
 person beyond one repository;
 filing stays the poster's decision,
-and this doc's
-findings are reproducible without it.
+and this doc's findings are reproducible without it.

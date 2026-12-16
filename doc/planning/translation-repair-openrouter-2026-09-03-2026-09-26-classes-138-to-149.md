@@ -84,8 +84,7 @@ and all three pages read clean.
 
 hulicaijia30 (frozen `1f3d85c29`) SETTLED at 09:12 UTC in 100.6 min against hulicaijia29's 85.0,
 about 2.38 USD by the meters (Bedrock 23.14 to 21.98,
-OpenRouter 52.40 to 51.18)
-plus Hyper's whole balance (208 to 0).
+OpenRouter 52.40 to 51.18) plus Hyper's whole balance (208 to 0).
 Synthetic read dry throughout;
 Hyper read wet from the launch at 07:31 UTC and dry by 09:07 UTC.
 
@@ -217,8 +216,7 @@ deepseek-v4.1-flash and gemma-4-26b-a4b-it calling it an import from the ARCHIVE
 ### Class one hundred forty-eight: a Bedrock Gemma stream held in the provider's queue holds its round
 
 Between 06:05 and 06:55 UTC Bedrock's `google.gemma-4-e2b` went from a 1 s mean stream to 235,
-263 and 219 s
-in three of the five ten-minute windows,
+263 and 219 s in three of the five ten-minute windows,
 while `google.gemma-4-26b-a4b` on the same provider stayed at 1 s
 and every other model kept its own pace.
 The streams carry the same signature every time:
@@ -252,8 +250,7 @@ completions ran 25 to 304 s.
 No other model separates this way:
 DeepSeek V4.1 Flash,
 GLM-5.3-Flash,
-Kimi-K3 and Qwen3.8-27B complete
-healthy streams at 200 to 350 s,
+Kimi-K3 and Qwen3.8-27B complete healthy streams at 200 to 350 s,
 so a bound of this kind is per model,
 set from the model's own measurement.
 
@@ -632,8 +629,7 @@ XingZ6012 wrote its quotes curly (134 curly double marks and 108 curly apostroph
 yet two lines kept straight double quotes and two kept straight apostrophes:
 `"When a person dies, it is like water disappearing into water."`,
 `"take it slow"`,
-`it's the standard narrative` and `my body doesn't want to die.`
-They stood on archive paragraphs no lane rewrote,
+`it's the standard narrative` and `my body doesn't want to die.` They stood on archive paragraphs no lane rewrote,
 and the typography restoration reads only the text a lane replaced.
 Of the other latest read pages only XingZ60 mixed the two forms;
 shi_Yumiaoya's straight quotes are JSX string literals and must stay straight.
@@ -682,8 +678,7 @@ scope `pass-hulicaijia26`).
 
 ### What the page showed
 
-XingZ6012's second song credit shipped
-`<p style="text-align: end;">— Yuli【妄想症Paranoia】《Zero-Layer Prayer》</p>`:
+XingZ6012's second song credit shipped `<p style="text-align: end;">— Yuli【妄想症Paranoia】《Zero-Layer Prayer》</p>`:
 the title rendered,
 the Chinese title marks kept around it.
 《》 mean nothing in English prose,

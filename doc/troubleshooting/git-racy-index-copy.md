@@ -13,12 +13,10 @@ This record keeps the names of its time.
 
 Note 2026-11-09T16:47:44-05:00:
 these citations in this record name paths that no longer exist.
-`package/git-policy/cli/src/trust/fixture/built-racy-index-consumer.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/trust/fixture/built-racy-index-consumer.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 `package/git-policy/cli/src/trust/` is not in the tree;
 its files were deleted on 2026-10-13 in `642b6d72cb`.
-`package/git-policy/cli/src/policy-engine/index-file-timestamps.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/index-file-timestamps.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
 ## Symptom
 
@@ -123,8 +121,7 @@ so `is_racy_stat` returned false,
 and `git add --all -- <pathspecs>` against the private index skipped the edited file.
 Installing through a freshly written lock
 (`installIndex` in `commit-transaction-workspace.ts`,
- `installRecoveredIndex` in `commit-transaction-recovery-files.ts`)
-had the same effect on the real index.
+`installRecoveredIndex` in `commit-transaction-recovery-files.ts`) had the same effect on the real index.
 
 An earlier fixture draft was wrong about which paths it covered.
 Its commit scenarios committed a file that needed no fix,
@@ -236,8 +233,7 @@ await handle.utimes(atime, mtime);
 `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
-bins and trust
-workflow);
+bins and trust workflow);
 no file in the working tree carries it now.
 
 Tradeoffs:
@@ -310,8 +306,7 @@ so the release flushes the metadata it installs.
 Controls:
 
 - `landing::service_land::index_stat_tests::a_landing_installs_its_copy_with_the_live_index_times`
-  lands a batch whose refresh rewrites the copy and requires the installed index's mtime to be the
-  live index's.
+  lands a batch whose refresh rewrites the copy and requires the installed index's mtime to be the live index's.
 - `commit::an_exclusion_keeps_the_unselected_exact_path_out_of_the_commit` reads the installed
   index's time and the excluded file's bytes.
   Before the fix it failed one run in two in the container and never on the host,

@@ -22,11 +22,9 @@ responseEntry.textContent = ' ' + reply;
 
 The same displacement affected two more checkmarks in that reference source block.
 The emitted PDF still contained all three glyphs,
-but its extracted text did not retain their
-source-code positions.
+but its extracted text did not retain their source-code positions.
 This is a **text-extraction observation**,
-not a demonstrated visual
-PDF defect or loss of the runtime UI glyph.
+not a demonstrated visual PDF defect or loss of the runtime UI glyph.
 
 ## Root cause and boundary
 
@@ -49,16 +47,13 @@ The confirmed pipeline is:
         .await?;
     ```
 
-3.  `/home/user/temp/agent/promises-revision/verify-presentation.mjs:149-160`
-    calls `pdftotext -layout` on that PDF,
+3.  `/home/user/temp/agent/promises-revision/verify-presentation.mjs:149-160` calls `pdftotext -layout` on that PDF,
     removes whitespace,
-    and compares
-    source passages character-for-character against its independent DOM inventory.
+    and compares source passages character-for-character against its independent DOM inventory.
     This detects the glyph displacement even though source text is otherwise complete.
 
 No upstream source was modified.
-The agent-browser checkout's `origin` is
-`https://github.com/vercel-labs/agent-browser.git`;
+The agent-browser checkout's `origin` is `https://github.com/vercel-labs/agent-browser.git`;
 its `cli/Cargo.toml:3` identifies version 0.38.1.
 
 ## Verification
@@ -71,8 +66,7 @@ The failure listed only the `ui-source` passage
 after the scene's intentionally hidden labels received printable counterparts.
 
 `mise run probe:ticket-print-gap` located the first mismatch after 4,406 compacted characters.
-Removing only `✓` from both streams made all 9,146 remaining compacted source characters
-match in order.
+Removing only `✓` from both streams made all 9,146 remaining compacted source characters match in order.
 This is a positive control that the comparison can detect displacement
 without silently dropping the entire reference module.
 
@@ -127,23 +121,20 @@ No issue or comment is proposed because upstream responsibility is unproven.
 
 1.  **Upstream fault?**
     Not established.
-    CDP PDF generation and Poppler extraction are
-    different operations;
+    CDP PDF generation and Poppler extraction are different operations;
     the deciding positioning source has not been traced.
 2.  **Can upstream change it?**
     Possibly,
     but no specific upstream correction is identified.
 3.  **Supported use case?**
     agent-browser exposes PDF generation;
-    exact ordering in a
-    separate extractor is not established as its guarantee.
+    exact ordering in a separate extractor is not established as its guarantee.
 4.  **Would upstream welcome a contribution?**
     Not assessed because no fault is attributed.
 5.  **Likely fix?**
     No maintainer decision about this combined pipeline was found.
 6.  **Minimal compatible upstream fix prototyped?**
-    No. The verified change is in our
-    authored JavaScript source;
+    No. The verified change is in our authored JavaScript source;
     the upstream-fix gate does not activate while constraint 1 fails.
 
 There is no fileable upstream draft or additive comment from this evidence.

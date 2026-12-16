@@ -1,0 +1,24 @@
+Running as unit: run-p1396835-i1358599.scope; invocation ID: 9c5652cec1b9471285812fa625c8bbac
+Building workspace metadata entry `monochromatic-lint-closure`
+   Compiling dylint_linting v6.4.0
+error[E0603]: enum `ErrorOutputType` is private
+   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:794:66
+    |
+794 |         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
+    |                                                                  ^^^^^^^^^^^^^^^ private enum
+    |
+note: the enum `ErrorOutputType` is defined here
+   --> /home/user/.rustup/toolchains/nightly-2026-11-29-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_session/src/config.rs:44:21
+    |
+ 44 | use crate::output::{ErrorOutputType, OutputType, OutputTypes, ResolveDocLinks};
+    |                     ^^^^^^^^^^^^^^^
+help: consider importing this enum instead
+    |
+794 -         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
+794 +         rustc_session::EarlyDiagCtxt::new(rustc_session::output::ErrorOutputType::default());
+    |
+
+For more information about this error, try `rustc --explain E0603`.
+error: could not compile `dylint_linting` (lib) due to 1 previous error
+Error: Error: `cargo` command failed; the full command can be found in `/home/user/temp/agent/temporary-folder-links/414053c9c8b3/.tmpHmGhM1`
+lint:monochromatic-lint: the Dylint driver warm step exited 1; the lint run continues, and the closure rule reports the gap it meets beside its findings

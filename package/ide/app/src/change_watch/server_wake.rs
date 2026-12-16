@@ -1,7 +1,6 @@
 //! The watch thread's part for the language servers on each wake:
 //!  the feed being set or cleared,
-//!  removed
-//! folders,
+//!  removed folders,
 //!  finished scans,
 //!  and starting the next scan on its own thread.
 
@@ -11,9 +10,22 @@
 ///  and the shared state.
 use super::{
     record::wake,
-    server_scan::{Scan, bases, scan},
-    server_watch::{ServerWatches, forget_below},
-    shared::{ServerChange, ServerChangeKind, ServerRequests, Shared, lock},
+    server_scan::{
+        Scan,
+        bases,
+        scan,
+    },
+    server_watch::{
+        ServerWatches,
+        forget_below,
+    },
+    shared::{
+        ServerChange,
+        ServerChangeKind,
+        ServerRequests,
+        Shared,
+        lock,
+    },
 };
 /// What:
 ///  ordered sets of owned paths;
@@ -29,9 +41,19 @@ use super::{
 /// ```
 use std::{
     collections::BTreeSet,
-    path::{Path, PathBuf},
-    sync::{Arc, Mutex, mpsc::SyncSender},
-    thread::{self, JoinHandle},
+    path::{
+        Path,
+        PathBuf,
+    },
+    sync::{
+        Arc,
+        Mutex,
+        mpsc::SyncSender,
+    },
+    thread::{
+        self,
+        JoinHandle,
+    },
 };
 /// The queue into the language worker,
 ///  for the creations a newly watched folder may have missed.
@@ -121,11 +143,9 @@ fn spawn_scan(
 }
 
 /// Replace what was known below the scanned folder with what the scan found.
-///  Files in folders that had
-/// no watch before,
+///  Files in folders that had no watch before,
 ///  or only a provisional one whose events were held back,
-///  appeared without any event
-/// the servers heard,
+///  appeared without any event the servers heard,
 ///  so they hear about them as created.
 fn apply_scan(
     servers: &mut ServerWatches,

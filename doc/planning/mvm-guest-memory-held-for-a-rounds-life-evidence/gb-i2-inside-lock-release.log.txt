@@ -1,0 +1,6 @@
+hostname mvm-gb-i2
+PRETTY_NAME=Ubuntu 24.04.4 LTS
+6.8.0-136-generic
+2
+MemTotal 7937936 kB
+2

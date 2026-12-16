@@ -78,8 +78,7 @@ Cargo check and release Clippy passed.
 The Rust and Markdown lint passed after wrapping the new comments;
 an existing `rust/avoidable-closure` warning remains in `src/update_routing.rs`.
 
-The privileged nextest test
-`pin_tests::application_watcher_covers_named_targets_and_future_ghostty`
+The privileged nextest test `pin_tests::application_watcher_covers_named_targets_and_future_ghostty`
 passed against disposable cgroups.
 It verified the release and Nightly marks for TCP and UDP over IPv4 and IPv6,
 ESR and unrelated cgroups staying unmarked,
@@ -108,11 +107,9 @@ the page title `Example Domain`,
 and the page's rendered body text.
 The captured screenshot displayed that text.
 
-`ss --tcp --numeric --processes --extended state established` showed an actual Firefox HTTPS socket
-with `fwmark:0x64`,
+`ss --tcp --numeric --processes --extended state established` showed an actual Firefox HTTPS socket with `fwmark:0x64`,
 the configured mark `100`.
-A route lookup for that socket's IPv6 peer with mark `100`
-selected `wlp9s0` and table `52000`.
+A route lookup for that socket's IPv6 peer with mark `100` selected `wlp9s0` and table `52000`.
 The IPv4 route lookup with the same mark selected that interface and table too.
 This verifies the running browser's clearnet exemption while the tunnel remains active.
 

@@ -13,6 +13,22 @@
 export type CheckKind = 'rust' | 'typescript';
 
 /**
+ One `mise` task as `mise tasks ls --all --json` lists it, reduced to the two things the checks are found by: its
+ name and the commands it runs.
+ */
+export type ListedTask = {
+  /**
+   Full task name, for example `//package/git-policy/cli.fuzz:lint:types`.
+   */
+  readonly name: string;
+  /**
+   What the task runs: the shell it runs with and every line of its `run`, joined by newlines; empty for a task that
+   names none, such as one that only declares `depends`.
+   */
+  readonly command: string;
+};
+
+/**
  One check of one package, run through the package's own `mise` task.
  */
 export type PackageCheck = {
@@ -29,16 +45,67 @@ export type PackageCheck = {
    */
   readonly task: string;
   /**
-   Longest the task may run before it is stopped, in milliseconds.
+   Longest the task may run before it is stopped, in milliseconds, which also bounds the build that runs before it.
    */
   readonly timeoutMs: number;
+  /**
+   The build that runs before this check, with why it runs; absent when the check reads no file its package builds.
+   */
+  readonly build?: {
+    /**
+     Name of the task that builds what the check reads, for example `build`.
+     */
+    readonly task: string;
+    /**
+     What the check reads that only a build writes, which is why the build runs.
+     */
+    readonly reason: string;
+    /**
+     The package's own task that runs that build and then this check, read from its task listing; absent when the package
+     declares none, and then the build and the check run as two commands.
+     */
+    readonly combinedTask?: string;
+  };
 };
 
 /**
  How a check ended: `passed`, `failed` (a nonzero exit before the time bound), `timed-out` (stopped at the time bound,
- which says nothing about the package), or `not-run` (the pass ran out of time before it started, or it could not start).
+ which says nothing about the package unless it printed an error first), `build-failed` (the build the check runs before
+ itself failed, so the check never ran; only a check whose package declares no combined task can end this way), or
+ `not-run` (the pass ran out of time before it started, or it could not start).
  */
-export type CheckStatus = 'failed' | 'not-run' | 'passed' | 'timed-out';
+export type CheckStatus = 'build-failed' | 'failed' | 'not-run' | 'passed' | 'timed-out';
+
+/**
+ How the build a check runs before itself ended.
+ */
+export type CheckBuildOutcome = 'built' | 'failed' | 'timed-out';
+
+/**
+ What a build a check runs before itself did, which a person reads to tell a build that failed from a check that
+ failed.
+
+ A check whose package declares the combined task reports none of this: the one command it runs builds and then type
+ checks, so a nonzero exit of it says that one of the two failed and never which one.
+ */
+export type CheckBuild = {
+  /**
+   The command, as a person types it at the repository root.
+   */
+  readonly command: string;
+  /**
+   How it ended.
+   */
+  readonly outcome: CheckBuildOutcome;
+  /**
+   Seconds it ran.
+   */
+  readonly seconds: number;
+  /**
+   The first error the build printed, absent when no line of its output starts one.
+   */
+  readonly firstError?: FirstError;
+};
 
 /**
  The first error a failed check printed.
@@ -75,9 +142,14 @@ export type CheckResult = {
    */
   readonly seconds: number;
   /**
-   The first error of a failed check, absent for any other status and for a failure that printed none.
+   The first error a failed check printed, and the first error a check printed before its time bound stopped it; absent
+   for a pass, for a check that never ran, and for a failure or a stop that printed none.
    */
   readonly firstError?: FirstError;
+  /**
+   The build that ran before this check, absent when the check reads no file its package builds.
+   */
+  readonly build?: CheckBuild;
 };
 
 /**
@@ -100,6 +172,10 @@ export type CheckOutcome = {
    The first error the check printed, absent when no line of its output starts one.
    */
   readonly firstError?: FirstError;
+  /**
+   The build that ran before this command, absent when the command is no check of a package that needs one.
+   */
+  readonly build?: CheckBuild;
 };
 
 /**
@@ -224,13 +300,45 @@ export type GhResult = {
 };
 
 /**
+ One TypeScript file of a package, by repository-relative path, with its text.
+ */
+export type PackageSourceFile = {
+  /**
+   Repository-relative path of the file.
+   */
+  readonly path: string;
+  /**
+   Text of the file.
+   */
+  readonly text: string;
+};
+
+/**
+ A package's own declaration and TypeScript files, which decide whether its check reads a file the package builds.
+ */
+export type PackageSources = {
+  /**
+   Text of the package's `package.json`, empty when it holds none.
+   */
+  readonly declaration: string;
+  /**
+   Each of the package's own TypeScript files.
+   */
+  readonly sources: readonly PackageSourceFile[];
+};
+
+/**
  The outside world the package checks act on, beside the effects of the update itself.
  */
 export type CheckEffects = {
   /**
-   Names of every task of every package, as `mise tasks ls --all` prints them (`//package/x/y:task`).
+   Every task of every package, as `mise tasks ls --all --json` lists them (`//package/x/y:task`).
    */
-  readonly listCheckTaskNames: () => Promise<readonly string[]>;
+  readonly listTasks: () => Promise<readonly ListedTask[]>;
+  /**
+   A package's own declaration and TypeScript files, read to decide whether its check reads a file it builds.
+   */
+  readonly readPackage: (directory: string,) => Promise<PackageSources>;
   /**
    Runs one check within its time bound and reports how it ended.
    */

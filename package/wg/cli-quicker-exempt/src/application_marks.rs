@@ -5,8 +5,7 @@
 //! so it stays attached only while the scan still selects its cgroup:
 //! a name-selected cgroup whose application has gone is no evidence of an application,
 //! and its traffic belongs in the tunnel like every other cgroup's.
-//! Keeping the mark because the cgroup directory still exists
-//! left the bypass on a cgroup whose application had exited
+//! Keeping the mark because the cgroup directory still exists left the bypass on a cgroup whose application had exited
 //! and the report that its mark was not attached said the opposite of the truth.
 
 /// The scan's answer about which cgroups carry the mark.
@@ -34,7 +33,11 @@ pub struct MarkDecision {
 ///
 /// The decision reads only the scan and the attached paths,
 /// so it can be tested without a cgroup filesystem and without the kernel's mark.
-pub fn decide_marks(attached: &[PathBuf], scan: &ApplicationScan, reported: &[PathBuf]) -> MarkDecision {
+pub fn decide_marks(
+    attached: &[PathBuf],
+    scan: &ApplicationScan,
+    reported: &[PathBuf],
+) -> MarkDecision {
     let mut decision = MarkDecision::default();
     for path in attached {
         if scan.targets.contains(path) {
@@ -55,7 +58,10 @@ pub fn decide_marks(attached: &[PathBuf], scan: &ApplicationScan, reported: &[Pa
 /// The reports that still apply:
 /// a cgroup the scan selects again is no longer a name without its program,
 /// so a later loss of the application is reported again instead of staying silent.
-pub fn reports_that_still_apply(reported: &[PathBuf], scan: &ApplicationScan) -> Vec<PathBuf> {
+pub fn reports_that_still_apply(
+    reported: &[PathBuf],
+    scan: &ApplicationScan,
+) -> Vec<PathBuf> {
     let mut still: Vec<PathBuf> = Vec::new();
     for cgroup in reported {
         if scan.without_application.contains(cgroup) {

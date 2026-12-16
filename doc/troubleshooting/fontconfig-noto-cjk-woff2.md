@@ -31,8 +31,7 @@ The exact Serif guard branch was not instrumented.
 
 ### Fontconfig hands the file to FreeType
 
-`fc-scan/fc-scan.c:162-166` in Fontconfig tag `2.17.0`
-passes every non-directory input to `FcFileScan`:
+`fc-scan/fc-scan.c:162-166` in Fontconfig tag `2.17.0` passes every non-directory input to `FcFileScan`:
 
 ```c
 for (; i < argc; i++) {
@@ -100,8 +99,7 @@ write_buf( FT_Byte**  dst_bytes,
 ```
 
 The same file also defines `MAX_SFNT_SIZE` as 64 MiB at
-`src/sfnt/sfwoff2.c:40-41` and uses it to reject allocation bombs later in
-`woff2_open_font`.
+`src/sfnt/sfwoff2.c:40-41` and uses it to reject allocation bombs later in `woff2_open_font`.
 The older 30 MiB write cap remains the first effective ceiling.
 Git history shows `WOFF2_DEFAULT_MAX_SIZE` has remained unchanged since 2019,
 while commit `336503df` added the 64 MiB allocation-bomb cap in 2023.
@@ -140,8 +138,7 @@ NotoSansCJK-wght-400-900.ttf.woff2 8 broken table
 NotoSerifCJK-wght-400-900.ttf.woff2 8 broken table
 ```
 
-The trace accepts both WOFF2 headers and prints
-`WOFF2 collection directory is valid` before reconstruction.
+The trace accepts both WOFF2 headers and prints `WOFF2 collection directory is valid` before reconstruction.
 For Noto Sans CJK,
 the last successful trace event computes the checksum of the 14,254,066-byte `gvar` table.
 The next source operation writes that table;

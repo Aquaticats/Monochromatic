@@ -42,8 +42,7 @@ These observations use different requests and are not a controlled bandwidth ben
 
 The first build was stopped by sending SIGTERM to its `rpm-ostree` PID.
 The build exited `143`.
-Only after it ended was the optional mirror selection added to
-`package/vm-builder/cli/Containerfile`.
+Only after it ended was the optional mirror selection added to `package/vm-builder/cli/Containerfile`.
 The default remains `FEDORA_DIRECT_MIRROR=false`.
 When enabled,
 the Containerfile replaces only the Fedora release and updates metalink lines with direct base URLs,

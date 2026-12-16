@@ -1,0 +1,107 @@
+# The ZFS route's host setup, real-pool measurement and image build are the agent's act
+
+Recorded 2026-11-26T01:20-05:00.
+The owner decided this on 2026-11-26,
+answering three questions put through the question tool.
+
+## Why it was asked
+
+The checkout migration of plan steps 12,
+18 and 19 was already the agent's act by the owner's answer of 2026-11-24
+(`cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
+"Who runs the checkout migration").
+Every other change the route makes to this machine was kept for the owner
+by the designs' own wording ("the owner's act on the owner's authorisation,
+never a step's"),
+and no recorded failure stood behind that wording.
+The owner asked why those steps were theirs when the agent could do them.
+
+## The host setup
+
+The question named the `zfs allow` grants for the account,
+the boot and shutdown units,
+the ZED hook in `/etc/zfs/zed.d`,
+the immutable flag on the root-mode entry,
+`sanoid.conf`,
+and the snapshot properties on other datasets.
+The owner answered "You apply,
+logged (Recommended)".
+
+So the agent runs each with sudo once its step is wired and proven in a guest,
+and records the exact command,
+its output and how to undo it in that step's record.
+`doctor` still prints each command,
+so a person on another machine can run it themselves.
+
+## The real-pool measurement and the image build
+
+The question named step 22's storage half
+(clone adds and removals measured on the real pool after the migration,
+read-only measurements first) and step 23's custom CachyOS guest image,
+whose build may need loop devices or `pacstrap` on the host.
+The owner answered "You run both (Recommended)".
+
+So the agent runs both,
+logging what each touched;
+the measurement creates and destroys only worktree datasets the route itself made.
+
+## The moments everything stops
+
+The migration runs while no process has the checkout open,
+which means every Claude Code and Pi session is stopped,
+and the boot units' last control needs this machine rebooted.
+The owner answered "You pick,
+I prepare (Recommended)".
+
+So before each,
+the agent commits and pushes everything,
+checks that no other session is mid-work,
+and tells the owner the moment is ready;
+the owner chooses it,
+and the agent runs the migration on the owner's word.
+A reboot stays the owner's to choose,
+because it ends every session and the desktop,
+and because a reboot on this machine's SSD can make uncommitted data unreadable.
+
+## What this changes
+
+The plan's steps 19,
+20,
+22 and 23 said these were the owner's act;
+each now cites this record.
+
+## Two answers of 2026-12-07 (recorded 2026-12-07T11:19:39-05:00)
+
+Put through the question tool by the coordinating session,
+which works under the owner's rule "No sudo".
+
+The first asked which holds for the host-setup commands this record names,
+the agent running them with `sudo` or the owner running them from a runbook.
+The owner answered "Agent runs them (Recommended)".
+So the agent runs only the host-setup commands this record names,
+with `sudo --non-interactive`,
+each logged with its output and its undo;
+every other command stays without `sudo`.
+
+The second asked who stops every Claude Code and Pi session before the checkout migration,
+which this record's section "The moments everything stops" leaves unsaid.
+The owner answered "You stop them (Recommended)".
+So the agent says that everything is committed and pushed and lists what still runs;
+the owner closes each session;
+the agent confirms that no process holds the checkout and then runs the migration.
+
+## Starting the ZFS event daemon at cutover, recorded 2026-12-13T17:50:29+00:00
+
+The owner chose the agent to enable `zfs-zed.service` in the maintenance window the owner chooses.
+First verify delivery in the guest and review the installed event scripts on the workstation.
+Record the service's existing state and the start,
+check a real request through the installed handler,
+and restore the previous state if the start or delivery fails.
+The owner still chooses when to close sessions and whether to reboot.
+
+The owner started the window on 2026-12-13.
+The agent enabled ZED,
+verified a real mount and unmount and kept the service enabled.
+The [workstation record](../runbook/zfs-checkout-migration-and-boot-setup.md#workstation-cutover-on-2026-12-13)
+covers the two retained recovery sources and the exact scope of the owner's cleanup decision.
+The reboot remains a separate choice.

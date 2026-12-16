@@ -16,7 +16,7 @@ export const MAX_ADDRESSES_PER_HOST = 64;
 
  About 4 times the 92 distinct addresses measured on 2026-10-31,
  and 2.9 times the 132 answered ones.
- Every address beyond it gets no rule and is named in the loud report.
+ Every address beyond it gets no rule and is counted in the loud report.
  */
 export const MAX_ADDRESSES_TOTAL = 384;
 

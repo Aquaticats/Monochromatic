@@ -1,5 +1,10 @@
 # A test that pins a child's whole environment depends on the harness that started it
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 ## Symptom
 
 `mise run //package/linter/monochromatic-lint:test` failed one control and skipped the rest of the run:
@@ -32,8 +37,7 @@ put the variable in the test process:
     and mise exports it for every task.
     `mise exec -- printenv RUSTUP_TOOLCHAIN` answers `nightly-2026-11-08`;
     a shell outside mise has no value.
-2.  `$CARGO_HOME/config.toml` sets `[build]` `build-dir` to
-    `"/var/mnt/encrypted/cargo-build/{workspace-path-hash}"`,
+2.  `$CARGO_HOME/config.toml` sets `[build]` `build-dir` to `"/var/mnt/encrypted/cargo-build/{workspace-path-hash}"`,
     the shared build folder of [the host cache decision][build-dir-host-cache].
 3.  Every `cargo` mise runs is the launcher `cargo-shadow`.
     When its caller set no `CARGO_BUILD_BUILD_DIR`,

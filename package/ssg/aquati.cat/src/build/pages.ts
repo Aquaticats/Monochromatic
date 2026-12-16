@@ -15,8 +15,14 @@ import {
 import type { Post, } from '../lib/content.ts';
 import type { Logger, } from '../lib/types.ts';
 import { indexPage, } from '../page/index.ts';
+import { INTERESTING_SITES_PAGE_NAME, } from '../lib/interesting-sites-page-name.ts';
+import {
+  interestingSitesPage,
+  refusePostNamedLikeTheSitesPage,
+} from '../page/interesting-sites.ts';
 import { langPage, } from '../page/lang.ts';
 import { namePage, } from '../page/name.ts';
+import { notFoundPage, } from '../page/not-found.ts';
 import { postPage, } from '../page/post.ts';
 import { tagPage, } from '../page/tag.ts';
 import { writePage, } from './write-page.ts';
@@ -78,6 +84,8 @@ export async function generatePages(
    Distinct post slugs serving as the index for cross-locale write fan-out.
    */
   const names = Object.keys(byName,);
+  // The sites page shares the posts' folder, so a post of its name would be written over it.
+  refusePostNamedLikeTheSitesPage(names,);
 
   /**
    Locale each post slug has a translation in.
@@ -96,6 +104,26 @@ export async function generatePages(
     );
 
   /**
+   Titles each post slug carries in each language, so a page for a post with no
+   translation can link the languages it does exist in by title.
+   */
+  const translationsByName = Object.fromEntries(
+    Object.entries(byName,)
+      .map(function pickTranslations([name, namePosts,],) {
+        return [
+          name,
+          namePosts.map(function translationOf(p,) {
+            return {
+              lang: p.lang,
+              title: p.data
+                .title,
+            };
+          },),
+        ] as const;
+      },),
+  );
+
+  /**
    Flat list of write promises gathered before the single Promise.all flush at the end.
    */
   const writes = [
@@ -105,6 +133,12 @@ export async function generatePages(
         langs: validLangs,
         canonicalUrl: `${siteUrl}/`,
       },),
+    },),
+    // The server answers every missing address with this one file and no locale
+    // of its own, so it is written once beside the root index and never per language.
+    writePage({
+      relativePath: '404.html',
+      content: notFoundPage({ canonicalUrl: `${siteUrl}/404.html`, },),
     },),
     ...validLangs.flatMap(function langWrites(lang,) {
       /**
@@ -123,6 +157,13 @@ export async function generatePages(
             lang,
             posts: langPosts,
             canonicalUrl: `${siteUrl}/${lang}/`,
+          },),
+        },),
+        writePage({
+          relativePath: `${lang}/${INTERESTING_SITES_PAGE_NAME}.html`,
+          content: interestingSitesPage({
+            lang,
+            canonicalUrl: `${siteUrl}/${lang}/${INTERESTING_SITES_PAGE_NAME}`,
           },),
         },),
         ...names.map(function postWrite(name,) {
@@ -146,6 +187,8 @@ export async function generatePages(
               ...(html !== undefined ? { renderedHtml: html, } : {}),
               canonicalUrl: `${siteUrl}/${lang}/${name}`,
               availableInLangs: availableLangsByName[name]
+                ?? [],
+              translations: translationsByName[name]
                 ?? [],
             },),
           },);

@@ -89,8 +89,7 @@ Removing the obsolete extension entry does not remove native bypass or its fixed
 
 ### Interpreting a low operation score
 
-The 2026-10-19 scoped-commit incident receives scores
-`approve: 0.56`,
+The 2026-10-19 scoped-commit incident receives scores `approve: 0.56`,
 `deny: 0.38`,
 `unknown: 0.06`.
 The previous unconditional `0.6` floor caused the escalation.
@@ -159,8 +158,7 @@ The payload audit detects omitted members and substituted IDs,
 and its exclusion detector has positive controls.
 
 Fixtures remain under `${HOME}/temp/agent/pi-configured-progress-*`;
-helper scripts and audit receipts remain under
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018`.
+helper scripts and audit receipts remain under `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018`.
 The fixture uses Bash for both members;
 it does not replace the full original process/Bash replay or final post-lint verification.
 Raw stderr remains retained separately from the tool-result assertions.

@@ -1,12 +1,10 @@
 //! Batch preparation for the Search index:
-//! everything about a group of new tracks that can be computed without
-//! touching the index.
+//! everything about a group of new tracks that can be computed without touching the index.
 //!
 //! What:
 //! `prepare_batch` normalizes each title,
 //! counts its UTF-16 length,
-//! collects the first-character and
-//! first-two-character keys of its word starts,
+//! collects the first-character and first-two-character keys of its word starts,
 //! and notes which top-level folders it names.
 //! Why:
 //! D112 appends tracks under a write lock that holds only the push,
@@ -26,7 +24,10 @@
 use std::collections::HashMap;
 
 /// Imports the text arena and the title normalization that fill it.
-use crate::search_index_text::{TextArena, normalize_title_into};
+use crate::search_index_text::{
+    TextArena,
+    normalize_title_into,
+};
 /// Imports the characters that separate words in a name.
 use crate::search_matcher::WORD_SEPARATORS;
 /// Imports the title that a track shows.
@@ -48,8 +49,7 @@ pub(crate) const UNFILED_PREFIX: &str = "Unfiled/";
 ///       The index lists each folder once;
 /// the flag decides,
 /// for a folder named `Unfiled`,
-/// whether it is a real
-///  folder or the root-level group's namesake.
+/// whether it is a real folder or the root-level group's namesake.
 #[derive(Debug)]
 pub(crate) struct FolderSighting {
     /// First path segment of at least one track with two or more segments.
@@ -65,8 +65,7 @@ pub(crate) struct FolderSighting {
 /// Why:
 ///       Holding the arenas,
 /// lengths,
-/// sorted key lists and folder notes lets the index append in time proportional
-///  to a copy,
+/// sorted key lists and folder notes lets the index append in time proportional to a copy,
 /// not to normalization.
 #[derive(Debug)]
 pub(crate) struct PreparedBatch {
@@ -93,14 +92,18 @@ pub(crate) struct PreparedBatch {
 }
 
 /// What:
-///      `fn push_word_start_keys(norm: &str, local: u32, firsts: &mut Vec<char>, pairs: &mut Vec<(char, char)>, ...)`.
+///      `fn word_start_keys(norm: &str, firsts: &mut Vec<char>, pairs: &mut Vec<(char, char)>)`.
 ///  Lists the distinct word-start keys of one normalized title.
 /// Why:
 ///       A query term can match only where a word starts,
 /// so a track belongs in the bucket of each first character
 ///  and first character pair found at a word start.
 /// A separator never starts a bucket key.
-fn word_start_keys(norm: &str, firsts: &mut Vec<char>, pairs: &mut Vec<(char, char)>) {
+fn word_start_keys(
+    norm: &str,
+    firsts: &mut Vec<char>,
+    pairs: &mut Vec<(char, char)>,
+) {
     firsts.clear();
     pairs.clear();
     let mut previous: Option<char> = None;
@@ -133,8 +136,7 @@ fn word_start_keys(norm: &str, firsts: &mut Vec<char>, pairs: &mut Vec<(char, ch
 /// Why:
 ///       The folder index drops empty,
 /// `.` and `..` segments before it decides where a track lives,
-/// so the batch
-///  must drop them too to find the same folder.
+/// so the batch must drop them too to find the same folder.
 pub(crate) fn folder_of(display_path: &str) -> (Option<&str>, usize) {
     let mut first: Option<&str> = None;
     let mut count: usize = 0;
@@ -177,7 +179,10 @@ fn key_of<K: Copy, V>(entry: &(K, V)) -> K {
 /// ```ts
 /// const bySightedName = (left: FolderSighting, right: FolderSighting): number => compare(left.name, right.name);
 /// ```
-fn by_sighted_name(left: &FolderSighting, right: &FolderSighting) -> std::cmp::Ordering {
+fn by_sighted_name(
+    left: &FolderSighting,
+    right: &FolderSighting,
+) -> std::cmp::Ordering {
     return left.name.cmp(&right.name);
 }
 
@@ -238,7 +243,10 @@ pub(crate) fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch
     by_pair.sort_by_key(key_of);
     let mut sightings: Vec<FolderSighting> = Vec::with_capacity(folders.len());
     for (name, nested_or_prefixed) in folders {
-        sightings.push(FolderSighting { name, nested_or_prefixed });
+        sightings.push(FolderSighting {
+            name,
+            nested_or_prefixed,
+        });
     }
     sightings.sort_by(by_sighted_name);
     return PreparedBatch {

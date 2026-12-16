@@ -1,0 +1,1 @@
+pushed <round folder>/keep/logs/inside-standing-run2/subject.tar.gz -> /mnt/shared/subject.tar.gz in VM yq-ins-r2-1400

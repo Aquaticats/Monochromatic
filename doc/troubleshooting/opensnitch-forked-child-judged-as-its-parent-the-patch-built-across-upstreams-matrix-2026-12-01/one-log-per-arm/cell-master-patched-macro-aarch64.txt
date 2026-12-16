@@ -1,0 +1,15 @@
+tag      master
+variant  patched
+cell     macro-aarch64
+cwd      /home/ubuntu/xp/work/master-patched/ebpf_prog
+command  make KERNEL_VER=6.0 KERNEL_DIR=/home/ubuntu/xp/kern/a-aarch64/linux-6.0 KERNEL_HEADERS=/home/ubuntu/xp/kern/a-aarch64/linux-6.0 ARCH=arm64 KERNEL_ARCH=aarch64 CC="clang -D__aarch64__"
+----
+[...]
+clang: error: unsupported option '-mbranch-protection=' for target 'x86_64-pc-linux-gnu'
+[...]
+KERNEL_ARCH    = aarch64
+EXTRA_FLAGS    = -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -mbranch-protection=standard
+clang -D__aarch64__ -I. -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/ -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/include -include /home/ubuntu/xp/kern/a-aarch64/linux-6.0/include/linux/kconfig.h -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/include -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/include/uapi -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/include/generated/uapi -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/generated -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/uapi -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/uapi -I/home/ubuntu/xp/kern/a-aarch64/linux-6.0/tools/testing/selftests/bpf/ -D__KERNEL__ -D__BPF_TRACING__ -Wno-unused-value -Wno-pointer-sign -D__TARGET_ARCH_arm64 -Wno-compare-distinct-pointer-types -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -mbranch-protection=standard -Wunused -Wno-unused-value -Wno-gnu-variable-sized-type-not-at-end -Wno-address-of-packed-member -Wno-tautological-compare -Wno-unknown-warning-option -fno-stack-protector -g -O2 -emit-llvm -c opensnitch-dns.c
+clang: error: unsupported option '-mbranch-protection=' for target 'x86_64-pc-linux-gnu'
+make: *** [Makefile:98: opensnitch-dns.bc] Error 1
+exit 2

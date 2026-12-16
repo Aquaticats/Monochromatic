@@ -19,7 +19,11 @@
 // ```
 use std::fs;
 // Imports `std::os::unix::fs::{PermissionsExt, symlink}`.
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt, symlink};
+use std::os::unix::fs::{
+    OpenOptionsExt,
+    PermissionsExt,
+    symlink,
+};
 use std::process::Command;
 // Imports `std::path::{Path, PathBuf}`.
 // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
@@ -29,7 +33,10 @@ use std::process::Command;
 // ```ts
 // // TS has one type for this: string
 // ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 // Imports `std::time::{Duration, Instant}`.
 // What:     `Duration` is a length of time and `Instant` a point on the monotonic clock (siblings: the wall-clock `SystemTime`).
 // Why:      Spacing between requests is a length of time, measured on a clock that never jumps back.
@@ -38,14 +45,42 @@ use std::path::{Path, PathBuf};
 // ```ts
 // // TS has one type for this: T[] / Set / Map / number
 // ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+// Imports `crate::constants::WARNING_LEAD`: the text every warning this crate prints begins with, which this file builds the
+// line it looks for from instead of typing the words.
+use crate::constants::WARNING_LEAD;
 
 // Imports `crate::git_base::resolve_trust_base_with`.
 use crate::git_base::resolve_trust_base_with;
 // Imports `crate::git_differential_tests::{Fixture, TO...`.
-use crate::git_differential_tests::{Fixture, TOPIC_TRACKS_BASE, assert_agrees, assert_agrees_at, assert_declines, base_branch_at_first, environment, fixture, git, oracle, write_config, write_ref};
+use crate::git_differential_tests::{
+    Fixture,
+    TOPIC_TRACKS_BASE,
+    assert_agrees,
+    assert_agrees_at,
+    assert_declines,
+    base_branch_at_first,
+    environment,
+    fixture,
+    git,
+    oracle,
+    write_config,
+    write_ref,
+};
 // Imports `crate::git_refs::{GitProgram, NativeEnviron...`.
-use crate::git_refs::{GitProgram, NativeEnvironment};
+use crate::git_refs::{
+    GitProgram,
+    NativeEnvironment,
+};
+// Imports `crate::test_scratch::scratch`.
+use crate::test_scratch::probe_test_in_a_child::{
+    is_the_child,
+    the_same_test_in_a_child,
+};
 // Imports `crate::test_scratch::scratch`.
 use crate::test_scratch::scratch;
 
@@ -94,7 +129,10 @@ fn controlled(fixture: &Fixture) -> NativeEnvironment {
             // ```
             ("PATH".to_string(), "/usr/bin:/bin".to_string()),
             // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-            ("HOME".to_string(), fixture.root.path().join("home").display().to_string()),
+            (
+                "HOME".to_string(),
+                fixture.root.path().join("home").display().to_string(),
+            ),
             // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
             ("GIT_CONFIG_NOSYSTEM".to_string(), "1".to_string()),
             // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
@@ -106,7 +144,10 @@ fn controlled(fixture: &Fixture) -> NativeEnvironment {
 
 /// Requires the whole choice (the reader,
 /// then the fallback) to equal Git's.
-fn assert_end_to_end(fixture: &Fixture, label: &str) {
+fn assert_end_to_end(
+    fixture: &Fixture,
+    label: &str,
+) {
     // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.
     // Why:      Large values (lists, texts, paths) are passed without copying and the callee cannot keep them.
     // Gotcha:   A borrow cannot outlive the value it points to; the compiler rejects code that would keep one.
@@ -164,14 +205,22 @@ fn assert_end_to_end(fixture: &Fixture, label: &str) {
     // list.map(f).filter(g)
     // ```
     // Typed binding: `found: Option<(String, String)>`.
-    let found: Option<(String, String)> = base.commit.clone().ok().map(|commit| { return (base.spelling.clone(), commit); });
+    let found: Option<(String, String)> = base.commit.clone().ok().map(|commit| {
+        return (base.spelling.clone(), commit);
+    });
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(found, expected, "{label}: the choice is {base:?} but Git chooses {expected:?}");
+    assert_eq!(
+        found, expected,
+        "{label}: the choice is {base:?} but Git chooses {expected:?}"
+    );
 }
 
 /// Writes a configuration whose upstream lives in an included file,
 /// so the reader must decline and Git answers.
-fn include_with(fixture: &Fixture, included_text: &str) {
+fn include_with(
+    fixture: &Fixture,
+    included_text: &str,
+) {
     // Typed binding: `included: PathBuf`.
     let included: PathBuf = fixture.root.path().join("included.conf");
     // Borrow `&included`: lends the value without copying or giving it away.
@@ -186,7 +235,10 @@ fn include_with(fixture: &Fixture, included_text: &str) {
     fs::write(&included, included_text).expect("included file");
     // Borrow `&format`: lends the value without copying or giving it away.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    write_config(fixture, &format!("[include]\n\tpath = {}\n", included.display()));
+    write_config(
+        fixture,
+        &format!("[include]\n\tpath = {}\n", included.display()),
+    );
 }
 
 /// Review finding (3a 1):
@@ -199,7 +251,10 @@ fn a_symbolic_link_head_is_not_a_detached_head() {
     base_branch_at_first(&fixture);
     // Borrow `&fixture`: lends the value without copying or giving it away.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    write_config(&fixture, &format!("[core]\n\tpreferSymlinkRefs = true\n{TOPIC_TRACKS_BASE}"));
+    write_config(
+        &fixture,
+        &format!("[core]\n\tpreferSymlinkRefs = true\n{TOPIC_TRACKS_BASE}"),
+    );
     // Typed binding: `head: PathBuf`.
     let head: PathBuf = fixture.work.join(".git/HEAD");
     // Borrow `&head`: lends the value without copying or giving it away.
@@ -226,12 +281,25 @@ fn the_remote_dot_maps_through_its_fetch_refspecs() {
     // ```ts
     // // TS has one type for this: T[] / Set / Map / number
     // ```
-    git(fixture.root.path(), &fixture.work, &["branch", "base", &fixture.second]);
+    git(
+        fixture.root.path(),
+        &fixture.work,
+        &["branch", "base", &fixture.second],
+    );
     // Borrow `&fixture.work.join`: lends the value without copying or giving it away.
-    write_ref(&fixture.work.join(".git"), "refs/remotes/local/base", &fixture.first);
+    write_ref(
+        &fixture.work.join(".git"),
+        "refs/remotes/local/base",
+        &fixture.first,
+    );
     // Borrow `&fixture`: lends the value without copying or giving it away.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    write_config(&fixture, &format!("{TOPIC_TRACKS_BASE}[remote \".\"]\n\tfetch = +refs/heads/*:refs/remotes/local/*\n"));
+    write_config(
+        &fixture,
+        &format!(
+            "{TOPIC_TRACKS_BASE}[remote \".\"]\n\tfetch = +refs/heads/*:refs/remotes/local/*\n"
+        ),
+    );
 
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_agrees(&fixture, "remote dot with a fetch refspec");
@@ -243,7 +311,11 @@ fn the_remote_dot_maps_through_its_fetch_refspecs() {
 fn a_merge_name_that_needs_name_expansion_is_left_to_git() {
     let fixture = fixture("topic");
     // Borrow `&fixture.work`: lends the value without copying or giving it away.
-    git(fixture.root.path(), &fixture.work, &["branch", "refs/heads/base", &fixture.first]);
+    git(
+        fixture.root.path(),
+        &fixture.work,
+        &["branch", "refs/heads/base", &fixture.first],
+    );
     // Borrow `&fixture`: lends the value without copying or giving it away.
     write_config(&fixture, TOPIC_TRACKS_BASE);
 
@@ -264,12 +336,36 @@ fn a_gitdir_pointer_keeps_trailing_spaces() {
     fs::create_dir_all(&outer).expect("outer");
     // Borrow `&outer`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    git(fixture.root.path(), &outer, &["clone", "--quiet", "--bare", fixture.work.to_str().expect("utf8"), "git-a"]);
+    git(
+        fixture.root.path(),
+        &outer,
+        &[
+            "clone",
+            "--quiet",
+            "--bare",
+            fixture.work.to_str().expect("utf8"),
+            "git-a",
+        ],
+    );
     // Borrow `&outer`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    git(fixture.root.path(), &outer, &["clone", "--quiet", "--bare", fixture.work.to_str().expect("utf8"), "git-a "]);
+    git(
+        fixture.root.path(),
+        &outer,
+        &[
+            "clone",
+            "--quiet",
+            "--bare",
+            fixture.work.to_str().expect("utf8"),
+            "git-a ",
+        ],
+    );
     // Borrow `&outer.join`: lends the value without copying or giving it away.
-    git(fixture.root.path(), &outer.join("git-a "), &["update-ref", "refs/heads/topic", &fixture.first]);
+    git(
+        fixture.root.path(),
+        &outer.join("git-a "),
+        &["update-ref", "refs/heads/topic", &fixture.first],
+    );
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::write(outer.join(".git"), "gitdir: git-a \n").expect("pointer");
 
@@ -287,7 +383,10 @@ fn a_truncated_or_malformed_loose_object_is_not_confirmed_as_a_commit() {
     let common: PathBuf = fixture.work.join(".git");
     // Borrow `&fixture.second`: lends the value without copying or giving it away.
     // Typed binding: `loose: PathBuf`.
-    let loose: PathBuf = common.join("objects").join(&fixture.second[..2]).join(&fixture.second[2..]);
+    let loose: PathBuf = common
+        .join("objects")
+        .join(&fixture.second[..2])
+        .join(&fixture.second[2..]);
     // Borrow `&loose`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Typed binding: `whole: Vec<u8>`.
@@ -309,7 +408,11 @@ fn a_truncated_or_malformed_loose_object_is_not_confirmed_as_a_commit() {
     // ```
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(confirm_commit(&common, &fixture.second), Ok(()), "control: the whole object is a commit");
+    assert_eq!(
+        confirm_commit(&common, &fixture.second),
+        Ok(()),
+        "control: the whole object is a commit"
+    );
 
     // Borrow `&loose`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
@@ -319,7 +422,10 @@ fn a_truncated_or_malformed_loose_object_is_not_confirmed_as_a_commit() {
     fs::write(&loose, &whole[..whole.len() / 2]).expect("truncate");
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(confirm_commit(&common, &fixture.second).is_err(), "a truncated stream");
+    assert!(
+        confirm_commit(&common, &fixture.second).is_err(),
+        "a truncated stream"
+    );
 
     // `let mut`: a binding that may change.
     // What:     `Vec::new()`, `String::new()` and `BTreeSet::new()` build an empty owned collection; `Box::new(x)` puts a value on the heap behind an owning pointer (siblings: `Rc`/`Arc`, shared ownership; here one owner is enough).
@@ -338,7 +444,190 @@ fn a_truncated_or_malformed_loose_object_is_not_confirmed_as_a_commit() {
     fs::write(&loose, encoder.finish().expect("finish")).expect("write a malformed commit");
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(confirm_commit(&common, &fixture.second).is_err(), "a body that is not a commit");
+    assert!(
+        confirm_commit(&common, &fixture.second).is_err(),
+        "a body that is not a commit"
+    );
+}
+
+/// What:
+///  Ask Git to pack two commits with the same body and to identify a commit stored as a delta.
+/// Why:
+///  The commit itself is valid.
+///  Only Git can confirm it when the native reader cannot reconstruct its body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const delta = gitObjects.find(object => object.type === 'commit' && object.deltaBase);
+/// checkBase(delta.name, 'stored as a delta');
+/// ```
+fn check_delta_base(
+    offset_setting: &str,
+    expected_kind: &str,
+) {
+    use crate::git_objects::confirm_commit;
+
+    let fixture = fixture("topic");
+    let run = |args: &[&str]| return git(fixture.root.path(), &fixture.work, args);
+    // Use a real text file as the shared commit body so even these empty commits have shared bytes.
+    let manifest = crate::test_scratch::crate_folder().join("Cargo.toml");
+    let message = manifest
+        .to_str()
+        .expect("the Git fixture takes UTF-8 arguments");
+    let commit = ["commit", "--quiet", "--allow-empty", "--file", message];
+    run(&commit);
+    run(&commit);
+    run(&["-c", offset_setting, "repack", "-a", "-d", "-f", "--quiet"]);
+    let objects = run(&[
+        "cat-file",
+        "--batch-all-objects",
+        "--batch-check=%(objecttype) %(objectname) %(deltabase)",
+    ]);
+    let (name, packed_base) = objects
+        .lines()
+        .filter_map(|line| return line.strip_prefix("commit "))
+        .filter_map(|fields| return fields.split_once(' '))
+        .find(|(_name, base)| return base.bytes().any(|byte| return byte != b'0'))
+        .expect("Git must actually have stored a commit as a delta");
+    assert_eq!(run(&["cat-file", "-t", name]), "commit");
+    let common = fixture.work.join(".git");
+    assert!(common.join("objects/pack").is_dir());
+    assert!(git_peels(&fixture, packed_base));
+    run(&["branch", "base", name]);
+    write_config(&fixture, TOPIC_TRACKS_BASE);
+    let selected = resolve_trust_base_with(&fixture.work, false, None, &controlled(&fixture));
+    assert_eq!(selected.commit, Ok(name.to_owned()));
+    assert_eq!(selected.git_starts, 1, "one batch confirms the commit");
+    let reason = confirm_commit(&common, name).expect_err("Git must resolve the delta");
+    assert!(reason.contains(name), "{reason}");
+    assert!(
+        reason.contains(".pack") && reason.contains("offset"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("stored as a delta") && reason.contains(expected_kind),
+        "{reason}"
+    );
+}
+
+/// What:
+///  Confirm a commit Git stored as one `OFS_DELTA` over a complete commit of the same pack,
+///  and require that the pack alone answers it.
+/// Why:
+///  Git writes a commit's delta over another commit of the same type,
+///  and both entries are in the pack the reader has already opened.
+///  Refusing it starts a Git process the pack makes unnecessary,
+///  and the owner's rule asks the reader not to:
+///  "Invoke real git as rarely as possible."
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkOffsetDeltaBase() {
+///   const deltas = gitObjects.filter(o => o.type === 'commit' && o.deltaBase);
+///   const whole = new Set(gitObjects.filter(o => !o.deltaBase).map(o => o.name));
+///   const delta = deltas.find(d => whole.has(d.deltaBase));
+///   expect(confirmCommit(delta.name)).toBeUndefined();
+/// }
+/// ```
+fn check_offset_delta_base() {
+    use crate::git_objects::confirm_commit;
+
+    let fixture = fixture("topic");
+    let run = |args: &[&str]| return git(fixture.root.path(), &fixture.work, args);
+    // The same shared body as `check_delta_base`, so Git has bytes worth deltifying.
+    let manifest = crate::test_scratch::crate_folder().join("Cargo.toml");
+    let message = manifest
+        .to_str()
+        .expect("the Git fixture takes UTF-8 arguments");
+    let commit = ["commit", "--quiet", "--allow-empty", "--file", message];
+    run(&commit);
+    run(&commit);
+    run(&[
+        "-c",
+        "repack.useDeltaBaseOffset=true",
+        "repack",
+        "-a",
+        "-d",
+        "-f",
+        "--quiet",
+    ]);
+    let objects = run(&[
+        "cat-file",
+        "--batch-all-objects",
+        "--batch-check=%(objecttype) %(objectname) %(deltabase)",
+    ]);
+    // Every commit of the pack with the base Git stored it against, or all zeros when it is stored whole.
+    let bases: Vec<(&str, &str)> = objects
+        .lines()
+        .filter_map(|line| return line.strip_prefix("commit "))
+        .filter_map(|fields| return fields.split_once(' '))
+        .collect();
+    let whole = |name: &str| {
+        return bases.iter().any(|(other, base)| {
+            return *other == name && base.bytes().all(|byte| return byte == b'0');
+        });
+    };
+    // The narrow shape this control is about: an offset delta whose base is a complete commit.
+    let (name, packed_base) = bases
+        .iter()
+        .find(|(_name, base)| return base.bytes().any(|byte| return byte != b'0') && whole(base))
+        .expect("Git must store a commit as one offset delta over a complete commit");
+    assert_eq!(run(&["cat-file", "-t", name]), "commit");
+    let common = fixture.work.join(".git");
+    assert!(common.join("objects/pack").is_dir());
+    assert!(git_peels(&fixture, packed_base));
+    // The pack holds the base whole and the delta it applies to it, so the reader has every byte of the proof.
+    assert_eq!(
+        confirm_commit(&common, name),
+        Ok(()),
+        "the pack alone confirms the commit stored as an offset delta"
+    );
+    run(&["branch", "base", name]);
+    write_config(&fixture, TOPIC_TRACKS_BASE);
+    let selected = resolve_trust_base_with(&fixture.work, false, None, &controlled(&fixture));
+    assert_eq!(selected.commit, Ok(name.to_string()));
+    assert_eq!(
+        selected.git_starts, 0,
+        "the pack alone answers the whole choice"
+    );
+}
+
+/// A commit stored as one offset delta over a complete commit is confirmed without Git,
+/// and the command says nothing about delegating it.
+#[test]
+fn a_commit_stored_as_one_offset_delta_is_confirmed_without_git() {
+    if is_the_child() {
+        check_offset_delta_base();
+        return;
+    }
+    let heard = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    assert!(
+        !heard.contains("stored as a delta"),
+        "the pack alone answered, so no line may say Git must reconstruct the object: {heard}"
+    );
+    assert!(
+        !heard.contains("so git is asked"),
+        "the pack alone answered, so no line may say Git is asked: {heard}"
+    );
+}
+
+/// A base named by the delta itself is still Git's to reconstruct and must explain the fallback in the log.
+#[test]
+fn a_packed_delta_names_the_commit_and_why_git_must_check_it() {
+    if is_the_child() {
+        check_delta_base("repack.useDeltaBaseOffset=false", "REF_DELTA");
+        return;
+    }
+    let heard = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    assert!(
+        heard.lines().any(|line| {
+            return line.contains(WARNING_LEAD)
+                && line.contains("REF_DELTA")
+                && line.contains("stored as a delta")
+                && line.contains(".pack");
+        }),
+        "{heard}"
+    );
 }
 
 /// Review finding (3a 4):
@@ -354,18 +643,38 @@ fn a_truncated_pack_entry_is_not_confirmed_as_a_commit() {
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(confirm_commit(&common, &fixture.second), Ok(()), "control: the packed commit is confirmed");
+    assert_eq!(
+        confirm_commit(&common, &fixture.second),
+        Ok(()),
+        "control: the packed commit is confirmed"
+    );
     // Closure `|entry|`: an anonymous function, like a TS arrow function.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Adapter `.map(`: transforms or selects items with a closure.
     // Typed binding: `pack: PathBuf`.
-    let pack: PathBuf = fs::read_dir(common.join("objects/pack")).expect("packs").flatten().map(|entry| { return entry.path(); }).find(|path| { return path.extension().is_some_and(|extension| { return extension == "pack"; }); }).expect("a pack");
+    let pack: PathBuf = fs::read_dir(common.join("objects/pack"))
+        .expect("packs")
+        .flatten()
+        .map(|entry| {
+            return entry.path();
+        })
+        .find(|path| {
+            return path.extension().is_some_and(|extension| {
+                return extension == "pack";
+            });
+        })
+        .expect("a pack");
     // Borrow `&pack`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::set_permissions(&pack, fs::Permissions::from_mode(0o644)).expect("writable");
     // Borrow `&pack`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    fs::OpenOptions::new().write(true).open(&pack).expect("open").set_len(13).expect("cut the pack after one entry byte");
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&pack)
+        .expect("open")
+        .set_len(13)
+        .expect("cut the pack after one entry byte");
 
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert!`: builds or prints text (or a list) from a template.
@@ -384,7 +693,11 @@ fn a_corrupt_default_branch_does_not_hide_the_upstream() {
     // Typed binding: `bad: &str`.
     let bad: &str = "9999999999999999999999999999999999999999";
     // Borrow `&fixture.work.join`: lends the value without copying or giving it away.
-    write_ref(&fixture.work.join(".git"), "refs/remotes/origin/master", bad);
+    write_ref(
+        &fixture.work.join(".git"),
+        "refs/remotes/origin/master",
+        bad,
+    );
     // Typed binding: `loose: PathBuf`.
     let loose: PathBuf = fixture.work.join(".git/objects/99");
     // Borrow `&loose`: lends the value without copying or giving it away.
@@ -411,7 +724,11 @@ fn a_declined_choice_agrees_with_git_for_the_ordinary_shapes() {
 
     let default_branch = fixture("topic");
     // Borrow `&default_branch.work.join`: lends the value without copying or giving it away.
-    write_ref(&default_branch.work.join(".git"), "refs/remotes/origin/main", &default_branch.first);
+    write_ref(
+        &default_branch.work.join(".git"),
+        "refs/remotes/origin/main",
+        &default_branch.first,
+    );
     // Borrow `&default_branch`: lends the value without copying or giving it away.
     include_with(&default_branch, "");
     // Borrow `&default_branch`: lends the value without copying or giving it away.
@@ -430,7 +747,11 @@ fn a_declined_choice_agrees_with_git_for_the_ordinary_shapes() {
 fn a_bare_repository_format_version_is_left_to_git() {
     let fixture = fixture("topic");
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    fs::write(fixture.work.join(".git/config"), "[core]\n\trepositoryformatversion\n").expect("config");
+    fs::write(
+        fixture.work.join(".git/config"),
+        "[core]\n\trepositoryformatversion\n",
+    )
+    .expect("config");
 
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_agrees(&fixture, "bare format version");
@@ -447,7 +768,12 @@ fn an_invalid_refspec_of_an_unused_remote_is_left_to_git() {
     base_branch_at_first(&fixture);
     // Borrow `&fixture`: lends the value without copying or giving it away.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    write_config(&fixture, &format!("{TOPIC_TRACKS_BASE}[remote \"unused\"]\n\tfetch = refs/heads/**:refs/remotes/unused/**\n"));
+    write_config(
+        &fixture,
+        &format!(
+            "{TOPIC_TRACKS_BASE}[remote \"unused\"]\n\tfetch = refs/heads/**:refs/remotes/unused/**\n"
+        ),
+    );
 
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_agrees(&fixture, "invalid refspec of an unused remote");
@@ -462,7 +788,10 @@ fn a_bare_remote_key_on_another_branch_is_left_to_git() {
     base_branch_at_first(&fixture);
     // Borrow `&fixture`: lends the value without copying or giving it away.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    write_config(&fixture, &format!("{TOPIC_TRACKS_BASE}[branch \"other\"]\n\tremote\n"));
+    write_config(
+        &fixture,
+        &format!("{TOPIC_TRACKS_BASE}[branch \"other\"]\n\tremote\n"),
+    );
 
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_agrees(&fixture, "bare remote on another branch");
@@ -486,7 +815,11 @@ fn a_repository_owned_by_another_user_is_left_to_git() {
 }
 
 /// Writes an executable shell script.
-fn script(directory: &Path, name: &str, body: &str) -> PathBuf {
+fn script(
+    directory: &Path,
+    name: &str,
+    body: &str,
+) -> PathBuf {
     // Typed binding: `path: PathBuf`.
     let path: PathBuf = directory.join(name);
     // Borrow `&path`: lends the value without copying or giving it away.
@@ -511,7 +844,9 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
     // Typed binding: `environment: NativeEnvironment`.
     let mut environment: NativeEnvironment = controlled(&fixture);
     let directory = scratch();
-    environment.git.program = script(directory.path(), "slow-git", "sleep 5");
+    // Replace the shell so the timeout only needs to reap its own child.
+    // `bounded_run_tests` separately checks descendants left by a command.
+    environment.git.program = script(directory.path(), "slow-git", "exec sleep 5");
     environment.git.bound = Duration::from_millis(300);
     let started = Instant::now();
 
@@ -520,7 +855,11 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
     let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
 
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(started.elapsed() < Duration::from_secs(3), "{:?}", started.elapsed());
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "{:?}",
+        started.elapsed()
+    );
     // Typed binding: `message: String`.
     let message: String = base.commit.expect_err("a stopped git has no answer");
     // Macro `assert!`: builds or prints text (or a list) from a template.
@@ -563,12 +902,18 @@ fn deflate(bytes: &[u8]) -> Vec<u8> {
 }
 
 /// Replaces the loose object of the second commit with the given stored bytes and returns the repository directory.
-fn replace_loose_second(fixture: &Fixture, stored: &[u8]) -> PathBuf {
+fn replace_loose_second(
+    fixture: &Fixture,
+    stored: &[u8],
+) -> PathBuf {
     // Typed binding: `common: PathBuf`.
     let common: PathBuf = fixture.work.join(".git");
     // Borrow `&fixture.second`: lends the value without copying or giving it away.
     // Typed binding: `loose: PathBuf`.
-    let loose: PathBuf = common.join("objects").join(&fixture.second[..2]).join(&fixture.second[2..]);
+    let loose: PathBuf = common
+        .join("objects")
+        .join(&fixture.second[..2])
+        .join(&fixture.second[2..]);
     // Borrow `&loose`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::set_permissions(&loose, fs::Permissions::from_mode(0o644)).expect("writable");
@@ -582,17 +927,36 @@ fn replace_loose_second(fixture: &Fixture, stored: &[u8]) -> PathBuf {
 fn a_malformed_parent_line_is_not_a_commit() {
     use crate::git_objects::confirm_commit;
     let fixture = fixture("topic");
-    let tree: String = git(fixture.root.path(), &fixture.work, &["rev-parse", "HEAD^{tree}"]);
-    let good: String = format!("tree {tree}\nparent {}\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n", fixture.first);
-    let bad: String = format!("tree {tree}\nparent zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n");
+    let tree: String = git(
+        fixture.root.path(),
+        &fixture.work,
+        &["rev-parse", "HEAD^{tree}"],
+    );
+    let good: String = format!(
+        "tree {tree}\nparent {}\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n",
+        fixture.first
+    );
+    let bad: String = format!(
+        "tree {tree}\nparent zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n"
+    );
     // Both bodies are stored under their own true names (round 6, 5a F3 B), so only the parent line differs between them.
     let good_name: String = hash_commit(&fixture, &good);
     let bad_name: String = hash_commit(&fixture, &bad);
     let common: PathBuf = fixture.work.join(".git");
 
-    assert_eq!(confirm_commit(&common, &good_name), Ok(()), "control: a well-formed body under its own name is accepted");
-    assert!(!git_peels(&fixture, &bad_name), "oracle: Git rejects the malformed parent line");
-    assert!(confirm_commit(&common, &bad_name).is_err(), "a malformed parent line was accepted");
+    assert_eq!(
+        confirm_commit(&common, &good_name),
+        Ok(()),
+        "control: a well-formed body under its own name is accepted"
+    );
+    assert!(
+        !git_peels(&fixture, &bad_name),
+        "oracle: Git rejects the malformed parent line"
+    );
+    assert!(
+        confirm_commit(&common, &bad_name).is_err(),
+        "a malformed parent line was accepted"
+    );
 }
 
 /// Review finding (4a 1):
@@ -603,18 +967,29 @@ fn a_noncanonical_loose_size_is_not_a_commit() {
     let fixture = fixture("topic");
     // Borrow `&fixture.work`: lends the value without copying or giving it away.
     // Typed binding: `tree: String`.
-    let tree: String = git(fixture.root.path(), &fixture.work, &["rev-parse", "HEAD^{tree}"]);
+    let tree: String = git(
+        fixture.root.path(),
+        &fixture.work,
+        &["rev-parse", "HEAD^{tree}"],
+    );
     // Typed binding: `body: String`.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    let body: String = format!("tree {tree}\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n");
+    let body: String =
+        format!("tree {tree}\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n");
     // Macro `format!`: builds or prints text (or a list) from a template.
     for size in [format!("+{}", body.len()), format!("0{}", body.len())] {
         // Borrow `&fixture`: lends the value without copying or giving it away.
         // Macro `format!`: builds or prints text (or a list) from a template.
-        let common = replace_loose_second(&fixture, &deflate(format!("commit {size}\0{body}").as_bytes()));
+        let common = replace_loose_second(
+            &fixture,
+            &deflate(format!("commit {size}\0{body}").as_bytes()),
+        );
         // Borrow `&common`: lends the value without copying or giving it away.
         // Macro `assert!`: builds or prints text (or a list) from a template.
-        assert!(confirm_commit(&common, &fixture.second).is_err(), "the size {size} was accepted");
+        assert!(
+            confirm_commit(&common, &fixture.second).is_err(),
+            "the size {size} was accepted"
+        );
     }
 }
 
@@ -629,7 +1004,10 @@ fn a_zlib_stream_without_its_checksum_is_not_a_commit() {
     let common: PathBuf = fixture.work.join(".git");
     // Borrow `&fixture.second`: lends the value without copying or giving it away.
     // Typed binding: `loose: PathBuf`.
-    let loose: PathBuf = common.join("objects").join(&fixture.second[..2]).join(&fixture.second[2..]);
+    let loose: PathBuf = common
+        .join("objects")
+        .join(&fixture.second[..2])
+        .join(&fixture.second[2..]);
     // Borrow `&loose`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Typed binding: `whole: Vec<u8>`.
@@ -640,7 +1018,10 @@ fn a_zlib_stream_without_its_checksum_is_not_a_commit() {
 
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(confirm_commit(&common, &fixture.second).is_err(), "a stream without its trailer was accepted");
+    assert!(
+        confirm_commit(&common, &fixture.second).is_err(),
+        "a stream without its trailer was accepted"
+    );
 }
 
 /// Review finding (4a 2):
@@ -656,12 +1037,27 @@ fn a_pack_whose_object_count_disagrees_with_its_index_is_not_trusted() {
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(confirm_commit(&common, &fixture.second), Ok(()), "control: the packed commit is confirmed");
+    assert_eq!(
+        confirm_commit(&common, &fixture.second),
+        Ok(()),
+        "control: the packed commit is confirmed"
+    );
     // Closure `|entry|`: an anonymous function, like a TS arrow function.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Adapter `.map(`: transforms or selects items with a closure.
     // Typed binding: `pack: PathBuf`.
-    let pack: PathBuf = fs::read_dir(common.join("objects/pack")).expect("packs").flatten().map(|entry| { return entry.path(); }).find(|path| { return path.extension().is_some_and(|extension| { return extension == "pack"; }); }).expect("a pack");
+    let pack: PathBuf = fs::read_dir(common.join("objects/pack"))
+        .expect("packs")
+        .flatten()
+        .map(|entry| {
+            return entry.path();
+        })
+        .find(|path| {
+            return path.extension().is_some_and(|extension| {
+                return extension == "pack";
+            });
+        })
+        .expect("a pack");
     // Borrow `&pack`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::set_permissions(&pack, fs::Permissions::from_mode(0o644)).expect("writable");
@@ -678,7 +1074,10 @@ fn a_pack_whose_object_count_disagrees_with_its_index_is_not_trusted() {
 
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(confirm_commit(&common, &fixture.second).is_err(), "a pack with a wrong object count was trusted");
+    assert!(
+        confirm_commit(&common, &fixture.second).is_err(),
+        "a pack with a wrong object count was trusted"
+    );
 }
 
 /// Review finding (4a 2):
@@ -695,7 +1094,18 @@ fn a_pack_whose_trailer_disagrees_with_its_index_is_not_trusted() {
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Adapter `.map(`: transforms or selects items with a closure.
     // Typed binding: `pack: PathBuf`.
-    let pack: PathBuf = fs::read_dir(common.join("objects/pack")).expect("packs").flatten().map(|entry| { return entry.path(); }).find(|path| { return path.extension().is_some_and(|extension| { return extension == "pack"; }); }).expect("a pack");
+    let pack: PathBuf = fs::read_dir(common.join("objects/pack"))
+        .expect("packs")
+        .flatten()
+        .map(|entry| {
+            return entry.path();
+        })
+        .find(|path| {
+            return path.extension().is_some_and(|extension| {
+                return extension == "pack";
+            });
+        })
+        .expect("a pack");
     // Borrow `&pack`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::set_permissions(&pack, fs::Permissions::from_mode(0o644)).expect("writable");
@@ -713,7 +1123,10 @@ fn a_pack_whose_trailer_disagrees_with_its_index_is_not_trusted() {
 
     // Borrow `&common`: lends the value without copying or giving it away.
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(confirm_commit(&common, &fixture.second).is_err(), "a pack with a wrong trailer was trusted");
+    assert!(
+        confirm_commit(&common, &fixture.second).is_err(),
+        "a pack with a wrong trailer was trusted"
+    );
 }
 
 /// Review finding (4a 7):
@@ -728,7 +1141,10 @@ fn a_loose_object_that_is_a_link_is_not_read() {
     let common: PathBuf = fixture.work.join(".git");
     // Borrow `&fixture.second`: lends the value without copying or giving it away.
     // Typed binding: `loose: PathBuf`.
-    let loose: PathBuf = common.join("objects").join(&fixture.second[..2]).join(&fixture.second[2..]);
+    let loose: PathBuf = common
+        .join("objects")
+        .join(&fixture.second[..2])
+        .join(&fixture.second[2..]);
     // Typed binding: `moved: PathBuf`.
     let moved: PathBuf = fixture.root.path().join("moved-object");
     // Borrow `&loose`: lends the value without copying or giving it away.
@@ -788,7 +1204,10 @@ fn an_invalid_boolean_of_an_unused_remote_is_left_to_git() {
     base_branch_at_first(&fixture);
     // Borrow `&fixture`: lends the value without copying or giving it away.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    write_config(&fixture, &format!("{TOPIC_TRACKS_BASE}[remote \"unused\"]\n\tmirror = definitely-not-a-boolean\n"));
+    write_config(
+        &fixture,
+        &format!("{TOPIC_TRACKS_BASE}[remote \"unused\"]\n\tmirror = definitely-not-a-boolean\n"),
+    );
 
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_agrees(&fixture, "invalid boolean on an unused remote");
@@ -803,7 +1222,10 @@ fn an_invalid_push_refspec_of_an_unused_remote_is_left_to_git() {
     base_branch_at_first(&fixture);
     // Borrow `&fixture`: lends the value without copying or giving it away.
     // Macro `format!`: builds or prints text (or a list) from a template.
-    write_config(&fixture, &format!("{TOPIC_TRACKS_BASE}[remote \"unused\"]\n\tpush = refs/heads/**:refs/heads/**\n"));
+    write_config(
+        &fixture,
+        &format!("{TOPIC_TRACKS_BASE}[remote \"unused\"]\n\tpush = refs/heads/**:refs/heads/**\n"),
+    );
 
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_agrees(&fixture, "invalid push refspec on an unused remote");
@@ -819,8 +1241,10 @@ fn a_timeout_in_the_sequential_fallback_is_reported_not_skipped() {
     include_with(&fixture, "");
     let directory = scratch();
     // Macro `format!`: builds or prints text (or a list) from a template.
+    // The upstream query itself outlives the bound. A second process would
+    // also test whether the surrounding container collects an orphan.
     let body = format!(
-        "case \"$1\" in\n  cat-file) head -n 1 >/dev/null; echo '{second} commit 100'; exit 128;;\n  rev-parse) case \"$*\" in *upstream*) sleep 5;; *) echo {second};; esac;;\nesac",
+        "case \"$1\" in\n  cat-file) head -n 1 >/dev/null; echo '{second} commit 100'; exit 128;;\n  rev-parse) case \"$*\" in *upstream*) exec sleep 5;; *) echo {second};; esac;;\nesac",
         second = fixture.second
     );
     // Borrow `&fixture`: lends the value without copying or giving it away.
@@ -836,16 +1260,26 @@ fn a_timeout_in_the_sequential_fallback_is_reported_not_skipped() {
     let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
 
     // Typed binding: `message: String`.
-    let message: String = base.commit.expect_err("the upstream query did not finish, so no lower candidate may be chosen");
+    let message: String = base
+        .commit
+        .expect_err("the upstream query did not finish, so no lower candidate may be chosen");
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(message.contains("did not finish"), "{message}");
 }
 
 /// A Git stand-in that answers `git var GIT_CONFIG_SYSTEM` with the given path (counting the questions in `asked`) and runs the real
 /// Git for everything else.
-fn git_that_reports_its_system_config(directory: &Path, reported: &Path, asked: &Path) -> PathBuf {
+fn git_that_reports_its_system_config(
+    directory: &Path,
+    reported: &Path,
+    asked: &Path,
+) -> PathBuf {
     // Macro `format!`: builds or prints text (or a list) from a template.
-    let body = format!("if [ \"$1\" = var ]; then echo x >> {asked}; echo {reported}; exit 0; fi\nexec {SYSTEM_GIT} \"$@\"", asked = asked.display(), reported = reported.display());
+    let body = format!(
+        "if [ \"$1\" = var ]; then echo x >> {asked}; echo {reported}; exit 0; fi\nexec {SYSTEM_GIT} \"$@\"",
+        asked = asked.display(),
+        reported = reported.display()
+    );
     // Borrow `&body`: lends the value without copying or giving it away.
     return script(directory, "reporting-git", &body);
 }
@@ -873,16 +1307,24 @@ fn the_system_configuration_is_the_file_the_answering_git_reports() {
     // `None`: the present or the absent value of an `Option`.
     environment.system_config = None;
     // Borrow `&reported`: lends the value without copying or giving it away.
-    environment.git.program = git_that_reports_its_system_config(directory.path(), &reported, &directory.path().join("asked"));
+    environment.git.program = git_that_reports_its_system_config(
+        directory.path(),
+        &reported,
+        &directory.path().join("asked"),
+    );
 
     // Borrow `&fixture.work`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    let answered = crate::git_native::native_base(&fixture.work, false, &environment).expect("answered from the reported file");
+    let answered = crate::git_native::native_base(&fixture.work, false, &environment)
+        .expect("answered from the reported file");
 
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `.clone()`: an independent owned copy.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!((answered.spelling.as_str(), answered.commit), ("@{upstream}", Ok(fixture.first.clone())));
+    assert_eq!(
+        (answered.spelling.as_str(), answered.commit),
+        ("@{upstream}", Ok(fixture.first.clone()))
+    );
 }
 
 /// The answer is cached by the identity of the Git program,
@@ -905,12 +1347,18 @@ fn the_reported_system_configuration_of_a_compiled_git_is_asked_once() {
     environment.system_config = None;
     environment.git.program = copy;
     // The controlled environment sets GIT_CONFIG_NOSYSTEM, under which Git reports no system configuration at all.
-    environment.git.environment.retain(|(name, _)| { return name != "GIT_CONFIG_NOSYSTEM"; });
+    environment.git.environment.retain(|(name, _)| {
+        return name != "GIT_CONFIG_NOSYSTEM";
+    });
 
     let first = crate::git_native::native_base(&fixture.work, false, &environment).expect("first");
-    let second = crate::git_native::native_base(&fixture.work, false, &environment).expect("second");
+    let second =
+        crate::git_native::native_base(&fixture.work, false, &environment).expect("second");
 
-    assert_eq!(first.git_starts, 1, "the question is a Git start and is counted");
+    assert_eq!(
+        first.git_starts, 1,
+        "the question is a Git start and is counted"
+    );
     assert_eq!(second.git_starts, 0, "the cached answer costs no start");
 }
 
@@ -927,12 +1375,21 @@ fn a_wrapper_script_is_asked_every_time() {
     fs::write(&reported, "").expect("the reported system configuration");
     let mut environment: NativeEnvironment = controlled(&fixture);
     environment.system_config = None;
-    environment.git.program = git_that_reports_its_system_config(directory.path(), &reported, &asked);
+    environment.git.program =
+        git_that_reports_its_system_config(directory.path(), &reported, &asked);
 
     let _first = crate::git_native::native_base(&fixture.work, false, &environment).expect("first");
-    let _second = crate::git_native::native_base(&fixture.work, false, &environment).expect("second");
+    let _second =
+        crate::git_native::native_base(&fixture.work, false, &environment).expect("second");
 
-    assert_eq!(fs::read_to_string(&asked).expect("the question log").lines().count(), 2, "a wrapper's earlier answer was reused");
+    assert_eq!(
+        fs::read_to_string(&asked)
+            .expect("the question log")
+            .lines()
+            .count(),
+        2,
+        "a wrapper's earlier answer was reused"
+    );
 }
 
 /// Round 6 (5a F5):
@@ -956,12 +1413,22 @@ fn a_file_that_is_not_executable_does_not_hide_the_git_after_it_on_the_search_pa
     let mut environment: NativeEnvironment = controlled(&fixture);
     environment.system_config = None;
     environment.git.program = PathBuf::from("git");
-    environment.git.environment = vec![("PATH".to_string(), format!("{}:{}", blocked.display(), usable.display()))];
+    environment.git.environment = vec![(
+        "PATH".to_string(),
+        format!("{}:{}", blocked.display(), usable.display()),
+    )];
 
     let answered = crate::git_native::native_base(&fixture.work, false, &environment);
 
     assert!(answered.is_ok(), "{answered:?}");
-    assert_eq!(fs::read_to_string(&asked).expect("the question log").lines().count(), 1, "the usable Git was not asked");
+    assert_eq!(
+        fs::read_to_string(&asked)
+            .expect("the question log")
+            .lines()
+            .count(),
+        1,
+        "the usable Git was not asked"
+    );
 }
 
 #[test]
@@ -988,7 +1455,11 @@ fn a_git_that_cannot_report_its_system_configuration_is_not_assumed() {
 /// A Git that answers the batch by stopping early,
 /// and whose upstream query ends as `upstream_query` says;
 /// any other query resolves the second commit.
-fn git_whose_upstream_query_fails(directory: &Path, fixture: &Fixture, upstream_query: &str) -> PathBuf {
+fn git_whose_upstream_query_fails(
+    directory: &Path,
+    fixture: &Fixture,
+    upstream_query: &str,
+) -> PathBuf {
     let body = format!(
         "case \"$1\" in\n  cat-file) head -n 1 >/dev/null; echo '{second} commit 100'; exit 128;;\n  rev-parse) case \"$*\" in *upstream*) {upstream_query};; *) echo {second};; esac;;\nesac",
         second = fixture.second
@@ -1005,12 +1476,21 @@ fn a_fatal_git_exit_in_the_sequential_fallback_is_reported_with_its_message() {
     include_with(&fixture, "");
     let directory = scratch();
     let mut environment: NativeEnvironment = controlled(&fixture);
-    environment.git.program = git_whose_upstream_query_fails(directory.path(), &fixture, "echo 'fatal: could not fetch the promised object' >&2; exit 128");
+    environment.git.program = git_whose_upstream_query_fails(
+        directory.path(),
+        &fixture,
+        "echo 'fatal: could not fetch the promised object' >&2; exit 128",
+    );
 
     let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
 
-    let message: String = base.commit.expect_err("a fatal Git must not let a lower candidate be chosen");
-    assert!(message.contains("could not fetch the promised object"), "{message}");
+    let message: String = base
+        .commit
+        .expect_err("a fatal Git must not let a lower candidate be chosen");
+    assert!(
+        message.contains("could not fetch the promised object"),
+        "{message}"
+    );
 }
 
 /// Round 6 (5a F4):
@@ -1021,11 +1501,14 @@ fn a_git_killed_by_a_signal_in_the_sequential_fallback_is_reported() {
     include_with(&fixture, "");
     let directory = scratch();
     let mut environment: NativeEnvironment = controlled(&fixture);
-    environment.git.program = git_whose_upstream_query_fails(directory.path(), &fixture, "kill -KILL $$");
+    environment.git.program =
+        git_whose_upstream_query_fails(directory.path(), &fixture, "kill -KILL $$");
 
     let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
 
-    let message: String = base.commit.expect_err("a killed Git must not let a lower candidate be chosen");
+    let message: String = base
+        .commit
+        .expect_err("a killed Git must not let a lower candidate be chosen");
     assert!(message.contains("signal"), "{message}");
 }
 
@@ -1047,8 +1530,16 @@ fn a_quiet_negative_answer_still_lets_the_next_candidate_be_tried() {
 
 /// A Git that logs every start and answers the system-configuration question with an empty file;
 /// all else goes to the real Git.
-fn git_that_logs_every_start(directory: &Path, reported: &Path, log: &Path) -> PathBuf {
-    let body = format!("echo x >> {log}\nif [ \"$1\" = var ]; then echo {reported}; exit 0; fi\nexec {SYSTEM_GIT} \"$@\"", log = log.display(), reported = reported.display());
+fn git_that_logs_every_start(
+    directory: &Path,
+    reported: &Path,
+    log: &Path,
+) -> PathBuf {
+    let body = format!(
+        "echo x >> {log}\nif [ \"$1\" = var ]; then echo {reported}; exit 0; fi\nexec {SYSTEM_GIT} \"$@\"",
+        log = log.display(),
+        reported = reported.display()
+    );
     return script(directory, "logging-git", &body);
 }
 
@@ -1058,7 +1549,10 @@ fn git_that_logs_every_start(directory: &Path, reported: &Path, log: &Path) -> P
 fn a_declined_choice_counts_the_start_that_asked_for_the_system_configuration() {
     let fixture = fixture("topic");
     base_branch_at_first(&fixture);
-    write_config(&fixture, &format!("{TOPIC_TRACKS_BASE}[branch \"other\"]\n\tremote\n"));
+    write_config(
+        &fixture,
+        &format!("{TOPIC_TRACKS_BASE}[branch \"other\"]\n\tremote\n"),
+    );
     let directory = scratch();
     let log: PathBuf = directory.path().join("starts");
     let reported: PathBuf = fixture.root.path().join("empty-system-gitconfig");
@@ -1069,9 +1563,17 @@ fn a_declined_choice_counts_the_start_that_asked_for_the_system_configuration() 
 
     let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
 
-    let started: usize = fs::read_to_string(&log).expect("the start log").lines().count();
+    let started: usize = fs::read_to_string(&log)
+        .expect("the start log")
+        .lines()
+        .count();
     assert!(base.commit.is_ok(), "{base:?}");
-    assert_eq!(usize::try_from(base.git_starts).expect("count"), started, "reported {} starts, Git was started {started} times", base.git_starts);
+    assert_eq!(
+        usize::try_from(base.git_starts).expect("count"),
+        started,
+        "reported {} starts, Git was started {started} times",
+        base.git_starts
+    );
 }
 
 /// Round 6 (5a F7):
@@ -1084,36 +1586,70 @@ fn opening_a_fifo_for_reading_returns_without_waiting() {
     assert!(made.success());
     let (sender, receiver) = std::sync::mpsc::channel();
     let probe: PathBuf = fifo.clone();
-    std::thread::spawn(move || { let _ = sender.send(crate::git_objects::open_regular(&probe).is_err()); });
+    std::thread::spawn(move || {
+        let _ = sender.send(crate::git_objects::open_regular(&probe).is_err());
+    });
 
     let answered = receiver.recv_timeout(Duration::from_secs(2));
 
     assert_eq!(answered, Ok(true), "the open of a FIFO waited for a writer");
     // Release a reader that may still be blocked, so no thread outlives the test.
-    let _ = fs::OpenOptions::new().write(true).custom_flags(0o4000).open(&fifo);
+    let _ = fs::OpenOptions::new()
+        .write(true)
+        .custom_flags(0o4000)
+        .open(&fifo);
 }
 
 /// Writes a commit object with the given body through Git and returns its name.
 /// `literally` skips Git's format check,
 /// so malformed bodies can be stored under their true name.
-fn hash_commit(fixture: &Fixture, body: &str) -> String {
+fn hash_commit(
+    fixture: &Fixture,
+    body: &str,
+) -> String {
     use std::io::Write;
     let mut git = Command::new(SYSTEM_GIT)
         .arg("-C")
         .arg(&fixture.work)
-        .args(["hash-object", "-t", "commit", "-w", "--literally", "--stdin"])
+        .args([
+            "hash-object",
+            "-t",
+            "commit",
+            "-w",
+            "--literally",
+            "--stdin",
+        ])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .spawn()
         .expect("git hash-object");
-    git.stdin.take().expect("stdin").write_all(body.as_bytes()).expect("write the body");
+    git.stdin
+        .take()
+        .expect("stdin")
+        .write_all(body.as_bytes())
+        .expect("write the body");
     let output = git.wait_with_output().expect("git ends");
     return String::from_utf8_lossy(&output.stdout).trim().to_string();
 }
 
 /// Whether Git itself peels the name to a commit.
-fn git_peels(fixture: &Fixture, name: &str) -> bool {
-    let status = Command::new(SYSTEM_GIT).arg("-C").arg(&fixture.work).args(["rev-parse", "--verify", "--quiet", &format!("{name}^{{commit}}")]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().expect("git");
+fn git_peels(
+    fixture: &Fixture,
+    name: &str,
+) -> bool {
+    let status = Command::new(SYSTEM_GIT)
+        .arg("-C")
+        .arg(&fixture.work)
+        .args([
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("{name}^{{commit}}"),
+        ])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .expect("git");
     return status.success();
 }
 
@@ -1124,12 +1660,22 @@ fn a_commit_stored_under_another_name_is_not_confirmed() {
     use crate::git_objects::confirm_commit;
     let fixture = fixture("topic");
     let common: PathBuf = fixture.work.join(".git");
-    let other: PathBuf = common.join("objects").join(&fixture.first[..2]).join(&fixture.first[2..]);
+    let other: PathBuf = common
+        .join("objects")
+        .join(&fixture.first[..2])
+        .join(&fixture.first[2..]);
     let bytes: Vec<u8> = fs::read(&other).expect("a valid commit");
-    assert_eq!(confirm_commit(&common, &fixture.first), Ok(()), "control: the commit under its own name is confirmed");
+    assert_eq!(
+        confirm_commit(&common, &fixture.first),
+        Ok(()),
+        "control: the commit under its own name is confirmed"
+    );
     replace_loose_second(&fixture, &bytes);
 
-    assert!(confirm_commit(&common, &fixture.second).is_err(), "a commit under another commit's name was confirmed");
+    assert!(
+        confirm_commit(&common, &fixture.second).is_err(),
+        "a commit under another commit's name was confirmed"
+    );
 }
 
 /// Round 6 (5a F3 A):
@@ -1138,12 +1684,22 @@ fn a_commit_stored_under_another_name_is_not_confirmed() {
 fn a_tree_only_commit_body_is_not_a_commit() {
     use crate::git_objects::confirm_commit;
     let fixture = fixture("topic");
-    let tree: String = git(fixture.root.path(), &fixture.work, &["rev-parse", "HEAD^{tree}"]);
+    let tree: String = git(
+        fixture.root.path(),
+        &fixture.work,
+        &["rev-parse", "HEAD^{tree}"],
+    );
     let name: String = hash_commit(&fixture, &format!("tree {tree}\n"));
-    assert!(!git_peels(&fixture, &name), "oracle: Git rejects a tree-only commit");
+    assert!(
+        !git_peels(&fixture, &name),
+        "oracle: Git rejects a tree-only commit"
+    );
 
     let common: PathBuf = fixture.work.join(".git");
-    assert!(confirm_commit(&common, &name).is_err(), "a tree-only commit was confirmed");
+    assert!(
+        confirm_commit(&common, &name).is_err(),
+        "a tree-only commit was confirmed"
+    );
 }
 
 /// Round 6 (5a F3 A):
@@ -1152,12 +1708,25 @@ fn a_tree_only_commit_body_is_not_a_commit() {
 fn a_commit_body_that_ends_with_a_parent_line_is_not_a_commit() {
     use crate::git_objects::confirm_commit;
     let fixture = fixture("topic");
-    let tree: String = git(fixture.root.path(), &fixture.work, &["rev-parse", "HEAD^{tree}"]);
-    let name: String = hash_commit(&fixture, &format!("tree {tree}\nparent {}\n", fixture.first));
-    assert!(!git_peels(&fixture, &name), "oracle: Git rejects a commit that ends with its parent line");
+    let tree: String = git(
+        fixture.root.path(),
+        &fixture.work,
+        &["rev-parse", "HEAD^{tree}"],
+    );
+    let name: String = hash_commit(
+        &fixture,
+        &format!("tree {tree}\nparent {}\n", fixture.first),
+    );
+    assert!(
+        !git_peels(&fixture, &name),
+        "oracle: Git rejects a commit that ends with its parent line"
+    );
 
     let common: PathBuf = fixture.work.join(".git");
-    assert!(confirm_commit(&common, &name).is_err(), "a commit that ends with a parent line was confirmed");
+    assert!(
+        confirm_commit(&common, &name).is_err(),
+        "a commit that ends with a parent line was confirmed"
+    );
 }
 
 /// Round 6 (5a F3 C):
@@ -1166,16 +1735,82 @@ fn a_commit_body_that_ends_with_a_parent_line_is_not_a_commit() {
 fn bytes_after_the_stream_of_a_loose_commit_are_not_confirmed() {
     use crate::git_objects::confirm_commit;
     let fixture = fixture("topic");
-    let tree: String = git(fixture.root.path(), &fixture.work, &["rev-parse", "HEAD^{tree}"]);
-    let name: String = hash_commit(&fixture, &format!("tree {tree}\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n"));
+    let tree: String = git(
+        fixture.root.path(),
+        &fixture.work,
+        &["rev-parse", "HEAD^{tree}"],
+    );
+    let name: String = hash_commit(
+        &fixture,
+        &format!("tree {tree}\nauthor A <a@b> 1 +0000\ncommitter A <a@b> 1 +0000\n\nmessage\n"),
+    );
     let common: PathBuf = fixture.work.join(".git");
-    assert_eq!(confirm_commit(&common, &name), Ok(()), "control: the well-formed commit is confirmed");
+    assert_eq!(
+        confirm_commit(&common, &name),
+        Ok(()),
+        "control: the well-formed commit is confirmed"
+    );
     let loose: PathBuf = common.join("objects").join(&name[..2]).join(&name[2..]);
     fs::set_permissions(&loose, fs::Permissions::from_mode(0o644)).expect("writable");
     let mut bytes: Vec<u8> = fs::read(&loose).expect("loose");
     bytes.extend_from_slice(b"garbage");
     fs::write(&loose, bytes).expect("append garbage");
-    assert!(!git_peels(&fixture, &name), "oracle: Git rejects garbage at the end of a loose object");
+    assert!(
+        !git_peels(&fixture, &name),
+        "oracle: Git rejects garbage at the end of a loose object"
+    );
 
-    assert!(confirm_commit(&common, &name).is_err(), "a loose commit with trailing bytes was confirmed");
+    assert!(
+        confirm_commit(&common, &name).is_err(),
+        "a loose commit with trailing bytes was confirmed"
+    );
+}
+
+/// Issue 6555,
+/// the work item the page calls "log the reader's decline reason":
+/// the reason a reader declined used to be dropped where the base was chosen,
+/// so no run of this tool could say why it started Git at all.
+/// The state asked here is a repository whose configuration sets an extension this reader still leaves to Git;
+/// the issue's own first run,
+/// which set `extensions.worktreeConfig`,
+/// is answered from the files now and is asked by
+/// `git_differential_tests::every_true_spelling_of_the_worktree_configuration_opens_the_per_worktree_file`.
+/// On `main` no line about a decline exists at all.
+#[test]
+fn a_declined_base_choice_names_the_file_and_the_setting_in_the_log() {
+    // What: `is_the_child()` says whether this is the half the outer one started.
+    // Why: the child does the choice and returns, and the outer half reads its standard error.
+    if is_the_child() {
+        let fixture = fixture("topic");
+        // Borrow `&fixture`: lends the value without copying or giving it away.
+        base_branch_at_first(&fixture);
+        // Borrow `&fixture`: lends the value without copying or giving it away.
+        write_config(&fixture, "[extensions]\n\trefStorage = reftable\n");
+        // Borrow `&fixture.work`: lends the value without copying or giving it away.
+        let base = resolve_trust_base_with(&fixture.work, false, None, &controlled(&fixture));
+        // What: `base.git_starts` is how many Git processes this choice started.
+        // Why: the line under test is printed exactly when the files declined and Git was asked.
+        assert!(base.git_starts >= 1, "{base:?}");
+        return;
+    }
+    // What: `the_same_test_in_a_child(...)` runs this test again and hands back what it wrote.
+    // Why: the line is on the child's standard error, which this half cannot read from inside itself.
+    let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    // What: `declined_warning` is the head of the line the run printed, built from the constant the printer writes rather than
+    // typed here, so this expectation moves with the printer.
+    // Why: a warning typed here as well could drift from the one the crate prints, and this control would then judge words
+    // nothing prints.
+    let declined_warning: String = format!(
+        "{WARNING_LEAD}the repository's files cannot say which commit to compare with, so git is asked: the configuration file "
+    );
+    assert!(
+        heard.contains(&declined_warning),
+        "the run does not say why the files declined: {heard}"
+    );
+    assert!(
+        heard.contains(
+            "/config sets extensions.refstorage, a repository extension that only Git applies"
+        ),
+        "the reason does not name the file and the setting together: {heard}"
+    );
 }

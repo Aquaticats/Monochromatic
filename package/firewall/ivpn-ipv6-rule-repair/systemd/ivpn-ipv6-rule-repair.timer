@@ -1,0 +1,18 @@
+[Unit]
+Description=Run the IVPN split-tunnel IPv6 rule repair once a minute
+
+[Timer]
+# Two minutes after boot, so the pass first runs once the desktop's network has settled: this machine's WiFi
+# link activated at 05:19:35 and the client made its tunnel device at 05:19:38 on 2026-11-29, and the IPv6
+# default route can arrive minutes after either.
+OnBootSec=2min
+# One minute is the period the owner's answer of 2026-11-29 chose, because the client rewrites these chains
+# whenever it reconnects and an unrepaired rule sends every program's IPv6 nowhere until the next pass.
+OnUnitActiveSec=1min
+# The period above is meant as one minute, not "about a minute": the default accuracy of one minute would let
+# a pass start anywhere inside the two around it.
+AccuracySec=1s
+Unit=ivpn-ipv6-rule-repair.service
+
+[Install]
+WantedBy=timers.target

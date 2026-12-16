@@ -9,11 +9,13 @@
 
 import { spawn, } from 'node:child_process';
 import { close, } from 'node:fs';
+import { randomUUID, } from 'node:crypto';
 import {
   appendFile,
   readFile,
   writeFile,
 } from 'node:fs/promises';
+import { join, } from 'node:path';
 import process, {
   argv,
   env,
@@ -25,7 +27,10 @@ import process, {
 import { createInterface, } from 'node:readline';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
-import { NESTED_RUN_VARIABLE, } from './driver-constants.ts';
+import { ordinaryAnswersOf, } from './ordinary-answers-of-a-stand-in-pi.ts';
+import { sessionAnswerOf, } from './session-answers-of-a-stand-in-pi.ts';
+import { logTheTemporaryFolderPiResolved, } from './what-a-stand-in-pi-answers-about-its-temporary-folder.ts';
+import { logTheNamesOfWhatPiCouldRead, } from './what-a-stand-in-pi-logs-about-its-names.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import type { PiRecord, } from './driver-types.ts';
 import { isRecord, } from './read-pi-fields.ts';
@@ -41,6 +46,7 @@ import {
   sessionHoldsAValue,
   type StandInMasking,
 } from './stand-in-pi-masking-fixture.ts';
+import { armTheStandInMainCheckoutGuard, } from './stand-in-pi-main-checkout-guard-fixture.ts';
 import {
   CRASH_STATUS,
   playPrompt,
@@ -98,38 +104,65 @@ const closeDescriptor = promisify(close,);
 const sessionArgumentAt = argv.indexOf('--session',);
 
 /**
- That session, when the run named one, or the file this stand-in reports for a session of its own.
+ Names the session file a fresh start makes, which is the file its starter named or a new name in the temporary folder its
+ starter named.
+
+ Nothing else places it. Falling back to `HOME` and then to the working folder left thousands of empty
+ `stand-in-session-<uuid>.jsonl` files in the real home folder of whoever ran the connection tests, so a starter that names neither
+ is stopped here, before anything is written.
+
+ @returns the path of the session file
+
+ @throws Error when the starter named neither `STAND_IN_PI_SESSION_FILE` nor a non-empty `TMPDIR`
  */
-const sessionFile = (sessionArgumentAt === (-1)) ? env.STAND_IN_PI_SESSION_FILE : argv[sessionArgumentAt + 1];
+function sessionFileOfAFreshStart(): string {
+  if (env.STAND_IN_PI_SESSION_FILE !== undefined) {
+    return env.STAND_IN_PI_SESSION_FILE;
+  }
+  /**
+   The temporary folder the starter named, where an empty value names none: joined, it would put the file in the working folder.
+   */
+  const temporaryFolder = env.TMPDIR ?? '';
+  if (temporaryFolder === '') {
+    throw new Error(
+      'the stand-in Pi was started for a fresh session with neither STAND_IN_PI_SESSION_FILE nor a non-empty TMPDIR set. Give it TMPDIR naming a folder the test removes, as the driver does for a real run, so its session file lands in neither the home folder nor the working folder.',
+    );
+  }
+  return join(
+    temporaryFolder,
+    `stand-in-session-${randomUUID()}.jsonl`,
+  );
+}
 
 /**
- What Pi answers each ordinary command with, so a run's state, its command names and its statistics all have shapes to read.
+ The session Pi keeps: the one the run handed it, or one this stand-in makes for itself at its own start, as Pi makes a new session
+ file for a fresh run.
  */
-const ORDINARY_ANSWERS: ReadonlyMap<string, PiRecord> = new Map<string, PiRecord>([
-  [
-    'get_state',
-    {
-      model: { id: 'stand-in-model', },
-      thinkingLevel: 'xhigh',
-      // Pi's own `get_state` answer names the session file it keeps, which is where this run's masking finds it at rest.
-      sessionFile: sessionFile ?? 'stand-in-session.jsonl',
-    },
-  ],
-  [
-    'get_commands',
-    { commands: [
-      { name: 'bash', },
-      { name: 'edit', },
-    ], },
-  ],
-  [
-    'get_session_stats',
-    {
-      sessionFile: sessionFile ?? 'stand-in-session.jsonl',
-      cost: 0.5,
-    },
-  ],
-]);
+const sessionFile = (sessionArgumentAt === (-1))
+  ? sessionFileOfAFreshStart()
+  : argv[sessionArgumentAt + 1];
+
+// A fresh run's session file is made by its Pi, during the run, holding whatever the fixture says Pi's own session already held.
+if ((sessionArgumentAt === (-1)) && (sessionFile !== undefined)) {
+  try {
+    await writeFile(
+      sessionFile,
+      env.STAND_IN_PI_SESSION_CONTENT ?? '',
+      { flag: 'wx', },
+    );
+  }
+  catch (error) {
+    // A file that is already there is the fixture's own, which this start keeps rather than writes.
+    if (!(Error.isError(error,) && (errorCodeOf(error,) === 'EEXIST'))) {
+      throw error;
+    }
+  }
+}
+
+/**
+ What Pi answers each ordinary command with, named by the session file this start keeps.
+ */
+const ORDINARY_ANSWERS = ordinaryAnswersOf({ sessionFile: sessionFile ?? 'stand-in-session.jsonl', },);
 
 /**
  Counts this start among the starts of one run, in a file the several stand-in processes of one run share.
@@ -323,7 +356,8 @@ async function actOnCommand({
     if (seen.answering > 0) {
       await writeLogLine('marker overlap',);
     }
-    if ((parsed.type === 'steer') && (scenario === 'crash-on-steer')) {
+    if ((seen.prompts > 1) && (scenario === 'crash-on-inbox-message')) {
+      // The message the driver delivers from the inbox: this Pi dies as it takes it, which no answer can name.
       exit(CRASH_STATUS,);
     }
     if (scenario === 'exits-after-prompt') {
@@ -333,32 +367,33 @@ async function actOnCommand({
       },);
       return;
     }
-    await playPrompt(parsed.id,);
+    await playPrompt(parsed,);
     return;
   }
   if ((parsed.type === 'get_session_stats') && (scenario === 'crash-on-stats')) {
     exit(CRASH_STATUS,);
   }
-  // A Pi whose own answers name no session file at all, which is what makes a run fall back to a path of its own choice.
-  if ((scenario === 'sessionless') && ((parsed.type === 'get_state') || (parsed.type === 'get_session_stats'))) {
-    /**
-     Everything that answer holds, less the session file.
-     */
-    const {
-      sessionFile: _unreported,
-      ...rest
-    } = ORDINARY_ANSWERS.get(parsed.type,) ?? {};
-    answer({
-      id: parsed.id,
-      data: rest,
-    },);
-    return;
-  }
-  if ((parsed.type === 'get_session_stats') && (scenario === 'statless')) {
+  /**
+   What a scenario about the session file Pi names answers this command with.
+   */
+  const sessionAnswer = sessionAnswerOf({
+    type: parsed.type,
+    scenario,
+    ordinary: ORDINARY_ANSWERS.get(String(parsed.type,),) ?? {},
+    reported: env.STAND_IN_PI_REPORTED_SESSION ?? 'stand-in-reported-session.jsonl',
+  },);
+  if ('noData' in sessionAnswer) {
     emit({
       type: 'response',
       id: parsed.id,
       success: true,
+    },);
+    return;
+  }
+  if ('answer' in sessionAnswer) {
+    answer({
+      id: parsed.id,
+      data: sessionAnswer.answer,
     },);
     return;
   }
@@ -368,32 +403,21 @@ async function actOnCommand({
   },);
 }
 
-await appendFile(
-  log,
-  `arguments ${JSON.stringify(argv.slice(2,),)}\n`,
-);
-await appendFile(
-  log,
-  `nested ${env[NESTED_RUN_VARIABLE] ?? 'unset'}\n`,
-);
-// Names only: a test learns what Pi's commands could read without any value reaching a log, and so a model provider.
-await appendFile(
-  log,
-  `environment-names ${JSON.stringify(Object.keys(env,)
-    .toSorted(),)}\n`,
-);
 /**
  What this stand-in's Pi armed, read before any scenario runs so the descriptor is closed before a tool could inherit it.
  */
 const masking: StandInMasking = armTheStandInMasking({ scenario, },);
-// Names only, and how many: a test learns that the driver handed values over without a value reaching a log or a model provider.
-await appendFile(
+/**
+ What this stand-in's Pi guards, read from the folders its driver wrote before any scenario runs, as a real Pi loads its
+ extensions before it takes a prompt.
+ */
+armTheStandInMainCheckoutGuard();
+await logTheNamesOfWhatPiCouldRead({
   log,
-  `secret-value-names ${JSON.stringify(masking.values
-    .map(function nameOf(value,) {
-    return value.name;
-  },),)}\n`,
-);
+  argumentsOfTheStart: argv.slice(2,),
+  values: masking.values,
+},);
+await logTheTemporaryFolderPiResolved({ log, },);
 /**
  Whether the session Pi was handed holds an armed value as Pi starts, which is a yes or a no and never a value.
  */

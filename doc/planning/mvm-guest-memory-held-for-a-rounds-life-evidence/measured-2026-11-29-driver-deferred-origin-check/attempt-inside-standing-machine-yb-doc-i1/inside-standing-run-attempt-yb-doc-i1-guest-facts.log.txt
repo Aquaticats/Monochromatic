@@ -1,0 +1,31 @@
+HOME='/root'
+IFS=' 	
+'
+LANG='C.UTF-8'
+LOGNAME='root'
+MAIL='/var/mail/root'
+OPTIND='1'
+PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin'
+PPID='140421'
+PS1='# '
+PS2='> '
+PS4='+ '
+PWD='/home/ubuntu'
+SHELL='/bin/bash'
+SUDO_COMMAND='/usr/bin/timeout 60 sh -ec set -eu'
+SUDO_GID='1000'
+SUDO_UID='1000'
+SUDO_USER='ubuntu'
+TERM='unknown'
+USER='root'
+== release
+PRETTY_NAME=Ubuntu 24.04.4 LTS
+== kernel
+6.8.0-136-generic
+== memory and processors
+MemTotal 7937936 kB
+2
+model name	: AMD EPYC-Milan Processor
+== OpenZFS
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1

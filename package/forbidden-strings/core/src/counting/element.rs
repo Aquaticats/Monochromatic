@@ -2,8 +2,7 @@
 //!     The element leaf type and its decode-time validation.
 //! Why:
 //!      This file is the Rust module that groups the element implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,21 +14,22 @@
 /// Why:
 ///      The code below uses `Deserialize`,
 ///  `Serialize` directly;
-///  importing from `serde`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `serde` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Deserialize, Serialize } from "serde";
 /// ```
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     Imports the byte-set leaf type carried by class and counted elements.
 /// Why:
 ///      The code below uses `ByteSet` directly;
-///  importing from `crate/charset` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,8 +41,7 @@ use crate::charset::ByteSet;
 ///     Imports the error type for validating a decoded element.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,10 +55,8 @@ use crate::error::CompileError;
 ///  an upper limit on a `Counted` element's `max`,
 ///  checked on decode.
 ///  Why:
-///  the
-/// counter-set can hold up to `max` distinct values,
-///  so a hostile serialized bound
-/// could force unbounded memory;
+///  the counter-set can hold up to `max` distinct values,
+///  so a hostile serialized bound could force unbounded memory;
 ///  this caps it well above the parser's own limit.
 ///
 /// In TS you'd write (pseudocode):
@@ -75,8 +72,7 @@ pub(crate) const MAX_DECODED_COUNT: usize = 1 << 16;
 ///
 /// What:
 ///  the byte-consuming positions (`Class`,
-///  `Counted`) and the zero-width
-/// anchors;
+///  `Counted`) and the zero-width anchors;
 ///  branching between positions lives in the NFA's follow sets,
 ///  not here.
 /// Why:
@@ -93,8 +89,7 @@ pub enum Element {
     /// What:
     ///     Matches exactly one byte drawn from the set.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -104,8 +99,7 @@ pub enum Element {
         /// What:
         ///     Byte set the single matched byte must belong to.
         /// Why:
-        ///      The surrounding function uses this step to keep the matcher behavior
-        ///          correct at this point.
+        ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -117,8 +111,7 @@ pub enum Element {
     ///     Matches between `min` and `max` bytes from the set,
     ///  counted at runtime.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -129,8 +122,7 @@ pub enum Element {
         ///     Byte set each repetition must match.
         /// Why:
         ///      `set` stores byte set each repetition must match,
-        ///  so matcher code reads that
-        ///          precomputed state by name instead of recomputing or passing it separately.
+        ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -141,9 +133,7 @@ pub enum Element {
         ///     Fewest repetitions that satisfy the element.
         /// Why:
         ///      `min` stores fewest repetitions that satisfy the element,
-        ///  so matcher code
-        ///          reads that precomputed state by name instead of recomputing or passing it
-        ///          separately.
+        ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -154,8 +144,7 @@ pub enum Element {
         ///     Most repetitions the element admits.
         /// Why:
         ///      `max` stores most repetitions the element admits,
-        ///  so matcher code reads that
-        ///          precomputed state by name instead of recomputing or passing it separately.
+        ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -167,8 +156,7 @@ pub enum Element {
     ///     Zero-width `^`:
     ///  passable only at a line start.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -179,8 +167,7 @@ pub enum Element {
     ///     Zero-width `$`:
     ///  passable only at a line end.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -191,8 +178,7 @@ pub enum Element {
     ///     Zero-width `\b`:
     ///  passable only where word-ness changes.
     /// Why:
-    ///      The surrounding function uses this step to keep the matcher behavior correct
-    ///          at this point.
+    ///      The surrounding function uses this step to keep the matcher behavior correct at this point.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -205,12 +191,10 @@ pub enum Element {
 ///
 /// What:
 ///  only `Counted` carries decode-time risk;
-///  class and anchor elements are
-/// always well formed.
+///  class and anchor elements are always well formed.
 ///  Why:
 ///  a serialized bound may be hostile,
-///  and the simulation
-/// allocates a counter-set sized by `max`,
+///  and the simulation allocates a counter-set sized by `max`,
 ///  so it must be proven small first.
 ///
 /// In TS you'd write (pseudocode):
@@ -220,26 +204,34 @@ pub enum Element {
 /// }
 /// ```
 pub(crate) fn validate_element(element: &Element) -> Result<(), CompileError> {
-    if let Element::Counted { set, min, max } = element {
+    if let Element::Counted {
+        set,
+        min,
+        max,
+    } = element
+    {
         if set.is_empty() {
             return Err(CompileError::invalid("counted element has an empty set"));
         }
         if min > max {
-            return Err(CompileError::invalid("counted element has min greater than max"));
+            return Err(CompileError::invalid(
+                "counted element has min greater than max",
+            ));
         }
         if *max > MAX_DECODED_COUNT {
-            return Err(CompileError::invalid("counted element bound exceeds the decode cap"));
+            return Err(CompileError::invalid(
+                "counted element bound exceeds the decode cap",
+            ));
         }
     }
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
 ///     Unit tests for element decode validation,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

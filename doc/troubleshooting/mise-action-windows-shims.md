@@ -1,13 +1,13 @@
 # `mise run` cannot find installed tools on Windows with mise-action 4.0.1
 
 > Toolchain status:
->  `doc/decision/mpm-toolchain-adoption.md` (2026-10-26) moved tool provisioning off
+>  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so the `mise install node pnpm` exposure story in the `Symptom` and `Root cause`
 >  sections is historical.
->  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`,
+>  Live provisioning runs `mise run chromapm:install` against `chromapm.lock.json`,
 >  which exposes binaries through `.cache/toolchain-bin`
->  (`doc/troubleshooting/mpm-toolchain-migration.md`);
+>  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`);
 >  Windows provisioning parity is unverified
 >  (`doc/planning/mise-removal-coverage.md`,
 >  section `Tool acquisition, versions, and bootstrap prerequisite`).
@@ -46,9 +46,9 @@ The fix was released in `mise-action` `4.1.0`.
 Update the pinned action to `4.2.0` commit `e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d`.
 This release contains the `mise-shim.exe` fix and remains pinned to an immutable commit.
 On 2026-09-08 every workflow moved on to `4.3.0` commit `c2a87611a18de5b3828c5652fe268e992400cb5c`
- with `minimum_release_age: 1d`,
- for the reason recorded in `mise-action-version-ahead-of-release.md`;
- that release keeps the shim fix.
+with `minimum_release_age: 1d`,
+for the reason recorded in `mise-action-version-ahead-of-release.md`;
+that release keeps the shim fix.
 
 The plugin package provides host-acceptance tasks with separate Windows commands.
 Unix uses direct Node invocations.
@@ -112,7 +112,6 @@ The replacement workflow must pass these consumer-boundary steps on `windows-lat
 5.  **Will they likely fix it?
     ** The fix merged on 2026-05-14 and shipped in `4.1.0`.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** Upstream PR 476 supplied and tested the
-    architecture-compatible fix.
+    ** Upstream PR 476 supplied and tested the architecture-compatible fix.
 
 Nothing should be filed upstream because issue 475 and PR 476 already resolved the defect.

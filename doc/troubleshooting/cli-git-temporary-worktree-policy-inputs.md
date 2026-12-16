@@ -43,8 +43,7 @@ Neither staging attempt forwarded its write after its respective policy failure.
 ## Root cause
 
 The new worktree has a new canonical policy path.
-`package/git-policy/cli/src/trust/trust-service.ts:259`
-refuses absent trust with the observed diagnostic:
+`package/git-policy/cli/src/trust/trust-service.ts:259` refuses absent trust with the observed diagnostic:
 
 ```ts
 // package/git-policy/cli/src/trust/trust-service.ts
@@ -56,8 +55,7 @@ The paths this record names under `package/git-policy/cli/src/trust/` were remov
 `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
-bins and trust
-workflow);
+bins and trust workflow);
 no file in the working tree carries them now.
 
 The policy bytes were compared with the development worktree and matched.
@@ -94,8 +92,7 @@ FORBIDDEN_STRINGS_RULES = "{{config_root}}/forbidden-strings.append.txt,{{config
 Fresh worktree creation deliberately did not copy ignored state.
 The development rules file existed and was 10905 bytes;
 the corresponding temporary-worktree path was absent.
-`package/forbidden-strings/cli/src/lib.rs:739`
-classifies an environment-selected rules file as explicit
+`package/forbidden-strings/cli/src/lib.rs:739` classifies an environment-selected rules file as explicit
 (the predicate sat at line 601 when this record was written;
 it is `rules_value` at lines 739 and 740 today):
 
@@ -200,8 +197,7 @@ Git file inventories had not described these empty directories.
 The measured `podman unshare` identity is UID `0` for the caller,
 and UID/GID `1:1` for those placeholders.
 The inspected Podman source documentation,
-`docs/source/markdown/podman-unshare.1.md:10`
-in `/var/home/user/temp/agent/podman-v5.8.4-20260903`,
+`docs/source/markdown/podman-unshare.1.md:10` in `/var/home/user/temp/agent/podman-v5.8.4-20260903`,
 explains that mapping:
 
 ```text

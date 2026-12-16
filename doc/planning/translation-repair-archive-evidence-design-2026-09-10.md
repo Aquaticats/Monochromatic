@@ -1,5 +1,14 @@
 # Scoped archive evidence
 
+Note 2026-12-15T18:17:11-05:00:
+the provider-free preparation layer this design planned was dropped:
+`cbedea357` (2026-09-15) removed the provider-free preparation layer,
+including the archive-naming modules,
+under the teardown decision in
+[`translation-repair-provider-free-layer-teardown-2026-09-16.md`](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
+`readQualifiedArchiveNamingRevisions` exists in no source file,
+and task 27 was not completed.
+
 Task 26 designs the generic implementation after the successful
 [name-repair prototype](translation-repair-name-authority-2026-09-10.md).
 Tasks 27,
@@ -10,8 +19,7 @@ No production revision feature has been added.
 
 ## Verified starting point
 
-The `b9d3b2ea0` evidence-injection prototype completes the real repair path
-with correct disclosure direction,
+The `b9d3b2ea0` evidence-injection prototype completes the real repair path with correct disclosure direction,
 administrator wording and `Harunome Hanbai` retained.
 All three editors retain the group name.
 The selected GLM-flash chunk wins six votes,
@@ -21,8 +29,7 @@ but whole-chunk selection chooses the complete editor draft.
 
 `~/temp/agent/temporal-revision-path-replay-20260910.json`
 replays all 58 requests with zero cache misses and identical final text.
-`~/temp/agent/temporal-revision-boundary-20260910.out`
-records valid strict grammar and paragraph/list structure.
+`~/temp/agent/temporal-revision-boundary-20260910.out` records valid strict grammar and paragraph/list structure.
 Some selector reasons incorrectly reject source-supported date or name expansions;
 those reasons are not credited as factual evidence.
 The selected summary itself does not carry the wrong childhood timing.
@@ -54,8 +61,7 @@ The prototype still selects one known historical revision manually.
 ## Existing module facilities
 
 `package/module/translation-repair/src/corpus-source.ts` (moved on 2026-10-18 to
-`package/translation-repair/corpus-source/src/corpus-source.ts`)
-already reads blobs at `CorpusPin.commitSha`,
+`package/translation-repair/corpus-source/src/corpus-source.ts`) already reads blobs at `CorpusPin.commitSha`,
 rather than reading the working tree.
 It folds CRLF to LF through `foldCarriageReturns`.
 Lone carriage returns are not folded.
@@ -275,8 +281,7 @@ mentioned-form and ordinary-prose cases,
 plus an unrelated target block that should not be paired.
 Expected kinds are not sent to models.
 
-Baseline and augmented calls use the same full preparation roster
-through the existing public block-pairing stage.
+Baseline and augmented calls use the same full preparation roster through the existing public block-pairing stage.
 The augmented schema adds a use kind for each supplied candidate index.
 The original pairing validator still decides pairing usability;
 missing or malformed auxiliary fields are recorded separately.
@@ -302,14 +307,12 @@ which is not a valid `FanOutMode` spelling.
 `stage-fanout-window.ts` accepts `window` or `whole-bench`;
 the unsupported value followed the window branch.
 This was not an eleven-voice exhaustive run.
-`~/temp/agent/verify-archive-use-window-20260910.mjs`
-replays the same fourteen calls with valid `fanOut: 'window'`,
+`~/temp/agent/verify-archive-use-window-20260910.mjs` replays the same fourteen calls with valid `fanOut: 'window'`,
 zero misses,
 identical pairings and identical corroborated classifications.
 The corrected replay is the configuration verification.
 
-Next compare typed current-use evidence with neutral history evidence
-at the same claim and selector seams,
+Next compare typed current-use evidence with neutral history evidence at the same claim and selector seams,
 including all genuine-correction controls.
 Neither a runtime Git dependency nor a typed-use implementation is selected yet.
 The classification probe logged 0.0001324 USD on Bedrock
@@ -420,8 +423,7 @@ The daily helper ran afterward.
 
 ## Preparation seam and corroboration check
 
-`~/temp/agent/verify-archive-use-preparation-seam-20260910.mjs`
-reads the pinned blobs,
+`~/temp/agent/verify-archive-use-preparation-seam-20260910.mjs` reads the pinned blobs,
 applies the actual `passArchiveText` normalization
 and runs the actual section aligner.
 The group reference is in section zero,
@@ -441,8 +443,7 @@ the existing pair-agreement threshold is not silently changed.
 
 ## Completed typed-use follow-up
 
-`proc_9854` completed `translation-repair-typed-archive-evidence-followup-20260910`
-in 466 seconds with 85 requests.
+`proc_9854` completed `translation-repair-typed-archive-evidence-followup-20260910` in 466 seconds with 85 requests.
 
 - Script:
   `~/temp/agent/probe-typed-archive-evidence-r2-20260910.mjs`.
@@ -510,8 +511,7 @@ in 542 seconds on frozen `.frozen-dist-b9d3b2ea0`.
 - Report:
   `~/temp/agent/temporal-typed-path-probe-20260910/report.json`.
 
-This executes actual `repairChunk`
-with generic corroborated occurrence-use evidence on existing document sheets,
+This executes actual `repairChunk` with generic corroborated occurrence-use evidence on existing document sheets,
 not Git-history evidence.
 Policies,
 schemas,
@@ -529,12 +529,10 @@ including the actual candidate set and fallback decisions.
 The run makes seventy requests and compiles,
 but fails the combined goal:
 it keeps `Harunome Hanbai` and repairs the administrator wording,
-while retaining `She came out to her best friend in primary school.`
-The addition complaints are rejected;
+while retaining `She came out to her best friend in primary school.` The addition complaints are rejected;
 no participant-correction claim exists to create an editable region for that sentence.
 `~/temp/agent/temporal-typed-path-results-20260910.out`
-and `~/temp/agent/temporal-typed-actor-selection-20260910.out`
-record the actual result,
+and `~/temp/agent/temporal-typed-actor-selection-20260910.out` record the actual result,
 claims and candidate set.
 
 This does not establish typed evidence as the cause.
@@ -613,8 +611,7 @@ Parents come from the raw commit object.
 Build,
 types,
 initial naming tests,
-provenance tests and existing corpus-read tests pass in
-`~/temp/agent/archive-provenance-green-20260910.out`.
+provenance tests and existing corpus-read tests pass in `~/temp/agent/archive-provenance-green-20260910.out`.
 
 Remaining work includes:
 

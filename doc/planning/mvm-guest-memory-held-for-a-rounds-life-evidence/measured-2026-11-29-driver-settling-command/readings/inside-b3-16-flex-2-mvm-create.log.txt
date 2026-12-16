@@ -1,0 +1,6 @@
+[info] [2026-11-30T09:35:22.892Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T09:35:25.308Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.179685 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <region>
+[info] [2026-11-30T09:35:25.308Z] [mvm] [ovhCreate] creating mvm-yl-l2 (flavor b3-16-flex, image Ubuntu 24.04) in <region>
+[info] [2026-11-30T09:35:28.615Z] [mvm] [waitUntilRunning] instance yl-l2 is BUILD
+[info] [2026-11-30T09:36:01.338Z] [mvm] [ovhCreate] instance yl-l2 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T09:36:21.072Z] [mvm] [ovhCreate] VM yl-l2 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yl-l2

@@ -20,7 +20,7 @@
 #### PlantUML Integration
 
 **Status**:
- Normal Priority (content creation enhancement)
+Normal Priority (content creation enhancement)
 
 Add support for PlantUML diagrams in documentation.
 
@@ -36,7 +36,7 @@ Add support for PlantUML diagrams in documentation.
 #### API Documentation Automation
 
 **Status**:
- High Priority (developer experience)
+High Priority (developer experience)
 
 - [ ] Implement automated API documentation generation from TSDoc comments
 - [ ] Create interactive API documentation with live examples
@@ -46,12 +46,12 @@ Add support for PlantUML diagrams in documentation.
 - [ ] Add API documentation performance optimization
 
 **Cross-Reference**:
- See [Automation Todo](automation.md#documentation-automation) for comprehensive automation.
+See [Automation Todo](automation.md#documentation-automation) for comprehensive automation.
 
 #### Optimize SVG
 
 **Status**:
- Normal Priority (performance improvement)
+Normal Priority (performance improvement)
 
 Reduce redundant attributes in PlantUML-generated SVGs:
 
@@ -69,21 +69,18 @@ Reduce redundant attributes in PlantUML-generated SVGs:
 - [ ] Implement SVG best practices enforcement
 
 **Cross-Reference**:
- See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensive asset optimization.
+See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensive asset optimization.
 
 ### Medium Priority
 
 #### Pre-generate Search Results Pages
 
 **Status**:
- Done.
- `ssg/aquati.cat` runs `pagefind --site dist` in
-`build:postprocess` (parallel with the fingerprinting phases).
- The client
-consumes the runtime `pagefind.search()` API via `src/client/search.ts`,
+Done.
+`ssg/aquati.cat` runs `pagefind --site dist` in `build:postprocess` (parallel with the fingerprinting phases).
+The client consumes the runtime `pagefind.search()` API via `src/client/search.ts`,
 and `data-pagefind-body` is wired into `page-content.ts`.
- See the ssg-test
-README for the full pipeline.
+See the ssg-test README for the full pipeline.
 
 #### Enhanced Search Implementation
 
@@ -98,15 +95,14 @@ README for the full pipeline.
 #### Set Default Modified Date by Git Log
 
 **Status**:
- Done in `package/ssg/aquati.cat`.
+Done in `package/ssg/aquati.cat`.
 
 The SSG derives publication and modification dates from git history,
 renders them on content pages,
- emits feed and Open Graph dates,
- and warns
+emits feed and Open Graph dates,
+and warns
 when legacy hand-authored date frontmatter diverges from git.
- See
-`package/ssg/aquati.cat/README.md`.
+See `package/ssg/aquati.cat/README.md`.
 
 #### Enhanced Git Integration
 
@@ -120,7 +116,7 @@ when legacy hand-authored date frontmatter diverges from git.
 #### Format MDX Files
 
 **Status**:
- Low Priority (developer experience)
+Low Priority (developer experience)
 
 Find a way to format MDX files properly.
 
@@ -134,14 +130,14 @@ Find a way to format MDX files properly.
 - [ ] Add MDX best practices enforcement
 
 **Cross-Reference**:
- See [Build System Todo](build-system.md#framework-updates) for MDX tooling integration.
+See [Build System Todo](build-system.md#framework-updates) for MDX tooling integration.
 
 ## Localization and Internationalization
 
 ### Multiple Localized 404 Pages
 
 **Status**:
- Normal Priority (user experience)
+Normal Priority (user experience)
 
 Create localized 404 pages for different languages and regions.
 
@@ -157,7 +153,7 @@ Create localized 404 pages for different languages and regions.
 ### Automatic Translation Integration
 
 **Status**:
- Low Priority (future enhancement)
+Low Priority (future enhancement)
 
 Consider using [deepl-node](https://github.com/DeepLcom/deepl-node) for automatic translation.
 
@@ -177,12 +173,12 @@ Consider using [deepl-node](https://github.com/DeepLcom/deepl-node) for automati
 #### Dim Sidebar on Hover
 
 **Status**:
- On Hold (potentially annoying)
+On Hold (potentially annoying)
 
 Dim sidebar (.
 Aside) when hovering over main content.
 Currently on hold;
- could be annoying for users.
+could be annoying for users.
 
 #### Enhanced UI/UX Research
 
@@ -194,28 +190,28 @@ Currently on hold;
 - [ ] Add performance impact analysis for UI changes
 
 **Cross-Reference**:
- See [Packages Todo](packages.md#style-packages) for design system development.
+See [Packages Todo](packages.md#style-packages) for design system development.
 
 ### Comment System Implementation
 
 #### Webmention Support
 
 **Status**:
- Medium Priority (decentralized web)
+Medium Priority (decentralized web)
 
 Implement decentralized web mention protocol for comments.
 
 #### Giscus Integration
 
 **Status**:
- Medium Priority (GitHub integration)
+Medium Priority (GitHub integration)
 
 Add GitHub Discussions-based commenting system.
 
 #### Pluggable Comment System
 
 **Status**:
- Medium Priority (flexibility)
+Medium Priority (flexibility)
 
 Allow defining 3rd party comment system.
 Make comment system pluggable for flexibility.
@@ -236,8 +232,8 @@ Make comment system pluggable for flexibility.
 #### Technical Documentation Style
 
 When writing technical documentation (README,
- philosophy,
- architecture docs):
+philosophy,
+architecture docs):
 
 - Write in active voice without collective pronouns
 - State facts directly:
@@ -258,7 +254,7 @@ When writing technical documentation (README,
 - [ ] Add documentation performance optimization guidelines
 
 **Cross-Reference**:
- See [Code Quality Todo](code-quality.md#testing-requirements-and-standards) for documentation quality standards.
+See [Code Quality Todo](code-quality.md#testing-requirements-and-standards) for documentation quality standards.
 
 #### Markdown Conventions
 
@@ -346,7 +342,7 @@ When writing technical documentation (README,
 - [ ] Add asset usage analytics and optimization
 
 **Cross-Reference**:
- See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensive asset optimization.
+See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensive asset optimization.
 
 ## User Experience Research
 
@@ -367,7 +363,7 @@ When writing technical documentation (README,
 - [ ] Add accessibility user testing and feedback collection
 
 **Cross-Reference**:
- See [Security Todo](security.md#application-security) for accessibility security considerations.
+See [Security Todo](security.md#application-security) for accessibility security considerations.
 
 ### Performance
 
@@ -386,7 +382,7 @@ When writing technical documentation (README,
 - [ ] Add performance user experience testing
 
 **Cross-Reference**:
- See [Performance Todo](performance.md#monitoring--metrics) for comprehensive performance monitoring.
+See [Performance Todo](performance.md#monitoring--metrics) for comprehensive performance monitoring.
 
 ## Future Enhancements
 

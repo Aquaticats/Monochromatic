@@ -15,14 +15,20 @@ import {
 } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
 import { lineHasCitation, } from './uncertainty-citations.ts';
 import {
+  ADMITTED_GAP_PHRASES,
   containsErThanMost,
   DISMISSAL_PHRASES,
   ER_NOT_FOUND,
   findErThanMost,
+  HEDGE_PHRASES,
   normaliseApostrophes,
-  UNCERTAINTY_PHRASES,
 } from './uncertainty-phrases.ts';
 //region Types
+
+/**
+ Family a matched uncertainty phrase belongs to.
+ */
+type UncertaintyFamily = 'admitted-gap' | 'hedge';
 
 /**
  Result of scanning text for uncertainty markers.
@@ -30,6 +36,21 @@ import {
 type UncertaintyMatch = {
   /**
    First matched uncertain phrase.
+   */
+  phrase: string;
+
+  /**
+   Family that owns the phrase, selecting its reminder and exemption rules.
+   */
+  family: UncertaintyFamily;
+};
+
+/**
+ Result of scanning text for a categorical-dismissal phrase.
+ */
+type DismissalMatch = {
+  /**
+   First matched dismissal phrase.
    */
   phrase: string;
 };
@@ -59,9 +80,10 @@ const NO_MATCH: unique symbol = Symbol('stop-reminders/prose-detector-match-abse
 /**
  Scans prose text for the first uncertainty marker match.
  
- Tries the phrase list first via {@link containsAnyOfWordBounded}; if no
- literal phrase matches, falls back to {@link containsErThanMost} for the
- comparative `<word>er than most` shape.
+ Tries {@link HEDGE_PHRASES} across the whole prose first, then
+ {@link ADMITTED_GAP_PHRASES} on lines without a citation, because an admitted gap on a line that
+ cites its reason is allowed to pass. If no literal phrase matches, falls back to
+ {@link containsErThanMost} for the comparative `<word>er than most` shape.
  
  @param prose - text with code blocks and quotes already stripped
  
@@ -70,26 +92,53 @@ const NO_MATCH: unique symbol = Symbol('stop-reminders/prose-detector-match-abse
  @example
  ```ts
  const match = findUncertainty('This probably works');
- // => { phrase: 'probably' }
+ // => { phrase: 'probably', family: 'hedge' }
  ```
  */
 function findUncertainty(prose: string,): UncertaintyMatch | typeof NO_MATCH {
   /**
-   First word-bounded phrase hit from {@link UNCERTAINTY_PHRASES};
-   `PHRASE_NOT_FOUND` when no phrase fires.
+   First word-bounded hedge hit; `PHRASE_NOT_FOUND` when no hedge fires.
    */
-  const phraseHit = containsAnyOfWordBounded({
+  const hedgeHit = containsAnyOfWordBounded({
     haystack: normaliseApostrophes(prose,),
-    phrases: UNCERTAINTY_PHRASES,
+    phrases: HEDGE_PHRASES,
   },);
-  if (phraseHit !== PHRASE_NOT_FOUND)
-    return { phrase: phraseHit.phrase, };
+  if (hedgeHit !== PHRASE_NOT_FOUND) {
+    return {
+      phrase: hedgeHit.phrase,
+      family: 'hedge',
+    };
+  }
+  /**
+   Prose with cited lines removed, so an admitted gap on them cannot raise while hedges above keep their own scan.
+   */
+  const uncitedProse = prose.split('\n',)
+    .filter(function lineIsUncited(line,) {
+      return !lineHasCitation(line,);
+    },)
+    .join('\n',);
+  /**
+   First word-bounded admitted-gap hit on an uncited line; `PHRASE_NOT_FOUND` when none fires.
+   */
+  const gapHit = containsAnyOfWordBounded({
+    haystack: normaliseApostrophes(uncitedProse,),
+    phrases: ADMITTED_GAP_PHRASES,
+  },);
+  if (gapHit !== PHRASE_NOT_FOUND) {
+    return {
+      phrase: gapHit.phrase,
+      family: 'admitted-gap',
+    };
+  }
   if (containsErThanMost(prose,)) {
     /**
      Recovered comparative fragment for the diagnostic ("bigger than most" etc.).
      */
     const fragment = findErThanMost(prose,);
-    return { phrase: fragment === ER_NOT_FOUND ? 'er than most' : fragment, };
+    return {
+      phrase: fragment === ER_NOT_FOUND ? 'er than most' : fragment,
+      family: 'hedge',
+    };
   }
   return NO_MATCH;
 }
@@ -124,7 +173,7 @@ function findUncertainty(prose: string,): UncertaintyMatch | typeof NO_MATCH {
  // => NO_MATCH
  ```
  */
-function findCategoricalDismissal(prose: string,): UncertaintyMatch | typeof NO_MATCH {
+function findCategoricalDismissal(prose: string,): DismissalMatch | typeof NO_MATCH {
   /**
    Prose split per-line so each dismissal check is scoped to its own citation context.
    */
@@ -362,6 +411,8 @@ export {
 export { stripNonProseRegions, } from './uncertainty-strip.ts';
 
 export type {
+  DismissalMatch,
   QuestionMatch,
+  UncertaintyFamily,
   UncertaintyMatch,
 };

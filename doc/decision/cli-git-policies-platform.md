@@ -8,10 +8,8 @@ the hk and Pkl retirement capstone is #357.
 The parts of this record that describe the TypeScript implementation are superseded,
 as `Superseded in part on 2026-10-13` records.
 
-The canonical implementation interface is
-`package/git-policy/cli/SPEC.md`.
-The execution record is
-`doc/handover/cli-git-policies-platform.md`.
+The canonical implementation interface is `package/git-policy/cli/SPEC.md`.
+The execution record is `doc/handover/cli-git-policies-platform.md`.
 
 ## Superseded in part on 2026-10-13
 
@@ -46,8 +44,7 @@ these are the parts the rewrite replaced:
   and there are no plugins.
 - `Management commands`:
   `trust`,
-  `untrust` and
-  `status` are retired forms that explain themselves and change nothing.
+  `untrust` and `status` are retired forms that explain themselves and change nothing.
 - `Configuration discovery`:
   one file is read,
   `monochromatic-git-policy-cli.config.jsonc` at the repository top level,
@@ -142,8 +139,7 @@ even when they create a linked worktree.
 (Changed 2026-11-03T02:57:19-05:00:
 there is no settlement locking;
 the other bypasses stand,
-and a main checkout that creates a worktree
-is still a copy source.
+and a main checkout that creates a worktree is still a copy source.
 See `package/git-policy/cli/SPEC.md`,
 "Linked-worktree ignored-state synchronization".)
 For applicable sources,
@@ -227,8 +223,7 @@ Expensive Git-derived facts use lazy asynchronous methods.
 Lazy values are memoized for one candidate-state version only.
 Applying a patch invalidates candidate-dependent memoized data before another policy runs.
 
-Exact public TypeScript declarations and invariants live in
-`package/git-policy/cli/SPEC.md`.
+Exact public TypeScript declarations and invariants live in `package/git-policy/cli/SPEC.md`.
 
 ## Policy identifiers and configuration
 
@@ -411,12 +406,10 @@ git monochromatic-git-policy-cli doctor
 ```
 
 `service`,
-`migrate-to-subvolume` and
-`convert-worktree-to-subvolume` are the other subcommands.
+`migrate-to-subvolume` and `convert-worktree-to-subvolume` are the other subcommands.
 The two subvolume commands each have their own `--help`,
 and `service` takes one of `status`,
-`settle-earlier-batches` or
-`stop-units-of-removed-worktrees`.
+`settle-earlier-batches` or `stop-units-of-removed-worktrees`.
 Management parsing uses the internal argv region parser.
 Namespace help writes human-readable stdout and exits `0` before real-Git resolution,
 transaction recovery,
@@ -429,8 +422,7 @@ A repeated `--policy` filters the enabled set.
 An empty filter means every enabled policy.
 
 `trust`,
-`untrust` and
-`status` are retired,
+`untrust` and `status` are retired,
 because configuration is data and there is no code to approve or revoke.
 Each still parses,
 prints an explanation to standard error,
@@ -451,8 +443,7 @@ Without the file the defaults apply.
 A repository that holds only the earlier name `cli-git.config.jsonc` is read from it,
 with one line on standard error that names the new file.
 The retired `cli-git.config.mjs` and `cli-git.config.ts` are never read or executed:
-beside a JSONC file `git monochromatic-git-policy-cli check` reports a `legacy-config-ignored`
-configuration warning,
+beside a JSONC file `git monochromatic-git-policy-cli check` reports a `legacy-config-ignored` configuration warning,
 while `fix` and every other command stay silent;
 alone they are a configuration failure that asks for the translation.
 That replaced the precedence this record decided,
@@ -529,8 +520,7 @@ This closes the entry-file compare-then-swap window.
 It is not a sandbox:
 trusted code retains ambient Node authority and may deliberately read or dynamically load other live files.
 
-Production registry location derives from the operating-system account home rather than repository-controlled
-`HOME`,
+Production registry location derives from the operating-system account home rather than repository-controlled `HOME`,
 XDG,
 or AppData environment variables.
 Tests inject a registry root through internal adapters.
@@ -584,8 +574,7 @@ Automation uses this explicit form and receives no detected-CI auto-trust.
 
 ## Relaxed exact-path mode
 
-`CLI_GIT_NO_PARANOID` is a comma-separated list of exact
-`<filesystem-id>:<canonical-path>` entries.
+`CLI_GIT_NO_PARANOID` is a comma-separated list of exact `<filesystem-id>:<canonical-path>` entries.
 Percent escaping protects comma and percent characters.
 Each decoded entry splits on its first colon because filesystem IDs are colon-free and Windows paths may contain later
 colons.
@@ -641,8 +630,7 @@ The cascade intentionally removes inherited authority from sibling subtrees and 
 ## Findings and JSONL
 
 Policy findings use stable JSON Lines.
-The schema version is frozen in
-`package/git-policy/cli/SPEC.md`.
+The schema version is frozen in `package/git-policy/cli/SPEC.md`.
 Every finding includes a human-readable message.
 Public output contains only findings from the final stable pass.
 Changed-pass findings are provisional and never emitted as authoritative results.
@@ -692,7 +680,7 @@ Conflicts remain in temporary state and exit `2`.
 
 A commit normalizer may also add a tracked path the commit did not select
 (owner decision 2026-09-15,
- recorded in `doc/decision/private-npm-registry.md`):
+recorded in `doc/decision/private-npm-registry.md`):
 policies read current-state tracked files through `trackedFiles`,
 and a patch naming one outside the candidate set adds it.
 The path must be unchanged in the real index,
@@ -750,8 +738,7 @@ Only final stable-pass findings are emitted.
 
 ## Transactional commit gate
 
-The transaction is proven through packed shadow-bin disposable repositories for explicit-path and `--no-only`
-commits,
+The transaction is proven through packed shadow-bin disposable repositories for explicit-path and `--no-only` commits,
 pathspec files including stdin and NUL forms,
 selected deletion and untracked paths,
 amend,
@@ -841,7 +828,7 @@ It is the first repo plugin migration and proves the minimal finding path.
 on direct check,
 and on direct fix
 (owner decision 2026-09-15:
- `git cli-git fix` applies the ripple `git cli-git check` reports).
+`git cli-git fix` applies the ripple `git cli-git check` reports).
 Before forwarding it reports only for `commit`,
 because `git add` cannot apply the ripple and would refuse a hand bump.
 When a workspace manifest's `version` differs from `HEAD`,
@@ -913,22 +900,21 @@ Exact exclusion families are:
 
 Commit fixing first changes only exact would-be-committed blobs.
 After a successful commit,
- a selected final-newline path whose original staged bytes and worktree bytes matched exactly
+a selected final-newline path whose original staged bytes and worktree bytes matched exactly
 receives the settled blob in its worktree copy,
- subject to a fresh ordinary-file,
- mode,
- and byte check.
+subject to a fresh ordinary-file,
+mode,
+and byte check.
 Partially staged paths and unrelated staged paths remain byte-identical.
 Worktree edits detected before replacement are kept and reported;
 filesystem writers that ignore cli-git's index lock can still race the final pathname replacement.
 If normalization removes every selected tree difference from `HEAD`,
- the wrapper reconciles eligible worktree copies and
-the selected index entries,
- reports that no commit was created,
- and does not create an empty commit.
+the wrapper reconciles eligible worktree copies and the selected index entries,
+reports that no commit was created,
+and does not create an empty commit.
 This does not change explicit `--allow-empty`,
- amend,
- or sequencer semantics.
+amend,
+or sequencer semantics.
 The implementation must cover hk's duplicate-separator partial-staging regression.
 Direct fix replaces the old `hk fix --all --step final-newline --no-stage` capability without touching the index.
 
@@ -1066,6 +1052,10 @@ Consumer lockfiles and self-contained builds govern plugin inputs.
   exact partial-staging regression.
 - `.github/workflows/forbidden-strings.yml`:
   independent scanner CI.
+  Note 2026-12-06T15:34:00-05:00:
+  the workflow was deleted this day,
+   and the independent scanner CI is its `forbidden-strings` check of `.github/workflows/push-checks.yml`,
+   which runs the same program from the same release archive.
 - GitHub issues #341 through #356:
   completed dependency-ordered implementation and release-readiness slices.
 - GitHub issue #357:

@@ -4,8 +4,7 @@
 //! Why:
 //! Review finding (4c):
 //! rollback and finalization failures must be provoked deterministically,
-//! also by a process that ignores
-//! directory permissions (a root user),
+//! also by a process that ignores directory permissions (a root user),
 //! so the refusal-precedence tests do not skip.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,6 +58,8 @@ thread_local! {
     static PUBLICATION_FILE_SYNC: Cell<bool> = const { Cell::new(false) };
     /// Whether the next stop of a scope on this thread finds a member that survives every signal until its deadline.
     static CONTAINMENT_SURVIVOR: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next stop of a scope misses every member with its kill and its signals.
+    static CONTAINMENT_UNKILLABLE_MEMBER: Cell<bool> = const { Cell::new(false) };
     /// Whether the next use of this step on this thread fails.
     static RECORD_SYNC: Cell<bool> = const { Cell::new(false) };
     /// Whether the next use of this step on this thread fails.
@@ -85,8 +86,26 @@ thread_local! {
     static CONTAINMENT_STOP_STUCK: Cell<bool> = const { Cell::new(false) };
     /// Whether the next use of this step on this thread fails.
     static CONTAINMENT_STOP_ERROR: Cell<bool> = const { Cell::new(false) };
+    /// The kernel reports a removed cgroup during a write to its kill file.
+    static KILL_FILE_NO_DEVICE: Cell<bool> = const { Cell::new(false) };
     /// Whether the next use of this step on this thread fails.
     static CONTAINMENT_INSPECTION: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next listing a stop's report makes on this thread finds the scope's own directory gone.
+    static CONTAINMENT_SCOPE_GONE_AT_LISTING: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next listing a stop's report makes on this thread reads no member of any group.
+    static CONTAINMENT_LISTING_FINDS_NO_MEMBER: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next member a listing reads has ended by the time its threads are read.
+    static CONTAINMENT_MEMBER_ENDED_AT_READ: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next look at a run's scope on this thread answers the leftover state of issue 6578,
+    /// an empty group that no process was ever counted in,
+    /// which a run of a real program cannot leave.
+    static RETIRE_SEES_STUCK_SCOPE: Cell<bool> = const { Cell::new(false) };
+    /// Whether the next check of an absent scope's absence on this thread fails,
+    /// as it does when this process sees another cgroup namespace or mount than the one the scope was planned in.
+    /// It is the stop of a run's containment that answers this one;
+    /// the run's last look has a switch of its own (`retire_reads::arm_absence_in_the_look_unverifiable`),
+    /// because the two steps ask one check and a shared switch was answered by whichever ran first (issue 6804).
+    static ABSENCE_UNVERIFIABLE: Cell<bool> = const { Cell::new(false) };
     /// Whether the next publication of a journal's durable completion marker on this thread fails.
     static FINISH_COMPLETION: Cell<bool> = const { Cell::new(false) };
     /// The one output file whose next data barrier on this thread fails,
@@ -162,13 +181,45 @@ pub enum Point {
     /// The stop of a scope reports that a member could not be stopped within the bound.
     ContainmentStopStuck,
     /// The stop of a scope after the program started finds a member that survives every signal:
-    /// the stop runs its real loop to its
-    /// deadline and then reports that the member could not be stopped.
+    /// the stop runs its real loop to its deadline and then reports that the member could not be stopped.
     ContainmentSurvivor,
     /// The stop of a scope after the program started fails with an error.
     ContainmentStopError,
+    /// Only the write to `cgroup.kill` returns `ENODEV`.
+    /// The read must still prove the stop.
+    KillFileNoDevice,
+    /// The kill of a scope and every signal the stop sends miss its members,
+    /// so a real member is alive when the bound passes:
+    /// what a member in an uninterruptible wait does on a loaded host,
+    /// which no signal can end (issue 6528).
+    ContainmentUnkillableMember,
     /// The listing of the members of a scope after the program started fails.
     ContainmentInspection,
+    /// The member a listing reads has ended by the time its threads are read:
+    /// the kernel takes a process out of `cgroup.procs` and out of `populated` at its last thread's end,
+    /// so a member can only be read as one that has ended in the window between the read of the list and the read of its
+    /// threads,
+    /// which nothing outside a test build can hold a process in.
+    ContainmentMemberEndedAtRead,
+    /// The listing a stop's report makes finds the scope's own directory gone,
+    /// as it is when the scope is removed between the last `populated` read and the listing:
+    /// a window too short to produce from outside,
+    /// because a removal before that read makes the stop report the scope empty at once.
+    ContainmentScopeGoneAtListing,
+    /// The listing a stop's report makes reads no member of any group,
+    /// as it does when the scope's last member leaves between the kernel's last `populated` read and the listing:
+    /// a window too short to produce from outside,
+    /// because a member that leaves before that read makes the scope read unpopulated and the stop report it empty at
+    /// once.
+    ContainmentListingFindsNoMember,
+    /// The look at a run's scope answers the leftover state of issue 6578:
+    /// an empty group that no process was ever counted in,
+    /// which cannot be produced from outside,
+    /// because a scope whose control group has held a process keeps that count for its life.
+    RetireSeesStuckScope,
+    /// The check that makes an absent scope's absence readable as emptiness fails,
+    /// as it does when this process sees another cgroup namespace or mount than the scope was planned in.
+    AbsenceUnverifiable,
     /// The publication of a journal's durable completion marker (the rename to its done name and the sync of the directory that lists it).
     FinishCompletion,
 }
@@ -177,8 +228,7 @@ pub enum Point {
 /// `pub fn arm_output_file_sync_of(path: &Path)` makes the next data barrier of exactly this file on this thread fail.
 /// Why:
 /// A one-shot `OutputFileSync` fails at whichever output the run reaches first (the lockfile),
-/// so a barrier that is
-/// skipped for the manifest alone stays green (sixth certification pass,
+/// so a barrier that is skipped for the manifest alone stays green (sixth certification pass,
 /// group 5).
 ///
 /// In TS you'd write (pseudocode):
@@ -186,7 +236,9 @@ pub enum Point {
 /// export function armOutputFileSyncOf(path: string): void
 /// ```
 pub fn arm_output_file_sync_of(path: &Path) {
-    OUTPUT_FILE_SYNC_OF.with(|slot| { *slot.borrow_mut() = Some(path.to_path_buf()); });
+    OUTPUT_FILE_SYNC_OF.with(|slot| {
+        *slot.borrow_mut() = Some(path.to_path_buf());
+    });
 }
 
 /// What:
@@ -201,7 +253,9 @@ pub fn arm_output_file_sync_of(path: &Path) {
 /// export function armOutputDirectorySyncOf(path: string): void
 /// ```
 pub fn arm_output_directory_sync_of(path: &Path) {
-    OUTPUT_DIRECTORY_SYNC_OF.with(|slot| { *slot.borrow_mut() = Some(path.to_path_buf()); });
+    OUTPUT_DIRECTORY_SYNC_OF.with(|slot| {
+        *slot.borrow_mut() = Some(path.to_path_buf());
+    });
 }
 
 /// What:
@@ -258,8 +312,12 @@ pub(crate) fn output_directory_sync_of(path: &Path) -> bool {
 /// export function pathTargetsArmed(): [boolean, boolean]
 /// ```
 pub(crate) fn path_targets_armed() -> (bool, bool) {
-    let file: bool = OUTPUT_FILE_SYNC_OF.with(|slot| { return slot.borrow().is_some(); });
-    let directory: bool = OUTPUT_DIRECTORY_SYNC_OF.with(|slot| { return slot.borrow().is_some(); });
+    let file: bool = OUTPUT_FILE_SYNC_OF.with(|slot| {
+        return slot.borrow().is_some();
+    });
+    let directory: bool = OUTPUT_DIRECTORY_SYNC_OF.with(|slot| {
+        return slot.borrow().is_some();
+    });
     return (file, directory);
 }
 
@@ -276,7 +334,9 @@ pub(crate) fn path_targets_armed() -> (bool, bool) {
 /// export function armKeepLinkOf(target: string): void
 /// ```
 pub fn arm_keep_link_of(target: &Path) {
-    KEEP_LINK_OF.with(|slot| { *slot.borrow_mut() = Some(target.to_path_buf()); });
+    KEEP_LINK_OF.with(|slot| {
+        *slot.borrow_mut() = Some(target.to_path_buf());
+    });
 }
 
 /// What:
@@ -289,7 +349,9 @@ pub fn arm_keep_link_of(target: &Path) {
 /// export function disarmKeepLink(): void
 /// ```
 pub fn disarm_keep_link() {
-    KEEP_LINK_OF.with(|slot| { *slot.borrow_mut() = None; });
+    KEEP_LINK_OF.with(|slot| {
+        *slot.borrow_mut() = None;
+    });
 }
 
 /// What:
@@ -302,7 +364,9 @@ pub fn disarm_keep_link() {
 /// export function keepLinkOf(target: string): boolean
 /// ```
 pub(crate) fn keep_link_of(target: &Path) -> bool {
-    return KEEP_LINK_OF.with(|slot| { return slot.borrow().as_deref() == Some(target); });
+    return KEEP_LINK_OF.with(|slot| {
+        return slot.borrow().as_deref() == Some(target);
+    });
 }
 
 /// What:
@@ -330,36 +394,117 @@ pub fn arm(point: Point) {
         // ```ts
         // (a, b) => body
         // ```
-        Point::Restore => RESTORE.with(|slot| { slot.set(true); }),
+        Point::Restore => RESTORE.with(|slot| {
+            slot.set(true);
+        }),
         // Closure `|slot|`: an anonymous function, like a TS arrow function.
-        Point::FinishDurability => FINISH.with(|slot| { slot.set(true); }),
-        Point::FinishCleanup => FINISH_CLEANUP.with(|slot| { slot.set(true); }),
-        Point::RecoverDurability => RECOVER_DURABILITY.with(|slot| { slot.set(true); }),
-        Point::OutputFileSync => OUTPUT_FILE_SYNC.with(|slot| { slot.set(true); }),
-        Point::RecordShortWrite => RECORD_SHORT_WRITE.with(|slot| { slot.set(true); }),
-        Point::OutputDirectorySync => OUTPUT_DIRECTORY_SYNC.with(|slot| { slot.set(true); }),
-        Point::AcknowledgementPublish => ACKNOWLEDGEMENT_PUBLISH.with(|slot| { slot.set(true); }),
-        Point::AcknowledgementDurability => ACKNOWLEDGEMENT_DURABILITY.with(|slot| { slot.set(true); }),
-        Point::AcknowledgementFileSync => ACKNOWLEDGEMENT_FILE_SYNC.with(|slot| { slot.set(true); }),
-        Point::AcknowledgementDirectorySync => ACKNOWLEDGEMENT_DIRECTORY_SYNC.with(|slot| { slot.set(true); }),
-        Point::JournalDirectorySync => JOURNAL_DIRECTORY_SYNC.with(|slot| { slot.set(true); }),
-        Point::JournalParentSync => JOURNAL_PARENT_SYNC.with(|slot| { slot.set(true); }),
-        Point::ContainmentSurvivor => CONTAINMENT_SURVIVOR.with(|slot| { slot.set(true); }),
-        Point::ReapError => REAP_ERROR.with(|slot| { slot.set(true); }),
-        Point::PublicationFileSync => PUBLICATION_FILE_SYNC.with(|slot| { slot.set(true); }),
-        Point::RecordSync => RECORD_SYNC.with(|slot| { slot.set(true); }),
-        Point::RecordWrite => RECORD_WRITE.with(|slot| { slot.set(true); }),
-        Point::ReapStuck => REAP_STUCK.with(|slot| { slot.set(true); }),
-        Point::CompletionSync => COMPLETION_SYNC.with(|slot| { slot.set(true); }),
-        Point::CompletionRename => COMPLETION_RENAME.with(|slot| { slot.set(true); }),
-        Point::ListingEntryNotFound => LISTING_ENTRY_NOT_FOUND.with(|slot| { slot.set(true); }),
-        Point::ListingInspection => LISTING_INSPECTION.with(|slot| { slot.set(true); }),
-        Point::ListingIteration => LISTING_ITERATION.with(|slot| { slot.set(true); }),
-        Point::ListingOpen => LISTING_OPEN.with(|slot| { slot.set(true); }),
-        Point::ContainmentStopStuck => CONTAINMENT_STOP_STUCK.with(|slot| { slot.set(true); }),
-        Point::ContainmentStopError => CONTAINMENT_STOP_ERROR.with(|slot| { slot.set(true); }),
-        Point::ContainmentInspection => CONTAINMENT_INSPECTION.with(|slot| { slot.set(true); }),
-        Point::FinishCompletion => FINISH_COMPLETION.with(|slot| { slot.set(true); }),
+        Point::FinishDurability => FINISH.with(|slot| {
+            slot.set(true);
+        }),
+        Point::FinishCleanup => FINISH_CLEANUP.with(|slot| {
+            slot.set(true);
+        }),
+        Point::RecoverDurability => RECOVER_DURABILITY.with(|slot| {
+            slot.set(true);
+        }),
+        Point::OutputFileSync => OUTPUT_FILE_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::RecordShortWrite => RECORD_SHORT_WRITE.with(|slot| {
+            slot.set(true);
+        }),
+        Point::OutputDirectorySync => OUTPUT_DIRECTORY_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::AcknowledgementPublish => ACKNOWLEDGEMENT_PUBLISH.with(|slot| {
+            slot.set(true);
+        }),
+        Point::AcknowledgementDurability => ACKNOWLEDGEMENT_DURABILITY.with(|slot| {
+            slot.set(true);
+        }),
+        Point::AcknowledgementFileSync => ACKNOWLEDGEMENT_FILE_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::AcknowledgementDirectorySync => ACKNOWLEDGEMENT_DIRECTORY_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::JournalDirectorySync => JOURNAL_DIRECTORY_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::JournalParentSync => JOURNAL_PARENT_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentSurvivor => CONTAINMENT_SURVIVOR.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentUnkillableMember => CONTAINMENT_UNKILLABLE_MEMBER.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ReapError => REAP_ERROR.with(|slot| {
+            slot.set(true);
+        }),
+        Point::PublicationFileSync => PUBLICATION_FILE_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::RecordSync => RECORD_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::RecordWrite => RECORD_WRITE.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ReapStuck => REAP_STUCK.with(|slot| {
+            slot.set(true);
+        }),
+        Point::CompletionSync => COMPLETION_SYNC.with(|slot| {
+            slot.set(true);
+        }),
+        Point::CompletionRename => COMPLETION_RENAME.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ListingEntryNotFound => LISTING_ENTRY_NOT_FOUND.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ListingInspection => LISTING_INSPECTION.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ListingIteration => LISTING_ITERATION.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ListingOpen => LISTING_OPEN.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentStopStuck => CONTAINMENT_STOP_STUCK.with(|slot| {
+            slot.set(true);
+        }),
+        Point::KillFileNoDevice => KILL_FILE_NO_DEVICE.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentStopError => CONTAINMENT_STOP_ERROR.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentInspection => CONTAINMENT_INSPECTION.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentMemberEndedAtRead => CONTAINMENT_MEMBER_ENDED_AT_READ.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentScopeGoneAtListing => CONTAINMENT_SCOPE_GONE_AT_LISTING.with(|slot| {
+            slot.set(true);
+        }),
+        Point::ContainmentListingFindsNoMember => {
+            CONTAINMENT_LISTING_FINDS_NO_MEMBER.with(|slot| {
+                slot.set(true);
+            })
+        }
+        Point::RetireSeesStuckScope => RETIRE_SEES_STUCK_SCOPE.with(|slot| {
+            slot.set(true);
+        }),
+        Point::AbsenceUnverifiable => ABSENCE_UNVERIFIABLE.with(|slot| {
+            slot.set(true);
+        }),
+        Point::FinishCompletion => FINISH_COMPLETION.with(|slot| {
+            slot.set(true);
+        }),
     }
 }
 
@@ -390,6 +535,7 @@ pub fn fires(point: Point) -> bool {
         Point::JournalDirectorySync => JOURNAL_DIRECTORY_SYNC.with(Cell::take),
         Point::JournalParentSync => JOURNAL_PARENT_SYNC.with(Cell::take),
         Point::ContainmentSurvivor => CONTAINMENT_SURVIVOR.with(Cell::take),
+        Point::ContainmentUnkillableMember => CONTAINMENT_UNKILLABLE_MEMBER.with(Cell::take),
         Point::ReapError => REAP_ERROR.with(Cell::take),
         Point::PublicationFileSync => PUBLICATION_FILE_SYNC.with(Cell::take),
         Point::RecordSync => RECORD_SYNC.with(Cell::take),
@@ -403,7 +549,55 @@ pub fn fires(point: Point) -> bool {
         Point::ListingOpen => LISTING_OPEN.with(Cell::take),
         Point::ContainmentStopStuck => CONTAINMENT_STOP_STUCK.with(Cell::take),
         Point::ContainmentStopError => CONTAINMENT_STOP_ERROR.with(Cell::take),
+        Point::KillFileNoDevice => KILL_FILE_NO_DEVICE.with(Cell::take),
         Point::ContainmentInspection => CONTAINMENT_INSPECTION.with(Cell::take),
+        Point::ContainmentMemberEndedAtRead => CONTAINMENT_MEMBER_ENDED_AT_READ.with(Cell::take),
+        Point::ContainmentScopeGoneAtListing => CONTAINMENT_SCOPE_GONE_AT_LISTING.with(Cell::take),
+        Point::ContainmentListingFindsNoMember => {
+            CONTAINMENT_LISTING_FINDS_NO_MEMBER.with(Cell::take)
+        }
+        Point::RetireSeesStuckScope => RETIRE_SEES_STUCK_SCOPE.with(Cell::take),
+        Point::AbsenceUnverifiable => ABSENCE_UNVERIFIABLE.with(Cell::take),
         Point::FinishCompletion => FINISH_COMPLETION.with(Cell::take),
     };
 }
+
+/// What:
+/// The test clock for the traversal that records any members still in the group.
+/// Why:
+/// Only the listing takes this clock and spends a check on each deadline comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as listingClock from './failpoints-listing-clock.ts';
+/// ```
+#[path = "failpoints_listing_clock.rs"]
+pub(crate) mod listing_clock;
+
+/// What:
+/// `#[path = "failpoints_retire_reads.rs"] pub(crate) mod retire_reads;` declares the switches of the last look at a run's
+/// scope from the file beside this one,
+/// which the `#[path]` names because a module declared here would otherwise be looked for in `src/failpoints/`.
+/// Why:
+/// Each switch controls a read in the last look at a run's scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // retire-reads.failpoints.ts, imported by the module that declares this one
+/// ```
+#[path = "failpoints_retire_reads.rs"]
+pub(crate) mod retire_reads;
+
+/// What:
+/// `#[path = "failpoints_idle_tree_reads.rs"] pub(crate) mod idle_tree_reads;` declares the switches of the idle-trees pass's own
+/// reads from the file beside this one.
+/// Why:
+/// The idle tree pass has its own directory and removal observations.
+/// Keep those controls with the reads they replace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // idle-tree-reads.failpoints.ts, imported by the module that declares this one
+/// ```
+#[path = "failpoints_idle_tree_reads.rs"]
+pub(crate) mod idle_tree_reads;

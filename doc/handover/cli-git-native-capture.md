@@ -14,8 +14,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Scope
@@ -130,8 +129,7 @@ interactive selection) build their commands through `forwarding::git_command` in
 ## Tests
 
 Unit test counts per module,
-all run with `mise run //package/git-policy/cli:native:test:host -- <filter>`
-against host Git 2.55.0:
+all run with `mise run //package/git-policy/cli:native:test:host -- <filter>` against host Git 2.55.0:
 
 - `capture_invocation`: 8.
 - `capture_order`: 13.
@@ -194,10 +192,8 @@ so this is a deviation recorded here.
   `index_mode_trees_match_the_incumbent`,
   and `pathspec_file_trees_match_the_incumbent`.
   The expected trees are the incumbent's committed trees,
-  recorded by
-  `native-interop/capture-differential.mjs` in the interop image (Git 2.56.0),
-  and the native tests pass
-  on the host Git 2.55.0 and in the container gate.
+  recorded by `native-interop/capture-differential.mjs` in the interop image (Git 2.56.0),
+  and the native tests pass on the host Git 2.55.0 and in the container gate.
   Note (2026-10-13):
   deleted at the user's request and readable at commit `5d61d7b442`:
   The driver `native-interop/capture-differential.mjs`.
@@ -289,8 +285,7 @@ They were not run in this lane:
 
 - The full old-and-new wrapper interop matrix.
   Only the one-direction differential (the incumbent writes,
-  the native private index reads)
-  was run,
+  the native private index reads) was run,
   through `native-interop/capture-differential.mjs`.
   Note (2026-10-13):
   deleted at the user's request and readable at commit `5d61d7b442`:
@@ -301,8 +296,7 @@ They were not run in this lane:
   the existing targets are not extended.
 - The non-UTF-8 path field gate.
   Latin-1 path decoding is covered by `capture_order::tests::paths_decode_as_latin1_bytes`,
-  and the
-  remaining non-UTF-8 field checks are trailing.
+  and the remaining non-UTF-8 field checks are trailing.
 
 ## Gate results
 
@@ -357,8 +351,7 @@ The gate itself passed its library tests under the same image.
 
 To rerun when the host is idle:
 `systemd-run --user --unit=<name> --collect --property=MemoryMax=12G --working-directory=<worktree>`
-`node <gate-slot> env GIT_POLICY_NATIVE_IMAGE_TAG=capture`
-with the ten files that the Mutation section names.
+`node <gate-slot> env GIT_POLICY_NATIVE_IMAGE_TAG=capture` with the ten files that the Mutation section names.
 The mutation run has not produced any caught,
 missed,
 unviable or timed-out result yet.
@@ -380,8 +373,7 @@ which this lane does not change and which the transactions branch is fixing.
 No lane file is in the Clippy output.
 
 Changes after the gate:
-the mutation per-run timeout was raised from 90 to 300 seconds in
-`bin/mutate-native-container.mjs` (its own commit),
+the mutation per-run timeout was raised from 90 to 300 seconds in `bin/mutate-native-container.mjs` (its own commit),
 and nine planted controls were added for the lane's guards
 (`bin/native-planted-controls.mjs`).
 The `shadow_links` control first named the linked-worktree test,
@@ -390,12 +382,10 @@ so its failing test is now `shadow_links::tests::shared_entries_link_and_private
 
 Mutation,
 in flight when drained:
-the scoped run over the ten source files was systemd unit
-`cli-git-capture-mut-all`.
+the scoped run over the ten source files was systemd unit `cli-git-capture-mut-all`.
 It ran the planted controls in order.
 Eight were noticed,
-and
-`a linked worktree keeps its info directory private` was not noticed by the old test name.
+and `a linked worktree keeps its info directory private` was not noticed by the old test name.
 cargo-mutants never ran,
 because the campaign stops on an unnoticed control.
 The unit has ended.
@@ -450,8 +440,7 @@ missed 7,
 timed out 5,
 unviable 17.
 The 5 timeouts are `capture_order.rs:339` (two `staged_entries` mutants returning a fixed map,
-which loop in the
-list functions) and `commit_args.rs` (three mutants:
+which loop in the list functions) and `commit_args.rs` (three mutants:
 `+=` to `-=` in `split_commit_invocation`,
 and `==` to `!=`
 and `&&` to `||` in `private_explicit_commit_args`).
@@ -464,8 +453,7 @@ Justified equivalent mutant:
 `shadow_links.rs` `set_private_directory` in the `#[cfg(windows)]` branch,
 `return Ok(())` replaced by `return Ok(())`.
 The mutated body is identical to the original,
-and the
-branch is not compiled on Linux,
+and the branch is not compiled on Linux,
 so no test can distinguish it on this platform.
 
 Second run over `shadow_create.rs` and `shadow_links.rs` at `ee4f8614f1` (image `cd971b00a143`,
@@ -499,8 +487,7 @@ Not yet verified:
 Blocker:
 every mutation baseline since image `67961f3e8041` fails before any mutant is tested.
 The failing test is `index_lock_holders::tests::a_real_child_holding_the_lock_is_found_on_linux`,
-which belongs to
-another lane.
+which belongs to another lane.
 In the mutation container its scan returns `HolderEvidence { method: "proc-fd", holders: [] }`,
 and it passes in the container test gate.
 The baseline failed on three attempts for `shadow_create`
@@ -577,8 +564,7 @@ and what is still open:
   and passes in the test gate.
   That lane is investigating it.
 - Baseline skip (committed in `fb10924147`):
-  `bin/mutate-native-container.mjs` appends
-  `-- --skip <name>` when `NATIVE_MUTATION_BASELINE_SKIP` names a test path.
+  `bin/mutate-native-container.mjs` appends `-- --skip <name>` when `NATIVE_MUTATION_BASELINE_SKIP` names a test path.
   Unset,
   nothing changes.
   The skipped test is referenced only in `src/native/lock/index_lock_holders_tests.rs`.

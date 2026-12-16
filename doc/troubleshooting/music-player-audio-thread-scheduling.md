@@ -130,8 +130,7 @@ The manifest,
 release workflow,
 and desktop source contain no request for CPAL's `realtime` feature.
 
-The installed crate and cloned tag `v0.18.2` identify commit
-`e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
+The installed crate and cloned tag `v0.18.2` identify commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
 Its [feature declarations][cpal-features] have:
 
 ```toml
@@ -200,8 +199,7 @@ At line 1526 it registers `.data_callback(Box::new(`,
 delegating audio rendering to AAudio.
 The [AAudio documentation][aaudio-callback] says it executes this callback in a higher-priority thread.
 
-The Android framework source inspected in the LineageOS mirror is commit
-`1c5914737a1a89d0c5b3e52e8289019eab3f8cbf`,
+The Android framework source inspected in the LineageOS mirror is commit `1c5914737a1a89d0c5b3e52e8289019eab3f8cbf`,
 not a verified match to a connected device build.
 Its [AAudio service registration][aaudio-priority] requests priority for the callback thread:
 

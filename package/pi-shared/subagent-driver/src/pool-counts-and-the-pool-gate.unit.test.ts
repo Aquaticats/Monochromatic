@@ -12,6 +12,15 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  NEURALWATT_DEEPSEEK_FLEX_MODEL,
+  NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  NEURALWATT_KIMI_FLEX_MODEL,
+  OPENCODE_GO_DEEPSEEK_MODEL,
+  type PooledModel,
+  QWEN_PLAN_DEEPSEEK_MODEL,
+  QWEN_PLAN_QWEN4_MAX_MODEL,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
+import {
   ALREADY_RUNNING_EXIT_STATUS,
   BYTES_IN_A_GIBIBYTE,
   type FreeSpace,
@@ -37,7 +46,7 @@ import {
   PoolLimitsError,
   type ProviderPool,
   QWEN_PLAN_DEEPSEEK,
-  QWEN_PLAN_QWEN4_MAX_PREVIEW,
+  QWEN_PLAN_QWEN4_MAX,
   firstDefaultPoolWithRoom,
   freeSpaceFloorTextOf,
   freeSpaceTextOf,
@@ -386,9 +395,9 @@ await describe({
               model: NEURALWATT_KIMI_FLEX.model,
             },),).toEqual(inPool(NEURALWATT_KIMI_FLEX,),);
             expect(poolNamed({
-              provider: QWEN_PLAN_QWEN4_MAX_PREVIEW.provider,
-              model: QWEN_PLAN_QWEN4_MAX_PREVIEW.model,
-            },),).toEqual(inPool(QWEN_PLAN_QWEN4_MAX_PREVIEW,),);
+              provider: QWEN_PLAN_QWEN4_MAX.provider,
+              model: QWEN_PLAN_QWEN4_MAX.model,
+            },),).toEqual(inPool(QWEN_PLAN_QWEN4_MAX,),);
             expect(poolNamed({
               provider: 'synthetic',
               model: 'moonshotai/Kimi-K3.1-Pro',
@@ -396,31 +405,31 @@ await describe({
           },
         },),
         it({
-          name: 'reads the provider and model a unit of each pool carries on its own command line as that pool, which is the accounts\' own wording rather than a copy of the table',
+          name: 'reads the provider and model the one record of the pools\' models gives for each pool as that pool',
           fn: async () => {
             /**
-             The `--provider` and `--model` words each pool's units and launchers carry, as the provider accounts name them, so
-             a typo in one changes both this list and the pool it names.
+             The `--provider` and `--model` words each pool's units and launchers carry, from the record every reader of them
+             shares, so no id is written here again.
              */
-            const wordsOfAUnit: readonly (readonly [string, string, ProviderPool])[] = [
-              ['qwen-token-plan-individual', 'deepseek-v4.1-flash-1017', QWEN_PLAN_DEEPSEEK],
-              ['neuralwatt', 'deepseek-v4.1-flash', NEURALWATT_STANDARD],
-              ['neuralwatt', 'deepseek-v4.1-flash-flex', NEURALWATT_DEEPSEEK_FLEX],
-              ['opencode-go', 'deepseek-v4.1-flash', OPENCODE_GO],
-              ['neuralwatt', 'kimi-k3.1-pro-flex', NEURALWATT_KIMI_FLEX],
-              ['qwen-token-plan-individual', 'qwen4-max-preview', QWEN_PLAN_QWEN4_MAX_PREVIEW],
+            const wordsOfAUnit: readonly (readonly [PooledModel, ProviderPool])[] = [
+              [QWEN_PLAN_DEEPSEEK_MODEL, QWEN_PLAN_DEEPSEEK],
+              [NEURALWATT_DEEPSEEK_STANDARD_MODEL, NEURALWATT_STANDARD],
+              [NEURALWATT_DEEPSEEK_FLEX_MODEL, NEURALWATT_DEEPSEEK_FLEX],
+              [OPENCODE_GO_DEEPSEEK_MODEL, OPENCODE_GO],
+              [NEURALWATT_KIMI_FLEX_MODEL, NEURALWATT_KIMI_FLEX],
+              [QWEN_PLAN_QWEN4_MAX_MODEL, QWEN_PLAN_QWEN4_MAX],
             ];
             expect(wordsOfAUnit.length,).toBe(PROVIDER_POOLS.length,);
-            for (const [provider, model, pool,] of wordsOfAUnit) {
+            for (const [model, pool,] of wordsOfAUnit) {
               expect(poolNamed({
-                provider,
-                model,
+                provider: model.provider,
+                model: model.id,
               },),).toEqual(inPool(pool,),);
             }
           },
         },),
         it({
-          name: 'reads the provider and model a run names nothing of as standard Neuralwatt, the pool the qwen plan replaced, so the run is placed on the first pool with room',
+          name: 'reads the provider and model a run names nothing of as standard Neuralwatt, the pool the owner closed on 2026-12-15, so the run is placed on the first pool with room',
           fn: async () => {
             expect(poolNamed({
               provider: PROVIDER_OF_A_RUN_NAMING_NONE,
@@ -456,14 +465,14 @@ await describe({
           },
         },),
         it({
-          name: 'says the pool the qwen plan replaced, the qwen plan pool the owner took out, the pool whose week is used up and the Kimi pool the owner closed take no new run, and the pools that were given room do',
+          name: 'says the standard Neuralwatt and Kimi pools the owner closed take no new run, and the pools that were given room do, the qwen plan pool the owner reopened and the one whose week has reset among them',
           fn: async () => {
             expect(poolTakesNoNewRun({ pool: NEURALWATT_STANDARD, },),).toBe(true,);
-            expect(poolTakesNoNewRun({ pool: OPENCODE_GO, },),).toBe(true,);
-            expect(poolTakesNoNewRun({ pool: QWEN_PLAN_DEEPSEEK, },),).toBe(true,);
+            expect(poolTakesNoNewRun({ pool: QWEN_PLAN_DEEPSEEK, },),).toBe(false,);
             expect(poolTakesNoNewRun({ pool: NEURALWATT_KIMI_FLEX, },),).toBe(true,);
+            expect(poolTakesNoNewRun({ pool: OPENCODE_GO, },),).toBe(false,);
             expect(poolTakesNoNewRun({ pool: NEURALWATT_DEEPSEEK_FLEX, },),).toBe(false,);
-            expect(poolTakesNoNewRun({ pool: QWEN_PLAN_QWEN4_MAX_PREVIEW, },),).toBe(false,);
+            expect(poolTakesNoNewRun({ pool: QWEN_PLAN_QWEN4_MAX, },),).toBe(false,);
           },
         },),
       ],
@@ -558,7 +567,7 @@ await describe({
       name: summaryTextOf.name,
       children: [
         it({
-          name: 'names every pool the table ships, in the order a run that names no model of its own takes them, each with its own limit',
+          name: 'names every pool the table ships, in the table order every count prints, each with its own limit',
           fn: async () => {
             expectCountsLineNamesEachPool({
               line: summaryTextOf(talliesOf({ runs: [], },),),
@@ -602,13 +611,37 @@ await describe({
       name: firstDefaultPoolWithRoom.name,
       children: [
         it({
-          name: 'takes the owner order, which reaches Neuralwatt flex first because the qwen plan pool and standard Neuralwatt before it are closed, and skips a pool that takes only its own model',
+          name: 'takes the owner order, which reaches the qwen plan\'s DeepSeek pool first since the owner put it there for writers on 2026-11-26, goes on to opencode-go once it is full and to Neuralwatt flex once both are, and skips a pool that takes only its own model',
           fn: async () => {
-            expect(firstDefaultPoolWithRoom({ tallies: talliesOf({ runs: [], },), },),).toEqual(NEURALWATT_DEEPSEEK_FLEX,);
-            // Runs still going on the pool the owner took out are counted there, and take no room from the pool a new run goes to.
+            expect(firstDefaultPoolWithRoom({ tallies: talliesOf({ runs: [], },), },),).toEqual(QWEN_PLAN_DEEPSEEK,);
+            // The qwen plan's DeepSeek pool takes default runs since 2026-11-26, when the owner answered "Qwen, opencode-go, flex
+            // (Recommended)" (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`).
+            expect(openDefaultPools(),).toContain(QWEN_PLAN_DEEPSEEK,);
+            // The pools one model alone takes are never a default run's.
+            expect(openDefaultPools(),).not.toContain(QWEN_PLAN_QWEN4_MAX,);
+            expect(openDefaultPools(),).not.toContain(NEURALWATT_KIMI_FLEX,);
+            // The first pool is taken until it is full, and only then the next one.
             expect(firstDefaultPoolWithRoom({
-              tallies: talliesOf({ runs: runsIn(QWEN_PLAN_DEEPSEEK, NEURALWATT_DEEPSEEK_FLEX.limit,), },),
+              tallies: talliesOf({ runs: runsIn(QWEN_PLAN_DEEPSEEK, QWEN_PLAN_DEEPSEEK.limit - 1,), },),
+            },),).toEqual(QWEN_PLAN_DEEPSEEK,);
+            expect(firstDefaultPoolWithRoom({
+              tallies: talliesOf({ runs: runsIn(QWEN_PLAN_DEEPSEEK, QWEN_PLAN_DEEPSEEK.limit,), },),
+            },),).toEqual(OPENCODE_GO,);
+            expect(firstDefaultPoolWithRoom({
+              tallies: talliesOf({
+                runs: [
+                  ...runsIn(QWEN_PLAN_DEEPSEEK, QWEN_PLAN_DEEPSEEK.limit,),
+                  ...runsIn(OPENCODE_GO, OPENCODE_GO.limit,),
+                ],
+              },),
             },),).toEqual(NEURALWATT_DEEPSEEK_FLEX,);
+            // With the first pool closed by a caller, as when its quota is spent, the next one is taken at once.
+            expect(firstDefaultPoolWithRoom({
+              tallies: talliesOf({
+                runs: [],
+                pools: poolsWithTheseLimits({ limits: new Map([[QWEN_PLAN_DEEPSEEK.name, 0],]), },),
+              },),
+            },),).toEqual(OPENCODE_GO,);
           },
         },),
         it({
@@ -646,25 +679,43 @@ await describe({
       name: poolsWithTheseLimits.name,
       children: [
         it({
-          name: 'opens a pool the owner set aside, closes one a caller set to zero, and leaves every other pool as it ships',
+          name: 'opens a pool the owner closed, closes an open one a caller set to zero, and leaves every other pool as it ships',
           fn: async () => {
             /**
-             The shipped pool the owner set aside.
+             The shipped pool the owner closed.
              */
-            const setAside = PROVIDER_POOLS.find(function isOpencodeGo(pool,) {
-              return pool.name === OPENCODE_GO.name;
-            },) ?? OPENCODE_GO;
+            const setAside = PROVIDER_POOLS.find(function isKimiFlex(pool,) {
+              return pool.name === NEURALWATT_KIMI_FLEX.name;
+            },) ?? NEURALWATT_KIMI_FLEX;
             expect(roomIn(setAside,),).toBe(0,);
             /**
              The same pool with the room a caller gives it, which is another open pool's own limit rather than a number written
              down here.
              */
-            const opened = poolsWithTheseLimits({ limits: new Map([[OPENCODE_GO.name, NEURALWATT_DEEPSEEK_FLEX.limit],]), },)
+            const opened = poolsWithTheseLimits({ limits: new Map([[NEURALWATT_KIMI_FLEX.name, NEURALWATT_DEEPSEEK_FLEX.limit],]), },)
+              .find(function isKimiFlex(pool,) {
+                return pool.name === NEURALWATT_KIMI_FLEX.name;
+              },) ?? NEURALWATT_KIMI_FLEX;
+            expect(opened.closed,).toBeUndefined();
+            expect(roomIn(opened,),).toBe(NEURALWATT_DEEPSEEK_FLEX.limit,);
+            /**
+             The pool with a weekly limit, which ships open and which a caller closes when its week is spent.
+             */
+            const shippedOpen = PROVIDER_POOLS.find(function isOpencodeGo(pool,) {
+              return pool.name === OPENCODE_GO.name;
+            },) ?? OPENCODE_GO;
+            expect(roomIn(shippedOpen,),).toBe(OPENCODE_GO.limit,);
+            expect(shippedOpen.closed,).toBeUndefined();
+            /**
+             That pool with a caller's zero, which says who closed it.
+             */
+            const spent = poolsWithTheseLimits({ limits: new Map([[OPENCODE_GO.name, 0],]), },)
               .find(function isOpencodeGo(pool,) {
                 return pool.name === OPENCODE_GO.name;
               },) ?? OPENCODE_GO;
-            expect(opened.closed,).toBeUndefined();
-            expect(roomIn(opened,),).toBe(NEURALWATT_DEEPSEEK_FLEX.limit,);
+            expect(roomIn(spent,),).toBe(0,);
+            expect(poolTakesNoNewRun({ pool: spent, },),).toBe(true,);
+            expect(spent.closed?.reason,).toContain(POOL_LIMITS_VARIABLE,);
             /**
              A pool a caller closed, which keeps the room it returns to and says who closed it.
              */
@@ -674,6 +725,11 @@ await describe({
               },) ?? NEURALWATT_STANDARD;
             expect(roomIn(closed,),).toBe(0,);
             expect(closed.closed?.reason,).toContain(POOL_LIMITS_VARIABLE,);
+            // The owner closed this pool before the caller did, so the reason a reader gets names both: a mistyped zero is never
+            // taken for the whole story of why no run may take the pool.
+            expect(closed.closed?.reason,).toContain(NEURALWATT_STANDARD.closed?.reason ?? '',);
+            // A pool the owner left open says only what the caller's zero says.
+            expect(spent.closed?.reason,).toBe(`${POOL_LIMITS_VARIABLE} set its limit to zero`,);
             /**
              A pool the caller named nothing about.
              */
@@ -696,14 +752,14 @@ await describe({
              The pools with the qwen 4 pool closed by a caller, as a coordinator closes a pool whose week is spent.
              */
             const pools = poolsWithTheseLimits({
-              limits: limitsIn({ listed: `${QWEN_PLAN_QWEN4_MAX_PREVIEW.name}=0`, },),
+              limits: limitsIn({ listed: `${QWEN_PLAN_QWEN4_MAX.name}=0`, },),
             },);
             /**
              The pool the run's own words name, which is the pool the caller closed.
              */
             const requested = poolNamed({
-              provider: QWEN_PLAN_QWEN4_MAX_PREVIEW.provider,
-              model: QWEN_PLAN_QWEN4_MAX_PREVIEW.model,
+              provider: QWEN_PLAN_QWEN4_MAX.provider,
+              model: QWEN_PLAN_QWEN4_MAX.model,
             },);
             expect(poolChoiceFor({
               requested,
@@ -846,6 +902,18 @@ await describe({
               tallies: talliesOf({ runs: [], },),
               resumes: false,
             },),).toEqual({ destination: 'its-own-provider', },);
+          },
+        },),
+        it({
+          name: 'refuses a membership that names every pool a run could be on, which is how an unreadable run is counted and never how a run is placed',
+          fn: async () => {
+            expect(function placesAnUnreadableRun() {
+              poolChoiceFor({
+                requested: couldBeIn(PROVIDER_POOLS,),
+                tallies: talliesOf({ runs: [], },),
+                resumes: false,
+              },);
+            },).toThrow('places none',);
           },
         },),
         it({

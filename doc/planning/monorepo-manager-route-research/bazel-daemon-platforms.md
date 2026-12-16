@@ -35,8 +35,7 @@
   - `bazel-2026-09-16` at `8e90a0d` (`main`,
     `.bazelversion` 9.2.0);
     latest release is 9.2.0 (2026-07-13),
-    9.3.0rc1 exists
-    [V:
+    9.3.0rc1 exists [V:
     `gh release list --repo bazelbuild/bazel`].
     Where `main` and 9.2.0 might differ,
     9.2.0 files were fetched by tag and are cited as `@9.2.0`.
@@ -70,24 +69,20 @@ the repository was not edited.
 
 - `doc/research/bazel-migration-dx.md` cites the client message "Another command holds the ... lock"
   (`src/main/cpp/blaze_util_posix.cc:740-743`) as the reason a second command waits.
-  On current code the client releases its output base lock right after starting the `Run` RPC
-  [V:
+  On current code the client releases its output base lock right after starting the `Run` RPC [V:
   `bazel src/main/cpp/blaze.cc:2090-2096`,
   same text in `blaze.cc@9.2.0:2005`],
   and serialization happens in the server:
   "Another command (%s) is running.
-  Waiting for it to complete on the server"
-  [V:
+  Waiting for it to complete on the server" [V:
   `bazel src/main/java/com/google/devtools/build/lib/runtime/BlazeCommandDispatcher.java:229-265`].
   The conclusion (one command at a time per output base) is unchanged.
 - `doc/planning/monorepo-manager-build-routes.md` says the sandbox "prevents the action from accidentally using any
 - input files that are not declared".
   The same page also says "Processes can freely access all files on the file system"
-  and only hides undeclared inputs from tools that do not know absolute paths
-  [V:
+  and only hides undeclared inputs from tools that do not know absolute paths [V:
   `bazel docs/docs/sandboxing.mdx:14-22`].
-  Filesystem-hiding needs the opt-in `--experimental_use_hermetic_linux_sandbox`
-  [V:
+  Filesystem-hiding needs the opt-in `--experimental_use_hermetic_linux_sandbox` [V:
   `bazel src/main/java/com/google/devtools/build/lib/sandbox/SandboxOptions.java:340-348`].
 
 ## Architecture overview
@@ -106,12 +101,10 @@ the repository was not edited.
 - Primary Bazel server:
   one explicit `--output_base`,
   started lazily by the first client call.
-  One command at a time
-  [V:
+  One command at a time [V:
   `bazel docs/run/client-server.mdx:12-14`].
 - Optional query server:
-  a second `--output_base` used only for graph queries while a build runs
-  [V:
+  a second `--output_base` used only for graph queries while a build runs [V:
   `bazel docs/run/scripts.mdx:26-33`].
   Off by default in 0.x (memory,
   see section "Affected targets and queries").
@@ -138,31 +131,25 @@ Inside that delegated cgroup `<D>`:
 - `<D>/client`:
   every `bazel` client process;
   `bazel run` targets are `exec`ed by the client,
-  so they also land here
-  [V:
+  so they also land here [V:
   `bazel src/main/cpp/blaze.cc:2190-2219` and `src/main/cpp/blaze_util_posix.cc:335,350-354`].
 - `<D>/bazel`:
   controllers `+cpu +memory +pids` enabled;
   aggregate `memory.max` and `pids.max` set by `watchd`.
   - `<D>/bazel/server`:
     the Bazel JVM,
-    placed there with
-    `startup --experimental_cgroup_parent=<D>/bazel/server`
-    [V:
+    placed there with `startup --experimental_cgroup_parent=<D>/bazel/server` [V:
     `bazel src/main/java/com/google/devtools/build/lib/runtime/BlazeServerStartupOptions.java:512-530`,
     `src/main/tools/daemonize.cc:308-340`].
   - `<D>/bazel/blaze_<serverpid>_spawns.slice`:
-    created by Bazel one level above the server's own cgroup
-    [V:
+    created by Bazel one level above the server's own cgroup [V:
     `bazel src/main/java/com/google/devtools/build/lib/sandbox/cgroups/VirtualCgroup.java:93,150-157`].
     - `sandbox_<n>.scope`:
-      one per linux-sandbox action when limits are configured
-      [V:
+      one per linux-sandbox action when limits are configured [V:
       `bazel src/main/java/com/google/devtools/build/lib/sandbox/cgroups/VirtualCgroupFactory.java:57-76`,
       `src/main/java/com/google/devtools/build/lib/sandbox/LinuxSandboxedSpawnRunner.java:323-330`].
     - `worker_<n>.scope`:
-      persistent workers when `--experimental_worker_use_cgroups_on_linux` is set
-      [V:
+      persistent workers when `--experimental_worker_use_cgroups_on_linux` is set [V:
       `bazel src/main/java/com/google/devtools/build/lib/worker/WorkerModule.java:122-130`].
 - `<D>/query/server` and its sibling spawns slice:
   the optional query server.
@@ -178,41 +165,34 @@ and froze and thawed a ticking child through `bazel/cgroup.freeze`
 9 ticks before,
 0 during a 1 s freeze,
 10 after thaw);
-systemd removed the scope afterwards
-[M:
+systemd removed the scope afterwards [M:
 `bzd/cgroup-probe.ts` run under `systemd-run --user --scope --property=Delegate=yes`].
 
 ### Fixed Bazel flags
 
 The analysis cache is discarded when flags change between commands,
-so every command `watchd` issues uses one flag set
-[V:
+so every command `watchd` issues uses one flag set [V:
 `bazel docs/advanced/performance/iteration-speed.mdx:72-75`].
-`--noallow_analysis_cache_discard` turns a discard into an error
-[V:
+`--noallow_analysis_cache_discard` turns a discard into an error [V:
 `bazel docs/advanced/performance/iteration-speed.mdx:92-93`].
 
-- Startup (changing any restarts the server
-  [V:
+- Startup (changing any restarts the server [V:
   `bazel src/main/cpp/blaze.cc:112-117` treatise:
   server killed when startup options differ]):
   `--output_base=<explicit>`,
   `--experimental_cgroup_parent=<D>/bazel/server`,
   `--host_jvm_args=-Xmx<to be measured>`.
-  Bazel sets no default `-Xmx`
-  [V:
+  Bazel sets no default `-Xmx` [V:
   no `Xmx` in `bazel src/main/cpp/blaze.cc`,
   `startup_options.cc`,
   `bazel_startup_options.cc`],
   so the JVM's own default heap sizing applies [U].
 - Command:
   `--watchfs`,
-  `--spawn_strategy=linux-sandbox` (fails instead of silently falling back to `processwrapper-sandbox`
-  [V:
+  `--spawn_strategy=linux-sandbox` (fails instead of silently falling back to `processwrapper-sandbox` [V:
   `bazel docs/docs/sandboxing.mdx:91-102`]),
   `--experimental_sandbox_limits=memory=<n>` and `cpu=<n>` (without a limit no per-action cgroup exists,
-  see section
-  "Cgroups"),
+  see section "Cgroups"),
   `--keep_going`,
   `--build_event_json_file=<run dir>/<invocation>.jsonl`,
   `--build_event_publish_all_actions`,
@@ -228,14 +208,11 @@ inferred].
 ### What the protocols carry
 
 - The Build Event Service is a generic gRPC publish API:
-  `PublishLifecycleEvent` and a bidirectional `PublishBuildToolEventStream`
-  [V:
+  `PublishLifecycleEvent` and a bidirectional `PublishBuildToolEventStream` [V:
   `bzd/publish_build_event.proto:48-84`],
-  with Bazel's own events wrapped as `google.protobuf.Any bazel_event`
-  [V:
+  with Bazel's own events wrapped as `google.protobuf.Any bazel_event` [V:
   `bzd/build_events.proto:135-136`].
-  BES "treats BEP events as opaque bytes"
-  [V:
+  BES "treats BEP events as opaque bytes" [V:
   `bazel docs/remote/bep.mdx:91-98`],
   so all progress semantics come from Bazel's `build_event_stream.proto`.
 - BEP event kinds useful for WR2
@@ -248,8 +225,7 @@ inferred].
     start time) and `PatternExpanded` (targets requested);
   - `TargetConfigured` and `TargetComplete` (`success`,
     output groups,
-    `failure_detail`)
-    [V:
+    `failure_detail`) [V:
     same file `:649-693`];
   - `ActionExecuted`:
     mnemonic,
@@ -257,97 +233,76 @@ inferred].
     stdout/stderr file refs,
     command line,
     start and end time,
-    `failure_detail`
-    [V:
+    `failure_detail` [V:
     same file `:574-624`];
     by default only "important" actions,
     including all failed ones,
-    are reported
-    [V:
+    are reported [V:
     same file `:174-176`];
-    `--build_event_publish_all_actions` publishes all
-    [V:
+    `--build_event_publish_all_actions` publishes all [V:
     `bazel src/main/java/com/google/devtools/build/lib/buildeventstream/transports/BuildEventStreamOptions.java:161-
     166`];
     whether action cache hits produce `ActionExecuted` events [U];
   - `TestResult`,
     `TestSummary`,
-    and `TestProgress` (a URI for an active test run)
-    [V:
+    and `TestProgress` (a URI for an active test run) [V:
     same file `:708-804`];
     whether `TestProgress` is emitted for local runs [U];
   - `Progress`:
-    chunks of Bazel's stdout and stderr
-    [V:
+    chunks of Bazel's stdout and stderr [V:
     same file `:302-319`];
   - `Aborted` with `USER_INTERRUPTED`,
     `INCOMPLETE`,
     `OUT_OF_MEMORY`,
-    and more
-    [V:
+    and more [V:
     same file `:323-368`];
-  - `BuildFinished` with exit code name and number
-    [V:
+  - `BuildFinished` with exit code name and number [V:
     same file `:886-932`];
-    "predefined exit codes are subject to change ... and are not part of the public API"
-    [V:
+    "predefined exit codes are subject to change ... and are not part of the public API" [V:
     same file `:889-891`].
 - Gap:
-  there is no action-started or action-running event id in the `oneof`
-  [V:
+  there is no action-started or action-running event id in the `oneof` [V:
   same file `:269-298`].
-  "What is running right now" at action level exists only as human-readable progress text inside `Progress.stderr`
-  [U,
+  "What is running right now" at action level exists only as human-readable progress text inside `Progress.stderr` [U,
   inferred].
 
 ### Transport choice for `watchd`
 
 - File transport (chosen):
-  `--build_event_json_file` and `--build_event_binary_file` are documented
-  [V:
+  `--build_event_json_file` and `--build_event_binary_file` are documented [V:
   `bazel docs/remote/bep.mdx:64-87`].
   The writer thread flushes at least every 250 ms
   (`EXPERIMENTAL_BEP_FILE_FLUSH_MILLIS`,
-  default 250)
-  [V:
-  `bazel src/main/java/com/google/devtools/build/lib/buildeventstream/transports/FileTransport.java:99-101,136-150`]
-  .
+  default 250) [V:
+  `bazel src/main/java/com/google/devtools/build/lib/buildeventstream/transports/FileTransport.java:99-101,136-150`] .
   `watchd` tails the JSON lines file per invocation.
   A slow reader cannot fail the build [U,
   inferred:
   no ack path in `FileTransport`].
 - BES backend (alternative):
-  `--bes_backend` accepts only `grpc://` or `grpcs://`
-  [V:
+  `--bes_backend` accepts only `grpc://` or `grpcs://` [V:
   `bazel src/main/java/com/google/devtools/build/lib/buildeventservice/BuildEventServiceOptions.java:34-46`];
-  `--bes_proxy=unix:/path` reaches a Unix socket
-  [V:
+  `--bes_proxy=unix:/path` reaches a Unix socket [V:
   same file `:209-219`].
   Failure behavior when `watchd` is the backend:
-  - upload failure ends the invocation with exit 38 (transient) or 45 (persistent)
-    [V:
+  - upload failure ends the invocation with exit 38 (transient) or 45 (persistent) [V:
     `bazel src/main/java/com/google/devtools/build/lib/buildeventservice/BuildEventServiceUploader.java:339-354`;
     `bazel docs/run/scripts.mdx:62,65`];
   - retries:
-    `--build_event_upload_max_retries` default 4
-    [V:
+    `--build_event_upload_max_retries` default 4 [V:
     `bazel src/main/java/com/google/devtools/build/lib/buildeventstream/BuildEventProtocolOptions.java:64-70`],
     backoff `initial_delay * 1.6^attempt`,
-    reset when acks arrive
-    [V:
+    reset when acks arrive [V:
     `BuildEventServiceUploader.java:556-582,734-740`];
-  - `--bes_timeout` default `0s` means wait forever for upload after the build
-    [V:
+  - `--bes_timeout` default `0s` means wait forever for upload after the build [V:
     `BuildEventServiceOptions.java:50-62`];
   - `--bes_upload_mode`:
     `wait_for_upload_complete` (default) blocks at the end of the invocation,
     `nowait_for_upload_complete` blocks at the start of the next one,
-    `fully_async` may lose events
-    [V:
+    `fully_async` may lose events [V:
     `BuildEventServiceOptions.java:182-205`];
   - the uploader's command queue is an unbounded `LinkedBlockingDeque`,
-    so a slow backend grows memory rather than stalling actions
-    [V:
+    so a slow backend grows memory rather than stalling actions [V:
     `BuildEventServiceUploader.java:146`;
     stall claim U,
     inferred].
@@ -355,11 +310,9 @@ inferred].
     so it is kept for a future remote viewer only.
 - Overhead flags:
   `--build_event_publish_all_actions` (more events),
-  `--bes_outerr_buffer_size` default 10240 and `--bes_outerr_chunk_size` default 1 MiB
-  [V:
+  `--bes_outerr_buffer_size` default 10240 and `--bes_outerr_chunk_size` default 1 MiB [V:
   `BuildEventServiceOptions.java:143-167`],
-  `--build_event_max_named_set_of_file_entries` default 5000
-  [V:
+  `--build_event_max_named_set_of_file_entries` default 5000 [V:
   `BuildEventStreamOptions.java:171-175`].
   Measured overhead:
   none [U].
@@ -369,8 +322,7 @@ inferred].
 - Design decision:
   `watchd` does not compute affected targets before building.
   It asks Bazel to build or test the watched pattern and lets Skyframe skip unchanged work,
-  which is how `ibazel` works (it reruns the same command on any watched change)
-  [V:
+  which is how `ibazel` works (it reruns the same command on any watched change) [V:
   `bazel-watcher internal/ibazel/ibazel.go:300-372`].
   No-op build latency on this repository:
   unmeasured [U].
@@ -380,43 +332,35 @@ inferred].
   refreshed only when `BUILD`,
   `.bzl`,
   or `MODULE.bazel` files change,
-  serialized between builds exactly like `ibazel`'s `QUERY` state
-  [V pattern:
+  serialized between builds exactly like `ibazel`'s `QUERY` state [V pattern:
   `bazel-watcher internal/ibazel/ibazel.go:71-73,327-345`].
   `query` (not `cquery`) avoids analysis-cache interference;
-  `ibazel` notes "cquery can be affected by the majority of command line option"
-  [V:
+  `ibazel` notes "cquery can be affected by the majority of command line option" [V:
   `bazel-watcher internal/ibazel/ibazel.go:722-727`].
   Query cost and output size on this repository:
   unmeasured [U].
 - Queries during a build:
-  a query on the same output base waits for the running command
-  [V:
+  a query on the same output base waits for the running command [V:
   `BlazeCommandDispatcher.java:229-265`],
-  or fails with exit 9 under `--noblock_for_lock`
-  [V:
+  or fails with exit 9 under `--noblock_for_lock` [V:
   `bazel docs/run/scripts.mdx:54`].
-  A separate `--output_base` runs a second server
-  [V:
+  A separate `--output_base` runs a second server [V:
   `bazel docs/run/scripts.mdx:26-33`;
   `docs/advanced/performance/iteration-speed.mdx:88-90`].
 - Cost of a second output base:
   - a second JVM with its own analysis cache [V:
     `iteration-speed.mdx:17-25`];
     heap size is not quantified by the memory docs,
-    which only show `--host_jvm_args=-Xmx2g` as a cap example
-    [V:
+    which only show `--host_jvm_args=-Xmx2g` as a cap example [V:
     `bazel docs/advanced/performance/memory.mdx:11-14`];
   - fetched repositories are shared through the repo contents cache,
     default `{--repository_cache}/contents`,
-    "shareable across workspaces"
-    [V:
+    "shareable across workspaces" [V:
     `bazel docs/versions/9.1.0/reference/command-line-reference.mdx:357-362`];
   - machine headroom:
     62 GiB total,
     17 GiB available,
-    20 GiB swap in use at measurement
-    [M:
+    20 GiB swap in use at measurement [M:
     `free --gibi`].
 - target-determinator and bazel-diff:
   both compare two git revisions
@@ -432,57 +376,43 @@ inferred].
 
 - Client signal path:
   SIGINT and SIGTERM both call `CancelServer()`;
-  the third SIGINT kills the server
-  [V:
+  the third SIGINT kills the server [V:
   `bazel src/main/cpp/blaze_util_posix.cc:147-176`].
   The signal handler writes to a pipe;
-  a cancel thread sends the `Cancel` RPC
-  once the command id is known
-  [V:
+  a cancel thread sends the `Cancel` RPC once the command id is known [V:
   `bazel src/main/cpp/blaze.cc:1838-1930`],
-  with a 10 s deadline and a printed "Could not interrupt server" on failure
-  [V:
+  with a 10 s deadline and a printed "Could not interrupt server" on failure [V:
   `blaze.cc:1932-1946`].
 - Server path:
-  `Cancel` interrupts the command thread
-  [V:
+  `Cancel` interrupts the command thread [V:
   `bazel src/main/java/com/google/devtools/build/lib/server/CommandManager.java:99-111`];
-  after 10 s without completion a slow-interrupt warning is logged
-  [V:
+  after 10 s without completion a slow-interrupt warning is logged [V:
   `CommandManager.java:200-221`].
-- Exit code 8 means "Build Interrupted but we terminated with an orderly shutdown"
-  [V:
+- Exit code 8 means "Build Interrupted but we terminated with an orderly shutdown" [V:
   `bazel docs/run/scripts.mdx:53`;
   `src/main/java/com/google/devtools/build/lib/util/ExitCode.java:52`].
 - In-flight actions:
-  local spawns call `subprocess.destroyAndWait()` on interrupt
-  [V:
+  local spawns call `subprocess.destroyAndWait()` on interrupt [V:
   `bazel src/main/java/com/google/devtools/build/lib/exec/local/LocalSpawnRunner.java:413-421`];
   linux-sandbox sends SIGTERM,
-  then SIGKILL after `kill_delay_secs`
-  [V:
+  then SIGKILL after `kill_delay_secs` [V:
   `bazel src/main/tools/linux-sandbox.cc:195-213`];
-  `--local_termination_grace_seconds` defaults to 15
-  [V:
+  `--local_termination_grace_seconds` defaults to 15 [V:
   `bazel src/main/java/com/google/devtools/build/lib/exec/local/LocalExecutionOptions.java:30-38`];
   that this flag feeds the sandbox `kill_delay_secs` on interrupt [U,
   inferred].
-  Persistent workers cannot currently be interrupted
-  [V:
+  Persistent workers cannot currently be interrupted [V:
   `bazel src/main/java/com/google/devtools/build/lib/server/GrpcCommandServerImpl.java:107-111` comment].
 - Action cache:
-  entries are written in post-execution processing after an action finishes
-  [V:
+  entries are written in post-execution processing after an action finishes [V:
   `bazel src/main/java/com/google/devtools/build/lib/skyframe/ActionExecutionFunction.java:853-873`],
   so completed actions survive a cancel and interrupted ones rerun next time [U,
   inferred].
 - Client disappearance:
   if the client's stream is cancelled,
-  the server restores the interrupt flag on its next output write
-  [V:
+  the server restores the interrupt flag on its next output write [V:
   `GrpcCommandServerImpl.java:101-129`].
-  The server also blocks writing output until the client reads
-  [V:
+  The server also blocks writing output until the client reads [V:
   same lines],
   so `watchd` must drain client stdout and stderr continuously [U,
   inferred].
@@ -492,40 +422,33 @@ inferred].
   1.  send one SIGINT to the client (never three);
   2.  after a configurable deadline,
       `cgroup.kill` on `<D>/bazel`,
-      which is the same outcome as Bazel's own third-Ctrl-C server kill
-      [V:
+      which is the same outcome as Bazel's own third-Ctrl-C server kill [V:
       `blaze_util_posix.cc:151-163`],
-      documented as costly because the analysis cache is lost
-      [V:
+      documented as costly because the analysis cache is lost [V:
       `iteration-speed.mdx:77-86`].
 
 ## 4. Watching
 
-- `--watchfs` only changes how Bazel detects changes at the start of the next command
-  [V:
+- `--watchfs` only changes how Bazel detects changes at the start of the next command [V:
   `bazel src/main/java/com/google/devtools/build/lib/skyframe/LocalDiffAwareness.java:38-42,52-63`];
   it never starts a build.
   - Linux:
     Java `WatchService` over inotify,
-    registering every directory
-    [V:
+    registering every directory [V:
     `bazel src/main/java/com/google/devtools/build/lib/skyframe/WatchServiceDiffAwareness.java:43,264-330`].
-    On inotify overflow Bazel throws `BrokenDiffAwarenessException`
-    [V:
+    On inotify overflow Bazel throws `BrokenDiffAwarenessException` [V:
     `WatchServiceDiffAwareness.java:176-190`] and falls back to scanning [U].
   - macOS:
     FSEvents [V:
     `LocalDiffAwareness.java:115-118`].
   - Windows:
-    no-op unless `--experimental_windows_watchfs`
-    [V:
+    no-op unless `--experimental_windows_watchfs` [V:
     `LocalDiffAwareness.java:52-75`;
     `WatchServiceDiffAwareness.java:99`].
 - Limits here:
   `fs.inotify.max_user_watches` 524288,
   `max_user_instances` 8192,
-  `max_queued_events` 16384
-  [M:
+  `max_queued_events` 16384 [M:
   `/proc/sys/fs/inotify/*`];
   the repository has 99,415 directories,
   3,450 after excluding `.git`,
@@ -533,27 +456,23 @@ inferred].
   `target`,
   `.gradle`,
   `build`,
-  `dist`
-  [M:
+  `dist` [M:
   `fd --type directory`].
   `watchd`'s watcher and Bazel's `--watchfs` each consume watches [U,
   inferred].
 - `ibazel` as design reference:
-  - watch sets come from `kind('source file', deps(set(%s)))` and `buildfiles(set(%s))` queries
-    [V:
+  - watch sets come from `kind('source file', deps(set(%s)))` and `buildfiles(set(%s))` queries [V:
     `bazel-watcher internal/ibazel/ibazel.go:71-73,553-640`];
   - only write,
     create,
     rename,
-    remove events count
-    [V:
+    remove events count [V:
     `ibazel.go:296-298`];
   - 100 ms debounce [V:
     `ibazel.go:107`];
   - the loop is synchronous:
     `RUN` blocks in `commandToRun`,
-    events queue until it returns
-    [V:
+    events queue until it returns [V:
     `ibazel.go:356-372`],
     so `ibazel` cannot cancel a build on a new change [U,
     inferred].
@@ -575,40 +494,32 @@ inferred].
 
 - Updating requires `bazel run //:target`;
   the generated `diff_test` fails when out of date,
-  and a missing destination produces a failing test with instructions
-  [V:
+  and a missing destination produces a failing test with instructions [V:
   `bazel-lib lib/write_source_files.bzl:18-28`;
   `lib/private/write_source_file.bzl:125-190`].
-- Destination must be in the user workspace
-  [V:
+- Destination must be in the user workspace [V:
   `lib/private/write_source_file.bzl:97-100`],
-  and in the target's own package unless `check_that_out_file_exists = False`
-  [V:
+  and in the target's own package unless `check_that_out_file_exists = False` [V:
   `lib/private/write_source_file.bzl:102-104`].
 - `out_file` is a string attribute on purpose,
   so `ibazel`'s source-file query does not watch it
-  and loop forever
-  [V:
+  and loop forever [V:
   `lib/private/write_source_file.bzl:196-203`].
   Editing a destination therefore triggers nothing under `ibazel`,
   except through the `diff_test`,
-  which takes the destination as `file2`
-  [V:
+  which takes the destination as `file2` [V:
   `lib/private/write_source_file.bzl:184-190`] if tests are in the watched set [U,
   inferred].
 - The Linux and macOS updater is a bash script (`#!/usr/bin/env bash`) that always runs
   `rm -Rf "$out"` then `cp -f "$in" "$out"`,
-  with no content comparison
-  [V:
+  with no content comparison [V:
   `lib/private/write_source_file.bzl:223-310`].
   It is not atomic and changes every destination's inode and mtime on every run [U,
   inferred].
 - Windows uses a generated `.bat` with `RUNFILES_MANIFEST_ONLY=1` and `copy`/`robocopy`,
-  and notes "there's no sandboxing in windows"
-  [V:
+  and notes "there's no sandboxing in windows" [V:
   `lib/private/write_source_file.bzl:313-396`].
-- The target runs in the client after the server command finishes
-  [V:
+- The target runs in the client after the server command finishes [V:
   `bazel src/main/cpp/blaze.cc:2190-2219`],
   so it runs outside the sandbox and outside Bazel's cache [U,
   inferred].
@@ -638,24 +549,18 @@ inferred].
   and `watchd` stops with an error after repeated non-converging rewrites.
 - Cross-package discovery (FE03,
   FE07 globs like `package/*/*/Cargo.toml`):
-  a `BUILD` `glob()` "does not match files in subpackages"
-  [V:
+  a `BUILD` `glob()` "does not match files in subpackages" [V:
   `bazel docs/versions/9.1.0/reference/be/functions.mdx:269-281`].
   Options:
   a generated label list (a source-tree write that must precede analysis),
-  or a repository rule using `repository_ctx.watch_tree` over `package/`
-  [V:
+  or a repository rule using `repository_ctx.watch_tree` over `package/` [V:
   `bazel docs/versions/9.1.0/rules/lib/builtins/repository_ctx.mdx:340-346`].
-  A module extension cannot watch paths outside the workspace
-  [V:
+  A module extension cannot watch paths outside the workspace [V:
   same file `:332`].
 - Bootstrap hazard:
   files file-enforcer manages are also inputs to repository rules,
-  for example `Cargo.toml` manifests read by `crate_universe`
-  [V:
-  `rules_rust crate_universe/extensions.bzl:63-64`]
-  and `package.json` files read during pnpm lock handling
-  [V:
+  for example `Cargo.toml` manifests read by `crate_universe` [V:
+  `rules_rust crate_universe/extensions.bzl:63-64`] and `package.json` files read during pnpm lock handling [V:
   `rules_js docs/pnpm.md:140-146`].
   A broken generated manifest can break loading of every package that depends on that repository,
   including a generator that needs it [U,
@@ -665,8 +570,7 @@ inferred].
 
 ## 6. Non-hermetic operations
 
-- Execution tags
-  [V:
+- Execution tags [V:
   `bazel docs/versions/9.1.0/reference/be/common-definitions.mdx:83`]:
   `no-sandbox` (never sandboxed,
   still cacheable),
@@ -678,12 +582,10 @@ inferred].
   So even a `no-cache` action with unchanged inputs does not rerun within Bazel's own caches,
   and Bazel never observes state outside declared outputs [U,
   inferred].
-- `--sandbox_writable_path` makes an existing directory writable inside the sandbox
-  [V:
+- `--sandbox_writable_path` makes an existing directory writable inside the sandbox [V:
   `bazel src/main/java/com/google/devtools/build/lib/sandbox/SandboxOptions.java:167-175`];
   linux-sandbox otherwise makes the whole filesystem read-only except the sandbox directory
-  and kills all processes the action spawned
-  [V:
+  and kills all processes the action spawned [V:
   `bazel docs/docs/sandboxing.mdx:77-86`].
   Writing `~/.config/JetBrains/...` from a build action would need that flag and would still be invisible to caching
   [U,
@@ -698,8 +600,7 @@ inferred].
     outside the user cgroup [U].
   - FE15 JetBrains LSP4IJ settings in the home directory:
     same `bazel run` pattern;
-    `write_source_files` cannot target it
-    [V:
+    `write_source_files` cannot target it [V:
     `lib/private/write_source_file.bzl:97-100`].
   - Root config files (`mise.toml`,
     `CLAUDE.md`,
@@ -727,17 +628,14 @@ the macOS and Windows findings in `7. Platforms and CI` matter for HC5 later.
   mount,
   PID,
   network,
-  and IPC namespaces
-  [V:
+  and IPC namespaces [V:
   `bazel docs/docs/sandboxing.mdx:77-86`];
-  nested use (for example inside Docker without `--privileged`) falls back to `processwrapper-sandbox`
-  [V:
+  nested use (for example inside Docker without `--privileged`) falls back to `processwrapper-sandbox` [V:
   `sandboxing.mdx:91-97`].
 - Ubuntu 24.x hosts:
   AppArmor's `unprivileged_userns` profile denies linux-sandbox mounts;
   issue bazelbuild/bazel#24081 is open,
-  and the workaround PR #26434 ("Use busybox workaround to run linux-sandbox on Ubuntu 24.04+") is open
-  [V:
+  and the workaround PR #26434 ("Use busybox workaround to run linux-sandbox on Ubuntu 24.04+") is open [V:
   `gh issue view 24081`,
   `gh pr view 26434`].
   Whether GitHub-hosted `ubuntu-24.04` images enable that restriction [U].
@@ -745,19 +643,16 @@ the macOS and Windows findings in `7. Platforms and CI` matter for HC5 later.
 - macOS:
   `darwin-sandbox` via `sandbox-exec` [V:
   `sandboxing.mdx:88-89`];
-  no cgroups
-  [V:
+  no cgroups [V:
   `VirtualCgroup.java:82-85` returns `NULL` off Linux].
 - Windows:
   - no sandbox in the docs' strategy list [V:
     `sandboxing.mdx:50-97`];
-    `--experimental_use_windows_sandbox` needs an external `BazelSandbox.exe`
-    [V:
+    `--experimental_use_windows_sandbox` needs an external `BazelSandbox.exe` [V:
     `SandboxOptions.java:197-217`];
   - symlinks need Developer Mode or admin,
     `--enable_runfiles` is opt-in,
-    and long paths need a short `--output_user_root`
-    [V:
+    and long paths need a short `--output_user_root` [V:
     `bazel docs/configure/windows.mdx:19-49`];
   - `genrule`,
     `sh_*`,
@@ -765,35 +660,29 @@ the macOS and Windows findings in `7. Platforms and CI` matter for HC5 later.
     `windows.mdx:69-116`];
   - rules_js CI:
     "The root workspace only builds cleanly on macOS for now;
-    Windows has broad pre-existing failures"
-    [V:
+    Windows has broad pre-existing failures" [V:
     `rules_js .github/workflows/ci-workflows.yaml:288-292`];
   - rules_lint CI:
     "TODO(alex):
-    lots of places are missing windows..." with `windows-latest` commented out
-    [V:
+    lots of places are missing windows..." with `windows-latest` commented out [V:
     `rules_lint .github/workflows/ci.yaml:224-225`];
   - bazel-lib skips integration tests on Windows [V:
     `bazel-lib .github/workflows/ci.yaml:49-50`];
-  - Node's `subprocess.kill('SIGINT')` terminates forcefully on Windows
-    [V:
+  - Node's `subprocess.kill('SIGINT')` terminates forcefully on Windows [V:
     `bzd/node-child_process.md:1748-1754`],
-    while the Bazel client cancels only on `CTRL_C_EVENT` or `CTRL_BREAK_EVENT`
-    [V:
+    while the Bazel client cancels only on `CTRL_C_EVENT` or `CTRL_BREAK_EVENT` [V:
     `bazel src/main/cpp/blaze_util_windows.cc:299-322`],
     so graceful cancel needs console control events [U,
     inferred].
 - Bazelisk:
-  reads `.bazelversion` and can track the latest LTS or rolling release
-  [V:
+  reads `.bazelversion` and can track the latest LTS or rolling release [V:
   `bazel docs/install/bazelisk.mdx:31-38`].
 - `bazel-contrib/setup-bazel` 0.19.0:
   `bazelisk-cache` keyed by `.bazelversion`,
   `disk-cache` keyed by `BUILD` file contents,
   `repository-cache` keyed by `MODULE.bazel`,
   `external-cache` for repositories over 10 MB,
-  default output base `D:/_bazel` on Windows
-  [V:
+  default output base `D:/_bazel` on Windows [V:
   `bzd/setup-bazel-README.md:21-25,110-148,208-237`].
   GitHub Actions cache size limits and eviction [U].
 
@@ -802,8 +691,7 @@ the macOS and Windows findings in `7. Platforms and CI` matter for HC5 later.
 Root `mise.toml` `[tools]` [V:
 `mise.toml` `[tools]` section read 2026-09-16].
 Bazel toolchains pin exact versions;
-the repository's `PIN` rule says "Pin tool versions only with clear justification"
-[V:
+the repository's `PIN` rule says "Pin tool versions only with clear justification" [V:
 `CLAUDE.md` rule `PIN`],
 and most tools are `latest`.
 
@@ -812,25 +700,21 @@ and most tools are `latest`.
   may float [V:
   `docs/install/bazelisk.mdx:31-38`].
 - `node` (`latest`):
-  rules_js node toolchain from `.nvmrc` or explicit versions
-  [V:
+  rules_js node toolchain from `.nvmrc` or explicit versions [V:
   `rules_js npm/extensions.bzl:14`;
   `MODULE.bazel:163-171`];
   floating `latest` support [U].
 - `pnpm` (`latest`):
-  rules_js `pnpm_version_from = "//:package.json"`
-  [V:
+  rules_js `pnpm_version_from = "//:package.json"` [V:
   `rules_js npm/extensions.bzl:19`];
   developers still run pnpm outside Bazel in the typical flow,
-  or `bazel run -- @pnpm//:pnpm`
-  [V:
+  or `bazel run -- @pnpm//:pnpm` [V:
   `rules_js docs/pnpm.md:126-154`].
 - `rust` nightly with `clippy`,
   `rust-src`,
   `llvm-tools-preview`:
   rules_rust accepts one version per channel as `nightly/<date>`,
-  no floating nightly
-  [V:
+  no floating nightly [V:
   `rules_rust rust/extensions.bzl:236-241`];
   llvm-tools repository support exists [V:
   `rules_rust rust/private/repository_utils.bzl:282`];
@@ -846,17 +730,14 @@ and most tools are `latest`.
   distribution and version choices not checked];
   Gradle builds kept outside Bazel still need a JDK from Mise or MPM.
 - `android-sdk`:
-  rules_android resolves the SDK from `ANDROID_HOME`
-  [V:
+  rules_android resolves the SDK from `ANDROID_HOME` [V:
   `rules_android rules/android_sdk_repository/rule.bzl:116`],
   so it is not provisioned;
   the BCR module `hermetic_android_toolchains` 0.4.0 exists [V:
-  BCR
-  `modules/hermetic_android_toolchains/metadata.json`],
+  BCR `modules/hermetic_android_toolchains/metadata.json`],
   not evaluated.
 - `zig` 0.15.2:
-  `rules_zig` release v0.16.0 exists and takes a `zig_version`
-  [V:
+  `rules_zig` release v0.16.0 exists and takes a `zig_version` [V:
   `gh api repos/aherrmann/rules_zig` README lines 132-145,
   latest release v0.16.0];
   0.15.2 availability [U];
@@ -880,14 +761,11 @@ and most tools are `latest`.
   `rcodesign`,
   `slint-lsp`,
   `slint-viewer`):
-  `rules_multitool` lockfile entries need URL plus `sha256` per OS and CPU
-  [V:
+  `rules_multitool` lockfile entries need URL plus `sha256` per OS and CPU [V:
   `bzd` fetch of `bazel-contrib/rules_multitool/readme.md`,
   "Usage" section];
-  `bazel_env.bzl` puts Bazel-managed tools on `PATH` through direnv
-  [V:
-  `buildbuddy-io/bazel_env.bzl` README lines 3-6] using bash trampolines
-  [V:
+  `bazel_env.bzl` puts Bazel-managed tools on `PATH` through direnv [V:
+  `buildbuddy-io/bazel_env.bzl` README lines 3-6] using bash trampolines [V:
   `bazel_env.bzl` source lines 444-447].
 - npm CLIs (`typescript-language-server`,
   `wrangler`,
@@ -914,15 +792,12 @@ and most tools are `latest`.
 - oxlint:
   still no rules_lint linter (prior research);
   BCR `aspect_rules_oxc` 0.1.0-rc1 is a transpiler,
-  not a linter
-  [V:
+  not a linter [V:
   `aspect-build/rules_oxc` README lines 1-12].
 - Persistent workers:
-  rules_ts has none
-  [V:
+  rules_ts has none [V:
   0 matches for `worker` across rules_ts `.bzl` and `.md` files];
-  rules_kotlin sets `supports-workers: 1`
-  [V:
+  rules_kotlin sets `supports-workers: 1` [V:
   `rules_kotlin kotlin/internal/toolchains.bzl:92`].
 
 ## 9. Fedora Atomic specifics
@@ -933,34 +808,29 @@ and most tools are `latest`.
   user context `unconfined_t`,
   home on btrfs,
   `/home` resolves to
-- `/var/home`
-  [M:
+- `/var/home` [M:
   `/etc/os-release`,
   `/sys/fs/selinux/enforce`,
   `id --context`,
   `readlink --canonicalize /home`,
   `stat --file-system`].
 - User namespaces:
-  the docs' only prerequisite is `kernel.unprivileged_userns_clone` not being 0 where that file exists
-  [V:
+  the docs' only prerequisite is `kernel.unprivileged_userns_clone` not being 0 where that file exists [V:
   `bazel docs/docs/sandboxing.mdx:128-138`];
   the file does not exist here,
   `user.max_user_namespaces` is 254589,
   and `unshare --user --map-root-user --mount --pid --net --ipc --uts --fork -- /usr/bin/true` succeeded from the agent
-  shell
-  [M].
+  shell [M].
   The agent shell is in the initial user namespace (`user:[4026531837]`) [M],
   so linux-sandbox is not nested there [U,
   inferred].
   A real linux-sandbox run was not attempted [U].
 - cgroups:
   cgroup v2 only,
-  mounted with `nsdelegate,memory_recursiveprot`
-  [M:
+  mounted with `nsdelegate,memory_recursiveprot` [M:
   `/proc/self/mounts`];
   `user@1000.service` delegates `cpu io memory pids dmem`,
-  owned by the user
-  [M:
+  owned by the user [M:
   `cgroup.controllers`,
   `cgroup.subtree_control`,
   `stat`];
@@ -968,8 +838,7 @@ and most tools are `latest`.
   Delegated nested layout,
   limits,
   and freeze work for an unprivileged process [M:
-  probe in section "Architecture
-  overview"].
+  probe in section "Architecture overview"].
 - Bazel binaries arrive through Bazelisk into the user cache,
   so no rpm-ostree layering is needed [U].
 
@@ -980,78 +849,61 @@ and most tools are `latest`.
 - `--experimental_cgroup_parent=<path>` (startup,
   client-only):
   starts the server in that cgroup for each supported controller;
-  "It is not an error if the specified cgroup is not writable"
-  [V:
+  "It is not an error if the specified cgroup is not writable" [V:
   `bazel src/main/java/com/google/devtools/build/lib/runtime/BlazeServerStartupOptions.java:506-531`].
   `daemonize` writes the PID to `cgroup.procs` and on failure prints a debug message,
-  "Falling back to running without cgroups"
-  [V:
+  "Falling back to running without cgroups" [V:
   `bazel src/main/tools/daemonize.cc:308-340`].
 - `--experimental_run_in_user_cgroup` (startup,
   Linux):
   runs the server via `systemd-run --user --scope` after a `/bin/true` probe,
-  without `Delegate=yes`
-  [V:
+  without `Delegate=yes` [V:
   `BlazeServerStartupOptions.java:538-547`;
   `daemonize.cc:277-297`].
-  Combined with the server climbing one level for its spawns slice
-  [V:
+  Combined with the server climbing one level for its spawns slice [V:
   `VirtualCgroup.java:150-157`],
-  Bazel would create cgroups inside the systemd-managed `app.slice` and write its `cgroup.subtree_control`
-  [V:
+  Bazel would create cgroups inside the systemd-managed `app.slice` and write its `cgroup.subtree_control` [V:
   `bazel src/main/java/com/google/devtools/build/lib/sandbox/cgroups/controller/v2/UnifiedController.java:36-48`],
   which systemd's delegation rules forbid
   ("Never create your own cgroups below arbitrary cgroups systemd manages",
-  "Never *write* to any of the attributes of
-  a cgroup systemd created")
-  [V:
+  "Never *write* to any of the attributes of a cgroup systemd created") [V:
   `bzd/CGROUP_DELEGATION.md:386-400`].
   `watchd` therefore uses `--experimental_cgroup_parent` inside its own delegated unit and never this flag.
 - `--experimental_sandbox_memory_limit_mb` and `--experimental_sandbox_limits=<name>=<value>`:
   "each Linux sandbox will be limited";
-  "Requires cgroups v1 or v2 and permissions for the users to the cgroups dir"
-  [V:
+  "Requires cgroups v1 or v2 and permissions for the users to the cgroups dir" [V:
   `SandboxOptions.java:350-375`;
   `@9.2.0` `SandboxOptions.java:346-369`].
-  Only `cpu` and `memory` are applied
-  [V:
+  Only `cpu` and `memory` are applied [V:
   `VirtualCgroupFactory.java:62-94`;
   `VirtualCgroup.java:171-189`].
   No `pids` or `io` limit per action [U,
   inferred from those lines].
 - `--experimental_sandbox_enforce_resources_regexp`:
-  actions whose mnemonic matches get their declared resources as limits
-  [V:
+  actions whose mnemonic matches get their declared resources as limits [V:
   `@9.2.0` `SandboxOptions.java:389-400`;
   `LinuxSandboxedSpawnRunner.java:323-327`].
 - `--incompatible_use_new_cgroup_implementation`:
   in 9.2.0 a real flag,
   default true,
-  and `--experimental_sandbox_limits` requires it
-  [V:
+  and `--experimental_sandbox_limits` requires it [V:
   `@9.2.0` `SandboxOptions.java:358-387`];
-  on `main` a deprecated no-op
-  [V:
+  on `main` a deprecated no-op [V:
   `bazel src/main/java/com/google/devtools/build/lib/bazel/rules/BazelRulesModule.java:88-94`].
 - `--experimental_worker_use_cgroups_on_linux`:
   runs each worker in its own cgroup without limits,
   for memory accounting;
-  documentation category `UNDOCUMENTED`
-  [V:
+  documentation category `UNDOCUMENTED` [V:
   `bazel src/main/java/com/google/devtools/build/lib/worker/WorkerOptions.java:285-295`];
-  absent from the 9.1.0 command-line reference
-  [M:
+  absent from the 9.1.0 command-line reference [M:
   `bzd/flag-doc-check.ts`].
-  Worker limits apply only with `--experimental_worker_sandbox_hardening`
-  [V:
+  Worker limits apply only with `--experimental_worker_sandbox_hardening` [V:
   `WorkerModule.java:122-130`],
-  and cgroup use silently falls back to `ps` when unavailable
-  [V:
+  and cgroup use silently falls back to `ps` when unavailable [V:
   `WorkerModule.java:186-191`].
 - Documentation coverage:
   in the 9.1.0 docs snapshot only `reference/command-line-reference.mdx` contains the word `cgroup`;
-  the unversioned docs contain none
-  [M:
+  the unversioned docs contain none [M:
   `rg --files-with-matches 'cgroup'` over `docs/`].
   The other cgroup flags do appear as reference entries
   (`experimental_cgroup_parent` line 153,
@@ -1060,52 +912,39 @@ and most tools are `latest`.
   `experimental_sandbox_limits` line 3775,
   `experimental_sandbox_memory_limit_mb` line 3781,
   `experimental_worker_sandbox_hardening` line 3847,
-  `incompatible_use_new_cgroup_implementation` line 3871)
-  [M:
+  `incompatible_use_new_cgroup_implementation` line 3871) [M:
   `bzd/flag-doc-check.ts` against `docs/versions/9.1.0/reference/command-line-reference.mdx`].
 
 ### Per-action cgroups
 
 - Exist for `linux-sandbox` spawns only:
-  `LinuxSandboxedSpawnRunner` builds a `VirtualCgroupFactory("sandbox_", ..., alwaysCreate = false)`
-  [V:
+  `LinuxSandboxedSpawnRunner` builds a `VirtualCgroupFactory("sandbox_", ..., alwaysCreate = false)` [V:
   `LinuxSandboxedSpawnRunner.java:159-166`],
-  creates a child per spawn and passes `-C <dir>` to linux-sandbox
-  [V:
+  creates a child per spawn and passes `-C <dir>` to linux-sandbox [V:
   `LinuxSandboxedSpawnRunner.java:323-330`;
   `LinuxSandboxCommandLineBuilder.java:302-304`],
-  which writes the PID into `cgroup.procs`
-  [V:
+  which writes the PID into `cgroup.procs` [V:
   `bazel src/main/tools/linux-sandbox.cc:184-187`],
-  and removes the cgroup after the action because of the kernel's 65535 memory cgroup limit
-  [V:
+  and removes the cgroup after the action because of the kernel's 65535 memory cgroup limit [V:
   `LinuxSandboxedSpawnRunner.java:470-476`].
-- Created only when some limit is non-zero
-  [V:
+- Created only when some limit is non-zero [V:
   `VirtualCgroupFactory.java:57-71`].
 - Not created for `processwrapper-sandbox`,
   `local`/`standalone`,
   `no-sandbox` or `local` tagged actions,
-  or `bazel run` targets
-  [V:
+  or `bazel run` targets [V:
   no `cgroup` references in `ProcessWrapperSandboxedSpawnRunner.java` or `LocalSpawnRunner.java`;
-  `bazel run` exec
-  in client at `blaze.cc:2190-2219`].
+  `bazel run` exec in client at `blaze.cc:2190-2219`].
 - Silent degradation:
   if the server's parent cgroup is not writable,
-  the virtual root becomes `NULL` with an info-level log
-  [V:
+  the virtual root becomes `NULL` with an info-level log [V:
   `VirtualCgroup.java:81-100,158-168`],
-  and failed limit writes only log warnings
-  [V:
+  and failed limit writes only log warnings [V:
   `VirtualCgroupFactory.java:77-94`].
   Issue bazelbuild/bazel#26062 ("bazel should fail if cgroups cannot be created and experimental_sandbox_limits or
-  experimental_sandbox_memory_limit_mb is set")
-  is open and marked stale on 2026-08-28;
+  experimental_sandbox_memory_limit_mb is set") is open and marked stale on 2026-08-28;
   a Bazel maintainer wrote "we don't want to fail the build if cgroups aren't created properly because it turns out
-  that user environments affect this too easily"
-  and later "it doesn't seem like we use this internally either"
-  [V:
+  that user environments affect this too easily" and later "it doesn't seem like we use this internally either" [V:
   `gh issue view 26062 --comments`,
   comments 2025-05-20 and 2025-06-11].
 - `watchd` enforcement plan:
@@ -1126,14 +965,11 @@ and most tools are `latest`.
 
 - Kernel semantics:
   writing `1` to `cgroup.freeze` freezes the cgroup and all descendants;
-  completion is signalled by `frozen 1` in
-  `cgroup.events`;
-  frozen processes can still be killed by fatal signals
-  [V:
+  completion is signalled by `frozen 1` in `cgroup.events`;
+  frozen processes can still be killed by fatal signals [V:
   `bzd/cgroup-v2.rst:1025-1046`].
 - Freezing only the server leaf is not enough:
-  limited actions live in the sibling `blaze_<pid>_spawns.slice`
-  [V:
+  limited actions live in the sibling `blaze_<pid>_spawns.slice` [V:
   `VirtualCgroup.java:93,150-157`;
   `linux-sandbox.cc:184-187`],
   so they keep running.
@@ -1144,33 +980,27 @@ and most tools are `latest`.
   no mechanism found.
   A freeze pauses writes rather than aborting them [U,
   inferred],
-  and Bazel's own supported recovery path kills the server outright on the third SIGINT
-  [V:
+  and Bazel's own supported recovery path kills the server outright on the third SIGINT [V:
   `blaze_util_posix.cc:151-163`].
   Bazel documents nothing about freezing [M:
   no `cgroup` mention outside the flag reference].
 - Hazards:
-  - linux-sandbox timeouts use wall-clock `alarm(opt.timeout_secs)`
-    [V:
+  - linux-sandbox timeouts use wall-clock `alarm(opt.timeout_secs)` [V:
     `linux-sandbox.cc:408`],
-    and process-tools uses `setitimer(ITIMER_REAL)`
-    [V:
+    and process-tools uses `setitimer(ITIMER_REAL)` [V:
     `bazel src/main/tools/process-tools.cc:177-188`],
     so a test whose timeout passes during a freeze is killed on thaw as a timeout [U,
     inferred].
-    Failed tests rerun next time under `--cache_test_results=auto`
-    [V:
+    Failed tests rerun next time under `--cache_test_results=auto` [V:
     `bazel docs/versions/9.1.0/reference/command-line-reference.mdx:3424-3432`].
   - The client's `Cancel` RPC has a 10 s deadline [V:
     `blaze.cc:1939`];
     cancelling a frozen build fails,
     so `watchd` thaws before cancelling.
-  - Every other command on that output base waits while the frozen command holds the server lock
-    [V:
+  - Every other command on that output base waits while the frozen command holds the server lock [V:
     `BlazeCommandDispatcher.java:229-265`].
   - Kernel inotify queues can overflow during a long freeze (limit 16384 [M]),
-    which makes `--watchfs` throw `BrokenDiffAwarenessException`
-    [V:
+    which makes `--watchfs` throw `BrokenDiffAwarenessException` [V:
     `WatchServiceDiffAwareness.java:176-190`].
   - BEP action timings include the frozen time [U,
     inferred].
@@ -1308,8 +1138,7 @@ and most tools are `latest`.
   with cgroups a hard requirement,
   the guarantee must come from `watchd` (delegated tree,
   aggregate limits,
-  canary
-  verification),
+  canary verification),
   and per-action limits remain a best-effort Bazel feature that can switch itself off without an error.
 
 ### Y3. Large parts of the work escape both the sandbox and per-action cgroups
@@ -1331,12 +1160,10 @@ and most tools are `latest`.
   OS packages (FE18,
   FE19),
   and source-tree writes (FE05,
-  FE22) all
-  land on the `bazel run` or `watchd` side.
+  FE22) all land on the `bazel run` or `watchd` side.
 - Why it could force redesign:
   if "sandboxing" means filesystem isolation per task and not only cgroup containment,
-  those features cannot satisfy it
-  under Bazel;
+  those features cannot satisfy it under Bazel;
   only `watchd`'s cgroup applies.
 
 ### Y4. File-enforcer mostly moves into `watchd` instead of into Bazel
@@ -1349,8 +1176,7 @@ and most tools are `latest`.
   `repository_ctx.mdx:332`];
   `write_source_files` unconditionally deletes and copies through bash [V:
   `write_source_file.bzl:223-310`],
-  which
-  fights echo suppression and FE05;
+  which fights echo suppression and FE05;
   generated manifests feed repository rules [V:
   `crate_universe/extensions.bzl:63-64`;
   `rules_js docs/pnpm.md:140-146`],

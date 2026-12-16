@@ -2,12 +2,10 @@
 
 ## Status
 
-This compares design candidates under corrected requirements in
-`doc/planning/translation-repair-pipeline-redesign.md`.
+This compares design candidates under corrected requirements in `doc/planning/translation-repair-pipeline-redesign.md`.
 It is a proposal,
 not architecture decision.
-Measured motivation is recorded in
-`doc/audit/translation-repair-carena-stopped-run.md`.
+Measured motivation is recorded in `doc/audit/translation-repair-carena-stopped-run.md`.
 
 ## Shared interface contract
 
@@ -99,8 +97,7 @@ publish partial bytes,
 or publish archive fallback.
 Current self-replenishing path in
 `package/module/translation-repair/src/corpus-run/entry-attempt-queue.ts` (moved on 2026-10-18 to
-`package/translation-repair/slice-cache/src/corpus-run/entry-attempt-queue.ts`)
-must be replaced rather than adapted.
+`package/translation-repair/slice-cache/src/corpus-run/entry-attempt-queue.ts`) must be replaced rather than adapted.
 
 Shared ports:
 

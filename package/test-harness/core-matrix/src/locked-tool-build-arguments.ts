@@ -1,5 +1,5 @@
 /**
- Build arguments that hand a tool of `toolchain.lock.json` to a container build, for tools a Containerfile installs itself.
+ Build arguments that hand a tool of `chromapm.lock.json` to a container build, for tools a Containerfile installs itself.
 
  Rationale: the Containerfiles of `package/terminal/app` and `package/music-player/desktop-app` once carried a hand-kept
  Zig version and checksums, and the Containerfiles of `package/ide/app` a hand-kept `cargo-about` version, so the images
@@ -7,16 +7,13 @@
  values here. The build context is a package directory, so the Containerfile itself cannot read the lock.
  */
 
-import { readFile, } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { dirname, } from 'node:path';
 
-/**
- Name of the lock file that records the tools.
- */
-export const LOCK_FILE_NAME = 'toolchain.lock.json';
+import {
+  LOCK_FILE_NAME,
+  NO_LOCK_IN_DIRECTORY,
+  readLockIn,
+} from './reading-the-lock-file.ts';
 
 /**
  Tools whose lock row a Containerfile can consume.
@@ -84,7 +81,7 @@ export class LockedToolBuildArgumentsError extends Error {
 /**
  Parses the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns the parsed document, whose shape is not yet checked
 
@@ -159,7 +156,7 @@ function nonEmptyStringOf({
 /**
  Finds the row of one tool in the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @param tool - tool whose row is read
 
@@ -188,7 +185,7 @@ function rowOfTool({
 
  The `cargo-about` row has no archive (its route installs from crates.io), so it yields only `CARGO_ABOUT_VERSION`.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns lines of the form `NAME=value`, ready for `podman build --build-arg`
 
@@ -247,7 +244,7 @@ function zigLockPlatformOf(hostArchitecture: string,): string {
  Reads the Zig build arguments out of the lock's text: `ZIG_ARCHIVE_URL` and `ZIG_ARCHIVE_SHA256`, the archive of the
  host's platform, which the Containerfile downloads and checks.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @param hostArchitecture - Node `process.arch` of the host the build runs on
 
@@ -313,7 +310,7 @@ export function zigBuildArgumentsFromText({
 /**
  Reads the build arguments of one tool out of the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @param tool - tool whose row is read
 
@@ -352,32 +349,6 @@ export function lockedToolBuildArgumentsFromText({
 }
 
 /**
- Reads the lock in one directory.
-
- @param directory - directory that may hold `toolchain.lock.json`
-
- @returns the lock's text, or the empty string when the directory has no lock
- */
-async function readLockTextIn(directory: string,): Promise<string> {
-  try {
-    return await readFile(
-      join(
-        directory,
-        LOCK_FILE_NAME,
-      ),
-      'utf8',
-    );
-  }
-  catch (error) {
-    if ((Error.isError(error,)) && ('code' in error)
-      && (error.code === 'ENOENT')) {
-      return '';
-    }
-    throw error;
-  }
-}
-
-/**
  Reads the build arguments of one tool from the nearest lock at or above a directory.
 
  @param directory - directory being tried
@@ -404,10 +375,10 @@ async function readFromNearestLock({
   readonly hostArchitecture: string;
 },): Promise<readonly string[]> {
   /**
-   Text of the lock in this directory, empty when there is none.
+   Lock text or the sentinel for a missing file in this directory.
    */
-  const lockText = await readLockTextIn(directory,);
-  if (lockText !== '') {
+  const lockText = await readLockIn(directory,);
+  if (lockText !== NO_LOCK_IN_DIRECTORY) {
     return lockedToolBuildArgumentsFromText({
       lockText,
       tool,

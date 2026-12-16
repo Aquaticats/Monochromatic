@@ -13,8 +13,7 @@ and requested one bounded ballot.
 
 Qwen3.8-27B and MiniMax M3 each returned HTTP 200 with a tool-use block.
 Both tool inputs parsed as JSON and passed the strict transport schema,
-but the caller guard rejected them with
-`failureCategory: "status-alphabet"`.
+but the caller guard rejected them with `failureCategory: "status-alphabet"`.
 Neither ballot had selection effect.
 Raw reviewer wording was intentionally not retained,
 so the evidence does not reveal which status field or character differed.
@@ -34,12 +33,10 @@ The substantive prompt requires:
 
 `package/module/translation-repair/src/prototype-review-unit-schema.ts` exists only on an unmerged
 branch (newest commit `97cc07e38e` (feat(translation-repair):
-prototype lean finite realization) on
-2026-09-01) and is not in the working tree.
+prototype lean finite realization) on 2026-09-01) and is not in the working tree.
 `package/module/translation-repair/src/prototype-review-unit-guard.ts` exists only on an unmerged
 branch (newest commit `97cc07e38e` (feat(translation-repair):
-prototype lean finite realization) on
-2026-09-01) and is not in the working tree.
+prototype lean finite realization) on 2026-09-01) and is not in the working tree.
 
 - `p` or `d` for front matter,
   clauses,
@@ -59,10 +56,8 @@ or Hyper transport defect.
 
 The calibration used:
 
-- harness SHA-256
-  `6d050811e82a3156e1da5a0524b0bdb6a595d27fbfb814296ed854168b85a0fc`;
-- manifest digest
-  `14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`;
+- harness SHA-256 `6d050811e82a3156e1da5a0524b0bdb6a595d27fbfb814296ed854168b85a0fc`;
+- manifest digest `14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`;
 - Qwen verifier duration 568,639 milliseconds,
   `stop_reason: "end_turn"`,
   thinking,
@@ -78,8 +73,7 @@ That count is not used to classify the alphabet failure.
 
 The no-network post-audit summary is retained at
 `/var/home/user/temp/agent/prototype-Carena-L-lean-realization-20260901/calibration-post-audit-summary.json`
-with SHA-256
-`55deaafeb67a22a11a0e07ed512efe54e37d306e3ecead39cd303e09e1f3c8c0`.
+with SHA-256 `55deaafeb67a22a11a0e07ed512efe54e37d306e3ecead39cd303e09e1f3c8c0`.
 
 ## Verified workarounds
 

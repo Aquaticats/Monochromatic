@@ -1,0 +1,122 @@
+NAME: git-policy-cli-a-forwarded-start-control-carries-no-state-another-test-set
+KIND: fix
+ISSUES: 6665
+TITLE: The forwarded-start control gives its child a chain record of its own, so the threaded run of its module passes and the control is named as passed.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/src/native/invocation/chain_starts_record.rs :: carried in a small memory file whose descriptor every child inherits
+QUOTE: package/git-policy/cli/src/native/invocation/chain_starts_record.rs :: static RECORD: std::sync::OnceLock<Option<ChainRecord>> = std::sync::OnceLock::new();
+QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A test that passes alone and fails threaded is a defect of that test until a measurement shows otherwise
+QUOTE: AGENTS.md :: A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise
+REPORT: the measured cause, the run shape that shows it, the control red and then green, the module's threaded test result line naming the control, and what you did not verify
+BODY:
+## What this is
+
+`package/git-policy/cli` is the Git wrapper people and agents here run as plain `git`.
+A wrapper start leaves a marker for the Git it is about to start in a small memory file whose
+descriptor every child inherits
+(`package/git-policy/cli/src/native/invocation/chain_starts_record.rs`,
+whose top doc says the marker is
+"carried in a small memory file whose descriptor every child inherits",
+line 11).
+A start that finds such a marker naming a process decides from it whether it is being run as Git by a
+wrapper, and refuses with words that say which shape it saw
+(`src/native/invocation/started_as_git.rs:581`, `refusal_text`).
+
+The control `a_wrapper_whose_git_cannot_start_ends_with_status_two_and_its_words`
+(module path `invocation::entry_run_forwarded_actions::forwarded_git_failed_start_tests`,
+file `src/native/invocation/forwarded_git_failed_start_tests.rs`, line 144)
+starts each arm as a child test process of its own through `child_request`
+(the child's name is written at line 324),
+so the child inherits this test process's descriptors,
+and among them whatever chain record the run has already made.
+
+The issue says, of the Run from 2026-11-28 with `--skip guest --skip _arm_tests` on the `invocation::`
+module, in two of two threaded runs:
+
+> the child's standard error carried the sentence of the guard against a wrapper started as Git, and
+> the sentence's reason differed between the two runs ("a child of the wrapper that runs as process N"
+> in one, "the program that a wrapper started as Git to read the repository itself" in the other). So
+> the control reads state another test of the same process sets, most likely an environment variable
+> or a process-wide record of who started whom.
+
+The same control passes alone,
+and the whole module passes with `--test-threads=1` (482 passed).
+
+The two sentences are on `main`:
+`src/native/invocation/started_as_git.rs:588` is the arm for a read the wrapper made of itself,
+and `:603` is the arm for a child that waits for an answer.
+The record is one for the whole test process:
+`src/native/invocation/chain_starts_record.rs:172` is a `OnceLock`
+(`static RECORD: std::sync::OnceLock<Option<ChainRecord>> = std::sync::OnceLock::new();`, line 173),
+so the first control of a threaded run that asks makes it,
+and every later child of that process inherits it.
+`AGENTS.md`'s `SUF` is the rule the issue was filed by:
+"A test that passes alone but fails in its suite is a contention or ordering defect until measured
+otherwise".
+The package guide states the same for this crate:
+"A test that passes alone and fails threaded is a defect of that test until a measurement shows
+otherwise"
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
+
+What the issue does not know, and what no reading here establishes:
+which test sets the state the failing control then reads.
+`src/native/invocation/started_as_git_tests.rs` is the module's own control of the record,
+and the guide's section "A child also inherits the records its parent holds" records the same
+mechanism for issue 6514,
+but neither is a measurement of this failure.
+
+## Your task
+
+One thing: the control's own state.
+
+1.  Measure which test's state the failing control reads.
+   Two runs of the module threaded, and the child's own record made visible:
+   the marker text the child read, the descriptor it came from, and the test whose thread asked
+   `this_chain()` first.
+   Where two threaded runs do not show it, find a run shape that makes it common rather than repeating
+   the module: a planted record in the test process, a narrower filter that runs those two tests
+   together, or a delay planted between the two.
+2.  Give the control the state of its own, through the package's helper for state the whole process
+   shares, `src/native/testing/process_wide_state_child_test_support.rs`,
+   so that the child it starts reads no record another test made.
+   The fix belongs to the control and its module.
+   If the product itself is where the state leaks, say so with the lines and put the choice to the
+   owner in your report instead of changing the product, because nothing in the issue or the code
+   shows that a real wrapper inherits a record it should not.
+3.  Run the module threaded, with the guide's own flags, and have the output name the control as
+   passed
+   (`cargo test --locked --offline --lib --features test-only-switches invocation:: -- --skip guest --skip _arm_tests`,
+   default threads;
+   the guide's section "Tests hold as threads of one process" says why the module and not one test).
+
+## What the build must meet
+
+- The control is shown red first, against the code as it stands or with your guard removed
+  (`AGENTS.md`'s `GFP`), and the red is the issue's own failure: the wrong one of the two sentences.
+  A red you cannot make repeat is reported as such, with the run shape you tried.
+- A person sees nothing new:
+  this is a control's state, and no printed line, exit status or `SPEC.md` sentence changes.
+  If you find that one must, say so in the report before changing it.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  and, where your lines sit behind the controls' feature,
+  `mise run //package/git-policy/cli:native:clippy:test-only-switches`.
+  Change no Rust under `src/native` without running the whole `source_guard` module before your report
+  (the guide's section "Run the whole `source_guard` module before you report").
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "Tests hold as threads of one process" and "Nothing a test changes may be
+  process-wide" are this task's own subject.
+
+## What the report must say
+
+The measured cause, with the runs and the lines that show it;
+the run shape a reader can repeat;
+the control's red output quoted, and its green;
+the threaded run's `test result` line, and the control's name in it;
+whether anything outside the control's file changed and why;
+and what you did not verify.

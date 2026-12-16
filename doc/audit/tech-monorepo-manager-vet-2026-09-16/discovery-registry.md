@@ -66,8 +66,7 @@ Definitions used in this file:
 ### Q1: npm keywords:monorepo
 
 - Literal URL:
-- `<https://registry.npmjs.org/-/v1/search?text=keywords:monorepo&size=250&popularity=1.0&quality=0.0&maintenance=0.0&fro>
-- m=<N>`
+  `https://registry.npmjs.org/-/v1/search?text=keywords:monorepo&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from=<N>`
 - Provider:
   npm registry search API
 - Filters:
@@ -94,8 +93,7 @@ Definitions used in this file:
   build system,
   build tool,
   orchestrat,
-  watch or daemon signals
-  found one hit,
+  watch or daemon signals found one hit,
   a copied release-it README (spam).
 - Per page (results / new names / new screening survivors):
   - p0:
@@ -153,8 +151,7 @@ Definitions used in this file:
 ### Q2: npm keywords:build-system
 
 - Literal URL:
-- `<https://registry.npmjs.org/-/v1/search?text=keywords:build-system&size=250&popularity=1.0&quality=0.0&maintenance=0.0>
-- &from=<N>`
+  `https://registry.npmjs.org/-/v1/search?text=keywords:build-system&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from=<N>`
 - Provider:
   npm registry search API
 - Filters:
@@ -186,8 +183,7 @@ Definitions used in this file:
 ### Q3: npm keywords:task-runner
 
 - Literal URL:
-- `<https://registry.npmjs.org/-/v1/search?text=keywords:task-runner&size=250&popularity=1.0&quality=0.0&maintenance=0.0&>
-- from=<N>`
+  `https://registry.npmjs.org/-/v1/search?text=keywords:task-runner&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from=<N>`
 - Provider:
   npm registry search API
 - Filters:
@@ -448,8 +444,7 @@ Definitions used in this file:
   Good reads,
   code review,
   code ownership,
-  notable public monorepos and development workflows were read and hold no
-  tools in category.
+  notable public monorepos and development workflows were read and hold no tools in category.
 - New screening survivors:
   15 (baur,
   Bit,
@@ -3687,8 +3682,7 @@ Multi-repo and VCS tooling (Q8 Git tools and similar):
   fastlane monorepo tools.
 
 Everything else in the result pages was clearly off-category and is not enumerated individually:
-templates and
-scaffolders (`create-*`),
+templates and scaffolders (`create-*`),
 shared configs,
 linters and boundary checkers,
 release,
@@ -3699,8 +3693,7 @@ changelog and versioning tools
 `cocogitto`,
 `versio`),
 env and secret managers,
-AI agent harnesses and
-MCP code-intelligence servers,
+AI agent harnesses and MCP code-intelligence servers,
 component libraries,
 Hardhat forks,
 rCore tutorial crates and the 2024 spam scopes.

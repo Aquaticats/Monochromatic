@@ -1,19 +1,19 @@
 # Claude Code 2.1.274 blocks a leading foreground `sleep` of 25 seconds or more in the Bash tool
 
 The Bash tool rejects the call before the shell runs,
- with `errorCode:10` and a `Blocked:` message.
-The block ships in Anthropic's signed binary,
- it is gated behind a server-side feature flag,
- and it inspects only the first command of the chain.
+with `errorCode:10` and a `Blocked:` message.
+The block ships in Anthropic's published release binary,
+it is gated behind a server-side feature flag,
+and it inspects only the first command of the chain.
 
 ## Symptom
 
 A Bash tool call whose first command is a bare `sleep` of 25 seconds or more never reaches the shell.
 Two message variants exist,
- depending on whether anything follows the sleep.
+depending on whether anything follows the sleep.
 
 Standalone form,
- from `sleep 25`:
+from `sleep 25`:
 
 ```text
 Blocked: standalone sleep 25. To wait for a condition, use Monitor with an until-loop
@@ -22,7 +22,7 @@ run_in_background: true. Do not chain shorter sleeps to work around this block.
 ```
 
 Chained form,
- from `sleep 25 && echo reached`:
+from `sleep 25 && echo reached`:
 
 ```text
 Blocked: sleep 25 followed by: echo reached. To wait for a condition, use Monitor with an
@@ -31,21 +31,21 @@ run_in_background: true. Do not chain shorter sleeps to work around this block.
 ```
 
 When the same flag is on,
- the Bash tool description in the system prompt also carries this sentence:
+the Bash tool description in the system prompt also carries this sentence:
 
 ```text
 Foreground `sleep` is blocked; use Monitor with an until-loop to wait on a condition.
 ```
 
 That sentence states neither the 25 second threshold nor the first-command-only scope,
- so the rule reads as absolute while the enforcement is narrow.
+so the rule reads as absolute while the enforcement is narrow.
 
 ## Root cause
 
 ### Provenance: the block is Anthropic's, not a local patch
 
 The installed binary is byte-identical to Anthropic's published release,
- so no local tool (tweakcc or otherwise) contributed the text or the check.
+so no local tool (tweakcc or otherwise) contributed the text or the check.
 
 ```bash
 sha256sum /home/user/.local/share/claude/versions/2.1.274
@@ -58,18 +58,18 @@ curl -sS "${dist}/claude-code-releases/2.1.274/manifest.json"
 ```
 
 The local tweakcc state carries no matching customization:
- `~/.tweakcc/config.json` contains no occurrence of the sentence,
- and the `~/.tweakcc/system-prompts/tool-description-bash-sleep-*.md` segments hold the older
- Claude Code 2.1.53 wording ("If you must sleep,
+`~/.tweakcc/config.json` contains no occurrence of the sentence,
+and the `~/.tweakcc/system-prompts/tool-description-bash-sleep-*.md` segments hold the older
+Claude Code 2.1.53 wording ("If you must sleep,
 keep the duration short (1-5 seconds)...")
- with no applied-hash entries.
+with no applied-hash entries.
 
 ### Source trace
 
 Claude Code 2.1.274 is a Bun bytecode build,
- so there is no `path/to/file.js:LINE` to cite.
+so there is no `path/to/file.js:LINE` to cite.
 The reproducible substitute is a byte-level extraction from the binary named above,
- whose checksum is pinned in the provenance section.
+whose checksum is pinned in the provenance section.
 Each excerpt below is the literal output of the command shown.
 
 Detector and threshold:
@@ -106,8 +106,8 @@ Three properties follow directly from `Ops`:
    so any suffix form such as `sleep 1m` fails the match and is never blocked.
 
 Two enforcement sites exist,
- one per shell surface,
- and both sit in the Bash tool's `validateInput`:
+one per shell surface,
+and both sit in the Bash tool's `validateInput`:
 
 ```bash
 rg -a -U -o -m1 '(?s).{230}let h=Ops\(n\.command\).{60}' \
@@ -117,8 +117,8 @@ rg -a -U -o -m2 '(?s).{320}Do not chain shorter sleeps to work around this block
 ```
 
 Site one,
- the bash surface,
- which produced every message in "Verification":
+the bash surface,
+which produced every message in "Verification":
 
 ```js
 async validateInput(n,r){
@@ -133,8 +133,8 @@ async validateInput(n,r){
 ```
 
 Site two,
- the PowerShell-capable surface,
- whose message adds "Monitor runs bash" and whose detector is `Ks`:
+the PowerShell-capable surface,
+whose message adds "Monitor runs bash" and whose detector is `Ks`:
 
 ```js
 if(SL()&&hi()&&!cc()&&!n.run_in_background){
@@ -147,9 +147,9 @@ if(SL()&&hi()&&!cc()&&!n.run_in_background){
 ```
 
 `Ks` is the `Start-Sleep` twin of `Ops`,
- case-insensitive,
- splitting the chain on `[;|&\r\n]` instead of parsing it,
- and sharing the same `Wsn` threshold:
+case-insensitive,
+splitting the chain on `[;|&\r\n]` instead of parsing it,
+and sharing the same `Wsn` threshold:
 
 ```js
 function Ks(e){
@@ -186,7 +186,7 @@ So the bash block is live only when all of these hold:
 - The call did not already set `run_in_background: true`.
 
 Site two swaps the remote-call condition for `hi()`,
- which is true on every non-Windows host and on Windows hosts with bash or PowerShell present.
+which is true on every non-Windows host and on Windows hosts with bash or PowerShell present.
 
 The same flag drives the prompt sentence:
 
@@ -201,10 +201,10 @@ if(SL())ye+=" Foreground `sleep` is blocked; use Monitor with an until-loop to w
 `CLAUDE_CODE_SLEEPY_SNOWFLAKE` and its flag `tengu_sleepy_snowflake` look like the sleep gate by name.
 They are not.
 The surrounding code shows the value is a kept-reminder delivery scope,
- accepting `"off"`,
- `"threads"` or `"all"`,
- and its warning text names reminders,
- not sleeps:
+accepting `"off"`,
+`"threads"` or `"all"`,
+and its warning text names reminders,
+not sleeps:
 
 ```js
 var IRn="tengu_sleepy_snowflake";
@@ -223,18 +223,17 @@ The gate is `tengu_amber_sentinel`.
 ## Verification
 
 Version under test:
- Claude Code 2.1.274,
- linux-x64,
- sha256 `15e2d05148f801b5774032faad87e624ecd172e9903288bda448b892eb58fa07`,
- commit `1efcc1361e649ab98800b43a7df307043397a9ba`,
- build date 2026-09-16.
+Claude Code 2.1.274,
+linux-x64,
+sha256 `15e2d05148f801b5774032faad87e624ecd172e9903288bda448b892eb58fa07`,
+commit `1efcc1361e649ab98800b43a7df307043397a9ba`,
+build date 2026-09-16.
 Harness:
- issue each command as a Bash tool call in a session where the sentence is present in the
- Bash tool description,
- which is the observable proof that `SL()` is on.
+issue each command as a Bash tool call in a session where the sentence is present in the Bash tool description,
+which is the observable proof that `SL()` is on.
 
 Blocked,
- standalone variant:
+standalone variant:
 
 ```bash
 sleep 25
@@ -242,7 +241,7 @@ sleep 25
 ```
 
 Blocked,
- followed-by variant:
+followed-by variant:
 
 ```bash
 sleep 25 && echo reached
@@ -267,10 +266,10 @@ sleep 0.5m && echo 'suffix form allowed'
 ```
 
 The last three are the scope of the check made visible:
- a leading non-sleep command,
- a chain of sub-threshold sleeps,
- and a suffixed duration each pass,
- even though the block's own message tells the caller not to chain shorter sleeps.
+a leading non-sleep command,
+a chain of sub-threshold sleeps,
+and a suffixed duration each pass,
+even though the block's own message tells the caller not to chain shorter sleeps.
 
 ## Verified workarounds
 
@@ -281,8 +280,7 @@ The last three are the scope of the check made visible:
    the turn continues and a notification arrives on exit.
 - Monitor with an until-loop,
    as the message suggests,
-   for example
-   `until curl -sf http://localhost:3000 >/dev/null; do sleep 1; done`.
+   for example `until curl -sf http://localhost:3000 >/dev/null; do sleep 1; done`.
    Tradeoff:
    it needs a real condition to test.
    Pure elapsed time is not a condition,
@@ -302,11 +300,10 @@ The last three are the scope of the check made visible:
    and it takes Ctrl+B backgrounding with it.
 
 The first-command-only gap and the suffix gap are real and reproduced,
- but they are not listed as workarounds here.
+but they are not listed as workarounds here.
 The block's message explicitly forbids working around it,
- so using them knowingly contradicts an instruction the tool states at the moment of refusal.
-They are recorded as scope facts so a future session does not mistake an accidental pass for
- an inconsistent gate.
+so using them knowingly contradicts an instruction the tool states at the moment of refusal.
+They are recorded as scope facts so a future session does not mistake an accidental pass for an inconsistent gate.
 
 ## What does not work
 
@@ -336,10 +333,10 @@ They are recorded as scope facts so a future session does not mistake an acciden
 ## Upstream filing decision
 
 Out of scope per `.out-of-scope/claude-code-upstream-bugs.md`,
- which exempts Claude Code from upstream issue filing and from elaborate local workarounds,
- on the recorded ground that upstream is unresponsive to issue reports.
+which exempts Claude Code from upstream issue filing and from elaborate local workarounds,
+on the recorded ground that upstream is unresponsive to issue reports.
 No GitHub issue or comment is drafted here,
- and no fileable draft is kept.
+and no fileable draft is kept.
 
 Two further reasons this would fail a filing check even without the exemption:
 

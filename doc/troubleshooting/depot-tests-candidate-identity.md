@@ -48,13 +48,11 @@ The private backend's history implementation is not in this public source.
 
 ## Verification
 
-The owning task is `.depot/research/test-shards:history-lookup`
-at harness `f446852c42d4a382ba7931e6730a17cb3d8308e0`.
+The owning task is `.depot/research/test-shards:history-lookup` at harness `f446852c42d4a382ba7931e6730a17cb3d8308e0`.
 It ran inside native run `kjf78stmkb`,
 using the actual locked CLI and its job-scoped OIDC context.
 It made eight bounded read-only split requests and performed no test execution or upload.
-The [public receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json)
-retains each argument vector,
+The [public receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json) retains each argument vector,
 input candidate set and JSON response.
 
 The working catalog submits `monochromatic-git-policy-cli` as its classname candidate.

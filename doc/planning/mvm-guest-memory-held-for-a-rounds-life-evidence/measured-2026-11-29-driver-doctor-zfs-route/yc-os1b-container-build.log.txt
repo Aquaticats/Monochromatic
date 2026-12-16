@@ -1,0 +1,56 @@
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+both slots are held; waiting 20 s
+outside-standing	1b	b3-8-flex	4	wait-for-slot	2026-11-29T21:23:45-05:00	2026-11-29T21:29:03-05:00	318.000	host-clock
+holding /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two
+Running as unit: run-p3214860-i7347379.scope; invocation ID: <identifier>
+== the image and its toolchain
+image CachyOS 20261122.0.629543
+ldd (GNU libc) 2.44
+0.17.1
+cargo 1.100.0 (3acc79c0c 2026-11-05) (Arch Linux rust 1:1.100.0-1)
+rustc 1.100.0 (0ef1bc386 2026-11-09) (Arch Linux rust 1:1.100.0-1)
+cargo-zigbuild /usr/sbin/cargo-zigbuild
+jobs 4 target x86_64-unknown-linux-gnu.2.39
+== the snapshot at the driver's crate path
+build-started release-bins 2026-11-30T02:31:26+00:00
+build-ended release-bins 2026-11-30T02:42:04+00:00 638 s
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-doctor-route/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 10m 27s
+build-started release-native-binary 2026-11-30T02:42:04+00:00
+build-ended release-native-binary 2026-11-30T02:43:11+00:00 67 s
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-doctor-route/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 1m 05s
+build-started debug-library-test 2026-11-30T02:43:11+00:00
+build-ended debug-library-test 2026-11-30T02:52:04+00:00 533 s
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-doctor-route/package/git-policy/cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8m 50s
+== the executables cargo made
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a0e5dfd4b67ffe20/out/native_binary-a0e5dfd4b67ffe20
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/2f7877daca4db344/out/git_policy_cli-2f7877daca4db344
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli 32551296 bytes -rwxr-xr-x
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+GLIBC_2.9
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a0e5dfd4b67ffe20/out/native_binary-a0e5dfd4b67ffe20 18377224 bytes -rwxr-xr-x
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a0e5dfd4b67ffe20/out/native_binary-a0e5dfd4b67ffe20: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
+GLIBC_2.9
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/2f7877daca4db344/out/git_policy_cli-2f7877daca4db344 339633496 bytes -rwxr-xr-x
+/opt/git-policy-cli-doctor-route/package/git-policy/cli/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/2f7877daca4db344/out/git_policy_cli-2f7877daca4db344: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, with debug_info, not stripped
+GLIBC_2.9
+== packing
+/srv/out/artifacts.tar.gz 93445973 bytes
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a0e5dfd4b67ffe20/out/native_binary-a0e5dfd4b67ffe20
+package/git-policy/cli/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/2f7877daca4db344/out/git_policy_cli-2f7877daca4db344
+== the container's own memory peak
+7790100480
+build-finished 2026-11-30T02:52:17+00:00
+outside-standing	1b	b3-8-flex	4	container-build	2026-11-29T21:29:03-05:00	2026-11-29T21:52:23-05:00	1400.000	host-clock

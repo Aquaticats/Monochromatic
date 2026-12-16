@@ -7,8 +7,8 @@
 #### Code Splitting
 
 **Status**:
- Normal priority,
- application performance
+Normal priority,
+application performance
 
 - [ ] Implement route-based code splitting for web applications
 - [ ] Add dynamic imports for large dependencies
@@ -20,8 +20,8 @@
 #### Tree Shaking
 
 **Status**:
- Normal priority,
- bundle size
+Normal priority,
+bundle size
 
 - [ ] Optimize library exports for better tree shaking
 - [ ] Identify and eliminate dead code
@@ -33,8 +33,8 @@
 #### Asset Optimization
 
 **Status**:
- Normal priority,
- load performance
+Normal priority,
+load performance
 
 - [ ] Implement efficient image optimization and formats
 - [ ] Add font optimization and loading strategies

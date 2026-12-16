@@ -8,7 +8,8 @@
 <body>
 <x-dc>
 <helmet><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet"><style>html,body{height:100%;margin:0;overflow:hidden}</style></helmet>
-<div style="background:#000;color:#E6E0E9;font-family:Roboto,system-ui,sans-serif;height:100vh;display:flex;overflow:hidden">
+<div style="background:#000;color:#E6E0E9;font-family:Roboto,system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden">
+  <div style="flex:1 1 auto;min-height:0;display:flex;overflow:hidden">
   <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0">
     <div style="flex:0 0 auto;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:11.5px;letter-spacing:.08em;color:#8E8894">FOLDERS · {{ total }}</div>
     <div style="flex:1 1 auto;min-height:0;display:flex">
@@ -76,6 +77,8 @@
       </div>
     </div>
   </div>
+  </div>
+  <div style="flex:0 0 auto;padding:9px 16px;border-top:1px solid #26262E;color:#8E8894;font-size:12px;font-family:ui-monospace,monospace">FOLD G: folder grid fills the left half, deck moved to bottom-right. Wrong-aspect study; which half holds the deck is still open.</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:830,&quot;height&quot;:714}}">

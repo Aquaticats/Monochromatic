@@ -1,5 +1,12 @@
 # pnpm 12.3.4 lacks the 12.4 polyglot install and pipeline commands
 
+Note 2026-12-15T17:57:55-05:00:
+`mise.lock` is not in this repository;
+it was deleted on 2026-10-26 in `4cb480344f` when tool provisioning moved off Mise
+(`doc/decision/chromapm-adoption.md`).
+The pnpm 12.3.4 citations and statements below record the state at observation time;
+`mise.toml` no longer requests pnpm and `chromapm.lock.json` is the current tool pin record.
+
 ## Symptom
 
 A Mise-replacement assessment treated pnpm as an npm-only package manager and demoted it as a workspace orchestrator.
@@ -209,6 +216,10 @@ It prevents a planning error without changing the working environment.
 
 The existing `file-enforcer.config.ts` can produce `pnpm-workspace.yaml` and package manifest task adapters from typed
 TypeScript data while pnpm consumes its native formats.
+
+Note 2026-12-15T17:57:55-05:00:
+`file-enforcer.config.ts` was deleted on 2026-10-31 in `e7b5130459`;
+the current `file-enforcer.config.jsonc` holds no rule that generates `pnpm-workspace.yaml` or package task adapters.
 
 Tradeoff:
 generated YAML and JSON remain in the checkout,

@@ -1,11 +1,9 @@
 //! Horizontal reveal helpers for `StripLayout`.
 //!
 //! Vertical movement belongs to lane groups (`layout/lane.rs`).
-//!  This child module keeps the small
-//! amount of remaining scroll work:
+//!  This child module keeps the small amount of remaining scroll work:
 //!  reveal a newly spawned column horizontally,
-//!  ask the lane module
-//! to reveal the pane vertically,
+//!  ask the lane module to reveal the pane vertically,
 //!  and expose the shared row-to-pixel helper.
 
 /// What:
@@ -29,13 +27,20 @@ use gtk4::prelude::*;
 /// Why:
 ///  horizontal reveal operates on `Adjustment`;
 ///  retries use GLib timers.
-use gtk4::{Adjustment, glib};
+use gtk4::{
+    Adjustment,
+    glib,
+};
 
 /// What:
 ///  imports pane geometry constants.
 /// Why:
 ///  reveal extents and row offsets share pane geometry.
-use crate::constants::{PANE_GAP, PANE_HEIGHT, PANE_WIDTH};
+use crate::constants::{
+    PANE_GAP,
+    PANE_HEIGHT,
+    PANE_WIDTH,
+};
 /// What:
 ///  imports stable pane identity.
 /// Why:
@@ -57,8 +62,7 @@ use super::placement_queries::placement_by_id;
 ///  how many timed passes to retry revealing a spawned pane before giving up.
 /// Why:
 ///  scroll bounds settle a layout pass after content changes;
-///  the retry must terminate even if a
-///      pane can never fully fit.
+///  the retry must terminate even if a pane can never fully fit.
 const MAX_REVEAL_ATTEMPTS: u32 = 20;
 
 /// What:
@@ -78,7 +82,10 @@ impl StripLayout {
     /// Why:
     ///  a spawn must bring the newly focused pane into view even though GTK updates scroll
     ///      bounds one layout pass after reconciliation.
-    pub(crate) fn scroll_to_pane(self: &Rc<Self>, id: PaneId) {
+    pub(crate) fn scroll_to_pane(
+        self: &Rc<Self>,
+        id: PaneId,
+    ) {
         let Some(placement) = placement_by_id(&self.placements.borrow(), id) else {
             return;
         };
@@ -102,7 +109,7 @@ impl StripLayout {
                     }
                     return glib::ControlFlow::Break;
                 }
-                return glib::ControlFlow::Continue
+                return glib::ControlFlow::Continue;
             },
         );
     }
@@ -113,7 +120,7 @@ impl StripLayout {
 /// Why:
 ///  panes tile down each column at a fixed stride shared by every lane and column.
 pub(super) fn row_y(row: usize) -> f64 {
-    return row as f64 * f64::from(PANE_HEIGHT + PANE_GAP)
+    return row as f64 * f64::from(PANE_HEIGHT + PANE_GAP);
 }
 
 /// What:
@@ -121,7 +128,11 @@ pub(super) fn row_y(row: usize) -> f64 {
 ///  returning whether it is.
 /// Why:
 ///  callers retry until layout settles because scroll bounds update after content changes.
-fn reveal(adj: &Adjustment, start: f64, extent: f64) -> bool {
+fn reveal(
+    adj: &Adjustment,
+    start: f64,
+    extent: f64,
+) -> bool {
     let page = adj.page_size();
     let value = adj.value();
     if start >= value && start + extent <= value + page {
@@ -135,5 +146,5 @@ fn reveal(adj: &Adjustment, start: f64, extent: f64) -> bool {
     };
     adj.set_value(target.clamp(0.0, max));
     let settled = adj.value();
-    return start >= settled && start + extent <= settled + page
+    return start >= settled && start + extent <= settled + page;
 }

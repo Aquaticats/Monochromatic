@@ -7,23 +7,19 @@ Noto Sans CJK regional face for CJK characters throughout IntelliJ IDEA.
 No error is emitted.
 The visible failure is an unexpected CJK family or regional glyph form.
 
-The trigger is an unset application-specific fallback combined with the
-`en_US.UTF-8` startup locale.
+The trigger is an unset application-specific fallback combined with the `en_US.UTF-8` startup locale.
 The measured surfaces differ:
 
-- `Editor | Font` has no configured fallback in
-  `$HOME/.config/JetBrains/IntelliJIdea2026.2/options/editor-font.xml`.
+- `Editor | Font` has no configured fallback in `$HOME/.config/JetBrains/IntelliJIdea2026.2/options/editor-font.xml`.
   IntelliJ therefore reaches its logical monospaced fallback.
   The current JBR cache records `Noto Sans CJK JP` for that fallback.
 - Swing UI fonts can reach JBR's sans-serif composite.
-  Its current cache records `Droid Sans Fallback` before
-  `Noto Sans CJK JP`.
+  Its current cache records `Droid Sans Fallback` before `Noto Sans CJK JP`.
   The active theme's concrete UI-family hop was not probed directly.
 - The terminal has its own empty `SECONDARY_FONT_FAMILY` in
   `$HOME/.config/JetBrains/IntelliJIdea2026.2/options/terminal-font.xml`.
 
-The installed Noto collection exposes regional families rather than one
-region-neutral `Noto Sans CJK` family:
+The installed Noto collection exposes regional families rather than one region-neutral `Noto Sans CJK` family:
 
 - `Noto Sans CJK SC`:
    Simplified Chinese
@@ -47,12 +43,10 @@ One fallback therefore needs one deliberate regional default.
 
 ### Fedora's CJK aliases are language-gated
 
-Bazzite 44 enables Fedora's
-`/usr/share/fontconfig/conf.avail/65-1-google-noto-sans-cjk-fonts.conf`.
-Its rules prepend a regional family only when the font pattern carries the
-matching language.
+Bazzite 44 enables Fedora's `/usr/share/fontconfig/conf.avail/65-1-google-noto-sans-cjk-fonts.conf`.
+Its rules prepend a regional family only when the font pattern carries the matching language.
 For Simplified Chinese,
- lines 101 to 109 contain:
+lines 101 to 109 contain:
 
 ```xml
 <match>
@@ -88,8 +82,7 @@ sans-serif:lang=ko:charset=4e2d    -> Noto Sans CJK KR
 ### JBR passes its startup locale into fontconfig
 
 The installed runtime is JBR `25.0.3+9-b508.16-nomod`.
-Its `release` file reports source commit
-`c624f1bd958763cf442320ee570b5ad468b226bb+`.
+Its `release` file reports source commit `c624f1bd958763cf442320ee570b5ad468b226bb+`.
 The `+` means the shipped build may contain uncommitted build-tree changes beyond
 that public commit.
 The public commit carries tag `jbr-release-25.0.3b508.16`,
@@ -146,8 +139,7 @@ for (int slot = 0; slot < font.numSlots; slot++) {
 }
 ```
 
-The baseline JBR cache at
-`$HOME/.java/fonts/25.0.3/fcinfo-1-bazzite-RedHat-44-en-US.properties`
+The baseline JBR cache at `$HOME/.java/fonts/25.0.3/fcinfo-1-bazzite-RedHat-44-en-US.properties`
 records these relevant plain-style entries:
 
 ```text
@@ -157,25 +149,22 @@ sansserif.0.32.fullName=Noto Sans CJK JP
 ```
 
 The cache's property order is lexical,
- so the numeric suffix is the component
-index,
- not the file line's visual position.
+so the numeric suffix is the component index,
+not the file line's visual position.
 
 ### Mixed CJK plain text has no automatic regional answer
 
 Unicode assigns one CJK unified ideograph code point to character identities
 that can have different conventional glyphs in Chinese,
 Japanese,
- and Korean typography.
-The Unicode CJK FAQ says that determining a character's language from its code
-point is largely impossible.
+and Korean typography.
+The Unicode CJK FAQ says that determining a character's language from its code point is largely impossible.
 It recommends language context or heuristics instead.
 
 Noto Sans CJK contains glyphs for all supported regional conventions.
 Noto's deployment guide says switching conventions requires text language tags
 and an application that applies OpenType `locl` substitutions.
-The regional family selects the default convention when no such tag reaches the
-shaper.
+The regional family selects the default convention when no such tag reaches the shaper.
 
 JBR does not carry a text language through this layout path.
 `JetBrainsRuntime@c624f1bd:src/java.desktop/share/classes/sun/font/GlyphLayout.java:395-415`
@@ -196,8 +185,7 @@ while (_scriptRuns.next()) {
 ```
 
 The exact JBR HarfBuzz bridge also sets a default language.
-`JetBrainsRuntime@c624f1bd:src/java.desktop/share/native/libfontmanager/HBShaper.c:226-234`
-contains:
+`JetBrainsRuntime@c624f1bd:src/java.desktop/share/native/libfontmanager/HBShaper.c:226-234` contains:
 
 ```c
 hb_buffer_t *create_buffer(int script, int ltrDirection) {
@@ -228,8 +216,7 @@ The source citations use these aliases under that commit:
 - `editor-impl/`:
   `platform/platform-impl/src/com/intellij/openapi/editor/impl/`
 
-`editor-fonts/AppFontOptionsPanel.kt:225-230`
-creates the editor's explicit fallback control:
+`editor-fonts/AppFontOptionsPanel.kt:225-230` creates the editor's explicit fallback control:
 
 ```kotlin
 val secondaryFont = JLabel(ApplicationBundle.message("secondary.font"))
@@ -242,8 +229,7 @@ row(secondaryFont) {
 ```
 
 The selected value persists as `SECONDARY_FONT_FAMILY`.
-`editor-colors-impl/AppFontOptions.java:84-85`
-registers it after the primary family:
+`editor-colors-impl/AppFontOptions.java:84-85` registers it after the primary family:
 
 ```java
 if (state.SECONDARY_FONT_FAMILY != null) {
@@ -251,9 +237,8 @@ if (state.SECONDARY_FONT_FAMILY != null) {
 }
 ```
 
-`editor-impl/ComplementaryFontsRegistry.java:168-191`
-tries registered families in order,
- then the logical monospaced fallback:
+`editor-impl/ComplementaryFontsRegistry.java:168-191` tries registered families in order,
+then the logical monospaced fallback:
 
 ```java
 List<String> fontFamilies = preferences.getEffectiveFontFamilies();
@@ -287,8 +272,7 @@ else {
 return fontWithFallback as? FontUIResource ?: FontUIResource(fontWithFallback)
 ```
 
-This split explains why an editor fallback fixes editor text but not every
-UI or terminal path.
+This split explains why an editor fallback fixes editor text but not every UI or terminal path.
 The verified Linux rule changes JBR's generic sans and monospace composites;
 it does not change the serif composite.
 
@@ -367,8 +351,7 @@ face=2 lang=zh-cn: [gid27874=0+1000|gid45133=1+1000|gid9809=2+1000|gid40044=3+10
 The distinct glyph IDs are a positive control for the regional difference.
 They also show the better mechanism:
 one Pan-CJK font plus language-tagged runs.
-The JBR source trace shows why IntelliJ's plain editor cannot use that mechanism
-in this version.
+The JBR source trace shows why IntelliJ's plain editor cannot use that mechanism in this version.
 
 ### Candidate fontconfig harness
 
@@ -419,61 +402,50 @@ monospaced.0.2.fullName=Noto Sans Mono CJK SC
 sansserif.0.1.fullName=Noto Sans CJK SC
 ```
 
-The matching bold and italic composites also selected the same regional
-families.
+The matching bold and italic composites also selected the same regional families.
 The baseline and candidate harnesses are positive controls for each other:
 the same installed fonts produce JP or Droid ordering without the candidate
 and SC ordering with it.
 
 ### Catalog that works
 
-- An exact family query such as `Noto Sans CJK SC:charset=4e2d` resolves to
-  the SC face at TTC index `2`.
-- A language-bearing query such as
-  `sans-serif:lang=zh-cn:charset=4e2d` resolves to SC.
+- An exact family query such as `Noto Sans CJK SC:charset=4e2d` resolves to the SC face at TTC index `2`.
+- A language-bearing query such as `sans-serif:lang=zh-cn:charset=4e2d` resolves to SC.
 - Direct HarfBuzz shaping selects JP or SC forms from the installed Pan-CJK TTC
   when the text run carries `ja` or `zh-cn`.
 - The candidate alias chain preserves `Noto Sans` and `Noto Sans Mono` as
-  the first generic families and moves the chosen CJK families ahead of
-  Droid and JP.
-- IntelliJ `Editor | Font | Fallback font` stores and tries the selected
-  editor fallback before logical Linux fallback.
+  the first generic families and moves the chosen CJK families ahead of Droid and JP.
+- IntelliJ `Editor | Font | Fallback font` stores and tries the selected editor fallback before logical Linux fallback.
 
 ### Catalog that does not meet the goal
 
 - A bare `Noto Sans CJK` query resolves to Latin `Noto Sans` on this system
   because no installed family has that exact region-neutral name.
 - An `en-us` generic CJK query resolves to JP.
-- Leaving the editor and terminal fallback fields empty delegates those
-  surfaces to logical fallback order.
+- Leaving the editor and terminal fallback fields empty delegates those surfaces to logical fallback order.
 - Setting only the editor fallback does not change Swing UI text.
-- Listing several regional CJK faces does not select among them by text
-  language.
+- Listing several regional CJK faces does not select among them by text language.
   Shared Han code points are present in each face,
   so the first face wins.
-- Installing a Pan-CJK OTC or variable font does not make plain editor text
-  language-aware.
+- Installing a Pan-CJK OTC or variable font does not make plain editor text language-aware.
   The installed TTC already has `locl` forms,
   but JBR supplies the default language to HarfBuzz.
 
 ## Verified workarounds
 
-There is no automatic mixed-Japanese-and-Chinese workaround for plain text in
-this IntelliJ/JBR version.
-Choose a regional default only when one convention is preferable for untagged
-text.
+There is no automatic mixed-Japanese-and-Chinese workaround for plain text in this IntelliJ/JBR version.
+Choose a regional default only when one convention is preferable for untagged text.
 For content with language metadata,
 use a renderer that preserves tags such as `ja`,
 `zh-Hans`,
 `zh-Hant`,
- or `ko` so the font's `locl` forms can work.
+or `ko` so the font's `locl` forms can work.
 
 ### Per-launch font language default
 
 Fontconfig documents `FC_LANG` as the query's weak default language.
 For a monolingual IDEA session,
-it can activate Fedora's installed regional rules without changing `LANG` or
-writing custom XML:
+it can activate Fedora's installed regional rules without changing `LANG` or writing custom XML:
 
 Fully quit existing IDEA processes,
 then launch:
@@ -486,7 +458,7 @@ FC_LANG=ja \
 Use `zh-cn`,
 `zh-tw`,
 `zh-hk`,
- or `ko` instead when appropriate.
+or `ko` instead when appropriate.
 A disposable exact-JBR probe with `LANG=en_US.UTF-8` measured:
 
 ```text
@@ -506,20 +478,17 @@ Tradeoffs:
 - Fedora prepends the regional Noto family at slot `0`.
   Because that family also covers Latin,
   it can change Latin rendering rather than acting only as CJK fallback.
-- Launching through Toolbox without the environment variable returns to the
-  normal `en-US` ordering.
+- Launching through Toolbox without the environment variable returns to the normal `en-US` ordering.
 
 ### Forced regional default for JBR sans and monospace fallback
 
-Use the candidate XML as
-`$HOME/.config/fontconfig/conf.d/50-noto-cjk-fallback.conf`.
-Fontconfig's installed `50-user.conf:5-12` explicitly loads both
-`$XDG_CONFIG_HOME/fontconfig/conf.d` and
+Use the candidate XML as `$HOME/.config/fontconfig/conf.d/50-noto-cjk-fallback.conf`.
+Fontconfig's installed `50-user.conf:5-12` explicitly loads both `$XDG_CONFIG_HOME/fontconfig/conf.d` and
 `$XDG_CONFIG_HOME/fontconfig/fonts.conf`,
- so no system file needs editing.
+so no system file needs editing.
 
 After creating the file,
- refresh fontconfig and restart IntelliJ IDEA:
+refresh fontconfig and restart IntelliJ IDEA:
 
 ```bash
 fc-cache --force --verbose
@@ -527,8 +496,7 @@ fc-cache --force --verbose
 
 Verify the order with the baseline `fc-match --sort` harness.
 After IntelliJ restarts,
- open a file containing representative CJK text and
-run `Show Fonts Used by Editor` from `Find Action`.
+open a file containing representative CJK text and run `Show Fonts Used by Editor` from `Find Action`.
 The expected regional family is `Noto Sans CJK SC` in this sample.
 
 Tradeoffs:
@@ -543,8 +511,7 @@ Tradeoffs:
   `Noto Sans` and `Noto Sans Mono`,
    before the CJK fallbacks.
 - One selected region becomes the default for shared Han code points.
-  Text from another CJK language can use that region's glyph form unless
-  the rendering surface supplies a language tag.
+  Text from another CJK language can use that region's glyph form unless the rendering surface supplies a language tag.
 - Noto Sans CJK also covers arrows,
    box drawing,
    geometric shapes,
@@ -569,13 +536,10 @@ Restart IntelliJ IDEA after rollback.
 ### IntelliJ editor fallback only
 
 Open `Settings | Editor | Font`,
- expand `Typography Settings`,
- and set
-`Fallback font` to the desired `Noto Sans CJK <region>` family.
+expand `Typography Settings`,
+and set `Fallback font` to the desired `Noto Sans CJK <region>` family.
 For a terminal,
- set the separate fallback under
-`Settings | Tools | Terminal | Font Settings` to
-`Noto Sans Mono CJK <region>`.
+set the separate fallback under `Settings | Tools | Terminal | Font Settings` to `Noto Sans Mono CJK <region>`.
 
 Tradeoffs:
 
@@ -615,13 +579,12 @@ Tradeoffs:
 ### Upstream filing decision
 
 No `.out-of-scope/` entry covers IntelliJ,
- JBR,
- fontconfig,
- or CJK fallback.
+JBR,
+fontconfig,
+or CJK fallback.
 GitHub searches across open and closed JetBrainsRuntime issues and pull requests
 for `fontconfig CJK fallback` returned no match.
-Equivalent searches in `JetBrains/intellij-community` for
-`fallback font CJK` returned no match.
+Equivalent searches in `JetBrains/intellij-community` for `fallback font CJK` returned no match.
 JetBrains YouTrack searches found font and input-method reports but no duplicate
 for this configuration behavior.
 
@@ -630,15 +593,12 @@ The six constraints are:
 1.  **Is it really upstream's fault?**
     No.
     Fedora supplies language-gated regional aliases,
-    JBR correctly forwards its `en-US` startup locale and consumes fontconfig's
-    ordered result,
+    JBR correctly forwards its `en-US` startup locale and consumes fontconfig's ordered result,
     and IntelliJ offers an explicit editor override.
-    The undesired result comes from an unspecified regional preference across
-    those supported layers.
+    The undesired result comes from an unspecified regional preference across those supported layers.
 2.  **Can upstream fix it?**
     Upstream could add more policy or UI controls,
-    but there is no correctness defect to fix without choosing a regional
-    preference on the user's behalf.
+    but there is no correctness defect to fix without choosing a regional preference on the user's behalf.
 3.  **Are they supporting this use case?**
     Yes.
     Fontconfig documents user aliases,
@@ -646,8 +606,7 @@ The six constraints are:
     and IntelliJ exposes editor and terminal fallback controls.
 4.  **Would the repositories welcome a contribution?**
     JetBrainsRuntime's `CONTRIBUTING.md` points contributors to the OpenJDK guide.
-    IntelliJ's `CONTRIBUTING.md` welcomes reproducible bug fixes and requires a
-    YouTrack ticket.
+    IntelliJ's `CONTRIBUTING.md` welcomes reproducible bug fixes and requires a YouTrack ticket.
     Neither checked policy contains an AI-assistance ban.
 5.  **Will they likely fix it?**
     No upstream change is indicated because constraint 1 fails.

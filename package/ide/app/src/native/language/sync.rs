@@ -5,15 +5,20 @@
 //!
 //! A command the worker's queue cannot take now (`Ok(false)`) is sent again on the next tick.
 //! Requests are sent only after the worker was told about the displayed text,
-//!  because the worker
-//! drops,
+//!  because the worker drops,
 //!  without any reply,
 //!  a request for text it does not hold.
 
 /// The language state and the surface helper that reads the displayed stamp.
-use super::{Language, surface::displayed};
+use super::{
+    Language,
+    surface::displayed,
+};
 /// The window reports the scroll offset and the viewport height.
-use crate::native::{AppWindow, State};
+use crate::native::{
+    AppWindow,
+    State,
+};
 /// What:
 ///  `anyhow::Result<bool>` is "told the worker" (true),
 ///  "try again" (false),
@@ -29,7 +34,10 @@ use crate::native::{AppWindow, State};
 use anyhow::Result;
 /// Commands and the identities they carry.
 use ide_app::language::{
-    hints::{HintWindow, request_lines},
+    hints::{
+        HintWindow,
+        request_lines,
+    },
     identity::DocumentStamp,
     sync::DocumentOpen,
 };
@@ -38,8 +46,7 @@ use ide_app::language::{
 use ide_app::row_map::CODE_ROW;
 /// What:
 ///  `Rc<RefCell<State>>` is the window's shared source state;
-///  `Duration` and `Instant`
-///       measure how long the visible lines stayed the same.
+///  `Duration` and `Instant` measure how long the visible lines stayed the same.
 /// Why:
 ///  The reload record is taken out of the source state once the worker accepted it.
 ///
@@ -50,13 +57,15 @@ use ide_app::row_map::CODE_ROW;
 use std::{
     cell::RefCell,
     rc::Rc,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// How long the visible lines must stay the same before hints are asked for them.
 ///  Chosen,
-///  not
-/// measured:
+///  not measured:
 ///  long enough that a wheel scroll asks once at its end,
 ///  short enough to feel prompt.
 const HINT_SETTLE: Duration = Duration::from_millis(200);
@@ -86,8 +95,7 @@ pub(super) struct HintLines {
 ///  `Ok(true)` once it does.
 /// Why:
 ///  A new file generation is an open;
-///  a new revision of the same file is the reload the
-///      reload path recorded;
+///  a new revision of the same file is the reload the reload path recorded;
 ///  an explicit action can ask for the file to be displayed again so
 ///      the worker re-resolves programs and restarts failed servers.
 ///
@@ -95,7 +103,10 @@ pub(super) struct HintLines {
 /// ```ts
 /// function update(language: Language, source: Shared<State>): boolean
 /// ```
-pub(super) fn update(language: &mut Language, source: &Rc<RefCell<State>>) -> Result<bool> {
+pub(super) fn update(
+    language: &mut Language,
+    source: &Rc<RefCell<State>>,
+) -> Result<bool> {
     // `let Some(worker) = ... else` leaves when language support is off.
     let Some(worker) = language.worker.as_mut() else {
         return Ok(false);

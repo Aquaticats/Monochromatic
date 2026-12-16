@@ -18,15 +18,12 @@ No single CSS tool handles all three requirements at once:
      no process globals)
 
 Parsing sits on `@monochromatic-dev/css-core-edit`,
-the workspace's byte-preserving CSS CST over the `@csstools/css-tokenizer`
-spec tokenizer.
+the workspace's byte-preserving CSS CST over the `@csstools/css-tokenizer` spec tokenizer.
 Untouched CSS survives byte-exactly,
- comments and author formatting included.
+comments and author formatting included.
 
-See [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md)
-for the full tooling chronicle,
- including the 2026-07 parser survey that led
-here from postcss.
+See [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md) for the full tooling chronicle,
+including the 2026-07 parser survey that led here from postcss.
 
 ## Usage
 
@@ -67,11 +64,11 @@ const expanded = expandCssMixins({
 
 `expandCssMixins` collects definitions from `mixinCss` and from `css` itself
 (inline definitions win on name collision),
- expands nested references,
+expands nested references,
 replaces every `@apply`,
- and strips the definitions from the output.
+and strips the definitions from the output.
 No filesystem access,
- no process globals.
+no process globals.
 
 ## CSS syntax
 
@@ -99,16 +96,15 @@ A definition without a name or without structural body content is an error.
 
 `@apply` rules are replaced with the referenced mixin's body.
 Bodies may contain declarations,
- nested rules
+nested rules
 (with or without `&`),
- and further `@apply` references.
+and further `@apply` references.
 
 ### Nested mixins
 
 Mixins can reference other mixins via `@apply`.
 Each mixin expands exactly once;
-circular references throw `CircularCssMixinError`
-naming the exact reference chain
+circular references throw `CircularCssMixinError` naming the exact reference chain
 (for example `--a -> --b -> --a`).
 
 ```css
@@ -123,7 +119,7 @@ naming the exact reference chain
 
 Imports resolve through package.json `exports` mappings,
 `node_modules` lookup,
- and direct file paths:
+and direct file paths:
 
 ```css
 /* Via exports field */
@@ -134,8 +130,7 @@ Imports resolve through package.json `exports` mappings,
 ```
 
 Specifiers are read from parsed tokens,
-so trailing conditions such as `layer(base)` or media queries
-never corrupt the target.
+so trailing conditions such as `layer(base)` or media queries never corrupt the target.
 Conditions the `@import` carries are preserved:
 the inlined rules are wrapped in the matching `@media`,
 `@layer`,
@@ -143,7 +138,7 @@ or `@supports` block,
 nested in the order CSS reads them,
 so a print-only or layer-scoped import stays print-only or layer-scoped.
 Each file inlines once;
- circular imports resolve to nothing on revisit.
+circular imports resolve to nothing on revisit.
 
 ## Build pipeline
 
@@ -151,14 +146,12 @@ Each file inlines once;
     `@import` at-rules are resolved
     (relative paths,
      package.json `exports`,
-     bare `node_modules` specifiers)
-    and replaced by the parsed contents of their files,
+     bare `node_modules` specifiers) and replaced by the parsed contents of their files,
      recursively
 2.  **Collect mixins**:
     `@mixin` definitions move into a registry and leave the tree
 3.  **Expand mixin bodies**:
-    nested `@apply` between definitions resolve by memoized recursion
-    with an explicit trail (exact cycle reporting)
+    nested `@apply` between definitions resolve by memoized recursion with an explicit trail (exact cycle reporting)
 4.  **Inline `@apply`**:
     document references splice in registry bodies,
     shared by reference thanks to the immutable CST
@@ -205,20 +198,20 @@ Each file inlines once;
 mise run //package/css/cli:buildAndTest
 ```
 
-Integration tests exercise two CSS import resolution strategies using fixture
-packages:
+Integration tests exercise two CSS import resolution strategies using fixture packages:
 
 - **`exports` field**:
-  `test-css-importing` imports from `test-css-imported`
+  `@monochromatic-dev/test-fixture-css-importing` imports from `@monochromatic-dev/test-fixture-css-imported`
   (has `exports` in package.json)
 - **Direct file path**:
-  `test-css-importing-filepath` imports from `test-css-imported-no-exports`
+  `@monochromatic-dev/test-fixture-css-importing-filepath`,
+  which imports from `@monochromatic-dev/test-fixture-css-imported-no-exports`
   (no `exports` field)
 
 Both strategies run identical assertions:
 import resolution,
- mixin removal,
- `@apply` expansion,
+mixin removal,
+`@apply` expansion,
 nested mixin inlining,
- and output file writing.
+and output file writing.
 Error paths and import dedup run on disposable temp directories.

@@ -1,12 +1,12 @@
 /**
  Per-package JSON file cache.
  
- One file per (npm name, version) pair under
+ One file per (name, version) cache key under
  `~/.cache/monochromatic/deps-cube/<name>/<version>.json`. Each file holds a
  single object whose top-level keys are field names; values carry their own
  `fetchedAt` timestamps so different fields within the same file can have
- different TTLs (language data is immutable per version, last-commit data
- only fresh for 30 days).
+ different TTLs (language data is cached per repository and never expires,
+ last-commit data only fresh for 30 days).
  
  Writes are atomic: render to a sibling `.tmp` file, then rename; readers
  never see torn JSON even if the process is killed mid-write.

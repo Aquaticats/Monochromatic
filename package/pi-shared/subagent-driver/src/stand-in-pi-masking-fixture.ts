@@ -23,17 +23,23 @@ import type {
 import {
   armSecretValueMasking,
   descriptorOfSecretValues,
+  errorCodeOf,
   fieldsOf,
   MASKING_ARMED_COMMAND,
   type PiRecord,
   readTheSecretValuesHandedOver,
   SECRET_VALUES_FD,
   type SecretValue,
+  SecretValuesHandoverError,
 } from '../dist/final/node/index.mjs';
 import {
   answer,
   emit,
 } from './stand-in-pi-records-fixture.ts';
+import {
+  guardCommandsOf,
+  standInMainCheckoutGuard,
+} from './stand-in-pi-main-checkout-guard-fixture.ts';
 
 /**
  The scenario in which the stand-in plays a Pi whose extension did not load, so the masking is not in place.
@@ -326,6 +332,8 @@ export function answerCommands({
         { name: 'bash', },
         { name: 'edit', },
         ...maskingCommandsOf({ masking, },),
+        // Every extension a run's Pi loads reports its own command, so the list this answers with holds the guard's too.
+        ...guardCommandsOf({ guard: standInMainCheckoutGuard(), },),
       ],
     },
   },);
@@ -457,7 +465,10 @@ function valuesHandedOver(): readonly SecretValue[] {
   }
   catch (error) {
     // A driver that handed nothing over is a run whose masking cannot be in place, which the stand-in plays rather than dies of.
-    void error;
+    // A descriptor that could not be read is the only way here, so anything else is thrown as the failure it is.
+    if (!(error instanceof SecretValuesHandoverError)) {
+      throw error;
+    }
     return [];
   }
 }
@@ -478,8 +489,11 @@ function closeTheDescriptorIfThereIsOne(): void {
     closeSync(fd,);
   }
   catch (error) {
-    // Nothing was handed over, which is what a scenario without the extension expects.
-    void error;
+    // Nothing was handed over, which is what a scenario without the extension expects. A descriptor that could not be closed is
+    // the other way here, and a stand-in that dies of it would be a second Pi rather than this one.
+    if (!((error instanceof SecretValuesHandoverError) || (errorCodeOf(error,) === 'EBADF'))) {
+      throw error;
+    }
   }
 }
 

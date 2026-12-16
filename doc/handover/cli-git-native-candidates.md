@@ -22,8 +22,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -31,9 +30,7 @@ The counts and dates quoted with them are what those runs recorded.
 Note 2026-10-29:
 `package/rust-module` no longer exists.
 Its packages were placed with their products by `592d78b143`,
-for example `package/forbidden-strings/core`
-`package/jsonc-edit/core-rust`
-`package/xml-edit/core-rust`
+for example `package/forbidden-strings/core` `package/jsonc-edit/core-rust` `package/xml-edit/core-rust`
 `package/catalog-specifier/core-rust`
 and `package/browserslist/core-rust`.
 
@@ -51,8 +48,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 Those folders are `package/git-policy/cli/bin`,
 `package/git-policy/cli/native-interop` and `package/git-policy/cli.fuzz/bin`.
@@ -198,8 +194,7 @@ A later merge of this branch into `main` conflicts only where `main` has moved a
 another delegation added library modules to the wrapper and the fuzz target `wrapper_controls` to the sidecar.
 A trial merge of this branch into `main` at `b3c21676d`
 (`git merge-tree --write-tree main HEAD`,
-which changes no file)
-reported conflicts in six files,
+which changes no file) reported conflicts in six files,
 the same six that `27af8f580` resolved.
 In each one both sides added an entry at the same place,
 so the resolution keeps both,
@@ -235,8 +230,7 @@ so the resolution keeps both,
   Keep both target sections,
   and join the two enumerations
   (what the generator controls reach,
-  and which defects are planted)
-  so each sentence lists both sides' items.
+  and which defects are planted) so each sentence lists both sides' items.
 
 `package/git-policy/cli/mise.toml` merges without a conflict.
 Measured between the branch base `2cfaf22b0` and `main` at `fb64be854`:
@@ -253,8 +247,7 @@ mutation runner and task file,
 none of which the gate snapshot copies),
 and not the gate runner or its snapshot helper.
 It changed the mutation runner
-(the two excluded mutant kinds named under "Campaigns")
-and one planted guard removal,
+(the two excluded mutant kinds named under "Campaigns") and one planted guard removal,
 and its sidecar manifest change is the one `[[bin]]` table.
 The two lockfiles of this branch therefore stand without regeneration;
 `--locked` in the gate and in the sidecar tasks would have refused them otherwise,
@@ -589,8 +582,7 @@ The scanner's README section "In-process candidate scans" puts two duties on the
 The effective profile must unwind.
 `scanner_adapter.rs` holds a build-time assertion on `cfg!(panic = "unwind")`.
 Planted proof:
-`CARGO_PROFILE_DEV_PANIC=abort mise run //package/git-policy/cli:native:check`
-fails with the assertion's message,
+`CARGO_PROFILE_DEV_PANIC=abort mise run //package/git-policy/cli:native:check` fails with the assertion's message,
 and the same task without the variable passes.
 
 A panic hook that prints no payload must be installed before the first scan.
@@ -820,8 +812,7 @@ and none can without engine changes,
 which this branch does not make:
 
 - `PolicyOutcome::Failed(String)`
-  (`src/native/policy/policy_engine.rs:80`)
-  carries a message and no code.
+  (`src/native/policy/policy_engine.rs:80`) carries a message and no code.
   `run_policy_stage` reports every `Failed` as `EngineFailureCode::ContentUnavailable`
   (`src/native/policy/policy_engine.rs:255` to `256`).
   The outcome needs a code,
@@ -835,8 +826,7 @@ which this branch does not make:
   and the controls at `src/native/policy/policy_engine_tests.rs:469`
   and `src/native/policy/policy_checks_tests.rs:141`,
   `224` and `320`.
-- The content policies still answer `PolicyOutcome::Unavailable` through
-  `policy_checks::check_content`,
+- The content policies still answer `PolicyOutcome::Unavailable` through `policy_checks::check_content`,
   whose `policy_checks::CandidateSource` has only `None` and `NotPorted`.
   The forbidden-strings check must call this branch's layers instead:
   map each `Err` with `candidate_failure_code`,
@@ -848,8 +838,7 @@ which this branch does not make:
   it is never printed as a rule violation.
 - Two public types are named `CandidateSource`:
   `policy_checks::CandidateSource`
-  (the engine's "what this lifecycle offers")
-  and `candidate_version::CandidateSource`
+  (the engine's "what this lifecycle offers") and `candidate_version::CandidateSource`
   (this branch's "which version to list").
   Neither module re-exports the other,
   so the merged tree compiles,
@@ -937,8 +926,7 @@ The gate container has no network.
 `Cargo.lock`,
 `build.rs`,
 `src`,
-`data`)
-and `package/rust-module/forbidden-regex`,
+`data`) and `package/rust-module/forbidden-regex`,
 and runs `cargo vendor --offline --locked --versioned-dirs` on the host.
 Vendoring succeeded from the existing Cargo cache
 (151 packages,
@@ -1099,8 +1087,7 @@ and `passed.json` with tests and Clippy both true).
 `native:mutation:scoped` binds to the last gate image by tag,
 plants its five guard removals,
 then runs cargo-mutants 27.1.0 with a 300-second build bound and a 90-second test bound.
-All campaigns here ran against the final gate image
-`9ffa5c481579a9f6501944626169fbb599602ce8458e0aa19f052c840ee65721`.
+All campaigns here ran against the final gate image `9ffa5c481579a9f6501944626169fbb599602ce8458e0aa19f052c840ee65721`.
 
 The ten new source files were split over three campaigns that ran at the same time,
 because one mutant took minutes on the shared host.
@@ -1200,8 +1187,7 @@ candidate,
 version and reader types,
 its enums,
 `RulesSource`,
-and the scanner's result types)
-or because the generated expression for `Rc<[u8]>` does not type-check.
+and the scanner's result types) or because the generated expression for `Rc<[u8]>` does not type-check.
 The tool calls these unviable and does not count them as caught or missed;
 `unviable.txt` in each evidence directory lists them.
 They are not exclusions,
@@ -1210,8 +1196,7 @@ but for those functions the campaigns say nothing about "returns a fixed value".
 As extra evidence,
 not as a disposition the delegation required,
 30 fixed-value defects were planted by hand,
-each in its own bounded container started from the same gate image
-with the planted file copied in and
+each in its own bounded container started from the same gate image with the planted file copied in and
 `cargo test --offline --locked --all-targets --no-fail-fast -- --test-threads=2` as the command,
 which is how `bin/native-planted-controls.mjs` plants its guard removals.
 A defect counts as noticed when the planted crate compiled,
@@ -1339,8 +1324,7 @@ as extra evidence and after every container run had finished,
 8 defects were planted by hand into the committed `scanner_failure_code.rs`,
 one at a time,
 each followed by `mise run //package/git-policy/cli:native:test:host -- scanner_failure_code` on the host
-(these controls start no Git)
-and by restoring the committed file;
+(these controls start no Git) and by restoring the committed file;
 `git diff` showed the file equal to `HEAD` afterwards.
 A defect counts as noticed when the planted crate compiled,
 the task failed,
@@ -1400,8 +1384,7 @@ a missing notice and all four failures.
 `mise run //package/git-policy/cli.fuzz:test:planted` plants 7 defects,
 2 of them new,
 and all were noticed:
-"object content past its declared size is accepted"
-and "an object reply for another object is accepted"
+"object content past its declared size is accepted" and "an object reply for another object is accepted"
 were each noticed by `batch::tests::fixed_hard_cases_hold` and `batch::tests::generated_replies_reach_every_outcome`.
 Both tasks were run again on the final tree,
 with the same result:
@@ -1489,8 +1472,7 @@ No file under `package/` was edited while they ran.
   the 17 unplanted controls passed,
   then 11 of 11 planted defects were noticed,
   `main`'s four and this branch's two among them.
-  "object content past its declared size is accepted"
-  and "an object reply for another object is accepted"
+  "object content past its declared size is accepted" and "an object reply for another object is accepted"
   were each noticed by `batch::tests::fixed_hard_cases_hold` and `batch::tests::generated_replies_reach_every_outcome`,
   as before the merge.
   Evidence `package/git-policy/cli.fuzz/target/verification/planted-q2BzED`.

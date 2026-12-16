@@ -7,7 +7,9 @@
 
  The gate and end-to-end images of this package no longer use it: they install `cargo-nextest` from pacman (owner
  decision, 2026-11-04, `doc/planning/git-policy-cli-cachyos-test-containers.md`). It stays for the images of
- `package/git-policy/cli.fuzz` and `package/linter/monochromatic-lint(.fuzz)`, which still start from other bases.
+ `package/git-policy/cli.fuzz` and `package/linter/monochromatic-lint(.fuzz)`, which take their base from the CachyOS
+ image the resolver names and install no Rust toolchain of their own: the compiler is mounted read-only when the
+ targets are built.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -49,6 +51,9 @@ const contextFileName = 'cargo-nextest';
 /**
  Containerfile lines that install the runner on `PATH`, where `cargo nextest` resolves it.
 
+ The line checks the runner itself rather than `cargo nextest --version`: the images these lines go into carry no Rust
+ toolchain of their own, and the `cargo` that runs the controls is the host's mounted toolchain.
+
  @returns lines to place after the base image is chosen, then check that the runner starts
 
  @example
@@ -59,7 +64,7 @@ const contextFileName = 'cargo-nextest';
 export function nextestCopyLines(): string[] {
   return [
     `COPY ${contextFileName} /usr/local/bin/cargo-nextest`,
-    'RUN ["cargo", "nextest", "--version"]',
+    'RUN ["cargo-nextest", "--version"]',
   ];
 }
 

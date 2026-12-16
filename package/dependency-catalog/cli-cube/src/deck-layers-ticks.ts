@@ -78,7 +78,7 @@ export function buildAxisTickLayer(
     bounds,
   },);
   /**
-   Tick mark length on the X axis in world units; reused for Z ticks since both share the X extent.
+   Tick mark half-length along X for the Y-axis ticks, in world units.
    */
   const tx = g.dx
     * TICK_LENGTH_FRACTION;

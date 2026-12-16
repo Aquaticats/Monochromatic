@@ -70,8 +70,7 @@ Working catalog:
 - The actual reference,
   learner file,
   foundation downloads,
-  and edited boundary-string download
-  load and run in that same proxy-restricted browser.
+  and edited boundary-string download load and run in that same proxy-restricted browser.
   Process `proc_f17b` passed this complete export verification.
 
 Failing catalog:

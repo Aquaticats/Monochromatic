@@ -44,8 +44,7 @@ the reference documents that in [Exit code 2 behavior per event][exit-code-2].
 
 Those three events use a hook's output as a decision.
 `PreToolUse` runs "before processing the tool call" ([PreToolUse][pretooluse]);
-`UserPromptSubmit` "blocks model processing until it completes"
-([UserPromptSubmit][userpromptsubmit]);
+`UserPromptSubmit` "blocks model processing until it completes" ([UserPromptSubmit][userpromptsubmit]);
 `Stop` decides whether Claude continues ([Stop][stop]).
 An async handler cannot provide that decision,
 so a gating hook on these events must stay synchronous.
@@ -160,31 +159,26 @@ cannot undo that action even though they are still awaited by default
 ## Version nuance
 
 In the fetched text,
-neither the reference nor the changelog names the release that introduced
-`async` or `asyncRewake`
+neither the reference nor the changelog names the release that introduced `async` or `asyncRewake`
 ([hooks reference][hooks-reference],
 [changelog][changelog]).
 The reference documents both without an "added in" note,
 so the introducing releases cannot be read off these sources.
 
-An earlier `## 2.1.19` entry says
-"Fixed backgrounded hook commands not returning early,
-potentially causing the session to wait on a process that was intentionally backgrounded"
-([changelog][changelog]).
+An earlier `## 2.1.19` entry says "Fixed backgrounded hook commands not returning early,
+potentially causing the session to wait on a process that was intentionally backgrounded" ([changelog][changelog]).
 That wording is ambiguous:
 it does not say whether the command used `async: true`
 or merely started a shell background process,
 so it cannot establish the introduction either.
 
 The changelog's earliest explicit mention of async hooks is under `## 2.1.23`:
-"Fixed pending async hooks not being cancelled when headless streaming sessions ended"
-([changelog][changelog]).
+"Fixed pending async hooks not being cancelled when headless streaming sessions ended" ([changelog][changelog]).
 That is a fix,
 not an introduction,
 but it shows async hooks existed by that release.
 The earliest mention of `asyncRewake` is under `## 2.1.287`:
-"Fixed hooks configured with `asyncRewake` waking Claude over and over"
-([changelog][changelog]).
+"Fixed hooks configured with `asyncRewake` waking Claude over and over" ([changelog][changelog]).
 That entry is also a fix.
 
 Other releases changed documented async behavior:
@@ -197,8 +191,7 @@ Other releases changed documented async behavior:
   "Before v2.1.295,
   Claude Code added the same text to the conversation again on every resume",
   and states the multiline rule:
-  "Spanning several lines requires Claude Code v2.1.295 or later"
-  ([limitations][async-limitations],
+  "Spanning several lines requires Claude Code v2.1.295 or later" ([limitations][async-limitations],
   [how async hooks execute][async-execute]).
 
 The fetched changelog's newest entry is `## 2.1.316`
@@ -220,8 +213,7 @@ except `turn.step` and `process.spawn`,
 which are async generators,
 and they form a middleware chain
 ([mods reference][mods-reference]):
-"`next(e)` calls the next handler ... and it resolves to the result"
-([mods events][mods-events]).
+"`next(e)` calls the next handler ... and it resolves to the result" ([mods events][mods-events]).
 A handler can await work before it calls `next`,
 and the tool call stays pending until it does ([mods events][mods-events]).
 The reference gives a hook 10 seconds of its own execution time,
@@ -236,16 +228,14 @@ not a background opt-in
 Agent SDK callback hooks are functions as well ([SDK hooks][sdk-hooks]).
 The SDK reference states:
 "By default,
-the agent waits for your hook to return before proceeding"
-([asynchronous output][sdk-async]).
+the agent waits for your hook to return before proceeding" ([asynchronous output][sdk-async]).
 A callback can instead return an async output,
 `{ "async": true, "asyncTimeout": 30000 }` in TypeScript,
 which tells the agent to continue immediately.
 Async output "can't block,
 modify,
 or inject context into the operation
-since the agent has already moved on"
-([asynchronous output][sdk-async]).
+since the agent has already moved on" ([asynchronous output][sdk-async]).
 
 ## What this does not mean
 
@@ -271,8 +261,7 @@ since the agent has already moved on"
   but it is not a blocking decision.
   A `PreToolUse`,
   `UserPromptSubmit`,
-  or `Stop` hook that must decide
-  has to stay synchronous
+  or `Stop` hook that must decide has to stay synchronous
   ([run hooks in the background][run-in-background],
   [configure an async hook][configure-async]).
 - A shell `&` is not the async option.
@@ -315,8 +304,7 @@ both from a scratch settings file with the `haiku` model.
   the model answered `NO-NONCE`,
   while a side-effect marker file proved the hook process had run.
 
-So an async handler's `additionalContext` does not reach the turn in
-progress.
+So an async handler's `additionalContext` does not reach the turn in progress.
 A hook whose job is same-turn context (a time stamp,
 a correction reminder,
 child-session results) must stay synchronous.

@@ -8,9 +8,21 @@ use super::find_tests::key;
 /// Shared window fixture,
 ///  pointer helpers,
 ///  and the pinned layout measurements.
-use super::sidebar_tests::{HEADER, MINIMUM, drag_to, fixture, motion, press, release, settle};
+use super::sidebar_tests::{
+    HEADER,
+    MINIMUM,
+    drag_to,
+    fixture,
+    motion,
+    press,
+    release,
+    settle,
+};
 /// Generated window and tree row types from the shipped markup.
-use super::{AppWindow, ui::TreeEntry};
+use super::{
+    AppWindow,
+    ui::TreeEntry,
+};
 /// What:
 ///  `Rgba8Pixel` is one pixel of four bytes;
 ///  `SharedPixelBuffer<Rgba8Pixel>` is a rendered frame
@@ -26,8 +38,16 @@ use super::{AppWindow, ui::TreeEntry};
 /// type Frame = { width: number; pixels: Pixel[] };
 /// ```
 use slint::{
-    ComponentHandle, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
-    platform::{Key, PointerEventButton},
+    ComponentHandle,
+    ModelRc,
+    Rgba8Pixel,
+    SharedPixelBuffer,
+    SharedString,
+    VecModel,
+    platform::{
+        Key,
+        PointerEventButton,
+    },
 };
 /// The replacement tree model is shared with the window like the fixture's own model.
 use std::rc::Rc;
@@ -52,8 +72,7 @@ const BEYOND_HANDLE: [usize; 2] = [279, 380];
 ///  the four `usize` bounds are whole pixels
 /// (`usize` is the index type,
 ///  siblings `u32` and `i32`);
-///  the answer is `true` when any pixel inside
-/// the bounds differs from `background`.
+///  the answer is `true` when any pixel inside the bounds differs from `background`.
 /// Why:
 ///  Text and badges are "something painted here";
 ///  an untouched region is "nothing painted here".
@@ -87,18 +106,20 @@ fn painted(
 }
 
 /// One pixel of the frame at whole-pixel coordinates.
-pub(super) fn pixel(frame: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize) -> Rgba8Pixel {
+pub(super) fn pixel(
+    frame: &SharedPixelBuffer<Rgba8Pixel>,
+    x: usize,
+    y: usize,
+) -> Rgba8Pixel {
     return frame.as_slice()[y * frame.width() as usize + x];
 }
 
 /// What:
 ///  The answer is a growable array (`Vec<usize>`,
-///  sibling fixed array `[usize; N]`) of the pixel
-/// columns from 248 up to 264 on `row` that differ from `background`.
+///  sibling fixed array `[usize; N]`) of the pixel columns from 248 up to 264 on `row` that differ from `background`.
 /// Why:
 ///  The divider's line weight is the number of adjacent painted columns.
-///  At the default width the
-/// line is column 256,
+///  At the default width the line is column 256,
 ///  so this span holds the five-column zone and five untouched columns on each side.
 ///
 /// In TS you'd write (pseudocode):
@@ -148,8 +169,7 @@ pub(super) fn frame(window: &AppWindow) -> SharedPixelBuffer<Rgba8Pixel> {
 
 /// Idle is one faint column;
 ///  hover and drag are three columns in stronger ink;
-///  keyboard focus is three
-/// columns in another color with a five-column,
+///  keyboard focus is three columns in another color with a five-column,
 ///  96px handle in the middle of the line.
 #[test]
 fn divider_states_change_line_weight_and_ink() {

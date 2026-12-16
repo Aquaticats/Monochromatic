@@ -4,8 +4,7 @@
 
 The existing `mise run prepare:playwright` task failed in the Depot browser experiment
 before any browser test executed.
-The [failed run][failed-run] used revision
-`229182267dd5d2ff29eac6908e260b08040a617e`
+The [failed run][failed-run] used revision `229182267dd5d2ff29eac6908e260b08040a617e`
 and attempt `3fltxptw1z` on 2026-10-16.
 Podman exited 125;
 the task wrapper then exited 1.
@@ -59,8 +58,7 @@ The observed values and matching diagnostic support a group-identity rejection.
 They do not establish why the sandbox started with a different primary group,
 or prove a Shadow or Podman defect.
 
-The current Shadow source at
-`e9bc595fd20558cf51aef096db262232090e8fb8`
+The current Shadow source at `e9bc595fd20558cf51aef096db262232090e8fb8`
 retains the same decision at `src/newuidmap.c:132`.
 No third-party source was modified.
 
@@ -84,8 +82,7 @@ The working catalog is:
   attempt `106fpb437j`:
   passed 34 existing browser cases.
 
-The [execution audit](../audit/depot-expanded-execution-2026-10-16.md)
-and its evidence file retain job durations,
+The [execution audit](../audit/depot-expanded-execution-2026-10-16.md) and its evidence file retain job durations,
 resource samples,
 test cases,
 and the deliberately failing browser control.
@@ -94,10 +91,8 @@ and the deliberately failing browser control.
 
 The isolated trial changed both the image probe/build and container-run boundary
 from `podman` to `sudo --non-interactive podman`.
-The committed patch is `c7906236c3c2c744dd79f616952a84fadd24b81c`
-on branch `trial/depot-expanded-20261016`.
-The [matching patch](depot-rootless-podman-group-identity.patch)
-preserves the exact task changes.
+The committed patch is `c7906236c3c2c744dd79f616952a84fadd24b81c` on branch `trial/depot-expanded-20261016`.
+The [matching patch](depot-rootless-podman-group-identity.patch) preserves the exact task changes.
 
 ```text
 # Isolated trial command boundary, not a workstation account change
@@ -186,8 +181,7 @@ The wrapper still adds 2 GiB memory,
 2 CPUs and 256 PIDs to container runs.
 Application inputs,
 the command plan and the graph driver remain unchanged.
-The corrected bootstrap SHA-256 is
-`d6adb8579ea9888147d0b3f5eba90f730630a243b03db07d4753feb1b8f0f85a`.
+The corrected bootstrap SHA-256 is `d6adb8579ea9888147d0b3f5eba90f730630a243b03db07d4753feb1b8f0f85a`.
 The [independent local wrapper receipt](../audit/depot-expanded-graph-podman-preflight-2026-10-18.evidence.json)
 executes that exact bootstrap in a disposable Node container bounded at 2 CPUs,
 2 GiB,
@@ -241,12 +235,10 @@ Podman exited 125 with `unknown mount option "uid=1000"`.
 Harness commit `d8902dcf16` preserves that rejected development attempt;
 it is superseded by `153d7bc98c`.
 
-The positive control used rootful mappings
-`--uidmap 0:1000:1 --gidmap 0:1000:1 --user 0:0`.
+The positive control used rootful mappings `--uidmap 0:1000:1 --gidmap 0:1000:1 --user 0:0`.
 The process and tmpfs both reported container identity `0:0`,
 and the ownership check passed with the same capability and resource restrictions.
-The upstream Podman `v5.8.7` source file
-`docs/source/markdown/options/uidmap.container.md`
+The upstream Podman `v5.8.7` source file `docs/source/markdown/options/uidmap.container.md`
 documents direct host-to-container mappings for rootful callers.
 This evidence supports the mapping mechanism;
 it does not yet establish a passing Depot mutation consumer.
@@ -267,8 +259,7 @@ This is a separate visible boundary from the original `rsync` ownership error.
 The emitting diagnostic is Podman's output;
 no narrower OCI-runtime attribution or upstream cause is established.
 
-The replacement uses a uniquely named tmpfs volume with
-`--opt type=tmpfs --opt device=tmpfs --opt nocopy`
+The replacement uses a uniquely named tmpfs volume with `--opt type=tmpfs --opt device=tmpfs --opt nocopy`
 and `--opt o=rw,exec,size=...,mode=1777,uid=...,gid=...`.
 Podman's versioned `v5.8.4` volume-create documentation supports that mount-option form.
 It keeps the source-owner nonroot UID,
@@ -344,12 +335,10 @@ The final coherent pipeline replay remains separate work.
 
 This is separate from image matching,
 user mapping and OPFS capability assertions.
-The unchanged root `run_playwright` helper at source
-`ef01490f5e960f8ca0b424c12242caeb3c5a2b5e`
+The unchanged root `run_playwright` helper at source `ef01490f5e960f8ca0b424c12242caeb3c5a2b5e`
 does not pass `CI` in its `podman run` arguments.
 The matched Playwright `1.64.0` image declares no `CI` environment value.
-Both development requests `x0rb16tjzb` and `jps875l9qs`
-set `CI=true` in the outer job,
+Both development requests `x0rb16tjzb` and `jps875l9qs` set `CI=true` in the outer job,
 but their raw container-side JSON reports show zero retries for every project.
 
 Podman `v5.8.4` source commit `5431df23c742e5edea35bef34eed696f4db0106b`,

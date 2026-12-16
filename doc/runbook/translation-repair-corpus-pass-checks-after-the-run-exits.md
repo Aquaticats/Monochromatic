@@ -33,8 +33,7 @@ which lists every file of this record.
     verify-published: matched=<n> settledWithNoPage=0 pageWithNoArtifact=0 declined=<n>
     ```
 
-    followed by one line per entry of the form
-    `<id>: wordings=<n> silent=<n> chars=<n>=expected missing=0`,
+    followed by one line per entry of the form `<id>: wordings=<n> silent=<n> chars=<n>=expected missing=0`,
     and a final line reading
 
     ```text
@@ -70,8 +69,7 @@ which lists every file of this record.
 
     -   `SETTLED AND NEVER PUBLISHED: <id>`.
         The worst one.
-        A pass publishes before it writes the artifact precisely so that
-        an artifact implies a page,
+        A pass publishes before it writes the artifact precisely so that an artifact implies a page,
         and a resumed pass builds its skip set from the artifacts.
         So no pass settles this entry again,
         and the archive ships for it
@@ -107,8 +105,7 @@ which lists every file of this record.
     -   `MISSING slice <n>`.
         The page does not carry that slice's wording in order.
 
-    A `chars=UNWEIGHED(artifact predates stored archive text)` column
-    is not a pass.
+    A `chars=UNWEIGHED(artifact predates stored archive text)` column is not a pass.
     It means that entry could not be weighed at all.
 
     Then read the destination lines off the pass log,
@@ -150,8 +147,7 @@ which lists every file of this record.
     `archive-original`,
     `contributor-names`,
     `destinations`,
-    `front-matter` and `headings`
-    are the publish-time content checks;
+    `front-matter` and `headings` are the publish-time content checks;
     `no-valid-wording` names slices where no wording passed the deterministic rule,
     so the archive's own wording stayed;
     `page-agreement` names a page that does not carry what its artifact says ships,
@@ -182,8 +178,7 @@ which lists every file of this record.
 
 The three tools that follow
 (the timing,
-spend and ledger reports)
-arrived together in `b6ea1cc51`.
+spend and ledger reports) arrived together in `b6ea1cc51`.
 If `mise run` reports no such task,
 the checkout predates them,
 and a run made from that checkout recorded none of what they read either.
@@ -214,8 +209,7 @@ and a run made from that checkout recorded none of what they read either.
     That is the quantity `STRAGGLER_GRACE_MS` trades against,
     so read it before changing the window.
 
-    `without quorum` counts rounds that stopped once every ask settled
-    with fewer voices than quorum needed.
+    `without quorum` counts rounds that stopped once every ask settled with fewer voices than quorum needed.
     Their time and their unheard voices count in the other figures;
     they add nothing to `waiting after quorum`,
     since no quorum stood for them to wait after.
@@ -316,8 +310,7 @@ and a run made from that checkout recorded none of what they read either.
     rg ': cut, .*served by' "${RUNDIR}.log" | rg --only-matching 'stream \S+:.*served by "[^"]+"'
     ```
 
-    An upstream that fails after the gateway has already answered 200 shows up as a retry line naming
-    the failure,
+    An upstream that fails after the gateway has already answered 200 shows up as a retry line naming the failure,
     not as a truncation:
 
     ```text
@@ -333,14 +326,12 @@ and a run made from that checkout recorded none of what they read either.
 
     An upstream measured broken goes into that model's `ignoredEndpoints` in `openrouter-catalog.ts`
     with the measurement beside it,
-    as Parasail did for MiniMax M3 and OpenInference for DeepSeek V4 Flash
-    on 2026-09-03.
+    as Parasail did for MiniMax M3 and OpenInference for DeepSeek V4 Flash on 2026-09-03.
     Before ignoring,
     count what would be left:
     an ignore that leaves one endpoint serving turns that endpoint's rate limit into a lost voice,
     since OpenRouter is the last provider in the order.
-    Under zero data retention with a schema request
-    the listing's `supported_parameters` decides who is left,
+    Under zero data retention with a schema request the listing's `supported_parameters` decides who is left,
     not the endpoint count:
     MiniMax M3 has one
     such endpoint (ModelRun) once Parasail is ignored and CoreWeave sits on the account-level ignore list

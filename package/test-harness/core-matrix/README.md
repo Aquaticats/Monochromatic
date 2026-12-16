@@ -2,9 +2,8 @@
 
 Test matrix runner.
 Runs test files across a cartesian product of OS,
- user context,
- and JS runtime
-using podman containers or directly on the host.
+user context,
+and JS runtime using podman containers or directly on the host.
 
 ## Usage
 
@@ -19,11 +18,10 @@ await matrix({
 
 This replaces manual container orchestration loops with a single function call.
 The package handles container lifecycle,
- prerequisite installation,
+prerequisite installation,
 runtime setup,
- user creation,
- and result collection via `describe`/`it`
-from `@monochromatic-dev/test-harness-core`.
+user creation,
+and result collection via `describe`/`it` from `@monochromatic-dev/test-harness-core`.
 
 ## API
 
@@ -31,11 +29,13 @@ from `@monochromatic-dev/test-harness-core`.
 
 Generates a cartesian product of `files x os x user x runtime`,
 filters out excluded combinations,
- and executes each via the appropriate backend.
+and executes each via the appropriate backend.
 
 All combinations run concurrently by default.
-Each combination is fully isolated (separate container or separate process),
-so concurrency is safe without additional coordination.
+Each cell runs in its own container or host process,
+but host cells run as the current user
+and container cells bind-mount the monorepo read-write at `/workspace`,
+so concurrent cells share files and are not isolated from one another.
 
 **Parameters:
 **
@@ -54,12 +54,12 @@ so concurrency is safe without additional coordination.
 
 - **`files`**:
    array of file paths to execute inside each environment.
-  Defaults to discovering `*.unit.matrix.test.ts` in the current directory.
+  Defaults to discovering `*.unit.matrix.test.ts` recursively below the current directory.
 
 - **`user`**:
    array of user contexts.
    `'root'` runs as root,
-  `'user'` creates a non-root user (uid 1000) with passwordless sudo.
+  `'user'` creates a non-root user named `testuser` with passwordless sudo.
   Defaults to `['root']`.
 
 - **`runtime`**:
@@ -69,8 +69,15 @@ so concurrency is safe without additional coordination.
    `'deno'`,
    `'node'`.
    Defaults to `['bun']`.
-  `'node'` is installed through mise from the repository config mounted at `/workspace`,
-  so the version comes from `mise.toml`/`mise.lock` at run time.
+  `'deno'` runs cells with `--allow-all`,
+  granting full filesystem,
+  network,
+  and process permissions,
+  on host cells as well as in containers.
+  `'node'` is installed from the artifact row the repository's lock records for the host's platform,
+  checked against that row's SHA-256,
+  so the version comes from the lock at run time.
+  The lock is read from `chromapm.lock.json`.
 
 - **`exclude`**:
    array of partial match objects to exclude from the cartesian product.
@@ -78,21 +85,29 @@ so concurrency is safe without additional coordination.
   Each field accepts an exact value or a predicate function.
 
 - **`concurrency`**:
-   maximum number of combinations to run concurrently.
+   maximum number of combinations to run concurrently within one file's suite.
   Defaults to `4`.
-   Caps how many containers or host processes execute at once
-  to avoid saturating CPU and memory on large matrices.
+   It is passed to each per-file `describe`;
+   the root `describe` caps concurrent file suites
+   at `DEFAULT_CONCURRENCY` from `@monochromatic-dev/test-harness-core`,
+   so simultaneous executions can exceed `concurrency` across files.
 
-  Set to `1` for sequential execution (debugging or resource-constrained hosts).
+  Set to `1` to run each file's combinations sequentially.
 
 ## Concurrency
 
-All combinations launch concurrently (one podman container or host process each),
-capped at `concurrency` (default 4) simultaneous executions via `p-limit`.
-This is safe because each combination runs in its own isolated environment.
+All combinations launch concurrently (one podman container or host process each).
+`concurrency` (default 4) is passed to each per-file `describe`,
+whose `p-limit` cap from `@monochromatic-dev/test-harness-core` bounds that file's cells;
+the root `describe` caps concurrent file suites
+at its own `DEFAULT_CONCURRENCY` from `@monochromatic-dev/test-harness-core`,
+so executions can exceed `concurrency` across files.
+Concurrent cells share files:
+host cells run as the current user,
+and container cells bind-mount the monorepo read-write at `/workspace`.
 
 For large matrices,
- increase or decrease `concurrency` to match available resources:
+increase or decrease `concurrency` to match available resources:
 
 ```ts
 await matrix({
@@ -109,8 +124,8 @@ await matrix({
 
 Runs test files inside ephemeral podman containers.
 Handles prerequisite installation,
- runtime installation,
- and user creation.
+runtime installation,
+and user creation.
 
 ```ts
 await matrix({
@@ -131,46 +146,43 @@ await matrix({
 },);
 ```
 
-The node runtime bootstraps mise with `curl -fsSL https://mise.run | sh`,
-adds `$HOME/.local/bin` to `PATH`,
-changes to `/workspace`,
-and runs
-`MISE_QUIET=1 MISE_TERMINAL_PROGRESS=false MISE_SOPS_STRICT=false MISE_TRUSTED_CONFIG_PATHS=/workspace mise install node`.
-Node's version is read from the mounted repository's `mise.toml` and `mise.lock`
-at run time;
+The node runtime changes to `/workspace`
+and installs the release the mounted repository's lock records for the host's platform:
+`jq` reads that platform's `linux-<arch>` artifact row out of the lock,
+the archive is fetched and its SHA-256 checked against the same row,
+and it is extracted under `$HOME/node`.
+The lock is `chromapm.lock.json`.
 this package hardcodes no Node version.
 
-Test files execute as
-`MISE_QUIET=1 MISE_TERMINAL_PROGRESS=false MISE_SOPS_STRICT=false MISE_TRUSTED_CONFIG_PATHS=/workspace $HOME/.local/bin/mise exec node -- node <file>`.
-The `MISE_SOPS_STRICT=false` flag means a checkout that carries the gitignored,
-age-encrypted `.env.local.json`
-does not fail in a container that has no age key;
-the quiet flags keep progress output out of the captured UTF-8 stream.
+Test files execute as `$HOME/node/bin/node <file>`,
+with no package manager in the path.
 
 Node's official Linux builds require glibc and `libatomic`.
-Before installing Node the runner installs the distro's atomic library
-(`libatomic1` on apt,
-`libatomic` on dnf,
-`gcc-libs` on pacman,
+Before installing Node the runner installs the distro's atomic library and `jq`
+(`libatomic1` and `jq` on apt,
+`libatomic` and `jq` on dnf,
+`gcc-libs` and `jq` on pacman,
 which covers both Arch and CachyOS).
 Alpine is rejected for the node runtime
 because its musl libc cannot load the glibc Node builds.
 
 The runner installs only Node;
 package-specific tests install tools such as `sops` and `age` themselves,
-using the same mise bootstrap.
+from the release each one's row of the mounted lock records,
+checking the archive against that row's SHA-256.
+A checkout without `chromapm.lock.json` fails the install at the `jq` read
+rather than fetching a version it resolved ad hoc.
 
 ### `host:`: direct execution
 
 Runs test files directly on the host machine.
 No container,
- no prerequisite installation,
- no user creation.
+no prerequisite installation,
+no user creation.
 The specified runtime must already be installed and available on PATH.
 
-The `user` axis still generates combinations (for labeling and matrix completeness)
-but does not affect execution;
- the process runs as the current user.
+The `user` axis still generates combinations (for labeling and matrix completeness) but does not affect execution;
+the process runs as the current user.
 Use `exclude` to filter out inapplicable user combinations.
 
 ```ts
@@ -210,7 +222,7 @@ await matrix({
 ```
 
 This runs 5 combinations:
- 1 host (user/bun) + 4 container (2 OS x 2 users).
+1 host (user/bun) + 4 container (2 OS x 2 users).
 
 ## Supported distros
 
@@ -235,7 +247,7 @@ The package manager is detected from the distro name:
 
 A distro name becomes the image reference `<distro>:latest`
 (`ubuntu` runs `ubuntu:latest`,
- `fedora:39` runs `fedora:39`).
+`fedora:39` runs `fedora:39`).
 `cachyos` is the exception:
 it runs the CachyOS image for the host CPU level,
 chosen once when `matrix()` starts (see "CachyOS base image selection").
@@ -340,10 +352,13 @@ so a host whose loader wrongly reports v4 would build and run the v4 image and f
 [cachyos-repo-script]: https://mirror.cachyos.org/cachyos-repo.tar.xz
 [cachyos-wiki-repos]: https://wiki.cachyos.org/features/optimized_repos/
 
-## Container builds that follow `toolchain.lock.json`
+## Container builds that follow `chromapm.lock.json`
 
 Containerfiles in this repository declare the tools they install themselves as build arguments with no default,
 and their callers read the values from the lock through three commands that run from any directory below the lock.
+
+These commands read `chromapm.lock.json` from the nearest enclosing project.
+A malformed or unreadable lock stops the build.
 
 - `locked-rust-toolchain --build-argument` prints `RUST_TOOLCHAIN=<name>`.
 - `locked-tool-build-arguments zig` prints `ZIG_ARCHIVE_URL=<url>` and `ZIG_ARCHIVE_SHA256=<hash>` for the host's architecture;
@@ -363,8 +378,7 @@ and their callers read the values from the lock through three commands that run 
 ## Mounting the shared pnpm store
 
 This repository installs with `storeDir` and `virtualStoreType: global` in `pnpm-workspace.yaml`,
-so every entry in a
-`node_modules` folder is a symbolic link into `${HOME}/.local/share/pnpm/store`.
+so every entry in a `node_modules` folder is a symbolic link into `${HOME}/.local/share/pnpm/store`.
 A container that mounts this checkout and nothing else cannot follow those links and fails every import of an installed
 package with `ERR_MODULE_NOT_FOUND`,
 which is why every container run of a JavaScript tool against the checkout takes
@@ -372,20 +386,33 @@ which is why every container run of a JavaScript tool against the checkout takes
 
 - `pnpmStoreMountArguments({ home?, physicalStoreDirectory? })` returns one `['--volume', '<store>:<store>:ro']` pair
   per spelling of the store the checkout's links can name,
-  and source and destination spell the same absolute path.
+  and then one pair that puts the store below the container's root.
   A link is relative to its own directory,
   so the path it resolves to depends on how deep the checkout is mounted:
-  at `/workspace` or `/work` it lands on `$HOME/.local/share/pnpm/store`,
-  and at the host path it lands on the physical spelling,
-  which differs on a host whose home directory is a symbolic link
-  (`doc/troubleshooting/pnpm-symlinked-store-path.md`).
-  The physical spelling comes from `PNPM_CONFIG_STORE_DIR`,
-  which mise supplies;
+  at the host path it lands on the store as the host spells it,
+  while at `/workspace` or `/work` the climb runs one folder above that,
+  past the container's root,
+  and the link lands on `/.local/share/pnpm/store`,
+  the store's home-relative spelling below the root
+  (`STORE_DIRECTORY_BELOW_CONTAINER_ROOT`).
+  A runner writes those relative links on every fresh install,
+  so a cell that mounts the checkout at `/workspace` and only the home spelling resolves nothing:
+  the env-local-json matrix failed every such run with
+  `Cannot find package 'p-limit' imported from /workspace/package/test-harness/core/src/describe.ts`
+  from 2026-11-07 to 2026-12-06
+  (`doc/troubleshooting/pnpm-symlinked-store-path.md`,
+  section A container resolves a link from where it mounts the checkout).
+  On a host whose home directory is a symbolic link the store also has a physical spelling,
+  which comes from `PNPM_CONFIG_STORE_DIR`,
+  the one mise supplies;
   equal spellings collapse to one mount.
+- `STORE_DIRECTORY_BELOW_CONTAINER_ROOT` names where a link of a shallow mount lands,
+  `/` followed by `STORE_DIRECTORY_FROM_HOME`,
+  and names no home directory,
+  so the cell's user does not decide whether it resolves.
 - `pnpmStoreDirectory({ home? })` returns the home-relative spelling.
 - `STORE_DIRECTORY_FROM_HOME` mirrors the `storeDir` setting,
-  which this module cannot read without a synchronous
-  filesystem call;
+  which this module cannot read without a synchronous filesystem call;
   `src/pnpm-store-mount.unit.test.ts` reads `pnpm-workspace.yaml` and fails when the two disagree.
 - Locally imported task bodies take it by path,
   `package/test-harness/core-matrix/src/pnpm-store-mount.ts`,
@@ -405,9 +432,9 @@ which is why every container run of a JavaScript tool against the checkout takes
    must be on PATH
 - **node**:
    in glibc containers,
-   bootstrapped through mise (`curl -fsSL https://mise.run | sh`),
-   with the version resolved from the mounted repository's
-   `mise.toml`/`mise.lock` by `mise install node`;
+   installed from the artifact row the mounted repository's lock records for the host's platform
+   (`chromapm.lock.json`),
+   with the archive checked against that row's SHA-256;
    on host,
    must be on PATH.
    Alpine is rejected because Node's official Linux builds are glibc-only.

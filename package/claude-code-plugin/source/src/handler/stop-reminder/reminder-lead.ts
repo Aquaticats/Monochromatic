@@ -10,11 +10,11 @@
 
 /**
  Opening sentence of the reminder for an uncertainty phrase.
-
+ 
  @param phrase - phrase that matched
-
+ 
  @returns the sentence the reminder opens with
-
+ 
  @example
  ```ts
  uncertaintyLead('probably'); // 'Your response contains uncertain language ("probably").'
@@ -22,6 +22,48 @@
  */
 function uncertaintyLead(phrase: string,): string {
   return `Your response contains uncertain language ("${phrase}").`;
+}
+
+/**
+ Shared opening sentence of every admitted-gap reminder.
+ 
+ It carries no phrase, so the once-per-turn scan matches it for every member of the family and one
+ raised gap quietens the rest of the family for the turn.
+ */
+const ADMITTED_GAP_LEAD = 'Your reply says a check was skipped.' as const;
+
+/**
+ Opening sentence shared by every admitted-gap reminder.
+ 
+ @returns the sentence every admitted-gap reminder opens with
+ 
+ @example
+ ```ts
+ admittedGapLead(); // 'Your reply says a check was skipped.'
+ ```
+ */
+function admittedGapLead(): string {
+  return ADMITTED_GAP_LEAD;
+}
+
+/**
+ Builds the block reason for an admitted-gap phrase, naming the phrase after its shared opening.
+ 
+ @param phrase - admitted-gap phrase that matched
+ 
+ @returns reminder sentences, the first of which is {@link admittedGapLead}
+ 
+ @example
+ ```ts
+ admittedGapReminder('i have not rerun')[0]; // 'Your reply says a check was skipped.'
+ ```
+ */
+function admittedGapReminder(phrase: string,): readonly string[] {
+  return [
+    admittedGapLead(),
+    `It matched "${phrase}".`,
+    'Run the check now, or say in the reply that it was skipped on purpose and why.',
+  ];
 }
 
 /**
@@ -57,6 +99,9 @@ function questionLead(sentence: string,): string {
 }
 
 export {
+  ADMITTED_GAP_LEAD,
+  admittedGapLead,
+  admittedGapReminder,
   dismissalLead,
   questionLead,
   uncertaintyLead,

@@ -3,8 +3,7 @@
 Proposal answering the three questions of `Aquaticat/Monochromatic#576`
 (retention,
 location,
-one file per invocation)
-plus two follow-ups the measurements force
+one file per invocation) plus two follow-ups the measurements force
 (test inflow and the existing backlog).
 Status:
 accepted as the L2+F1+R1+I1+B1 package and implemented in `module-logger` `0.4.5`;
@@ -67,8 +66,7 @@ The option set in [Open questions](#open-questions) and the measurements stay he
   (`package/logger/core/src/types.ts:9-13`).
   Records carry no process identity,
   so a merged file would lose attribution.
-- `node_modules/.monochromatic/` also hosts the deliberate
-  `translation-repair-runs*` run directories
+- `node_modules/.monochromatic/` also hosts the deliberate `translation-repair-runs*` run directories
   (`package/translation-repair/run/src/corpus-run/runs-layout.ts`).
   Those are out of scope here.
 
@@ -91,8 +89,7 @@ The option set in [Open questions](#open-questions) and the measurements stay he
 ## Decision 1: location
 
 Shared scenario for every option:
-a wrapped git command at 2026-10-22T10:00 in the `translation-repair` worktree
-logs four records.
+a wrapped git command at 2026-10-22T10:00 in the `translation-repair` worktree logs four records.
 
 ### Option L1: per-project user state
 
@@ -115,8 +112,7 @@ Pros:
 - `MONOCHROMATIC_LOG_DIRECTORY` stays strict,
   so callers wanting a chosen directory
   (translation-repair child runs,
-  auto-mode)
-  keep working unchanged.
+  auto-mode) keep working unchanged.
 
 Cons:
 
@@ -133,8 +129,7 @@ only retention bounds it.
 Visible result:
 same paths as today,
 but `git worktree add` still copies whatever window retention keeps
-(for example 14 days of files)
-into every new worktree,
+(for example 14 days of files) into every new worktree,
 and the copy stall risk shrinks proportionally to the window only.
 
 Pros:
@@ -301,8 +296,7 @@ because R1 covers the two-week investigation window this issue's own
 2026-09-26 to 2026-10-20 timeline spans at a bounded footprint,
 R3 > R2 because measured variance
 (7 files on one day,
-107,082 on another)
-means a 7-day window can hold barely one busy day while 30 days holds a whole incident cycle,
+107,082 on another) means a 7-day window can hold barely one busy day while 30 days holds a whole incident cycle,
 and R2 > R4 because unbounded age is exactly the failure mode that produced today's 19 GB.
 
 ## Decision 4: test and CI inflow
@@ -315,8 +309,7 @@ and audit ledger entry T9 records the suite as non-hermetic because of it.
 ### Option I1: kill-switch plus harness redirection
 
 `MONOCHROMATIC_LOG_FILE=off` disables the file sink for a process tree;
-the module-test harness also sets `MONOCHROMATIC_LOG_DIRECTORY`
-to a per-run scratch directory as defense in depth.
+the module-test harness also sets `MONOCHROMATIC_LOG_DIRECTORY` to a per-run scratch directory as defense in depth.
 Visible result:
 `mise run //package/...:test` leaves zero files in any checkout,
 while failed runs keep their scratch logs for debugging.
@@ -416,23 +409,19 @@ Landing order:
 - The retention sweep's first real run bounded the main checkout
   before the purge:
   a `file-enforcer` verify at 08:15 UTC
-  (stamp `node_modules/.monochromatic/.logger-retention-sweep`)
-  trimmed the measured 19 GB and 1,761,904 entries
+  (stamp `node_modules/.monochromatic/.logger-retention-sweep`) trimmed the measured 19 GB and 1,761,904 entries
   to the R1 caps in one pass.
-- The authorized purge then removed every pre-2026-10-08 logger file
-  from all 153 linked worktrees:
+- The authorized purge then removed every pre-2026-10-08 logger file from all 153 linked worktrees:
   44,570 files and 722 MiB deleted,
   53,313 files and 535.6 MiB kept in the window,
   537 files and 49.1 MiB preserved in `translation-repair-runs*`.
   A confirming walk after deletion reports 0 expired entries.
-- The main checkout after both passes holds
-  47,005 in-window files (511 MiB) spanning 2026-10-17 to 2026-10-22,
+- The main checkout after both passes holds 47,005 in-window files (511 MiB) spanning 2026-10-17 to 2026-10-22,
   plus the sweep stamp.
 - 0.4.5 shipped the same day (release commit `4b0caa5191`).
   The auto-publish lane failed on the `pnpm` frozen-install drift pair
   (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md`),
-  and the targeted `npm-publish.yml` run 39749801676
-  published it at 04:44 America/New_York with signed provenance
+  and the targeted `npm-publish.yml` run 39749801676 published it at 04:44 America/New_York with signed provenance
   (transparency log index 3382101501).
 
 ## Risks and limits
@@ -450,8 +439,7 @@ Landing order:
   but are verified only through injected path catalogs here
   (`package/logger/core/doc/file-destinations.md`),
   not on those hosts.
-- All counts in [Measurements (2026-10-22)](#measurements-2026-10-22)
-  moved while read;
+- All counts in [Measurements (2026-10-22)](#measurements-2026-10-22) moved while read;
   treat them as lower bounds at their timestamp.
 
 ## Open questions

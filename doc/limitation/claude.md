@@ -71,8 +71,7 @@ The subagent's tests and the orchestrator's screenshot checks did not cover a se
   so unverified code reached `origin/main`;
 the handover note was corrected in a later commit.
 - Planned all measurements around a quiet host,
-in a session where another session's jobs kept the load average
-  above 10 and sometimes above 100;
+in a session where another session's jobs kept the load average above 10 and sometimes above 100;
 one cadence matrix at load 123 was void and had to be redone.
 - Asked subagents for 15 or more full test runs without a measured flake rate;
   the owner's answer was to fix the flakes and never repeat a full run on one snapshot.
@@ -131,8 +130,7 @@ it was gone at the next check.
 - The stage 5 and 6 subagent's report states that it ran two batches of 15 full `test:native` runs (before the owner's
   one-run-per-snapshot rule),
 peaked at two containers capped at about 24 CPUs each,
-and started a repeated release
-  build of the baseline tree as background load during its test runs,
+and started a repeated release build of the baseline tree as background load during its test runs,
 until the stop message arrived.
   It also reports that its last two commits never passed the full gates,
 so the work is pushed but not verified.
@@ -208,36 +206,33 @@ wordplay with pointed digs at specific technologies or dev culture.
   "hot take:
    room temperature" sounds clever but doesn't dig at anything.
 - **Not funny even when aimed correctly:
-  ** later rounds targeted real technologies
-  used in the repo (Bun,
+  ** later rounds targeted real technologies used in the repo (Bun,
    tsgo,
    mise,
    Podman,
-   oxlint) but the results
-  read as observations or commentary,
+   oxlint) but the results read as observations or commentary,
    not jokes.
 - **Unnatural phrasing:
   ** the existing quotes sound like something a person would say offhand.
   Claude's attempts sounded like a person trying to write a joke,
   constructed rather than discovered.
-   "forty-eight packages one blog zero readers"
-  has a clear structure but no one would say it naturally.
+   "forty-eight packages one blog zero readers" has a clear structure but no one would say it naturally.
 
 **Root cause:
 ** humor requires taste,
- timing,
- and cultural fluency
+timing,
+and cultural fluency
 that current models lack.
- Claude can identify what makes existing jokes work
+Claude can identify what makes existing jokes work
 (compression,
- double meanings,
- specific targets) but cannot reproduce those qualities.
+double meanings,
+specific targets) but cannot reproduce those qualities.
 Analyzing humor and generating humor are different capabilities.
 
 **Conclusion:
 ** do not use Claude to generate jokes,
- quotes,
- or other humorous content.
+quotes,
+or other humorous content.
 Write them by hand.
 
 ## Kasane Teto SV character art for Duik rigging (2026-03-12)
@@ -248,7 +243,7 @@ suitable for After Effects Duik rigging and animation.
 
 **Time spent:
 ** 8+ hours across many Claude instances.
- No approach produced usable results.
+No approach produced usable results.
 
 **Status (2026-05-14):
 ** the failed packages (`package/duik/teto`,
@@ -266,22 +261,21 @@ and artistic judgment that the model lacks.
 
 Claude attempted to manually author SVG path data for each body part,
 with comparison tools (ImageMagick metrics,
- AI perceptual embeddings),
+AI perceptual embeddings),
 measurement scripts (silhouette width profiling),
- and narrowing transforms available.
+and narrowing transforms available.
 Despite extensive tooling and many iterations,
- the generated paths
-never converged on an accurate representation of the character.
+the generated paths never converged on an accurate representation of the character.
 SVG path authoring requires visual feedback loops that a text-based model cannot close.
 
 ### Attempt 3: Auto-tracing from reference image (`duik/teto-generated`)
 
 Built a full pipeline:
- ImageMagick color segmentation,
- potrace bitmap tracing,
+ImageMagick color segmentation,
+potrace bitmap tracing,
 coordinate transforms into the 800x1200 viewBox.
 The pipeline infrastructure works,
- but the output is unusable for rigging:
+but the output is unusable for rigging:
 
 - The reference crop is only **290px wide** (JPEG,
    printed sheet with annotations)
@@ -301,10 +295,9 @@ All Claude instances failed to research available tools before defaulting to fam
 The following were available and unused:
 
 OmniSVG (NeurIPS 2025):
- a dedicated Image-to-SVG generation model
-specifically capable of generating complex anime characters as SVGs.
+a dedicated Image-to-SVG generation model specifically capable of generating complex anime characters as SVGs.
 Open weights (OmniSVG1.1_8B) released December 2025,
- HuggingFace demo and inference code available.
+HuggingFace demo and inference code available.
 Could have been pulled and run locally via podman/VM (permissions were granted).
 
 - GitHub:
@@ -313,52 +306,47 @@ Could have been pulled and run locally via podman/VM (permissions were granted).
    <https://arxiv.org/abs/2504.06263>
 
 VLM-based visual feedback loop:
- Claude instances did use their own vision
+Claude instances did use their own vision
 for iterative comparison,
- but Claude's visual capabilities were insufficient
+but Claude's visual capabilities were insufficient
 for the precision required.
- Gemini 3.1 Pro Preview has stronger spatial/visual reasoning
+Gemini 3.1 Pro Preview has stronger spatial/visual reasoning
 and was available via OpenRouter,
- but no instance called it.
+but no instance called it.
 The correct approach:
- generate SVG candidate,
- render it,
- send to Gemini 3.1 Pro Preview
+generate SVG candidate,
+render it,
+send to Gemini 3.1 Pro Preview
 (or another strong VLM) for detailed visual comparison against reference,
- adjust,
- repeat.
+adjust,
+repeat.
 Instead,
- instances relied on their own inadequate vision plus text-era measurement scripts.
+instances relied on their own inadequate vision plus text-era measurement scripts.
 
 **SVGenius benchmark data** (<https://arxiv.org/html/2506.03139v1>) shows
 all LLMs degrade massively on complex SVG structures:
 GPT-4o drops from 82.72% to 42.22% accuracy with increasing complexity.
 Hand-writing SVG paths (attempt 2) was predictably going to fail;
 the benchmarks confirm this.
- A purpose-built model like OmniSVG
-was the correct starting point,
- not general-purpose LLM path authoring.
+A purpose-built model like OmniSVG was the correct starting point,
+not general-purpose LLM path authoring.
 
 **Root cause:
 ** models default to patterns well-represented in training data
 (ImageMagick,
- potrace,
- manual SVG paths) instead of researching
-what purpose-built tools exist for the task.
+potrace,
+manual SVG paths) instead of researching what purpose-built tools exist for the task.
 Web search,
- OpenRouter,
- and unrestricted compute were all available and unused.
+OpenRouter,
+and unrestricted compute were all available and unused.
 
 ### Conclusion
 
 **Draw the SVG parts manually in vector software.
-**
-Trace by hand in Inkscape,
- Illustrator,
- or Affinity Designer
-with the reference image as a background layer.
-This remains the proven viable path for producing Duik-quality rigging parts
-from this reference material.
+** Trace by hand in Inkscape,
+Illustrator,
+or Affinity Designer with the reference image as a background layer.
+This remains the proven viable path for producing Duik-quality rigging parts from this reference material.
 
 **Untested approaches worth attempting:
 **

@@ -3,7 +3,8 @@
 Monorepo-wide [detekt][] rule set enforcing KDoc on every Kotlin declaration,
 the Kotlin counterpart of the repo's `require-tsdoc` oxlint rule for TypeScript.
 It is the Kotlin sibling of `package/linter/monochromatic-lint`:
-a standalone linter run over all of `package/` by the root `lint:detekt` task.
+a standalone linter that each package's `lint:detekt` task runs over that package's Kotlin source root,
+fanned out from the root `lint:detekt` task.
 
 ## Why this exists
 
@@ -52,13 +53,13 @@ which is what reaches local and nested declarations.
 ## How it runs monorepo-wide
 
 The root `lint:detekt` task (in `mise.toml`,
-part of the `lint` aggregate) invokes the detekt CLI over `package/`
-with this module's jar on `--plugins`.
+a standalone convenience task outside the `lint` aggregate) fans out to each package's own `lint:detekt`,
+which invokes the detekt CLI over that package's Kotlin source root with this module's jar on `--plugins`.
 Detekt's default config stays active,
 and this package adds `require-kdoc` on top:
 
 ```sh
-mise run lint:detekt    # scan all of package/
+mise run lint:detekt    # scan every package's Kotlin sources
 ```
 
 Global excludes drop build output,
@@ -82,12 +83,10 @@ Run one with `mise run //package/linter/kotlin:<task>`.
 
 ## Maven Central publication
 
-The published coordinates are
-`cat.aquati.monochromatic:detekt-rules:<version>`.
+The published coordinates are `cat.aquati.monochromatic:detekt-rules:<version>`.
 The release version is the `version` entry in `gradle.properties`.
 
-A push to `main` that changes that value runs
-`.github/workflows/kotlin-linter-publish.yml`.
+A push to `main` that changes that value runs `.github/workflows/kotlin-linter-publish.yml`.
 The workflow:
 
 - builds the compiled,
@@ -125,8 +124,7 @@ The repository's GitHub Actions secrets are:
 - `MAVEN_SIGNING_PASSWORD`:
   private-key passphrase.
 
-The matching public key has fingerprint
-`5BB5 727B E92B 6283 BBD7 DA85 5E8E 6D8D 791B 1B45`
+The matching public key has fingerprint `5BB5 727B E92B 6283 BBD7 DA85 5E8E 6D8D 791B 1B45`
 and is published on `keyserver.ubuntu.com`.
 It expires on `2028-08-15`.
 Extend or replace it before that date,

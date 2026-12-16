@@ -1,0 +1,13 @@
+[//package/git-policy/cli:e2e:sanoid-coverage] $ node e2e/sanoid-coverage-guest.ts create --name yk-o1 --log-dir <round folder>/logs/outside-standing-run1
+file://<worktree>/package/git-policy/cli/e2e/sanoid-coverage-guest.ts:244
+    throw new GuestDriverError(`a guest named ${chosen.name} is already listed; name another with --name`,);
+          ^
+
+GuestDriverError: a guest named yk-o1 is already listed; name another with --name
+    at create (file://<worktree>/package/git-policy/cli/e2e/sanoid-coverage-guest.ts:244:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createStep (file://<worktree>/package/git-policy/cli/e2e/sanoid-coverage-guest.ts:481:7)
+    at async file://<worktree>/package/git-policy/cli/e2e/sanoid-coverage-guest.ts:538:1
+
+Node.js v26.13.1
+[//package/git-policy/cli:e2e:sanoid-coverage] ERROR task failed

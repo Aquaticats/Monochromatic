@@ -1,16 +1,28 @@
 /**
  Taking a run from a started Pi to the reason it ended: what Pi starts with, the first prompt, and the watch that follows it.
 
+ The first prompt is the brief file's own text, whole, with one line above it naming the scratch folder the run's launcher made when
+ that launcher named one: the folder a run writes in has to be the folder its launcher clears, and the launcher is the only process
+ that knows which folder it will clear.
+
  @module
  */
 
 import { join, } from 'node:path';
+import { KEPT_FOLDER_NAME, } from './scratch-folder-of-a-run.ts';
 import type { ConnectionToPi, } from './connection-to-pi.ts';
+import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import {
+  commandsNoteOf,
+  maskingNoteOf,
+  promptNoteOf,
+} from './notes-of-a-start-that-ended-without-a-run.ts';
 import { START_UP_ANSWER_MILLISECONDS, } from './driver-constants.ts';
 import type {
   CommandAnswer,
   DriverOptions,
   EndReason,
+  PiExit,
   PiRecord,
   RecordOfPiRun,
   RunProgress,
@@ -25,6 +37,7 @@ import {
   recordsIn,
   textOf,
 } from './read-pi-fields.ts';
+import { noteTheSessionFileRecorded, } from './the-record-a-start-writes-of-its-session-file.ts';
 import type { WatchRequest, } from './watch-request.ts';
 import { watchUntilEnded, } from './watch-pi-run.ts';
 
@@ -67,19 +80,28 @@ function answeredDataOf(answer: CommandAnswer,): PiRecord {
 /**
  Notes the model and commands Pi starts with, which show at a glance what the run is using.
 
- @param connection - running Pi
+ @param connection - the running Pi
 
- @param record - run's record
+ @param record - the run's feed and counts
 
- @returns the command list Pi answered with, of any shape, which is what says whether the masking extension is loaded
+ @param deadline - when the run must be over
+
+ @param startUpAnswerMilliseconds - the bound each of the three answers is given
+
+ @returns the command list Pi answered with, of any shape, which is what says whether the masking extension is loaded, how long the
+ state ask and the command-list ask each had waited, and whether the state was answered at all
  */
 async function noteStartingState({
   connection,
   record,
   deadline,
+  startUpAnswerMilliseconds = START_UP_ANSWER_MILLISECONDS,
 }: WatchRequest,): Promise<{
   readonly commands: unknown;
   readonly answer: CommandAnswer;
+  readonly state: CommandAnswer;
+  readonly stateMilliseconds: number;
+  readonly commandsMilliseconds: number;
 
   /**
    The session file Pi named in its own state, when it named one, which is where Pi keeps what this run writes.
@@ -87,13 +109,25 @@ async function noteStartingState({
   readonly sessionFile?: string;
 }> {
   /**
+   When the state ask began, which is what the line about a start that never answered it reports.
+   */
+  const stateAskedAt = Date.now();
+  /**
    Pi's state, waited for only as long as the run has left.
    */
-  const state = answeredDataOf(await connection.send({
+  const stateAnswer: CommandAnswer = await connection.send({
     command: { type: 'get_state', },
-    answerMilliseconds: START_UP_ANSWER_MILLISECONDS,
+    answerMilliseconds: startUpAnswerMilliseconds,
     deadline,
-  },),);
+  },);
+  /**
+   How long that wait had been waiting when it ended.
+   */
+  const stateMilliseconds = Date.now() - stateAskedAt;
+  /**
+   Pi's state, when it answered.
+   */
+  const state = answeredDataOf(stateAnswer,);
   /**
    The session file Pi says it is keeping, which is what the run masks once it is over.
    */
@@ -106,14 +140,22 @@ async function noteStartingState({
     ...((sessionFile === '') ? {} : { sessionFile, }),
   },);
   /**
+   When the command-list ask began.
+   */
+  const commandsAskedAt = Date.now();
+  /**
    How waiting for Pi's commands ended: a command list that came back is what says whether the masking of secret values is in
    place, and a wait that gave nothing is a start whose ending the run's own bounds name.
    */
-  const answer = await connection.send({
+  const answer: CommandAnswer = await connection.send({
     command: { type: 'get_commands', },
-    answerMilliseconds: START_UP_ANSWER_MILLISECONDS,
+    answerMilliseconds: startUpAnswerMilliseconds,
     deadline,
   },);
+  /**
+   How long that wait had been waiting when it ended.
+   */
+  const commandsMilliseconds = Date.now() - commandsAskedAt;
   /**
    Pi's commands.
    */
@@ -128,6 +170,9 @@ async function noteStartingState({
   return {
     commands,
     answer,
+    state: stateAnswer,
+    stateMilliseconds,
+    commandsMilliseconds,
     ...((sessionFile === '') ? {} : { sessionFile, }),
   };
 }
@@ -171,7 +216,66 @@ function noteMaskingNotArmed({
  */
 type ProgressAfterPrompt = {
   readonly endReason: RunProgress;
+
+  /**
+   How long the prompt's wait had been waiting when it ended, which a line about a start that ended there reports.
+   */
+  readonly waitedMilliseconds: number;
+
+  /**
+   How waiting for the prompt ended, which says whether the bound, Pi's exit, or the run's deadline ended it.
+   */
+  readonly answer: CommandAnswer;
 };
+
+/**
+ The line that names a run's scratch folder, which stands above the brief's own text in the run's first prompt.
+
+ It is one sentence so the brief it precedes stays the reader's text rather than a document this package grows a heading and a
+ section list for.
+
+ @param folder - the scratch folder the run's launcher made
+
+ @returns the line, with no line ending of its own
+
+ @example
+ ```ts
+ const line = scratchFolderLineOf({ folder: '/home/a/temp/agent/copy-route-scratch' },);
+ ```
+ */
+export function scratchFolderLineOf({ folder, }: { readonly folder: string },): string {
+  return `Your scratch folder for this run is ${folder}: write there everything that is not part of the worktree, and put your report, your logs and the measurements a reader of the report needs in its ${KEPT_FOLDER_NAME}/ subfolder, which is what stays when the run ends.`;
+}
+
+/**
+ What Pi is sent as one run's first prompt: the line naming the run's scratch folder when its launcher named one, a blank line, and
+ the brief's own text, whole and unchanged.
+
+ A run whose launcher named no folder, which is a driver started by hand, gets the brief's text exactly as it stood.
+
+ @param brief - the brief file's text, read whole
+
+ @param scratchFolder - the folder the run's launcher made and will clear, when it made one
+
+ @returns the text sent as the run's first prompt
+
+ @example
+ ```ts
+ const prompt = firstPromptOfARun({ brief: 'do the work\n', scratchFolder: '/home/a/temp/agent/a-scratch' },);
+ ```
+ */
+export function firstPromptOfARun({
+  brief,
+  scratchFolder,
+}: {
+  readonly brief: string;
+  readonly scratchFolder?: string;
+},): string {
+  if (scratchFolder === undefined) {
+    return brief;
+  }
+  return `${scratchFolderLineOf({ folder: scratchFolder },)}\n\n${brief}`;
+}
 
 /**
  Sends the first prompt and notes what Pi made of it.
@@ -189,11 +293,24 @@ async function sendFirstPrompt({
   record,
   options,
   deadline,
+  startUpAnswerMilliseconds = START_UP_ANSWER_MILLISECONDS,
 }: WatchRequest,): Promise<ProgressAfterPrompt> {
   /**
-   The prompt, which must be an ordinary file: a named pipe would wait for a writer.
+   The brief, which must be an ordinary file: a named pipe would wait for a writer.
    */
-  const prompt = await readOrdinaryFile(options.promptFile,);
+  const brief = await readOrdinaryFile(options.promptFile,);
+  /**
+   The prompt sent, which is the brief's text whole with the line naming the run's scratch folder above it when its launcher made
+   one: every word of the brief reaches the run, and the folder it writes in is named in the same text.
+   */
+  const prompt = firstPromptOfARun({
+    brief,
+    ...(options.scratchFolder === undefined ? {} : { scratchFolder: options.scratchFolder, }),
+  },);
+  /**
+   When the prompt was sent.
+   */
+  const askedAt = Date.now();
   /**
    Pi's answer, waited for within the run's own deadline and, until it comes, under the bound a starting Pi gets rather than
    the one an answer owed mid-run gets.
@@ -203,9 +320,13 @@ async function sendFirstPrompt({
       type: 'prompt',
       message: prompt,
     },
-    answerMilliseconds: START_UP_ANSWER_MILLISECONDS,
+    answerMilliseconds: startUpAnswerMilliseconds,
     deadline,
   },);
+  /**
+   How long that wait had been waiting when it ended.
+   */
+  const waitedMilliseconds = Date.now() - askedAt;
   /**
    What Pi did with the prompt, or what the driver's own bound named instead.
    */
@@ -220,13 +341,19 @@ async function sendFirstPrompt({
   if ((answer.ending === 'answered') && (!answeredRefusal(answer,))) {
     // Pi took the prompt, which is where work may begin: a Pi that leaves after this is never started again.
     record.countPromptTaken();
-    return { endReason: 'still-running', };
+    return {
+      endReason: 'still-running',
+      waitedMilliseconds,
+      answer,
+    };
   }
   return {
     endReason: endReasonOfPromptWait({
       answer,
       passedDeadline: millisecondsLeftUntil(deadline,) === 0,
     },),
+    waitedMilliseconds,
+    answer,
   };
 }
 
@@ -279,9 +406,8 @@ function notePromptAnswer({
   return { disposition, };
 }
 
-
 /**
- Why the run is over.
+ Why the run is over, and what a start that ended without a run has to say about it.
  */
 export type Ending = {
   readonly endReason: EndReason;
@@ -290,6 +416,11 @@ export type Ending = {
    The session file Pi named, when the run got as far as asking it, which is what the run masks once it is over.
    */
   readonly sessionFile?: string;
+
+  /**
+   What the start has to say when it ended without a run, which is absent for a run whose prompt Pi took.
+   */
+  readonly startThatEndedWithoutARun?: StartThatEndedWithoutARun;
 };
 
 /**
@@ -297,7 +428,7 @@ export type Ending = {
 
  @param watch - what the run needs
 
- @returns why the run ended
+ @returns why the run ended, and what a start that ended without a run has to say
 
  @example
  ```ts
@@ -310,6 +441,10 @@ export async function endReasonOfRun(watch: WatchRequest,): Promise<Ending> {
       return { endReason: 'wall-clock', };
     }
     /**
+     The bound each of the three answers a run waits for while Pi starts is given.
+     */
+    const startUpAnswerMilliseconds = watch.startUpAnswerMilliseconds ?? START_UP_ANSWER_MILLISECONDS;
+    /**
      Pi's own state and command list, and whether the masking of secret values is in place before any work begins.
      */
     const starting = await noteStartingState(watch,);
@@ -317,6 +452,10 @@ export async function endReasonOfRun(watch: WatchRequest,): Promise<Ending> {
      The session file Pi named, which is what the run masks once it is over.
      */
     const namedSession = starting.sessionFile;
+    await noteTheSessionFileRecorded({
+      watch,
+      ...(namedSession === undefined ? {} : { sessionFile: namedSession, }),
+    },);
     /**
      How many values the driver handed Pi, when this run handed any.
      */
@@ -338,6 +477,13 @@ export async function endReasonOfRun(watch: WatchRequest,): Promise<Ending> {
           passedDeadline: millisecondsLeftUntil(watch.deadline,) === 0,
         },),
         ...(namedSession === undefined ? {} : { sessionFile: namedSession, }),
+        startThatEndedWithoutARun: commandsNoteOf({
+          starting,
+          startUpAnswerMilliseconds,
+          handedOver,
+          exit: watch.connection
+            .exitDetails(),
+        },),
       };
     }
     if ((handedOver !== undefined) && (!maskingIsArmedIn({
@@ -353,16 +499,31 @@ export async function endReasonOfRun(watch: WatchRequest,): Promise<Ending> {
       return {
         endReason: 'masking-not-armed',
         ...(namedSession === undefined ? {} : { sessionFile: namedSession, }),
+        startThatEndedWithoutARun: maskingNoteOf({
+          starting,
+          handedOver,
+        },),
       };
     }
     /**
-     Where the run stands once the prompt is sent, which may already be its end.
+     Where the run stands once its first prompt is sent, which may already be its end.
      */
-    const { endReason, } = await sendFirstPrompt(watch,);
+    const {
+      endReason,
+      waitedMilliseconds,
+      answer,
+    } = await sendFirstPrompt(watch,);
     if (endReason !== 'still-running') {
       return {
         endReason,
         ...(namedSession === undefined ? {} : { sessionFile: namedSession, }),
+        startThatEndedWithoutARun: promptNoteOf({
+          answer,
+          waitedMilliseconds,
+          startUpAnswerMilliseconds,
+          exit: watch.connection
+            .exitDetails(),
+        },),
       };
     }
     return {

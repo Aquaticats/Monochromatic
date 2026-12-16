@@ -61,8 +61,7 @@ registry,
 replay,
 gate and index-writer coordination;
 binary tests of the old route retired,
-push
-expectations still to restate);
+push expectations still to restate);
 no file in the working tree carries them now.
 `package/git-policy/cli/src/native/recovery_files.rs` moved on 2026-11-03 to
 `package/git-policy/cli/src/native/transaction/recovery_files.rs` in `9d630d998e`
@@ -121,8 +120,7 @@ if device != journal.file.device || inode != journal.file.inode {
 }
 ```
 
-The actual replacement fixture at
-`package/git-policy/cli/src/native/real_index_lock_tests.rs:54`
+The actual replacement fixture at `package/git-policy/cli/src/native/real_index_lock_tests.rs:54`
 removes the original path and writes different replacement bytes before calling `release()`:
 
 ```rust
@@ -155,8 +153,7 @@ mise run //package/monorepo-task/core-exec:research:reuse:lock-portability
 ```
 
 The preceding `research:reuse:lock-prepare` task admits the diagnostic ZIP and binds the exact prerequisites.
-The [reuse evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json)
-retains the complete command arguments,
+The [reuse evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json) retains the complete command arguments,
 34-case selection inventories,
 JUnit identities,
 raw failure output,
@@ -165,14 +162,10 @@ mount/unmount receipts and ZIP/member hashes.
 The native run is `ptxnhf1ppm`;
 GitHub Actions run `39113641724` contains the standard Ubuntu and dependent Depot runner jobs.
 
-- The original diagnostic ZIP SHA-256 is
-  `019694511127b9d0a3af6b79f62d1560e34d6c76d9e00ee1c8e4d60f04a723cb`.
-- The archive SHA-256 is
-  `d6b7edef092cad3c81a88deb293777665e4f38e5b9caf27221a5225c4965d596`.
-- Bundled Nextest `0.9.148` SHA-256 is
-  `53470cfc9b5cbcd96780db2d348700d76af962467503791f1f8a8824d8967e5c`.
-- Git `2.56.0` SHA-256 is
-  `d42496dde88b0e5bfbdeb8a32f339601635d7007915ce9a9925ba7f7423bc99e`.
+- The original diagnostic ZIP SHA-256 is `019694511127b9d0a3af6b79f62d1560e34d6c76d9e00ee1c8e4d60f04a723cb`.
+- The archive SHA-256 is `d6b7edef092cad3c81a88deb293777665e4f38e5b9caf27221a5225c4965d596`.
+- Bundled Nextest `0.9.148` SHA-256 is `53470cfc9b5cbcd96780db2d348700d76af962467503791f1f8a8824d8967e5c`.
+- Git `2.56.0` SHA-256 is `d42496dde88b0e5bfbdeb8a32f339601635d7007915ce9a9925ba7f7423bc99e`.
 
 All providers verify the same 1,079 source-file hashes,
 root policy,
@@ -186,9 +179,7 @@ The ordinary fixture reports `statfs` type `61267`;
 the owned 256-MiB tmpfs reports `16914836`.
 All three unmounts succeed and retain the post-unmount filesystem observation.
 
-The ctime test at
-`package/git-policy/cli/src/native/index_lock_evidence_tests.rs:437`
-passes in every matched repeat.
+The ctime test at `package/git-policy/cli/src/native/index_lock_evidence_tests.rs:437` passes in every matched repeat.
 Its historical failure remains a separate,
 unreproduced boundary;
 the inode result is not its cause.
@@ -218,8 +209,7 @@ run the original tests and retain the raw metadata.
 
 ## Upstream filing decision
 
-Existing firstparty reports are
-[#1136](https://github.com/Aquaticats/Monochromatic/issues/1136),
+Existing firstparty reports are [#1136](https://github.com/Aquaticats/Monochromatic/issues/1136),
 [#1137](https://github.com/Aquaticats/Monochromatic/issues/1137) and
 [#1138](https://github.com/Aquaticats/Monochromatic/issues/1138).
 Their earlier sources and symptoms are retained separately from this exact frozen cohort.
@@ -256,13 +246,11 @@ which opens the lock at `:243`,
 judges it through that descriptor at `:248`,
 and compares the name against the open file just before the unlink at `:302`.
 That comparison is `same_file`,
-at
-`package/git-policy/cli/src/native/landing/service_index_reclaim.rs:250` to `:255`:
+at `package/git-policy/cli/src/native/landing/service_index_reclaim.rs:250` to `:255`:
 device and inode of the name against device and inode of the open file,
 so a replacement whose inode number the file system reused cannot pass while the descriptor keeps the judged
 inode alive.
-Its control is
-`package/git-policy/cli/src/native/landing/service_index_unheld_removal_tests.rs:198`,
+Its control is `package/git-policy/cli/src/native/landing/service_index_unheld_removal_tests.rs:198`,
 `a_lock_replaced_between_the_scan_and_the_unlink_is_never_removed`,
 which replaces the lock between the scan and the unlink,
 expects `Unheld::Changed`,

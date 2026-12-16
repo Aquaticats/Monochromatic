@@ -1,13 +1,17 @@
 # Post-release verification track: module-logger
 
+> Moved 2026-10-29 by the generic package category elimination
+> (`doc/planning/generic-category-elimination.md`);
+> `module-logger` is now `@monochromatic-dev/logger-core`.
+
 Status:
- proposal,
- not a release gate.
+proposal,
+not a release gate.
 Rewritten on 2026-09-06 from the June plan after the owner reclassified that
 plan as a historical reference by an unreliable narrator
 (`doc/planning/module-logger-release.md`).
 Nothing here blocks a publish;
- the release process is `doc/decision/npm-publishing.md`.
+the release process is `doc/decision/npm-publishing.md`.
 
 ## What the June plan got wrong, so it is not repeated
 
@@ -87,8 +91,8 @@ Nothing here blocks a publish;
 ## Grill record: file sink platform split (2026-09-06)
 
 Owner decisions so far,
- recorded as answered;
- the prototype lives in a throwaway worktree and nothing is implemented on main:
+recorded as answered;
+the prototype lives in a throwaway worktree and nothing is implemented on main:
 
 - Selection mechanism:
    `package.json` `imports` entry with `node` and `default` conditions (LogTape and chalk precedent).
@@ -167,7 +171,7 @@ Owner decisions so far,
 ### Prototype 1 measurements (stub shape, worktree `logger-file-sink-split-20260906`, 2026-09-06)
 
 The round-1 stub shape was built to validate the `imports`-field mechanism before the round-2 shape;
- every mechanism result carries over.
+every mechanism result carries over.
 
 - Build,
    unit tests (23 suites),
@@ -190,8 +194,7 @@ The round-1 stub shape was built to validate the `imports`-field mechanism befor
    no warnings,
    0 `import(` in each.
 - End-user check on the node artifact:
-   one `logger.info` plus `flush()` created
-   `node_modules/.monochromatic/2026-09-06T18-35-55.672Z.log.jsonl`
+   one `logger.info` plus `flush()` created `node_modules/.monochromatic/2026-09-06T18-35-55.672Z.log.jsonl`
    with the record.
 - Survey:
    no workspace package both depends on the logger,
@@ -221,12 +224,12 @@ The round-1 stub shape was built to validate the `imports`-field mechanism befor
 ### Prototype 2 measurements (decided shape, worktree `logger-platform-subpaths-20260906`, 2026-09-06)
 
 The round-2 shape,
- built at `2739432b6`:
- root entry platform-neutral,
- `./node` ships `createFileSink`,
- `./browser` ships `createIndexedDbSink` and `createOpfsSink`,
- `#default-sinks` selects the default list per platform,
- rolldown inputs `index.ts` plus `node.ts` (node) and `index.ts` plus `browser.ts` (neutral).
+built at `2739432b6`:
+root entry platform-neutral,
+`./node` ships `createFileSink`,
+`./browser` ships `createIndexedDbSink` and `createOpfsSink`,
+`#default-sinks` selects the default list per platform,
+rolldown inputs `index.ts` plus `node.ts` (node) and `index.ts` plus `browser.ts` (neutral).
 
 - Build clean.
    Node build:
@@ -270,8 +273,7 @@ The round-2 shape,
    `sinks.createFileSink()` fails with `TS2339: Property 'createFileSink' does not exist`.
 - `require-eventual-artifact` classifies subpath imports as unchecked
    (`package/oxlint-plugin/test-import/src/import-classification.ts`),
-   so tests importing `@monochromatic-dev/logger-core/node`
-   pass the rule without suppression.
+   so tests importing `@monochromatic-dev/logger-core/node` pass the rule without suppression.
 - Survey matches prototype 1:
    no directly affected package;
    the five neutral-only libraries (`css-edit`,
@@ -463,23 +465,23 @@ The round-2 shape,
   guard-failure proof with the record buffer dropping one record per batch.
 
 Remaining:
- nothing on this track;
- mutation testing is the deferred follow-up.
+nothing on this track;
+mutation testing is the deferred follow-up.
 
 ## Verification campaign (the toml-edit bar)
 
 `package/toml-edit/core` has a budgeted property campaign,
- a model oracle,
- a committed coverage baseline,
- and a green CI workflow.
+a model oracle,
+a committed coverage baseline,
+and a green CI workflow.
 The logger differs:
- its bugs are timing and interleaving bugs,
- not input bugs,
- so the campaign needs a scheduler,
- not a grammar.
+its bugs are timing and interleaving bugs,
+not input bugs,
+so the campaign needs a scheduler,
+not a grammar.
 
 Deliverables,
- each a separate change with its own tests:
+each a separate change with its own tests:
 
 - `src/fuzz/fake-sink.ts`:
    a `Sink` driven by a behavior descriptor per hook (`verify`:
@@ -512,8 +514,8 @@ Deliverables,
    only after the properties exist.
 
 Rejected:
- a differential oracle against pino or winston (formats differ by design);
- a hostile `toString` message family (the API is string-only).
+a differential oracle against pino or winston (formats differ by design);
+a hostile `toString` message family (the API is string-only).
 
 ## Definition of done for this track
 

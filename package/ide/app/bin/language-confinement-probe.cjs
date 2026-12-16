@@ -136,7 +136,9 @@ async function runProbe(who) {
 
   // region delegation through host services.
   if (env.IDE_PROBE_DELEGATE === '1') {
-    push(run('delegate.systemd-run-user', 'systemd-run', ['--user', '--wait', '--collect', '--quiet', '--',
+    // `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the path below,
+    // so the probe asks about the file it named.
+    push(run('delegate.systemd-run-user', 'systemd-run', ['--user', '--wait', '--collect', '--quiet', '--expand-environment=no', '--',
       '/usr/bin/touch', path.join(project, `ESCAPED_VIA_SYSTEMD_${who}`)]));
   }
   // The host's runtime directory and display, passed explicitly because the confined environment is cleared.

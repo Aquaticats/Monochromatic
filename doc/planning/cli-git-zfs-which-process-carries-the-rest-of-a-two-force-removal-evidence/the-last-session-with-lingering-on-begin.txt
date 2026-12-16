@@ -1,0 +1,50 @@
+== the scene folder is removed by root, then lingering is turned on
+root
+ubuntu==== date
+2026-12-02T03:06:35+00:00
+==== linger and state of this account
+==== sessions before
+91 1000 ubuntu - - active no -
+==== the scene: one repository with one commit, made by the guest's own git
+==== a commit through the built wrapper, which provisions and starts this worktree's service
+monochromatic-git-policy-cli: warning: real Git at /usr/bin/git is version 2.43.0, older than 2.56.0, the release this wrapper was tested with; the command continues with it.
+the wrapper's commit ended 0
+==== the units of this account's manager
+  monochromatic-git-policy-cli@<digest>.service loaded active running Commit service of one worktree for the git wrapper
+  monochromatic-git-policy-cli@<digest>.socket  loaded active running Commit service socket of one worktree for the git wrapper
+UNIT FILE                             STATE  PRESET
+monochromatic-git-policy-cli@.service static -
+monochromatic-git-policy-cli@.socket  static -
+
+2 unit files listed.
+==== every task of the account, by pid, parent, session, group and command line
+ 151498       1  151498  151498 /usr/lib/systemd/systemd --user
+ 151499  151498  151498  151498 (sd-pam)
+ 151706  151659  151659  151659 sshd: ubuntu@notty
+ 151708  151706  151708  151708 sh /home/ubuntu/ud-service-under-a-session.sh begin 2026-12-02T03:10:00+00:00 /opt/removal-force-guest/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+ 151738  151498  151738  151738 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+ 151741  151498  151741  151741 /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 151778  151708  151708  151708 ps --format pid=,ppid=,sid=,pgid=,args= -u ubuntu
+ 151779  151708  151708  151708 head -40
+==== the service's own record from the manager
+TimeoutStopUSec=35s
+MainPID=151741
+ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service
+KillMode=mixed
+Id=monochromatic-git-policy-cli@<digest>.service
+ActiveState=active
+SubState=running
+ 151741  151498  151741  151741 /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+==== the unit that stands in for a removal under way, its clock every second
+Running as unit: ud-removal-under-way.service; invocation ID: <digest>
+active
+MainPID=151792
+ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/ud-removal-under-way.service
+ 151792  151498  151792  151792 /bin/sh /home/ubuntu/ud-clock.sh
+ 151800  151792  151792  151792 sleep 1
+==== the clock has written
+3 /home/ubuntu/ud-clock.txt
+2026-12-02T03:06:37+00:00
+==== the begin phase ends here, and this session with it
+==== date
+2026-12-02T03:06:37+00:00

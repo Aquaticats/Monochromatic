@@ -26,8 +26,7 @@ Measured on 2026-10-06 against a disallowed input carrying `AS401864` and `AS401
 `api.openai.com`,
 `auth.openai.com`,
 `chat.openai.com`,
-and `codex-portals.api.openai.com` all resolved to addresses that the generated value still routed
-through the tunnel.
+and `codex-portals.api.openai.com` all resolved to addresses that the generated value still routed through the tunnel.
 
 ## Root cause
 
@@ -73,8 +72,7 @@ which warns and contributes nothing:
 
 The empty result is still cached atomically by `writeAsnCache`
 (`package/wg/core-allowedips/src/asn-cache.ts:210`),
-which is why a zero-byte cache file is the durable trace of an empty answer rather than of a failed
-download.
+which is why a zero-byte cache file is the durable trace of an empty answer rather than of a failed download.
 A failed download throws instead,
 and the command exits non-zero.
 
@@ -177,8 +175,7 @@ so a client that does not follow redirects reports a parse failure instead of th
 - Name the hostnames the application actually contacts.
   Measured effect:
    adding `14` OpenAI and ChatGPT hostnames plus `oi-new-server.fly.dev` and
-  `models.dev` to the disallowed input moved `16` of `17` candidate endpoints out of the generated
-  value.
+  `models.dev` to the disallowed input moved `16` of `17` candidate endpoints out of the generated value.
   Tradeoff:
    each hostname is a point-in-time DNS snapshot,
   and every removed host route splits the aggregate that contained it,
@@ -211,8 +208,7 @@ so a client that does not follow redirects reports a parse failure instead of th
   Zero records exist,
   so the entries only produce warnings.
 - Waiting for cache expiry.
-  The zero-byte caches in this investigation were rewritten by a fresh authenticated download at
-  `2026-10-06T06:45:31`,
+  The zero-byte caches in this investigation were rewritten by a fresh authenticated download at `2026-10-06T06:45:31`,
   so a refresh reproduces the empty answer.
 - Expecting one vendor ASN to cover a vendor's whole footprint.
   Anthropic's traffic appears under two ASNs in this dataset,

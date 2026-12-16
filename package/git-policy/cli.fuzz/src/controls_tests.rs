@@ -4,8 +4,7 @@
 //!  and fixed hard cases.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count what the
-//!      generators produce and run the invariants over all short inputs.
+//!  these controls count what the generators produce and run the invariants over all short inputs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,22 +14,52 @@
 /// Import the generators and invariants under control,
 ///  and the tables they draw from.
 use super::{
-    CLEAN_DELETES, FrontierSeen, IGNORED_AND_TRACKED, INDEX_DIFFERS, LINKED_WORKTREE,
-    MAX_CONTROL_ARGUMENTS, MODE_BYTES, Mode, OPERATION_WAITS, REMOTE_GUESS, SEQUENCER_WAITS,
-    SEPARATOR_MARK, STAGED_WORK, STASH_HELD, UNTRACKED_AND_TRACKED, WORKTREE_DIRTY, WORKTREE_WORK,
-    check_control_removal, check_frontier, check_separator, control_arguments, removed_tokens,
+    CLEAN_DELETES,
+    FrontierSeen,
+    IGNORED_AND_TRACKED,
+    INDEX_DIFFERS,
+    LINKED_WORKTREE,
+    MAX_CONTROL_ARGUMENTS,
+    MODE_BYTES,
+    Mode,
+    OPERATION_WAITS,
+    REMOTE_GUESS,
+    SEPARATOR_MARK,
+    SEQUENCER_WAITS,
+    STAGED_WORK,
+    STASH_HELD,
+    UNTRACKED_AND_TRACKED,
+    WORKTREE_DIRTY,
+    WORKTREE_WORK,
+    check_control_removal,
+    check_frontier,
+    check_separator,
+    control_arguments,
+    removed_tokens,
     separated_arguments,
 };
 use crate::arguments::arguments_from_bytes;
-use crate::control_tables::{CONTROL_TOKENS, WRAPPER_SPELLINGS};
-use git_policy_cli::policy_registry::POLICY_REGISTRY;
-use git_policy_cli::wrapper_controls::{CONTROL_SPELLINGS, control_meaning, is_escaped};
-use git_policy_cli::wrapper_invocation::{
-    RegionReading, StrippedInvocation, strip_wrapper_controls,
+use crate::control_tables::{
+    CONTROL_TOKENS,
+    WRAPPER_SPELLINGS,
+};
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::POLICY_REGISTRY;
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
+    CONTROL_SPELLINGS,
+    control_meaning,
+    is_escaped,
+};
+use git_policy_cli::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
+    RegionReading,
+    StrippedInvocation,
+    strip_wrapper_controls,
 };
 use std::ffi::OsString;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Build owned arguments from text.
 fn text(values: &[&str]) -> Vec<OsString> {
@@ -377,29 +406,54 @@ fn generated_arguments_reach_every_frontier_ending() {
             LINKED_WORKTREE,
             FrontierSeen::Forwarded,
         ),
-        (vec!["worktree", "add", "x"], LINKED_WORKTREE, FrontierSeen::Forwarded),
+        (
+            vec!["worktree", "add", "x"],
+            LINKED_WORKTREE,
+            FrontierSeen::Forwarded,
+        ),
         (vec!["worktree", "add", "x"], 0, FrontierSeen::Forwarded),
         (
             vec!["worktree", "add", "--no-worktree-copy", "x"],
             LINKED_WORKTREE,
             FrontierSeen::Forwarded,
         ),
-        (vec!["worktree", "list"], LINKED_WORKTREE, FrontierSeen::Forwarded),
+        (
+            vec!["worktree", "list"],
+            LINKED_WORKTREE,
+            FrontierSeen::Forwarded,
+        ),
         (vec!["st"], LINKED_WORKTREE, FrontierSeen::Forwarded),
         (vec!["st"], 0, FrontierSeen::Forwarded),
         (vec!["status"], LINKED_WORKTREE, FrontierSeen::Forwarded),
         (vec!["--version"], LINKED_WORKTREE, FrontierSeen::Forwarded),
-        // A forced form whose target tree also tracks an ignored file rejects in a linked worktree.
-        (
-            vec!["checkout", "--force", "tracks"],
-            LINKED_WORKTREE | IGNORED_AND_TRACKED,
-            FrontierSeen::Rejected,
-        ),
-        // The same form with nothing shared is measured by the clean status and runs.
+        // A forced form writes whatever entry stands at the paths its tree names, and the answers here cannot
+        //  say whether an index mark hides work there: that listing is asked before the ignored and untracked
+        //  questions and no fake can make it, so the command stops as one whose facts are unavailable rather
+        //  than being forwarded.
         (
             vec!["checkout", "--force", "tracks"],
             LINKED_WORKTREE,
-            FrontierSeen::Forwarded,
+            FrontierSeen::Refused,
+        ),
+        // The same where the answers name an ignored file the tree also tracks: the listing still comes first.
+        (
+            vec!["checkout", "--force", "tracks"],
+            LINKED_WORKTREE | IGNORED_AND_TRACKED,
+            FrontierSeen::Refused,
+        ),
+        // A forced `git mv` is stopped for the same listing, at the same place.
+        (
+            vec!["mv", "--force", "a", "b"],
+            LINKED_WORKTREE,
+            FrontierSeen::Refused,
+        ),
+        // Outside a linked worktree the other pre-forward policy refuses the same form outright: a
+        //  forced checkout overwrites files with other content, so `linked-worktree-only` requires the
+        //  working directory to be inside one, and these facts name none.
+        (
+            vec!["checkout", "--force", "tracks"],
+            0,
+            FrontierSeen::Rejected,
         ),
         // A stash drop rejects while the repository holds a stash.
         (
@@ -499,8 +553,7 @@ fn generated_arguments_reach_every_frontier_ending() {
 ///  and print what each one spells.
 /// Why:
 ///   A seed is a starting point for the fuzzer,
-///  so a seed whose bytes no longer spell its command wastes its input and hides the scenario
-///  its name claims,
+///  so a seed whose bytes no longer spell its command wastes its input and hides the scenario its name claims,
 ///  which is what happened to every seed when the mode widened from one to two bytes.
 ///   `src/seeds.rs` holds the answers and the arguments of each seed and the one encoding of them,
 ///  so a file here must hold exactly `Seed::bytes` of its entry,
@@ -541,15 +594,24 @@ fn every_seed_spells_its_scenario() {
         // The bytes the table asks for, which is the one encoding of the answers and the arguments.
         let written: Vec<u8> = seed.bytes();
         if bytes != written {
-            drifting.push(format!("{}: bytes {bytes:02x?}, expected {written:02x?}", seed.name));
+            drifting.push(format!(
+                "{}: bytes {bytes:02x?}, expected {written:02x?}",
+                seed.name
+            ));
         }
         // The frontier view's own reading: the answers' width off the front, then the arguments at NUL.
         let Some((heads, arguments)) = bytes.split_at_checked(MODE_BYTES) else {
-            drifting.push(format!("{}: shorter than the {MODE_BYTES} bytes a mode takes", seed.name));
+            drifting.push(format!(
+                "{}: shorter than the {MODE_BYTES} bytes a mode takes",
+                seed.name
+            ));
             continue;
         };
         let Ok(answers): Result<[u8; MODE_BYTES], _> = heads.try_into() else {
-            drifting.push(format!("{}: does not hold the {MODE_BYTES} bytes a mode takes", seed.name));
+            drifting.push(format!(
+                "{}: does not hold the {MODE_BYTES} bytes a mode takes",
+                seed.name
+            ));
             continue;
         };
         let mode: Mode = Mode::from_le_bytes(answers);
@@ -587,10 +649,12 @@ fn every_seed_spells_its_scenario() {
         if raw.as_slice() != seed.arguments {
             drifting.push(format!(
                 "{}: arguments {readable:?}, expected {:?}",
-                seed.name,
-                seed.arguments
+                seed.name, seed.arguments
             ));
         }
     }
-    assert!(drifting.is_empty(), "seeds that do not spell their names: {drifting:#?}");
+    assert!(
+        drifting.is_empty(),
+        "seeds that do not spell their names: {drifting:#?}"
+    );
 }

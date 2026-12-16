@@ -1,32 +1,64 @@
 //! A new window width in the real window:
-//! the window thread breaks the lines near the view again and paints the tile for
-//!  the new width before the next frame,
+//! the window thread breaks the lines near the view again and paints the tile for the new width before the next frame,
 //! within a counted allowance,
-//! and what does not fit the allowance goes to the
-//!  tile worker.
+//! and what does not fit the allowance goes to the tile worker.
 //! Nothing here waits on the window thread:
 //! every wait advances timers and lets the workers answer,
 //! and the tests that
 //!  look at the first frame hold the worker's measurement still so that only the window thread can have produced it.
 
 /// The production setter and the stamp of the displayed text.
-use super::annotate::{displayed, set_annotations};
+use super::annotate::{
+    displayed,
+    set_annotations,
+};
 /// Fixture records of the annotation tests.
-use super::annotation_tests::{block, hint, problem};
+use super::annotation_tests::{
+    block,
+    hint,
+    problem,
+};
 /// The reader fixture and its key helpers.
-use super::find_tests::{Reader, chord, status_for, type_text};
+use super::find_tests::{
+    Reader,
+    chord,
+    status_for,
+    type_text,
+};
 /// Counters of the window thread's work.
-use super::overscan_tile_tests::{counts, reset, worker_counts};
+use super::overscan_tile_tests::{
+    counts,
+    reset,
+    worker_counts,
+};
 /// The paint inputs and the tile description a fresh build needs.
-use super::render::{Paint, render, tile_cap, viewport_of};
+use super::render::{
+    Paint,
+    render,
+    tile_cap,
+    viewport_of,
+};
 /// The allowance the window thread may spend on one new width.
-use super::rewrap::{REWRAP_LINES, REWRAP_RASTER_BYTES, REWRAP_WORK};
+use super::rewrap::{
+    REWRAP_LINES,
+    REWRAP_RASTER_BYTES,
+    REWRAP_WORK,
+};
 /// The scrolling rule's clock and the check for a map that waits.
-use super::rows::{due, hold_clock};
+use super::rows::{
+    due,
+    hold_clock,
+};
 /// Window sizing for exact text widths.
-use super::sidebar_tests::{TEXT_LEFT, minimap_beside};
+use super::sidebar_tests::{
+    TEXT_LEFT,
+    minimap_beside,
+};
 /// The worker's pass gate.
-use super::tile_build::{BUILD_GATE, PASS_GATE};
+use super::tile_build::{
+    BUILD_GATE,
+    PASS_GATE,
+};
 /// The tile's pixels read back from the GPU.
 use super::tile_reads::tile_pixels;
 /// The wrap width rule.
@@ -34,7 +66,12 @@ use super::viewport::wrap_width;
 /// Wrapped fixtures,
 /// the open reader,
 /// and bounded waits.
-use super::wrap_tests::{long_text, open, settled, tabbed_text};
+use super::wrap_tests::{
+    long_text,
+    open,
+    settled,
+    tabbed_text,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
 use crate::native::waiting_tests::Waiting;
 /// Library types that give the expected values.
@@ -42,17 +79,30 @@ use ide_app::{
     document::ReadingPosition,
     find_paint::rectangles,
     language::{
-        diagnostics::{DiagnosticsSnapshot, Severity, SourceGroup},
+        diagnostics::{
+            DiagnosticsSnapshot,
+            Severity,
+            SourceGroup,
+        },
         hints::HintsSnapshot,
     },
     row_map::CODE_ROW,
-    shaped_text::{ShapedView, TextShaper},
+    shaped_text::{
+        ShapedView,
+        TextShaper,
+    },
     virtual_row::CONTINUATION_INDENT,
 };
 /// Toolkit events and models.
 use slint::{
-    ComponentHandle, LogicalSize, Model,
-    platform::{Key, WindowEvent, update_timers_and_animations},
+    ComponentHandle,
+    LogicalSize,
+    Model,
+    platform::{
+        Key,
+        WindowEvent,
+        update_timers_and_animations,
+    },
 };
 /// Snapshots are shared values.
 use std::sync::Arc;
@@ -119,7 +169,11 @@ fn spent(reader: &Reader) -> Spent {
 /// Report the window width that leaves a text area `text_width` wide (the minimap takes its own share) to the toolkit
 ///  and run the change handlers once:
 /// the render the new width causes.
-pub(super) fn change_width(reader: &Reader, text_width: f32, height: f32) {
+pub(super) fn change_width(
+    reader: &Reader,
+    text_width: f32,
+    height: f32,
+) {
     reader.window.window().dispatch_event(WindowEvent::Resized {
         size: LogicalSize::new(TEXT_LEFT + text_width + minimap_beside(text_width), height),
     });
@@ -134,7 +188,10 @@ pub(super) fn hold_the_pass() -> std::sync::mpsc::Sender<()> {
 }
 
 /// The first character of `line`.
-fn start_of(reader: &Reader, line: usize) -> usize {
+fn start_of(
+    reader: &Reader,
+    line: usize,
+) -> usize {
     return reader.source.borrow().document.text().line_to_char(line);
 }
 
@@ -174,7 +231,10 @@ fn annotate_line(reader: &Reader) {
 
 /// Rows of `view` whose visible advance passes `width`,
 /// other than a row of one character (the one-token fallback).
-fn overflowing(view: &ShapedView, width: f32) -> Vec<String> {
+fn overflowing(
+    view: &ShapedView,
+    width: f32,
+) -> Vec<String> {
     let scale = view.viewport.scale;
     let mut found = Vec::new();
     for row in &view.rows {
@@ -230,7 +290,10 @@ fn rects(list: &[ide_app::shaped_text::ReadingRect]) -> Vec<[f32; 4]> {
 }
 
 /// Whether any pixel of the shown image has ink to the right of `limit` logical pixels.
-fn ink_past(reader: &super::find_tests::Reader, limit: f32) -> Option<usize> {
+fn ink_past(
+    reader: &super::find_tests::Reader,
+    limit: f32,
+) -> Option<usize> {
     let window = &reader.window;
     let scale = window.window().scale_factor();
     let image = tile_pixels(window, &reader.source).expect("source image pixels");
@@ -572,11 +635,9 @@ fn a_new_width_on_two_thousand_long_lines_costs_a_bounded_amount() {
 /// Two lines of twelve thousand characters,
 /// one with a hint,
 /// are more work than the allowance covers:
-/// the window
-///  thread brings in at most the first before it gives up,
+/// the window thread brings in at most the first before it gives up,
 /// paints nothing,
-/// and the worker's tile is swapped in
-///  later;
+/// and the worker's tile is swapped in later;
 /// the heights the whole-file pass ends at are those of a fresh shaping.
 #[test]
 fn lines_over_the_work_allowance_are_left_to_the_worker() {
@@ -678,11 +739,9 @@ fn lines_over_the_work_allowance_are_left_to_the_worker() {
 }
 
 /// Lines with a tab are charged for the corrective passes of their tabs:
-/// a view of ordinary short tabbed lines is more
-///  work than the allowance covers,
+/// a view of ordinary short tabbed lines is more work than the allowance covers,
 /// goes to the worker,
-/// and the lines the old tile held and the new one does not are
-///  measured at the new width by the pass that follows.
+/// and the lines the old tile held and the new one does not are measured at the new width by the pass that follows.
 #[test]
 fn tabbed_lines_are_charged_for_their_corrective_passes_and_left_to_the_worker() {
     let mut text = String::new();
@@ -747,8 +806,7 @@ fn tabbed_lines_are_charged_for_their_corrective_passes_and_left_to_the_worker()
 }
 
 /// One line of two hundred thousand characters is not shaped or broken on the window thread:
-/// the change goes to the
-///  worker,
+/// the change goes to the worker,
 /// and its tile is swapped in when it arrives.
 #[test]
 fn a_line_of_two_hundred_thousand_characters_is_left_to_the_worker() {
@@ -805,8 +863,7 @@ fn a_line_of_two_hundred_thousand_characters_is_left_to_the_worker() {
 
 /// A view so tall that its tile holds more lines than the allowance covers is left to the worker without any
 ///  shaping on the window thread,
-/// and a view taller than one raster is left to it by the allowance of lines or by
-///  the bound on the raster.
+/// and a view taller than one raster is left to it by the allowance of lines or by the bound on the raster.
 #[test]
 fn a_view_with_more_lines_than_the_allowance_is_left_to_the_worker() {
     // A tile of the limit is far past the bound, or holds more lines than the allowance, at every size
@@ -907,8 +964,7 @@ fn common_raster_bytes(scale: f32) -> u64 {
 }
 
 /// A tile whose raster passes the bound is left to the worker although its lines are few and cheap,
-/// and the bound
-///  admits the tile of a common window.
+/// and the bound admits the tile of a common window.
 #[test]
 fn a_tile_with_a_huge_raster_is_left_to_the_worker() {
     // 1100 x 660 at scale 1: three views of 1124 columns.
@@ -1001,13 +1057,10 @@ fn the_workers_re_break_converges_after_a_width_taken_at_once() {
 }
 
 /// The worker's measurement of a new width is applied before the tile for it is swapped in:
-/// the lines the old tile
-///  held and the new tile does not are skipped by that application,
-/// so the measurement must be asked for again once
-///  the tile is shown.
+/// the lines the old tile held and the new tile does not are skipped by that application,
+/// so the measurement must be asked for again once the tile is shown.
 /// The view jumps away while the first tile build is held,
-/// so the build for the view the
-///  window ends at starts only after the measurement output waits at the window.
+/// so the build for the view the window ends at starts only after the measurement output waits at the window.
 #[test]
 fn a_measurement_applied_before_the_tile_of_a_new_width_leaves_no_stale_heights() {
     let release = hold_the_pass();
@@ -1109,12 +1162,10 @@ fn a_measurement_applied_before_the_tile_of_a_new_width_leaves_no_stale_heights(
 
 /// A frame drawn right after the toolkit reports a new size,
 /// with no timer or handler run between them,
-/// already holds
-///  the tile for the new width:
+/// already holds the tile for the new width:
 /// the viewport callback runs inside the draw,
 /// before the frame is composed,
-/// as it does
-///  under a real windowing backend.
+/// as it does under a real windowing backend.
 #[test]
 fn a_frame_drawn_right_after_a_resize_event_is_wrapped_to_the_new_width() {
     let (_project, opened) = open(&long_text(80));
@@ -1174,14 +1225,11 @@ fn a_frame_drawn_right_after_a_resize_event_is_wrapped_to_the_new_width() {
 
 /// A view taller than the tallest stack of textures a tile may be (`tile_cap` of a view that asks for everything) is
 /// left to the worker too:
-/// nothing of it is
-///  shaped or painted on the window thread.
+/// nothing of it is shaped or painted on the window thread.
 /// No raster can hold such a view whole,
-/// so the test ends with the step and
-///  does not wait for a tile.
+/// so the test ends with the step and does not wait for a tile.
 /// The headless renderer cannot draw a window that large,
-/// so the size is reported without a
-///  frame.
+/// so the size is reported without a frame.
 /// The lines are long,
 /// so each of them is broken again at the new width,
 /// and the work is read from the shaper's own counters:

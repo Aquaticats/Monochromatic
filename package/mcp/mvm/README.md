@@ -9,47 +9,130 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 - **create_vm**:
    creates and starts a new VM (image plus,
    for hetzner,
-   `server_type`/`location`)
+   `server_type`/`location`),
+   with optional `vcpus` and `memory` floors that each backend sizes as the CLI's `--vcpus` and `--memory` do:
+   exactly those on libvirt,
+   the smallest server type that fits on hetzner,
+   and the cheapest size that fits on ovh,
+   or the smallest numbers when no hourly price can be read.
+   A call that writes neither floor is given the default floors of 4 vCPUs and 8 GiB on every backend,
+   and the answer names the floors as the default's and what the machine costs.
+   `from` clones an existing VM and keeps its size,
+   so a floor beside `from` is refused,
+   and `server_type` beside `from` is refused too:
+   a clone boots its source machine's own disk,
+   and cannot be made at another size,
+   so the refusal names `MVM_OVH_FLAVOR` on OVHcloud,
+   and `MVM_HCLOUD_SERVER_TYPE` on Hetzner,
+   the two words a clone's size can be named by,
+   because this tool's caller may select either backend.
+   A creation that no size fits refuses naming `server_type`,
+   and the backend's own variable,
+   which are the ways this tool has;
+   `run_in_vm` takes no size word at all,
+   so its refusal names the variable alone.
+   The answer names the size the machine was made with,
+   in the line the CLI prints for the same create,
+   because a caller that never sees that line would otherwise learn only that something was created.
+   `network` says what the guest's network is:
+   `user` is the default,
+   QEMU user-mode networking (SLIRP) for outbound internet access;
+   `none` gives the guest no network device at all,
+   so nothing inside it can reach a network while the exec channel,
+   the serial console and the file share keep working.
+   `none` is refused on hetzner and ovh,
+   whose machines are instances the provider starts with a network interface;
+   it is refused beside `from` too,
+   whose clone is defined with the user-mode interface.
 - **destroy_vm**:
    force-stops and deletes a VM by name,
    or all managed VMs when `all` is true.
    Exactly one of the two:
-   a call carrying both is refused before any backend is resolved
+   a call carrying both is refused before any backend is resolved.
+   What one name ends is the selected backend's own reading of it:
+   on OVHcloud every instance the project's listing holds under that name ends,
+   so a name two machines carry ends both and frees the name,
+   while on libvirt and Hetzner the one machine of that name ends.
+   The identifier reading of `destroy --by id` is the CLI's alone:
+   this tool takes no provider identifier,
+   and a caller that needs one ends the machines of the name instead
 - **exec_in_vm**:
    runs a shell command inside a running VM (guest agent for libvirt,
    SSH for hetzner)
-- **run_in_vm**,
-   **push_to_vm**,
+- **list_sizes**:
+   what a create with the same arguments would take,
+   and what an hour of it costs,
+   without creating anything.
+   Mirrors the CLI's `mvm sizes`:
+   on libvirt the exact numbers a guest is allocated,
+   on hetzner the server types that fit ordered by their own hourly price with the smallest marked,
+   and on ovh the sizes that fit ordered cheapest first by the whole hour
+   OVHcloud bills with the one a create would take marked.
+   Called with neither floor it prints what the default floors of 4 vCPUs and 8 GiB select,
+   and its header says the floors are the default's and not the caller's
+- **run_in_vm**:
+   creates an ephemeral VM,
+   runs a shell command in it,
+   then destroys it;
+   takes the same `vcpus`,
+   `memory`,
+   `from` and `network` arguments as `create_vm`,
+   so `network: none` runs the command in a guest with no network device at all,
+   and `none` beside `from` is refused the same way
+- **push_to_vm**,
    **pull_from_vm**,
    **update_templates**:
-   ephemeral run,
    file transfer,
    and image refresh
 
-Every tool accepts an optional `backend` argument (`libvirt`,
- the default,
- or
-`hetzner`).
- It mirrors the CLI's `--backend`/`MVM_BACKEND` selection.
- Since
-there is no record of which backend a VM lives on,
- pass the same `backend` to
-follow-up tool calls that you used in `create_vm`.
+Every tool requires a `backend` argument (`libvirt`,
+`hetzner`,
+or `ovh`).
+There is no default,
+and a call that names none is refused before any backend is resolved:
+neither a local guest nor a rented machine starts by omission,
+which is the rule the owner's answer of 2026-11-28 set for the guest recipe
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The guest recipe refuses to start when no backend is named").
+The argument is the only thing that may name a backend here:
+the `MVM_BACKEND` variable a server process inherits is not a caller's decision,
+so a call that leaned on it would make a machine on a backend its transcript never named.
+The refusal names the argument and every kind there is:
+
+```text
+no backend named: every mvm tool call names one with its `backend` argument, one of hetzner, libvirt, ovh
+```
+
+The advertised schema lists `backend` as required,
+so a client that validates locally refuses such a call too.
+It mirrors the CLI's `--backend` selection,
+which also has no default.
+Since nothing records which backend a VM lives on,
+pass the same `backend` to follow-up tool calls that you used in `create_vm`.
 
 ## Backends
 
-- **libvirt** (default):
+- **libvirt**:
    local QEMU/KVM.
    Linux only.
 - **hetzner**:
    Hetzner Cloud over the HTTP API;
-   requires `HCLOUD_TOKEN` and an
-  OpenSSH 9.0+ client.
+   requires `HCLOUD_TOKEN` and an OpenSSH 9.0+ client.
    Provisions real,
    billed servers.
    Tunables:
   `MVM_HCLOUD_SERVER_TYPE`,
    `MVM_HCLOUD_LOCATIONS` (ordered fallback list).
+
+## Tests
+
+The package's own suites never reach a backend.
+`src/tool-handlers.unit.test.ts` replaces the registry entry of every kind the CLI registers with one inert stand-in,
+and `src/index.unit.test.ts` names a kind nothing answers to.
+Every kind is replaced rather than only the one the cases name,
+because a handler call that reached a kind left real would be a call into the machine the suite runs on:
+on 2026-11-28 a run of these cases from a branch whose resolver still answered a default for an
+unnamed backend started a real libvirt template build on the project's own host.
 
 ## Usage
 
@@ -82,6 +165,31 @@ A registration whose path no longer resolves fails as `CONNECTION_CLOSED`,
 because the process exits before writing a JSON-RPC frame;
 `claude mcp get mvm` reports the path it actually tried.
 
+## Tasks that read the built copy build it first
+
+All three of this package's unit test files read `dist/final/node`,
+through `exports-for-built-artifact-tests.mjs` or the built bin:
+`response.unit.test.ts` and `tool-handlers.unit.test.ts` import the first,
+and `index.unit.test.ts` spawns the second.
+So every task that reads that copy declares the build in `mise.toml`:
+`test:unit` depends on `build`,
+and `lint:types`,
+`lint:oxlint` and `format:oxlint` depend on `build:js:node`.
+`lint` runs its two readers one after the other rather than through the shared fanout template,
+because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
+Without those declarations a worktree whose `dist` is older than its sources fails on files the branch never touched:
+on 2026-11-29,
+a worktree made from `main` failed `lint:types` with
+`error TS2305: Module '"../dist/final/node/exports-for-built-artifact-tests.mjs"' has no exported member 'sizesTool'`
+and exited 0 once the package had been built (issue 6707).
+
+This package reads no built copy of `package/mvm/cli`:
+its three references to `@monochromatic-dev/mvm-cli` all name that package's `/ts` subpath,
+which is its TypeScript source,
+and the built bundles import no workspace package by name.
+So no build of that package is declared,
+and a change to its source alone never needs one here.
+
 ## Protocol
 
 Serves MCP revision **2026-07-28** and only that revision,
@@ -91,7 +199,7 @@ see that package's README for what the revision changed.
 
 ## Requirements
 
-- **libvirt backend** (default):
+- **libvirt backend**:
    libvirt/QEMU with a user session connection (`qemu:///session`);
    Linux only.
 - **hetzner backend**:

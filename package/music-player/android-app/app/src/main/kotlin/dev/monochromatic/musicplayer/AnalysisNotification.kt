@@ -151,7 +151,7 @@ private fun pauseAction(context: Context, paused: Boolean): NotificationCompat.A
         intent,
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    /** Framework media icon, because the app ships no drawable resources of its own. */
+    /** Framework transport glyphs match the platform's Pause and Resume iconography and need no action drawable. */
     val icon: Int = if (paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause
     return NotificationCompat.Action.Builder(icon, if (paused) RESUME_LABEL else PAUSE_LABEL, pending).build()
 }

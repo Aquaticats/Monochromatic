@@ -41,9 +41,7 @@
 Note 2026-10-29:
 `package/rust-module` no longer exists.
 Its packages were placed with their products by `592d78b143`,
-for example `package/forbidden-strings/core`
-`package/jsonc-edit/core-rust`
-`package/xml-edit/core-rust`
+for example `package/forbidden-strings/core` `package/jsonc-edit/core-rust` `package/xml-edit/core-rust`
 `package/catalog-specifier/core-rust`
 and `package/browserslist/core-rust`.
 
@@ -59,39 +57,29 @@ the `package/module/...` paths this document names are names inside a throwaway 
 repository it built to exercise the dependent-version policy;
 the repository-level `package/module` category has not existed since 2026-10-29
 (`592d78b143`).
-`package/module/a/package.json`
-`package/module/b/package.json`
-`package/module/[ab]/src/index.ts`
+`package/module/a/package.json` `package/module/b/package.json` `package/module/[ab]/src/index.ts`
 and `package/module/a/src/index.ts` are names inside that fixture repository.
 
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
 
 Note 2026-10-13:
-`package/git-policy/api`
-`package/git-policy/forbidden-strings`
-`package/git-policy/markdown-lint`
-`package/git-policy/repository`
-were deleted by `a2b56c548c`
-with the four git-policy authoring packages;
+`package/git-policy/api` `package/git-policy/forbidden-strings` `package/git-policy/markdown-lint`
+`package/git-policy/repository` were deleted by `a2b56c548c` with the four git-policy authoring packages;
 no same-name package replaced them.
 The scanner moved to `package/forbidden-strings/cli` on 2026-10-29 (`113633b259`)
 and the candidate scan it fed is `package/git-policy/cli/src/native/candidate/scanner_adapter.rs`.
 
 Note 2026-10-13:
-the TypeScript wrapper this document names under `package/git-policy/cli/src`
-was deleted by `642b6d72cb`,
+the TypeScript wrapper this document names under `package/git-policy/cli/src` was deleted by `642b6d72cb`,
 and the four authoring packages by `a2b56c548c`.
-That covered `package/git-policy/cli/src/bin.ts`
-`package/git-policy/cli/src/optional`
-`package/git-policy/cli/src/parser`
-`package/git-policy/cli/src/policy-engine`
+That covered `package/git-policy/cli/src/bin.ts` `package/git-policy/cli/src/optional`
+`package/git-policy/cli/src/parser` `package/git-policy/cli/src/policy-engine`
 and `package/git-policy/cli/src/rule`;
 no `.ts` path under `package/git-policy` survives,
 and that work is Rust under `package/git-policy/cli/src/native/`.
@@ -111,8 +99,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 Those folders are `package/git-policy/cli/bin`,
 `package/git-policy/cli/native-interop` and `package/git-policy/cli.fuzz/bin`.
@@ -123,9 +110,9 @@ Those folders are `package/git-policy/cli/bin`,
 > `package/cli/forbidden-strings` is now `package/forbidden-strings/cli`.
 
 Note,
- 2026-10-14:
- the retirement of the TypeScript wrapper deleted the driver `bin/dependent-version-differential.mjs`,
- its task `native:differential:dependent-version` and the package `git-policy-repository` that this record names.
+2026-10-14:
+the retirement of the TypeScript wrapper deleted the driver `bin/dependent-version-differential.mjs`,
+its task `native:differential:dependent-version` and the package `git-policy-repository` that this record names.
 The record is `doc/handover/cli-git-native-retire.md`;
 the incumbent that this record compares against is the commit `f4fc1fa213ece65672e4314983a75266837892f9`.
 
@@ -180,8 +167,7 @@ Nothing outside them calls them yet.
 - `dependent_version_content.rs`:
   the content seam (`WorkspaceContent`,
   `TrackedPath`,
-  `TrackedMode`)
-  and the failure types (`ContentUnavailable`,
+  `TrackedMode`) and the failure types (`ContentUnavailable`,
   `PolicyIncomplete`,
   `PlanError`) with their complete diagnostics.
 - `dependent_version_paths.rs`:
@@ -263,8 +249,7 @@ The committed shared fixture is
 
 ### Fuzz target
 
-`package/git-policy/cli.fuzz` has a target
-`dependent_version`,
+`package/git-policy/cli.fuzz` has a target `dependent_version`,
 described in that package's `README.md` under "`dependent_version`".
 
 ### Dependencies
@@ -377,8 +362,7 @@ A failure compares by class
 `decode`,
 `unavailable`,
 `graph`,
-`other`)
-and,
+`other`) and,
 for shape problems,
 by the incumbent's `ManifestShapeError` message verbatim;
 the parsers' own syntax messages differ by design and are not compared.
@@ -390,8 +374,7 @@ imported unchanged through `@monochromatic-dev/git-policy-repository/ts` and run
 
 #### Unit-test scenarios
 
-Every scenario of the incumbent's five dependent-version unit-test files is transcribed in
-the `unit-*` modules:
+Every scenario of the incumbent's five dependent-version unit-test files is transcribed in the `unit-*` modules:
 61 cases,
 from function-level ones (`patchBumpVersion`,
 `planDependentBumps`,
@@ -399,8 +382,7 @@ from function-level ones (`patchBumpVersion`,
 `replaceManifestVersion`,
 `importsPackage`,
 `isNonTestSourcePath`,
-`readPublishableNames`)
-to workspace ones (`findDependentBumps` and `bumpWorktreeDependents`).
+`readPublishableNames`) to workspace ones (`findDependentBumps` and `bumpWorktreeDependents`).
 Each keeps its unit test's own assertion,
 which the driver applies to the incumbent's result before recording it,
 so a transcription mistake fails before any comparison.
@@ -410,8 +392,7 @@ The `record` subcommand writes the results to the committed fixture
 the native gate test `dependent_version_differential_tests::unit_fixtures_match_the_incumbent` reads the same file.
 Two incumbent tests are not planner scenarios and are not transcribed:
 the plugin registration test
-(the native trigger table in `policy_trigger.rs` pins the triggers)
-and the constructor of `WorktreeBumpConflictError`
+(the native trigger table in `policy_trigger.rs` pins the triggers) and the constructor of `WorktreeBumpConflictError`
 (the native release path is `git cli-git fix`,
 whose conflict handling is the engine's `patch-conflict`).
 
@@ -494,8 +475,7 @@ each difference checked against its prediction in the `probes` module:
 
 ### Results
 
-Evidence directory
-`package/git-policy/cli/target/verification/dependent-version-DufJ5h`
+Evidence directory `package/git-policy/cli/target/verification/dependent-version-DufJ5h`
 (`cases.jsonl`,
 `ts-results.jsonl`,
 `rust-results.jsonl`,
@@ -503,8 +483,7 @@ Evidence directory
 seed `20261006`,
 on the tree of commit `0d7318ff2`.
 The same corpus on the final gated commit `fee63c86e`
-(evidence `dependent-version-dgeD2D`)
-gave the same counts and the same outcome distribution in every class:
+(evidence `dependent-version-dgeD2D`) gave the same counts and the same outcome distribution in every class:
 
 - Unit-test scenarios:
   61 cases,
@@ -569,8 +548,7 @@ each run exited 1:
   10 unit,
   10 repository,
   744 generated
-  (every generated case whose plan has a bump)
-  and 22 probe cases reported
+  (every generated case whose plan has a bump) and 22 probe cases reported
   (evidence `dependent-version-LgLt1u`).
 - `skip-peer-dependencies`
   (`peerDependencies` dropped from the runtime fields):
@@ -707,8 +685,7 @@ and is then written back with those characters,
 while the policy refuses it;
 probe `non-utf8-manifest` shows the policy results identical and the release plan differing.
 The same holds for the registry configuration
-(probe `non-utf8-config`)
-and for a byte-order mark
+(probe `non-utf8-config`) and for a byte-order mark
 (section "A byte-order mark is kept").
 Once the release task runs `git cli-git fix`,
 it refuses those inputs instead of rewriting them.
@@ -758,8 +735,7 @@ it refuses those inputs instead of rewriting them.
 
 Every harness file lints with 0 findings
 (`mise run //package/git-policy/cli:lint:oxlint:paths` per file).
-The package-wide `mise run //package/git-policy/cli:lint:oxlint` exits 1
-with 171 errors and 1,809 warnings,
+The package-wide `mise run //package/git-policy/cli:lint:oxlint` exits 1 with 171 errors and 1,809 warnings,
 all in 81 files that this branch does not change:
 no file in `git diff --name-only main...HEAD` has a finding.
 `mise run //package/git-policy/cli:native:lint:rust` exits 1 with 273 findings in 58 files,
@@ -833,8 +809,7 @@ The runner's five planted guard removals were all noticed.
 The unmutated baseline took 8 seconds to build and 37 seconds to test;
 the test limit is 90 seconds.
 The 9 timeouts are in `dependent_version_text.rs` (6),
-`dependent_version_imports.rs` (2)
-and `dependent_version_policy.rs` (1).
+`dependent_version_imports.rs` (2) and `dependent_version_policy.rs` (1).
 
 #### Its rerun of the three files with timeouts
 
@@ -862,8 +837,7 @@ and the report was copied out with `podman cp`.
 - The 3 that timed out in both
   (`replace && with ||` at `dependent_version_text.rs:122:21`,
   `replace + with *` at `dependent_version_text.rs:127:30`,
-  `replace is_specifier_position -> bool with true`)
-  were applied one at a time on the host,
+  `replace is_specifier_position -> bool with true`) were applied one at a time on the host,
   and `cargo test --lib dependent_version` failed in 0.02 seconds each,
   with 15,
   6 and 5 failing tests
@@ -924,8 +898,7 @@ Two defects of this branch's target were found on the way and fixed in `fee63c86
   `doc/troubleshooting/libfuzzer-dictionary-escapes.md`).
   The entries are now `\x0a`,
   `\x0d\x0a` and `\x09`.
-- The first planted run did not notice "an escaped quote ends a string literal"
-  (evidence `planted-CIAYk2`):
+- The first planted run did not notice "an escaped quote ends a string literal" (evidence `planted-CIAYk2`):
   the only escaped quotes in the generated manifests came in pairs inside one string,
   which restores the parity the defect flips.
   A decoy member with one escaped quote,
@@ -1011,10 +984,8 @@ These binary-level controls in `binary_dependent_version_tests.rs` show the exec
 - `a_staged_deletion_does_not_block_the_check`:
   a staged deletion of an unrelated file does not stop `check --all` from reporting both dependents.
 - `a_version_raising_commit_lands_without_a_publish_set`:
-  a real wrapped commit of a raised workspace manifest exits 0 with the
-  raised version in `HEAD`,
-  both with `package/config/pnpr/config.yaml` untracked and with it listing
-  no name.
+  a real wrapped commit of a raised workspace manifest exits 0 with the raised version in `HEAD`,
+  both with `package/config/pnpr/config.yaml` untracked and with it listing no name.
   No publish set the reader cannot read can fail a commit,
   because no commit reaches the reader.
 
@@ -1031,35 +1002,39 @@ all three passed again.
 - Direct `check` and `fix` run the planner over the candidate state.
   `fix` installs corrections through the engine's atomic install,
   as the other content policies do.
-- `git add` plans nothing: it applies no correction,
-  so `check_dependent_version` returns no findings for a pre-forward trigger whose command is not
-  `commit`, before it reads a candidate.
+- `git add` plans nothing:
+  it applies no correction,
+  so `check_dependent_version` returns no findings for a pre-forward trigger whose command is not `commit`,
+  before it reads a candidate.
 - `git commit` plans and applies the ripple
   (branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`,
   commits `947920acf0` and `f638a19a7e`).
   The commit transaction's convergence sets `forwards_commit` on the shipped checks
   (`commit_convergence.rs`),
-  so the same `Trigger::PreForward` pass plans, and the corrections are written into the
-  private commit index.
-  Every such correction names a manifest the commit did not select, so it is an added path:
-  `policy_added_path::commit_refusal` admits it only while `HEAD`, the commit's own index,
+  so the same `Trigger::PreForward` pass plans,
+  and the corrections are written into the private commit index.
+  Every such correction names a manifest the commit did not select,
+  so it is an added path:
+  `policy_added_path::commit_refusal` admits it only while `HEAD`,
+  the commit's own index,
   the real index (one `git ls-files` listing per commit) and the worktree copy all hold the
   bytes the bump was computed against.
   The landing then writes the committed manifests into the worktree while each copy still holds
-  those bytes (`commit_worktree_records.rs`), and keeps a copy that moved.
-  A dependent that fails the precondition, one whose version cannot be patch-bumped, and a
-  publish set the commit cannot read are notes, not failures: the engine reports a note as an
-  engine-failure event with its own hint and the pass goes on
+  those bytes (`commit_worktree_records.rs`),
+  and keeps a copy that moved.
+  A dependent that fails the precondition,
+  one whose version cannot be patch-bumped,
+  and a publish set the commit cannot read are notes,
+  not failures:
+  the engine reports a note as an engine-failure event with its own hint and the pass goes on
   (`PolicyOutcome::FindingsWithNotes`,
   `LEFT_ALONE_HINT`),
   so a commit never fails over the ripple.
-  This closes finding 2 of
-  `doc/planning/cli-git-config-and-dependent-version-route-findings-on-main.md`,
+  This closes finding 2 of `doc/planning/cli-git-config-and-dependent-version-route-findings-on-main.md`,
   which the owner answered on 2026-11-10 by choosing
-  "A commit adds the dependents' manifests and updates them in the worktree when that copy
-  still matches `HEAD`".
-  A direct check and fix keep their old behavior for the same dependent: a fix refuses it with
-  `patch-conflict` and changes nothing.
+  "A commit adds the dependents' manifests and updates them in the worktree when that copy still matches `HEAD`".
+  A direct check and fix keep their old behavior for the same dependent:
+  a fix refuses it with `patch-conflict` and changes nothing.
 
 ### Release task differential
 
@@ -1095,8 +1070,7 @@ The driver then compares every file byte for byte.
 The driver's summary was `{"scenarios":4,"identical":4,"failed":[]}`,
 in scratch run `run-KbE5dZ`.
 Positive control:
-the same driver with `/bin/true` standing in for the native executable
-reported differences in `standard-lf`,
+the same driver with `/bin/true` standing in for the native executable reported differences in `standard-lf`,
 `standard-crlf` and `two-raised` (summary `identical` 1 of 4),
 so a difference in bytes would be seen.
 
@@ -1151,8 +1125,7 @@ on the gate image of `ff6162190`
 0 timeouts,
 1 missed.
 Both timeouts were caught on the one rerun;
-the missed mutant survived both runs and is equivalent after the candidate
-fix
+the missed mutant survived both runs and is equivalent after the candidate fix
 (section "The surviving mutant is equivalent after the candidate fix").
 
 #### The surviving mutant is equivalent after the candidate fix
@@ -1217,8 +1190,7 @@ That loop returns `UNLISTED` (`:185`) when a listed path is missing from `ls-fil
 The original filter lists every non-deleted candidate;
 the mutant lists the deleted candidates only.
 The two differ in outcome only if the loop can refuse,
-so the question is whether any route can produce an unlisted
-candidate.
+so the question is whether any route can produce an unlisted candidate.
 
 Every route that gives candidates to the planner,
 traced in the code:
@@ -1243,15 +1215,14 @@ traced in the code:
    so they follow this route.
 2. Forwarded `git add`.
    `wrapped_command.rs:297` builds `CandidateRequest::Add`,
-   and the forwarded stage runs with
-   `Trigger::PreForward` (`wrapped_command.rs:352`).
+   and the forwarded stage runs with `Trigger::PreForward` (`wrapped_command.rs:352`).
    `check_dependent_version` returns clean for that trigger before it reads any candidate
    (`policy_dependent_version.rs:228-230`).
    Add records can contain `Deleted` from `delta_candidates` (`candidate_stage.rs:416`),
-   but they never reach the
-   filter.
+   but they never reach the filter.
 3. Forwarded `git commit`.
-   A real commit runs through the commit transaction, not through the forwarded stage,
+   A real commit runs through the commit transaction,
+   not through the forwarded stage,
    and the transaction's own request is `Trigger::PreForward` with `forwards_commit` set
    (`commit_convergence.rs`),
    so since 2026-11-10 the planner plans there and the corrections reach the private index.
@@ -1278,13 +1249,11 @@ traced in the code:
     so they follow this route.
 2.  Forwarded `git add`.
     `wrapped_command.rs:297` builds `CandidateRequest::Add`,
-    and the forwarded stage runs with
-    `Trigger::PreForward` (`wrapped_command.rs:352`).
+    and the forwarded stage runs with `Trigger::PreForward` (`wrapped_command.rs:352`).
     `check_dependent_version` returns clean for that trigger before it reads any candidate
     (`policy_dependent_version.rs:228-230`).
     Add records can contain `Deleted` from `delta_candidates` (`candidate_stage.rs:416`),
-    but they never reach the
-    filter.
+    but they never reach the filter.
 3.  Forwarded `git commit`.
     Only the `add` branch sets candidates (`wrapped_command.rs:296-299`),
     and the trigger is `PreForward`,
@@ -1308,21 +1277,18 @@ and the controls stay as regression tests.
 Defect and fix.
 A direct check of one named manifest,
 and `check --all`,
-under `GIT_LITERAL_PATHSPECS=1`
-refused with `content-unavailable` (exit 2) and `transaction-failed` respectively.
+under `GIT_LITERAL_PATHSPECS=1` refused with `content-unavailable` (exit 2) and `transaction-failed` respectively.
 Cause:
 the direct prediction's listing and staging used the caller's literal pathspec mode,
 so `:/` matched nothing,
 and `git add --all -- :/` failed.
-Commit `1899e041ef` gives the direct prediction the add prediction's magic-enabled
-prefix.
+Commit `1899e041ef` gives the direct prediction the add prediction's magic-enabled prefix.
 Controls (binary,
 `binary_dependent_version_tests.rs`):
 `literal_pathspecs_check_a_named_manifest_like_plain_mode` and `literal_pathspecs_check_all_like_plain_mode`
 were committed first in `da49a81e62`,
 where both failed against the unfixed code with exit 2,
-then fixed in
-`1899e041ef`.
+then fixed in `1899e041ef`.
 They replace the pinning control of `d0a65058b6`,
 which asserted the refusal.
 
@@ -1334,13 +1300,11 @@ so a literal name containing `*`,
 Checks then see a superset of the literal candidates,
 and a fix could correct more files.
 The alternative is to wrap each user pathspec as `:(literal)` in literal mode only,
-which needs the mode detected from
-the environment.
+which needs the mode detected from the environment.
 
 ### Fuzz smoke on the final commit
 
-`GIT_POLICY_NATIVE_IMAGE_TAG=dependent-version mise run //package/git-policy/cli.fuzz:smoke`
-on `ff6162190`,
+`GIT_POLICY_NATIVE_IMAGE_TAG=dependent-version mise run //package/git-policy/cli.fuzz:smoke` on `ff6162190`,
 30 seconds per target,
 evidence `package/git-policy/cli.fuzz/target/verification/campaign-8DFFYG`:
 all nine targets exited 0 with no crash artifact.
@@ -1383,8 +1347,7 @@ The list stays as the reference for what the wiring covers.
 - `cli-git.config.jsonc` must list `mono/dependent-version-bump`:
   the native registry gives it `Off` unless listed.
 - The release task:
-  `changeset:version` runs `git cli-git fix --all --policy mono/dependent-version-bump`
-  instead of `bump:dependents`.
+  `changeset:version` runs `git cli-git fix --all --policy mono/dependent-version-bump` instead of `bump:dependents`.
   The direct fix's candidates must include the manifests `changeset version` left modified in the worktree.
   The task's optional base-revision argument has no equivalent in the policy path;
   the base is `HEAD`.
@@ -1406,8 +1369,7 @@ The list stays as the reference for what the wiring covers.
   after the `batch_reply` block.
   File-enforcer manages this file;
   `mise run sync:files` left it unchanged before and after the merge of `main`.
-  Each run also rewrote root `mise.toml` and `package/config/pnpr/config.yaml`
-  from the local package set;
+  Each run also rewrote root `mise.toml` and `package/config/pnpr/config.yaml` from the local package set;
   that drift is unrelated and was not committed.
 - `package/git-policy/cli.fuzz/src/lib.rs`:
   one module declaration at the end.
@@ -1428,8 +1390,7 @@ The planner modules and their tests are byte for byte those of the gated commit 
 ## Not verified
 
 - The ledger's consumer-level test (three manifests in the standard fixture,
-  a commit of one raised manifest)
-  has not run,
+  a commit of one raised manifest) has not run,
   because `git commit` is refused by the native executable until the commit transaction is ported
   (section "Wiring into the native executable").
 - The release task itself was not switched to `git cli-git fix`;
@@ -1453,8 +1414,7 @@ The planner modules and their tests are byte for byte those of the gated commit 
   none of the eight commits touches a `dependent_version_*` file;
   and the one `jsonc-edit` change among them
   (`f313a8933`,
-  release 0.1.1)
-  renames local variables in `parse.rs` and `scan.rs` without changing behavior.
+  release 0.1.1) renames local variables in `parse.rs` and `scan.rs` without changing behavior.
   The gate,
   campaigns and fuzz runs here are on `fee63c86e`,
   which does not include them.
@@ -1469,13 +1429,11 @@ The planner modules and their tests are byte for byte those of the gated commit 
   that rerun was started again and is `native-mutation-fmJr79`.
   The last sequence
   (the rerun of `dependent_version_imports.rs`,
-  the fuzz planted controls and the smoke)
-  ran as a user unit started with `systemd-run --user`
+  the fuzz planted controls and the smoke) ran as a user unit started with `systemd-run --user`
   so that it would outlive the agent's shell;
   each step is the package task named in its section.
 - The Oxlint 1.86.0 default formatter aborted
-  (a panic at `apps/oxlint/src/output_formatter/default.rs:181:14`)
-  while linting a harness file with many findings;
+  (a panic at `apps/oxlint/src/output_formatter/default.rs:181:14`) while linting a harness file with many findings;
   `--format=unix` worked.
   It did not recur in the package-wide run,
   and no reproducer was kept.
@@ -1536,8 +1494,7 @@ first parent only:
 - `da49a81e62` the two literal-pathspec controls,
   committed failing against the unfixed code.
 - `1899e041ef` the candidate fix:
-  the direct prediction reads pathspecs with the add prediction's magic-enabled
-prefix.
+  the direct prediction reads pathspecs with the add prediction's magic-enabled prefix.
   Gated commit.
 - The commit that adds the section "The surviving mutant is equivalent after the candidate fix" and this list.
 - The commit that adds the section "Wiring into the native executable" and this paragraph.
@@ -1558,8 +1515,7 @@ Conflicts and their resolution:
   `linter_config`).
 - `package/git-policy/cli/src/native/policy/policy_checks.rs`:
   `MarkdownAutofix` runs `check_markdown` (main's policy),
-  `DependentVersionBump` runs `check_dependent_version` (this
-  branch).
+  `DependentVersionBump` runs `check_dependent_version` (this branch).
   The `unported_content` helper and `MARKDOWN_AUTOFIX_NEEDS` / `DEPENDENT_VERSION_BUMP_NEEDS` were removed,
   since no content policy is unported now.
 - Tests that asserted a refusal,
@@ -1580,14 +1536,12 @@ Conflicts and their resolution:
 Doc-comment regeneration (`mise run format:monochromatic-lint -- package/git-policy/cli/src/native`) was run.
 It also rewrote files this merge did not touch;
 those changes were reverted,
-and only the files named above keep
-the regenerated comments.
+and only the files named above keep the regenerated comments.
 
 Gate on `39ba42039c` (the gated commit;
 container,
 through `~/temp/agent/gate-slot.ts`),
-evidence
-`package/git-policy/cli/target/verification/native-Wde3ai` (`passed.json`:
+evidence `package/git-policy/cli/target/verification/native-Wde3ai` (`passed.json`:
 tests and Clippy true):
 736 unit passed,
 1 ignored;
@@ -1595,8 +1549,7 @@ tests and Clippy true):
 1 consumer passed.
 
 Host runs show the same environment-bound failures as before (Git 2.55 and wrapper resolution),
-plus two tests that need
-`GIT_POLICY_NATIVE_TEST_LINTER`,
+plus two tests that need `GIT_POLICY_NATIVE_TEST_LINTER`,
 which only the gate image sets.
 
 Gated paths:
@@ -1618,8 +1571,7 @@ In flight when drained:
 - Fuzz smoke on `39ba42039c`:
   `GIT_POLICY_NATIVE_IMAGE_TAG=dependent-version node ~/temp/agent/gate-slot.ts mise run //package/git-policy/cli.fuzz:smoke`,
   log `~/temp/agent/dv-gate/fuzz-smoke2.log`,
-  campaign directory
-  `package/git-policy/cli.fuzz/target/verification/campaign-aq6uCe`.
+  campaign directory `package/git-policy/cli.fuzz/target/verification/campaign-aq6uCe`.
   Finished before the drain report:
   all twelve targets exited 0 (`dependent_version` 221,829 executions;
   `linter_output`,
@@ -1697,13 +1649,11 @@ for a later rerun after a land or a merge:
 
 ## Round: the reader takes only the generator's forms, 2026-11-09
 
-Two review rounds found YAML this hand-written reader took for something a
-parser would read differently,
+Two review rounds found YAML this hand-written reader took for something a parser would read differently,
 and each time a package left the publish set with no error,
 which is the one outcome this policy exists to prevent.
 The rule is now one rule instead of one fix per shape:
-the reader accepts exactly the line forms
-`package/config/pnpr/src/generated-config-render.ts` writes and refuses every
+the reader accepts exactly the line forms `package/config/pnpr/src/generated-config-render.ts` writes and refuses every
 other line by name and number.
 The accepted set is closed,
 the template is its specification,
@@ -1712,18 +1662,15 @@ section "Dependent version bump".
 
 A maintained YAML parser crate was the other candidate and lost.
 Screening evidence:
-`serde_yaml` 0.9.34 is unmaintained (its own README says the project is no
-longer maintained);
+`serde_yaml` 0.9.34 is unmaintained (its own README says the project is no longer maintained);
 `yaml_serde` 0.10.7 is the maintained fork of it,
 and its deserializer bounds collection depth at 128
 (`src/de.rs`,
 `remaining_depth: 128` and `recursion_check`),
-so it would have
-survived the deep-nesting gate;
+so it would have survived the deep-nesting gate;
 `saphyr` 0.0.12 loads through an event loop on a heap stack
 (`src/loader.rs`,
-`doc_stack`) but its tree is a recursive enum with no drop
-shim,
+`doc_stack`) but its tree is a recursive enum with no drop shim,
 and its version is pre-1.0;
 `unsafe-libyaml` 0.2.11 is translated C and an unsafe boundary.
 `yaml_serde` would have read both of this round's misreads correctly and
@@ -1743,8 +1690,7 @@ that would need the vetting the `choosing-technology` skill requires.
 ### The three shapes, each pinned by a control
 
 - `dependent_version_publishable_tests.rs::refuses_a_sequence_item_with_a_wider_gap_than_the_generator_writes`:
-  a dash followed by three spaces used to put a compact mapping's keys inside
-  the entry above it,
+  a dash followed by three spaces used to put a compact mapping's keys inside the entry above it,
   so `read_publishable_names` answered `["@s/base"]` while `app` vanished.
   The item separator is now exactly the template's one space,
   and a wider gap or a tab after the gap is refused with its line
@@ -1754,13 +1700,10 @@ that would need the vetting the `choosing-technology` skill requires.
 - `refuses_a_document_marker_inside_a_line`:
   `--- auth:` was stored as the key `--- auth` in the first document,
   and the second document's packages were ignored.
-  A line beginning `---` that is not exactly `---` is now refused with its
-  line.
+  A line beginning `---` that is not exactly `---` is now refused with its line.
 - `binary_dependent_version_tests.rs::a_configuration_deeper_than_the_generated_one_stops_the_check`:
-  a chain of deeper and deeper empty-valued keys ran the block recursion into
-  the stack.
-  Reproduced on a disposable repository through the built executable at 6000
-  chain levels,
+  a chain of deeper and deeper empty-valued keys ran the block recursion into the stack.
+  Reproduced on a disposable repository through the built executable at 6000 chain levels,
   an 18,021,227-byte configuration:
   `thread 'main' has overflowed its stack`,
   `fatal runtime error: stack overflow, aborting`,
@@ -1768,20 +1711,16 @@ that would need the vetting the `choosing-technology` skill requires.
   No line may now sit deeper than fourteen spaces,
   the depth of the template's `claims` children
   (`GENERATED_MAX_INDENT`),
-  so the block recursion is bounded by that indentation and runs on constant
-  stack;
+  so the block recursion is bounded by that indentation and runs on constant stack;
   the first over-deep line is refused before any block is read,
-  and `dependent_version_yaml_tests.rs::refuses_indentation_deeper_than_the_generated_configuration`
-  pins the bound.
+  and `dependent_version_yaml_tests.rs::refuses_indentation_deeper_than_the_generated_configuration` pins the bound.
 
 The first bound written was twelve spaces,
 from a reading of the template that missed the `claims` children,
 and it refused the repository's own generated file at `repository_id`
 (fourteen spaces).
-`dependent_version_yaml_tests.rs::reads_the_generated_configuration` now
-carries that deepest shape,
-and the reader returns all 169 names of the checked-in
-`package/config/pnpr/config.yaml`,
+`dependent_version_yaml_tests.rs::reads_the_generated_configuration` now carries that deepest shape,
+and the reader returns all 169 names of the checked-in `package/config/pnpr/config.yaml`,
 which has no line deeper than fourteen spaces and no dash followed by more
 than one.
 
@@ -1792,25 +1731,20 @@ so a mapping of unbounded keys is one pass instead of quadratic.
 
 All three controls were red first and are green after the fix;
 removing the named check makes each fail again.
-The 119 `dependent_version` library tests and the 10 binary controls of the
-module pass,
+The 119 `dependent_version` library tests and the 10 binary controls of the module pass,
 and the package lint is clean.
 
 ## Round: a '#' on a list item, 2026-11-09
 
-The third review found a colon inside a trailing comment turning a package
-item into a mapping
+The third review found a colon inside a trailing comment turning a package item into a mapping
 (`dependent_version_yaml_lines.rs`,
 `split_key`'s plain colon scan).
 Reproduced:
-`- app # publication: enabled` parsed as
-`Sequence([Mapping([("app # publication", Scalar("enabled"))])])`,
-because `parse_sequence` asks `split_key` before `read_scalar` and the colon
-scan ran past the comment.
+`- app # publication: enabled` parsed as `Sequence([Mapping([("app # publication", Scalar("enabled"))])])`,
+because `parse_sequence` asks `split_key` before `read_scalar` and the colon scan ran past the comment.
 `read_publishable_names` then refused that item later,
 `holds a value that is not a package name`,
-so the policy failed closed while the tree was wrong and the diagnostic named
-another cause.
+so the policy failed closed while the tree was wrong and the diagnostic named another cause.
 
 The rule already answers it:
 the template writes no `#` on a list item,
@@ -1825,11 +1759,9 @@ and a key before the comment still reads.
 
 The controls:
 `dependent_version_yaml_tests.rs::refuses_a_hash_on_a_list_item` and
-`dependent_version_publishable_tests.rs::refuses_a_hash_on_a_list_item`
-were red first
+`dependent_version_publishable_tests.rs::refuses_a_hash_on_a_list_item` were red first
 (the documents were accepted),
-and
-`binary_dependent_version_tests.rs::a_hash_on_a_list_item_stops_the_check`
+and `binary_dependent_version_tests.rs::a_hash_on_a_list_item_stops_the_check`
 reads the same configuration through `check --all`
 and expects exit 2 with `policy-incomplete` and the line.
 That control replaces `a_tab_comment_keeps_the_package_name`,
@@ -1837,12 +1769,10 @@ and the publishable control replaces `reads_a_comment_a_tab_introduces`:
 round 1 read a tab comment on an item as a name,
 and this round's rule refuses the item instead,
 so the old contract is gone and both are renamed for what they now pin.
-Removing the line check makes both library controls fail again with
-`expected a problem for ...`.
+Removing the line check makes both library controls fail again with `expected a problem for ...`.
 
 The line reader passed the package linter's 300-code-line limit,
-so its scalar half moved to
-`dependent_version_yaml_lines_scalar.rs`
+so its scalar half moved to `dependent_version_yaml_lines_scalar.rs`
 (`read_scalar`,
 `plain_body`,
 `holds_a_mapping_colon`,
@@ -1851,6 +1781,5 @@ declared by the line reader and re-exported,
 with `read_quoted` shared as `pub(super)`.
 Nothing the policy calls changed name.
 
-120 `dependent_version` library tests and the 10 binary controls of the
-module pass,
+120 `dependent_version` library tests and the 10 binary controls of the module pass,
 and the package lint is clean.

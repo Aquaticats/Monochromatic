@@ -255,8 +255,7 @@ and accepted with this record:
   so trees with different locks cannot overwrite each other's tools.
   Decided 2026-10-31 after a sync in a worktree with an older lock replaced the git wrapper for every checkout
   ([`doc/troubleshooting/toolchain-sync-older-lock-downgrades-shared-cargo-installs.md`](../troubleshooting/toolchain-sync-older-lock-downgrades-shared-cargo-installs.md));
-  the user chose "Fix in mpm-shadow before cutover"
-  over fixing it after cutover or keeping the shared install.
+  the user chose "Fix in mpm-shadow before cutover" over fixing it after cutover or keeping the shared install.
   Versions no lock names need a cleanup step.
 - Tools this repository publishes are the exception,
   in the user's words:
@@ -399,6 +398,34 @@ and accepted with this record:
   which also moved 7 unrelated global tools
   (the TypeScript `update.ts` reads only `--check` and `--global`,
   and `mpm-shadow update` in `package/mpm-shadow/cli/src/toolchain/commands.rs:86-94` likewise resolves every tool).
+- `update` also takes a version on the tool it names,
+  `update <tool id>@<version>`,
+  and writes it into that one entry's `request` in the plan,
+  keeping every comment and the file's layout,
+  then resolves that row to it.
+  Recorded 2026-12-01T13:01:31-05:00 under the design rule "pnpm answers first",
+  whose text is in `package/mpm-shadow/cli/README.md` and whose source is the owner's words:
+  "Please go with pnpm style instead of blocking questions that can be resolved by it on me."
+  pnpm answers this question:
+  `pnpm update <pkg>@<version>` writes the version back to the place the dependency is declared
+  (measured 2026-12-01 with pnpm 12.23.0 in disposable directories:
+  `pnpm update is-odd@3.0.1` over a declared `^1.0.0` wrote `^3.0.1` and exited 0,
+  and over a package that is not declared it exited 1 with `ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP`).
+  So the bullet in that README that said `<tool>@<range>` was "not mirrored" is withdrawn,
+  and it was an implementer's choice rather than an owner's decision:
+  commit `b9e88c1c56` of 2026-10-31 wrote it and named no owner answer,
+  while `doc/decision/chromapm-adoption.md` and this record say the opposite.
+  The verb exists because no command of this tool raised a request the plan pinned,
+  so the sentence printed for an old copy had to name an edit a person makes by hand;
+  that sentence now names commands only,
+  which is `README.md`,
+  "When a copy stays".
+  No removal verb for old copies is built:
+  an `install` that finds its tool current still reaches them,
+  which `package/mpm-shadow/cli/tests/old_copies/every_link_moves_and_the_old_copy_goes.rs` holds.
+  The plan is still the file people edit;
+  `install <tool>` and `update <tool id>@<version>` are the two commands that write it,
+  and each is recorded here as the exception it is.
 - file-enforcer has no toolchain role.
 
 ### Elsewhere
@@ -424,7 +451,7 @@ and accepted with this record:
   the scanner and cli-git configs,
   the two fixtures that still depend on the old package,
   the commands against the deleted `mpm.managers.toml` in `doc/runbook/publish-crate-first-time.md:463`
-  and `doc/decision/mpm-toolchain-adoption.md:348`,
+  and `doc/decision/chromapm-adoption.md:348`,
   the `mise.toml` and `mise.no-env.toml` schema mappings in `.idea/jsonSchemas.xml:26,32`,
   and deletes `package/file-enforcer/core`.
   The `Dockerfile` this list names was removed on 2026-11-01 with the root `docker-compose.yml`
@@ -442,7 +469,7 @@ and accepted with this record:
   meow links `monochromatic-file-enforcer`,
   its file-enforcement config is JSONC,
   and the root `mise.toml` is no longer generated.
-- Amend `doc/decision/mpm-toolchain-adoption.md`:
+- Amend `doc/decision/chromapm-adoption.md`:
   no generated restore manifest (`:92-112`),
   and mpm-shadow,
   not file-enforcer,
@@ -495,6 +522,8 @@ and accepted with this record:
   not `monochromatic-jsonc-edit`;
   the user approved it:
   "I'm approving serde_json as is."
+  Note 2026-12-15T17:39:33-05:00:
+  `rust-catalog.toml` now carries `serde_json = ">=1.0.157"`.
 - Browserslist,
   changed 2026-10-30:
   the user wrote "Change of plans,
@@ -511,8 +540,7 @@ and accepted with this record:
   `Firefox ESR`,
   `last 1 FirefoxAndroid versions`,
   `last 1 node major versions`,
-  `not dead`)
-  and fails with "not implemented" on every other query form and config feature.
+  `not dead`) and fails with "not implemented" on every other query form and config feature.
   The specification is `doc/research/browserslist-subset-semantics.md`;
   the user then decided its sources (2026-10-30):
   - Data:
@@ -530,8 +558,7 @@ and accepted with this record:
     chosen over reading browserslist's `FIREFOX_ESR_VERSION` constant.
     The update command reads `FIREFOX_ESR` from `https://product-details.mozilla.org/1.0/firefox_versions.json`
     (`"153.6.0esr"` on 2026-10-30,
-    whose major 153 equals browserslist 4.29.5's constant)
-    and pins it in the same lock;
+    whose major 153 equals browserslist 4.29.5's constant) and pins it in the same lock;
     a value not shaped `<major>.<minor>.<patch>esr` fails with a diagnostic.
     When browserslist's constant lags Mozilla,
     this output differs from npm `browserslist`;
@@ -568,8 +595,7 @@ and accepted with this record:
     `ie_mob <= 11`,
     `bb <= 10`,
     `op_mob <= 12.1`,
-    `samsung 4`)
-    internally against the locked data rather than a hard-coded result.
+    `samsung 4`) internally against the locked data rather than a hard-coded result.
   - Node pre-releases (2026-10-30):
     `node-releases` 2.0.62 lists `27.0.0-alpha.0.0.0`,
     and npm `browserslist` 4.29.5 (the newest on npm) then resolves `last 1 node major versions` to only that alpha
@@ -606,8 +632,7 @@ and accepted with this record:
   Not enough for the registries,
   which are HTTPS:
   hyper's guide says "hyper allows you to bring your own IO,
-  so it can work on top of any TLS implementation"
-  and names separately maintained connectors (`hyper-tls`,
+  so it can work on top of any TLS implementation" and names separately maintained connectors (`hyper-tls`,
   `hyper-rustls`,
   `hyper-openssl`);
   `hyper-rustls` 0.27.10 defaults pull `aws-lc-rs`,
@@ -654,3 +679,15 @@ and accepted with this record:
   oxc refreshes data on main daily but its 5.0.2 release PR has been open since 2026-08-13.
   Details:
   `doc/research/file-enforcer-rust-rewrite-oxc-browserslist.md`.
+
+## Moved from the old handover
+
+From lines 39131 to 39135 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+not now (owner,
+verbatim:
+"That means we missed porting notifications on changes of managed files in watch mode when we rewrote it to rust from ts.
+Add this as a future task and persist it,
+but do not do it now as it's not immediately fatal."):

@@ -1,3 +1,6 @@
+import type { HookRunMember, } from './hook-run-counters.ts';
+import type { ProcessEntry, } from './process-table.ts';
+
 /**
  Metrics the watcher raises alerts for; each is bad at or above its limit.
  */
@@ -188,4 +191,304 @@ export type WatchState = Readonly<{
    Local date of the last sample file, to prune once per day.
    */
   sampleDay: string;
+  /**
+   Streaks of the session watch: one per session and kind, plus the host's memory.
+   */
+  sessionWatch: SessionWatchState;
+}>;
+
+/**
+ Streaks of the session watch carried from one pass to the next.
+ */
+export type SessionWatchState = Readonly<{
+  /**
+   Streak per session and kind, keyed `<pid>:<start ticks>:<kind>`; a key that disappears is a session that ended.
+   */
+  sessions: Readonly<Record<string, Streak>>;
+  /**
+   Streak of the host's memory taken percent.
+   */
+  memory: Streak;
+  /**
+   Whether the pass has already said that it cannot tell a hook run from a tool command on this host, so it says it once
+   instead of every 2 seconds.
+   */
+  toldCannotTell: boolean;
+  /**
+   What the hook-run watch keeps of every run it judged, keyed by the run's process id and start time.
+   */
+  hookRuns: HookRunWatch;
+}>;
+
+/**
+ What the hook-run watch keeps of one hook run between two passes: the run still being watched for progress, or one the end
+ signal has already gone to and which waits for the signal that cannot be refused.
+ */
+export type HookRunQuiet =
+  | Readonly<{
+    /**
+     The run is watched for progress: the end signal has not gone to it and is not due.
+     */
+    phase: 'watching';
+    /**
+     The set of processes the run was read as at the last pass: its own process and every descendant of it.
+     */
+    members: readonly HookRunMember[];
+    /**
+     How many of the watcher's intervals in a row, up to the last pass, nothing of the run moved.
+     */
+    quiet: number;
+    /**
+     The reason the run could not be told at all, once it has been reported, so it is reported once and not every interval.
+     */
+    told: string;
+  }>
+    | Readonly<{
+      /**
+       The ordinary end signal has gone to the run, or would have in the report mode, and the next pass is the one that
+       sends the signal which cannot be refused.
+       */
+      phase: 'stopping';
+      /**
+       The set of processes the run was read as at the last pass.
+       */
+      members: readonly HookRunMember[];
+      /**
+       How many of the watcher's intervals in a row nothing moved before the run was judged.
+       */
+      quiet: number;
+      /**
+       The members the ordinary end signal went to, or would have gone to in the report mode.
+       */
+      stopped: readonly HookRunMember[];
+      /**
+       Whether the pass after the end signal has already sent, or said it would send, the signal that cannot be refused.
+       */
+      reinforced: boolean;
+      /**
+       The reason the run could not be told at all, once it has been reported.
+       */
+      told: string;
+      /**
+       Process id of the session the run belongs to, kept so the signal that cannot be refused can name it on a pass where the
+       run is no longer judged, which is a pass whose reading of the session may already be gone.
+       */
+      sessionPid: number;
+      /**
+       Program name of the run, kept for the same line.
+       */
+      program: string;
+    }>;
+
+/**
+ What the hook-run watch keeps of every run it judged, keyed `<process id>:<start ticks>`.
+ */
+export type HookRunWatch = Readonly<Record<string, HookRunQuiet>>;
+
+/**
+ Limits of the session watch, each bad at or above its value, so a limit of 0 is the positive control that makes it fire.
+ */
+export type SessionLimits = Readonly<{
+  /**
+   Descendant processes of one Claude Code process.
+   */
+  processes: number;
+  /**
+   Summed resident memory of one Claude Code process's descendants, in MiB.
+   */
+  residentMib: number;
+  /**
+   Age in seconds of the oldest hook run of one Claude Code process.
+   */
+  hookRunAgeSeconds: number;
+  /**
+   Percent of the host's memory that is not available, counting the ZFS ARC above its minimum as available.
+   */
+  memoryTakenPercent: number;
+}>;
+
+/**
+ What one pass saw of one session's hook runs: the oldest run its test judged, or why it judged none.
+
+ The states a session without a judged run can be in are kept apart, because a person reading an alert line acts differently
+ on each: no run is open, this host cannot tell a hook run from a tool command at all, or a child that has the shape of a hook
+ run had a `cgroup` line that could not be read, so none of it was judged.
+ */
+export type HookRunReading =
+  | Readonly<{
+    /**
+     The oldest run the test judged.
+     */
+    state: 'oldest';
+    /**
+     Process id of that hook run.
+     */
+    pid: number;
+    /**
+     Program the run is, by its executable's base name or the kernel's own name for it.
+     */
+    program: string;
+    /**
+     How long it has lived, in seconds.
+     */
+    ageSeconds: number;
+  }>
+    | Readonly<{
+      /**
+       Every direct child of the session was judged, and none was a hook run.
+       */
+      state: 'none-open';
+    }>
+    | Readonly<{
+      /**
+       This host has no tool cgroup, so no child is judged a hook run.
+       */
+      state: 'host-cannot-tell';
+      /**
+       Last component of the tool cgroup's path, the directory this host lacks.
+       */
+      toolCgroupLeaf: string;
+    }>
+    | Readonly<{
+      /**
+       No run was judged, and children that have the shape of a hook run had a `cgroup` line that could not be read.
+       */
+      state: 'children-not-classified';
+      /**
+       How many of the session's direct children were never judged.
+       */
+      children: number;
+    }>;
+
+/**
+ What one pass saw of one Claude Code process: how many descendants it holds, how much they hold, and its hook runs.
+ */
+export type SessionReading = Readonly<{
+  /**
+   Process id of the Claude Code process.
+   */
+  pid: number;
+  /**
+   Start time of the Claude Code process in clock ticks since boot; with the pid it tells one session from a later one that
+   reuses the pid.
+   */
+  startTicks: number;
+  /**
+   Descendant processes, of every depth.
+   */
+  processes: number;
+  /**
+   Summed resident memory of the descendants in MiB.
+   */
+  residentMib: number;
+  /**
+   Descendants that are not in the tool cgroup, the ones with no memory limit of Claude Code's over them.
+   */
+  outsideToolProcesses: number;
+  /**
+   Summed resident memory of the descendants outside the tool cgroup, in MiB.
+   */
+  outsideToolResidentMib: number;
+  /**
+   What this pass saw of the session's hook runs: the oldest run the test judged, or why it judged none.
+   */
+  hookRun: HookRunReading;
+  /**
+   Every run this pass's test judged, which is the set the hook-run watch compares between two passes and ends.
+   */
+  judgedRuns: readonly ProcessEntry[];
+}>;
+
+/**
+ What one pass saw of the host's memory.
+ */
+export type MemoryReading = Readonly<{
+  /**
+   Percent of `MemTotal` that is not available.
+   */
+  takenPercent: number;
+  /**
+   Available memory in MiB, with the ZFS ARC above its minimum counted as available.
+   */
+  roomMib: number;
+  /**
+   `MemTotal` in MiB.
+   */
+  totalMib: number;
+  /**
+   `MemAvailable` in MiB, as `<procRoot>/meminfo` reports it.
+   */
+  availableMib: number;
+  /**
+   ZFS ARC size above its `c_min`, in MiB, counted as available because the kernel reclaims it (0 when this host has no ZFS).
+   */
+  arcAboveMinMib: number;
+}>;
+
+/**
+ Delivers one desktop notification; the pass never waits for it and never fails by it.
+ */
+export type NotifyDesktop = (notification: Readonly<{
+  title: string;
+  body: string;
+}>) => void;
+
+/**
+ Which of the two things the watcher's hook-run watch does: name a run it would end, or end it.
+
+ The unit starts the watcher with the word in `CPU_WATCH_HOOK_RUN_MODE`, and the repository's unit file starts it in `end`:
+ the day of lines that was waited for held one run the watcher named and left alone, and the owner switched the ending on at
+ 2026-12-06T07:48:51-05:00 once the session named the two hooks that wait by design. `report` stays a mode this program has,
+ and it is the default for a watcher started with no word.
+ */
+export type HookRunEndingMode =
+  | 'report'
+    | 'end';
+
+/**
+ What the kernel did with one signal this program sent.
+ */
+export type SignalDelivery =
+  | Readonly<{
+    /**
+     The kernel accepted the signal for the process.
+     */
+    state: 'sent';
+  }>
+    | Readonly<{
+      /**
+       No process holds that number any more, so nothing was delivered.
+       */
+      state: 'gone';
+    }>
+    | Readonly<{
+        /**
+         The signal was refused, and the reason is the system's own words.
+         */
+      state: 'refused';
+      reason: string;
+    }>;
+
+/**
+ The signal boundary the hook-run watch sends through, and the interval between two of its passes.
+
+ A test hands it one that records instead of sending, which is how every control runs on stand-in sessions.
+ */
+export type HookRunEnding = Readonly<{
+  /**
+   Whether a run that makes no progress is ended, or only named as one that would be.
+   */
+  mode: HookRunEndingMode;
+  /**
+   Milliseconds between two passes, which is the only clock the test has: the count of intervals it waits is measured in this.
+   */
+  intervalMs: number;
+  /**
+   Sends one signal to one process, and answers what the kernel did with it, so a line never claims a signal the kernel
+   refused.
+   */
+  send: (request: Readonly<{
+    pid: number;
+    signal: NodeJS.Signals
+  }>) => SignalDelivery;
 }>;

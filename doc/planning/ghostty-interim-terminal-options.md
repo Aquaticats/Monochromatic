@@ -73,8 +73,7 @@ That does not establish absence from upstream,
 Copr,
 or Flatpak channels.
 
-The GitHub latest-release API reports WezTerm's latest non-prerelease tag as
-`20240203-110809-5046fc22`,
+The GitHub latest-release API reports WezTerm's latest non-prerelease tag as `20240203-110809-5046fc22`,
 published `2024-02-03`.
 This is a release-channel observation,
 not proof that development has stopped.

@@ -4,8 +4,7 @@
 
 A native IDE probe connected to the nested Wayland socket but did not expose its MCP endpoint.
 The hosted process had not reached UI construction.
-A debugger backtrace showed
-`wayland_client::Connection::roundtrip`
+A debugger backtrace showed `wayland_client::Connection::roundtrip`
 inside Winit's `registry_queue_init` and backend initialization.
 
 This probe later became ready without a source change.
@@ -16,18 +15,17 @@ It is separate from an earlier private D-Bus address timeout.
 A deterministic wire-level regression then exposed a concrete delivery gap:
 a core `wl_display.sync` request was dispatched,
 but the response did not arrive without a rendering path flushing the outgoing buffer.
-The failure was
-`Os { code: 11, kind: WouldBlock, message: "Resource temporarily unavailable" }`.
+The failure was `Os { code: 11, kind: WouldBlock, message: "Resource temporarily unavailable" }`.
 
 ## Source boundary
 
-The inspected wayland-server 0.31.13 `src/display.rs:28` documents that applications must regularly call
+The installed wayland-server 0.31.14 `src/display.rs:30-32` documents that applications must regularly call
 `flush_clients()` to write outgoing event buffers to sockets.
 At lines 58 and 63,
 request dispatch and flushing are distinct operations:
 
 ```rust
-// wayland-server-0.31.13/src/display.rs
+// wayland-server-0.31.14/src/display.rs
 pub fn dispatch_clients(&mut self, state: &mut State) -> std::io::Result<usize> {
     self.backend.dispatch_all_clients(state)
 }
@@ -73,8 +71,7 @@ or GPU frame is involved.
 ### Passing cases
 
 After adding the flush,
-`mise run //package/nested-wayland-session/cli:test:container`
-reported 41 passing tests,
+`mise run //package/nested-wayland-session/cli:test:container` reported 41 passing tests,
 including the exact callback object,
 opcode,
 and message size in the reply.

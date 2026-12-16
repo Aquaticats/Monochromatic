@@ -10,8 +10,7 @@ The user chose bounded semantic qualification before further integration/design 
 and subsequently added Respan Lite/free.
 Direct Lite remains first;
 no additional Pro call or paid direct Respan call is part of this study.
-The [current audit](../audit/tech-pi-auto-mode-axiom-migration-vet-2026-09-28-80e67cc0.md)
-retains consent,
+The [current audit](../audit/tech-pi-auto-mode-axiom-migration-vet-2026-09-28-80e67cc0.md) retains consent,
 route,
 terms,
 and canary boundaries.

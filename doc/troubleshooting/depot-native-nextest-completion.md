@@ -1,6 +1,12 @@
 # Depot native tests with nextest 0.9.148 stop before complete coverage
 
-## Symptom
+Campaign log of five incidents from the same Depot native replay campaign.
+Each incident has its own second-level heading and subheadings below,
+and the single Upstream filing decision at the end covers all of them.
+
+## Incident 1: nextest fail-fast leaves required tests unexecuted
+
+### Symptom
 
 Historical native replay `38842787230` reached macOS tests but reported:
 
@@ -18,7 +24,7 @@ These are terminal failed commands with incomplete test execution.
 They cannot establish every required test's outcome.
 The distinct application failures remain in issues `#1062` through `#1065`.
 
-## Root cause
+### Root cause
 
 The historical `package/music-player/desktop-app/mise.toml:166` task invokes:
 
@@ -46,14 +52,13 @@ This is documented upstream behavior and a trial harness coverage omission.
 The workflow matrix's `fail-fast: false` controls independent jobs;
 it does not configure nextest inside a job.
 
-## Verification
+### Verification
 
 The retained failing catalog comprises the two macOS runs named in Symptom.
 Windows native source `cb95cf6d78` failed test compilation before enumeration,
 which is a different boundary tracked in issue `#1061`.
 
-Trial commit `32a9250add` provides
-`//package/monorepo-task/core-exec:trial:depot:native:nextest`
+Trial commit `32a9250add` provides `//package/monorepo-task/core-exec:trial:depot:native:nextest`
 on branch `trial/depot-complete-scanner-20261016`.
 It reads the selected historical task through `mise tasks info --json`,
 reads its dispatcher through `mise config get`,
@@ -150,7 +155,7 @@ The missing Slint viewer wave in the initial Linux attempt is tracked separately
 the corrected tool gate and complete Linux test run verify that harness repair,
 and the issue is closed.
 
-## Verified workaround and tradeoff
+### Verified workaround and tradeoff
 
 The adapter's command and environment transformation passed the disposable control
 and both macOS recovery sources reached all eligible test identities.
@@ -159,14 +164,16 @@ This schedules remaining tests despite earlier failures and therefore can consum
 It preserves failing exit status and default concurrency.
 It does not repair application assertions or make an uncompilable test binary runnable.
 
-## What does not work
+### What does not work
 
 - Treating a failed command as proof that every test ran loses unscheduled cases.
 - Disabling workflow matrix fail-fast leaves nextest's internal policy unchanged.
 - Treating `NEXTEST_PROFILE=ci` as a universal built-in profile is unsupported;
   custom profiles require configuration.
 
-## Separate Clippy prerequisite incident
+## Incident 2: Clippy prerequisite missing before package lint
+
+### Symptom
 
 The same native replay reported this rustup diagnostic before Clippy could inspect code:
 
@@ -181,12 +188,13 @@ it does not establish which mise or rustup selection branch omitted the componen
 The [rustup component documentation](https://rust-lang.github.io/rustup/concepts/components.html)
 identifies Clippy as a toolchain component.
 
+### Verification
+
 Harness `32a9250add` records installed components,
 runs `rustup component add clippy --toolchain nightly-2026-10-13`,
 records them again,
 and requires `cargo clippy --version` before package lint.
-Run `38847322477` passed component installation and `cargo clippy --version`
-on both native hosts;
+Run `38847322477` passed component installation and `cargo clippy --version` on both native hosts;
 the prerequisite incident is closed in issue `#1072`.
 Clippy then emitted actual `clippy::implicit_return` source diagnostics:
 seven sites at historical source on each native host,
@@ -196,32 +204,15 @@ the existing migration is tracked in issue `#372`.
 The cross-platform nextest execution accounting is complete for issue `#1073`,
 including the historical Windows source compile blocker.
 The first Linux attempt's tool-discovery failure remains retained as development usage.
+
+### Verified workaround
+
 Installing the component adds setup work;
 it cannot turn source Clippy diagnostics into passing lint.
 
-## Upstream filing decision
+## Incident 3: Coherent replay controls
 
-1.  Upstream fault is not established:
-    nextest implements its documented default,
-    and the trial omitted an explicit Clippy prerequisite check.
-2.  A consumer-side configuration remedy exists.
-3.  Nextest documents the required full-run option;
-    rustup documents component installation.
-4.  Contribution policy assessment is unnecessary because no upstream change is proposed.
-5.  The observed impact is incomplete trial coverage and failed lint setup.
-6.  The consumer adapter control passed;
-    macOS cloud recovery executed every eligible case,
-    historical Windows reached its independently tracked source compile blocker,
-    and corrected Linux recovery executed and passed all 1460 eligible tests.
-
-The upstream nextest title search for `fail-fast` returned issues `#1955` and `#3624`,
-which concern beta override behavior and stress-run exit status respectively.
-Neither is the observed default-policy omission.
-No upstream filing or comment is warranted,
-and there is no additive upstream draft.
-Repository issue tracking remains required for the trial defects.
-
-## Coherent replay controls
+### Controls and fixture packaging
 
 The [prepared route report](../audit/depot-coherent-native-routes-2026-10-17.md)
 separates immutable application source from trial harness revisions and shared replay provenance.
@@ -254,14 +245,15 @@ targeted formatting and command-preservation checks passed.
 The [rule clarification proposal](../planning/literal-replacement-text.md)
 records the suggested tightening of `AGENTS.md` rule `SYB`.
 
-## Common provenance must gate independent consumers
+## Incident 4: Common provenance must gate independent consumers
+
+### Root cause
 
 The held native-host workflow at `2032975cbad924e63ac98bc69e14a56b20288275`
 placed canonical provenance before the source consumers,
 but its independent build,
 Clippy,
-and nextest predicates used
-`!cancelled() && steps.identity.outcome == 'success'`.
+and nextest predicates used `!cancelled() && steps.identity.outcome == 'success'`.
 Smoke depended on build success.
 No job or step declared `continue-on-error`.
 The [GitHub status-function reference][native-status-functions] states that including a status function
@@ -269,6 +261,8 @@ overrides implicit `success()`.
 A failed common-before therefore was not a named prerequisite in those expressions.
 The historical execution consequence is an inference from configuration and documentation;
 no rejected-cohort source execution was observed at the original revision.
+
+### Verification
 
 Trial repair `8c1eac43273b0b0d468a54affd15dc9612d7fe49` adds
 `steps.provenance-before.outcome == 'success'` to the four consumer conditions.
@@ -294,37 +288,19 @@ This control used source `cb95cf6d785c3073c192b95f0632cdae7b910894` on macOS Int
 it gives no actual Windows/source3434 or accepted canonical-cohort execution credit.
 The pilot differs from the held workflow only in its 20-minute job bound.
 
-Repository issue [#1165][native-common-prerequisite]
-is closed after the measured consumer dependency repair.
+Repository issue [#1165][native-common-prerequisite] is closed after the measured consumer dependency repair.
 It differs from exact-byte transport issue `#1119`,
 the logger guard predicate in `#1141`,
 and expression-field scope issue `#1164`.
-The [guard audit](../audit/depot-common-manifest-route-guards-2026-10-17.md)
-retains the complete controls,
+The [guard audit](../audit/depot-common-manifest-route-guards-2026-10-17.md) retains the complete controls,
 actual provider metadata,
 diagnostics,
 and original log ZIP.
 Final coherent dispatch remains held.
 
-### Upstream filing decision for provenance dependencies
+## Incident 5: Nextest archive extraction requires an existing explicit destination
 
-- Fault is in the authored trial conditions;
-  no GitHub service defect is established.
-- A consumer configuration remedy exists and was exercised.
-- GitHub explicitly documents the status-function behavior.
-- Upstream contribution acceptance is not evaluated because no upstream change is proposed.
-- No upstream change in direction is needed;
-  the repair uses the documented step-outcome context.
-- Local condition controls and actual provider rejection establish the trial remedy within the stated scope.
-
-No upstream filing or comment is warranted.
-
-[native-status-functions]: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions
-[native-common-prerequisite]: https://github.com/Aquaticats/Monochromatic/issues/1165
-
-## Nextest archive extraction requires an existing explicit destination
-
-### Symptom and deciding source
+### Symptom
 
 The frozen-source diagnostic producer `7sm49f324d` successfully created a Nextest archive,
 then its attempted local replay exited `96` before test enumeration:
@@ -338,10 +314,11 @@ Caused by:
   No such file or directory (os error 2)
 ```
 
+### Root cause
+
 Nextest `0.9.148`,
 source `cd1d6d5467322dbc0d39a80cb671d000ac302798`,
-canonicalizes an explicit `--extract-to` directory in
-`nextest-runner/src/reuse_build/unarchiver.rs:68`
+canonicalizes an explicit `--extract-to` directory in `nextest-runner/src/reuse_build/unarchiver.rs:68`
 before extraction.
 The automatic temporary-directory branch creates its destination;
 the explicit destination branch does not.
@@ -349,7 +326,7 @@ The research harness omitted creating that directory.
 This is a harness prerequisite failure,
 not a failing application assertion or a corrupt archive.
 
-### Verified recovery and transport limits
+### Verification
 
 The exact diagnostic ZIP and every member passed the provider-upload digest and ZIP CRC checks.
 The Nextest archive is 17,046,905 bytes,
@@ -386,7 +363,46 @@ This does not establish general relocation of every native test,
 a matched cloud-filesystem cause,
 or a successful native target-cache publication.
 
-### Upstream filing decision for extraction
+## Upstream filing decision
+
+No upstream filing or comment is warranted for any incident in this campaign.
+
+### Incident 1 and 2: nextest fail-fast and Clippy prerequisite
+
+1.  Upstream fault is not established:
+    nextest implements its documented default,
+    and the trial omitted an explicit Clippy prerequisite check.
+2.  A consumer-side configuration remedy exists.
+3.  Nextest documents the required full-run option;
+    rustup documents component installation.
+4.  Contribution policy assessment is unnecessary because no upstream change is proposed.
+5.  The observed impact is incomplete trial coverage and failed lint setup.
+6.  The consumer adapter control passed;
+    macOS cloud recovery executed every eligible case,
+    historical Windows reached its independently tracked source compile blocker,
+    and corrected Linux recovery executed and passed all 1460 eligible tests.
+
+The upstream nextest title search for `fail-fast` returned issues `#1955` and `#3624`,
+which concern beta override behavior and stress-run exit status respectively.
+Neither is the observed default-policy omission.
+No upstream filing or comment is warranted,
+and there is no additive upstream draft.
+Repository issue tracking remains required for the trial defects.
+
+### Incident 4: provenance dependencies
+
+- Fault is in the authored trial conditions;
+  no GitHub service defect is established.
+- A consumer configuration remedy exists and was exercised.
+- GitHub explicitly documents the status-function behavior.
+- Upstream contribution acceptance is not evaluated because no upstream change is proposed.
+- No upstream change in direction is needed;
+  the repair uses the documented step-outcome context.
+- Local condition controls and actual provider rejection establish the trial remedy within the stated scope.
+
+No upstream filing or comment is warranted.
+
+### Incident 5: archive extraction
 
 The source explains the observed prerequisite and the corrected consumer executes the archive.
 No upstream defect is established,
@@ -398,3 +414,6 @@ No upstream filing was sent.
 Exact artifact identities,
 source/tool hashes and both failed and successful consumer receipts are retained in
 [the reuse evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json).
+
+[native-status-functions]: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions
+[native-common-prerequisite]: https://github.com/Aquaticats/Monochromatic/issues/1165

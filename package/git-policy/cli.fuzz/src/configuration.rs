@@ -2,11 +2,9 @@
 //!  Generated configuration documents and the invariants of the JSONC schema.
 //! Why:
 //!  Raw bytes mostly exercise rejection.
-//!  Generated documents reach every accepted
-//!      setting,
+//!  Generated documents reach every accepted setting,
 //!  and each one comes with the typed result it must produce,
-//!  so the
-//!      schema is checked against an expectation it did not compute itself.
+//!  so the schema is checked against an expectation it did not compute itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,16 +13,33 @@
 
 /// Import the schema under test,
 ///  its typed settings and the event renderer.
-use git_policy_cli::config_error::ConfigError;
-use git_policy_cli::config_parse::parse_config;
-use git_policy_cli::config_schema::{
-    CliGitConfig, MarkdownRule, PolicySetting, RulesFileEntry, markdown_rule_name,
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::parse_config;
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
+    CliGitConfig,
+    MarkdownRule,
+    PolicySetting,
+    RulesFileEntry,
+    markdown_rule_name,
 };
-use git_policy_cli::diagnostics::{EngineFailureCode, render_engine_failure};
-use git_policy_cli::policy_registry::{POLICY_REGISTRY, PolicyId, Severity, severity_name};
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+    EngineFailureCode,
+    render_engine_failure,
+};
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
+    POLICY_REGISTRY,
+    PolicyId,
+    Severity,
+    severity_name,
+};
 /// Import the JSONC value model used to build and re-read documents.
 use monochromatic_jsonc_edit::{
-    JsoncEntry, JsoncKey, JsoncValue, emit_jsonc_value, parse_jsonc, units_to_string,
+    JsoncEntry,
+    JsoncKey,
+    JsoncValue,
+    emit_jsonc_value,
+    parse_jsonc,
+    units_to_string,
 };
 
 /// JavaScript's largest safe integer,
@@ -37,8 +52,7 @@ const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 ///  debug printing and `==`.
 /// Why:
 ///   The expectation is built beside the document from the same bytes,
-///  not by
-///       running the parser,
+///  not by running the parser,
 ///  so agreement is evidence about the parser.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,7 +79,10 @@ pub struct GeneratedConfig {
 /// ```ts
 /// function entry(name: string, value: JsoncValue): JsoncEntry;
 /// ```
-fn entry(name: &str, value: JsoncValue) -> JsoncEntry {
+fn entry(
+    name: &str,
+    value: JsoncValue,
+) -> JsoncEntry {
     return JsoncEntry {
         key: JsoncKey::from_text(name),
         value,
@@ -117,7 +134,10 @@ fn number(value: u64) -> JsoncValue {
 /// ```ts
 /// function byteAt(data: Uint8Array, index: number): number { return data[index] ?? 0; }
 /// ```
-fn byte_at(data: &[u8], index: usize) -> u8 {
+fn byte_at(
+    data: &[u8],
+    index: usize,
+) -> u8 {
     if index < data.len() {
         return data[index];
     }
@@ -131,8 +151,7 @@ fn byte_at(data: &[u8], index: usize) -> u8 {
 ///   Patterns are free text;
 ///  quotes,
 ///  backslashes,
-///  control characters and non-ASCII
-///       must survive emission and parsing unchanged.
+///  control characters and non-ASCII must survive emission and parsing unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,7 +200,10 @@ const RULES_PATHS: [&str; 6] = [
 /// ```ts
 /// function generatedRulesFiles(kind: number, seed: number): { value: JsoncValue; files: RulesFileEntry[] };
 /// ```
-fn generated_rules_files(kind: u8, seed: u8) -> (JsoncValue, Vec<RulesFileEntry>) {
+fn generated_rules_files(
+    kind: u8,
+    seed: u8,
+) -> (JsoncValue, Vec<RulesFileEntry>) {
     let start: usize = usize::from(seed) % RULES_PATHS.len();
     if kind == 1 {
         return (
@@ -219,8 +241,7 @@ fn generated_rules_files(kind: u8, seed: u8) -> (JsoncValue, Vec<RulesFileEntry>
 ///  Build a valid configuration document and its expected settings from fuzz bytes.
 /// Why:
 ///   Each policy is omitted or given a severity,
-///  option-bearing policies sometimes
-///       use the `[severity, options]` form,
+///  option-bearing policies sometimes use the `[severity, options]` form,
 ///  and each concurrency section is omitted,
 ///       empty or set,
 ///  so every accepted shape is reached.
@@ -361,8 +382,7 @@ pub fn generated_config(data: &[u8]) -> GeneratedConfig {
 ///  Rebuild a canonical document that states every setting of a parsed configuration.
 /// Why:
 ///   Parsing that document again must give the same settings;
-///  this checks that
-///       every accepted value has a spelling the schema accepts back.
+///  this checks that every accepted value has a spelling the schema accepts back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -476,7 +496,10 @@ fn check_accepted(config: &CliGitConfig) {
         parse_config(emit_jsonc_value(&canonical_document(config)).as_str())
             .expect("a canonical document is accepted");
     // The canonical document states every retired key, so only whether the file had each one differs.
-    assert_eq!(restated.concurrency.hooks.concurrent_commits, config.concurrency.hooks.concurrent_commits);
+    assert_eq!(
+        restated.concurrency.hooks.concurrent_commits,
+        config.concurrency.hooks.concurrent_commits
+    );
     assert!(restated.concurrency.hooks.present);
     assert_eq!(
         restated.concurrency.index_lock.unproven_owner_timeout_ms,
@@ -510,8 +533,7 @@ fn check_accepted(config: &CliGitConfig) {
 /// Why:
 ///   Messages quote user-written keys and values.
 ///  Whatever they contain,
-///  the
-///       `config-invalid` event must stay one line and decode back to the same message.
+///  the `config-invalid` event must stay one line and decode back to the same message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -554,8 +576,7 @@ fn check_rejected(message: &str) {
 /// What:
 ///  Assert the schema's invariants for arbitrary source text.
 /// Why:
-///   Parsing must be repeatable and must end in a checked acceptance or a
-///       renderable rejection,
+///   Parsing must be repeatable and must end in a checked acceptance or a renderable rejection,
 ///  never a panic.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,0 +1,29 @@
+?? .claude/worktrees/linked/
+zfsstep19mig	none	no
+zfsstep19mig/ROOT	none	no
+zfsstep19mig/ROOT/cos	none	no
+zfsstep19mig/ROOT/cos/home	/home/zfs-step19-migration	yes
+zfsstep19mig/nosnap-vm-builder-output	/home/zfs-step19-migration/Monochromatic/package/vm-builder-output	no
+STEP19-MIGRATION laid-out=/home/zfs-step19-migration/Monochromatic+ zpool destroy -f zfsstep19mig
++ true
++ rm --force /home/zfs-step19-fixture/migration.img
++ rm --recursive --force /home/zfs-step19-migration
++ mkdir --parents /home/zfs-step19-migration
++ truncate --size 1G /home/zfs-step19-fixture/migration.img
++ zpool create -O mountpoint=none zfsstep19mig /home/zfs-step19-fixture/migration.img
++ zfs create -o mountpoint=none zfsstep19mig/ROOT
++ zfs create -o mountpoint=none zfsstep19mig/ROOT/cos
++ zfs create -o mountpoint=/home/zfs-step19-migration zfsstep19mig/ROOT/cos/home
++ mkdir --parents /home/zfs-step19-migration/Monochromatic
++ git -C /home/zfs-step19-migration/Monochromatic init --quiet --initial-branch=main
++ printf a tracked line\n
++ mkdir --parents /home/zfs-step19-migration/Monochromatic/.claude/worktrees
++ git -C /home/zfs-step19-migration/Monochromatic add tracked.txt
++ git -C /home/zfs-step19-migration/Monochromatic -c user.name=step19 -c user.email=step19@example.invalid commit --quiet -m the tree the migration moves
++ git -C /home/zfs-step19-migration/Monochromatic worktree add --quiet --detach .claude/worktrees/linked
++ zfs create -o mountpoint=/home/zfs-step19-migration/Monochromatic/package/vm-builder-output zfsstep19mig/nosnap-vm-builder-output
++ printf the nested dataset answers\n
++ zfs unmount zfsstep19mig/nosnap-vm-builder-output
++ git -C /home/zfs-step19-migration/Monochromatic status --porcelain=v1 --untracked-files=all --ignored=matching
++ zfs list -H -o name,mountpoint,mounted -r zfsstep19mig
++ echo STEP19-MIGRATION laid-out=/home/zfs-step19-migration/Monochromatic

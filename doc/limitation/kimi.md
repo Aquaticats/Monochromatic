@@ -6,13 +6,11 @@ so future sessions do not repeat the same pattern.
 ## Pi goal extension grilling session (2026-07-10)
 
 Goal:
-Run a `/grilling` session on
-[issue 360](https://github.com/Aquaticat/Monochromatic/issues/360),
+Run a `/grilling` session on [issue 360](https://github.com/Aquaticat/Monochromatic/issues/360),
 which proposes replacing the installed `npm:@narumitw/pi-goal` extension with a
 repository-owned Pi extension package at `package/pi-plugin/goal`.
-The replacement should preserve useful `/goal` persistence and explicit
-`goal_complete` behavior,
- but remove the upstream global stale-tool-call latch
+The replacement should preserve useful `/goal` persistence and explicit `goal_complete` behavior,
+but remove the upstream global stale-tool-call latch
 that can deadlock an agent after an interruption.
 
 Files and resources involved:
@@ -28,28 +26,23 @@ Files and resources involved:
 Kimi did look up relevant facts before responding:
 
 - Read the `grilling` skill,
-   which instructs the agent to ask one question at a
-time,
+   which instructs the agent to ask one question at a time,
    wait for feedback,
    offer a recommended answer,
-   and not enact the plan until
-shared understanding is reached.
+   and not enact the plan until shared understanding is reached.
 - Fetched issue 360 with `gh issue view 360`.
-- Listed sibling Pi plugins under `package/pi-plugin/` to understand package
-conventions.
+- Listed sibling Pi plugins under `package/pi-plugin/` to understand package conventions.
 - Read the Pi extension lifecycle docs at
 `/var/home/user/Monochromatic/node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`.
-- Read the upstream `@narumitw/pi-goal` source file `src/goal.ts` and its
-`README.md`.
+- Read the upstream `@narumitw/pi-goal` source file `src/goal.ts` and its `README.md`.
 
 Despite that preparation,
- the first three questions all failed.
+the first three questions all failed.
 
 ### User instructions for the session
 
 After the first question,
- the user set these constraints for the rest of the
-grilling session:
+the user set these constraints for the rest of the grilling session:
 
 > Do not ask internal implementation questions.
 >  Only ask design questions.
@@ -68,32 +61,28 @@ What was asked:
 > module-level variables?
 
 The question was accompanied by a recommendation,
- but it ended with
-"What do you think?"
- and offered no selectable options.
+but it ended with "What do you think?"
+and offered no selectable options.
 
 Why it failed:
 
 This is an internal implementation question,
- not a design question.
+not a design question.
 Whether state lives in a class instance,
- a closure,
- or module-level variables is
-a code-structure decision,
- not a user-facing design choice.
+a closure,
+or module-level variables is a code-structure decision,
+not a user-facing design choice.
 The user had explicitly asked for design questions with options.
 
 Correct behavior:
 Open with a design-level question about user-facing behavior,
- not about
-internal state layout.
+not about internal state layout.
 
 ### Question 2: command surface compatibility
 
 What was asked:
 
-A three-option question about whether the `/goal` command surface and
-`goal_complete` tool should be:
+A three-option question about whether the `/goal` command surface and `goal_complete` tool should be:
 
 - **A.**
    byte-for-byte compatible with upstream `0.12.0`;
@@ -108,12 +97,11 @@ Why it failed:
 
 Option C was nonsensical for `/goal`.
 `/goal` is a single active goal with start,
- edit,
- pause,
- resume,
- clear,
- and a
-`goal_complete` tool.
+edit,
+pause,
+resume,
+clear,
+and a `goal_complete` tool.
 It is intentionally not a multi-goal backlog or list manager.
 The user responded:
 
@@ -123,15 +111,14 @@ The user responded:
 >  If not,
 >  research it.
 
-Kimi then re-read the upstream `README.md` and confirmed the single-active-goal
-usage model,
- but the option should never have been offered.
+Kimi then re-read the upstream `README.md` and confirmed the single-active-goal usage model,
+but the option should never have been offered.
 
 Correct behavior:
 Research the upstream README and source before offering design alternatives.
 Ground every option in the actual usage model.
 If no meaningful redesign axis exists,
- do not invent one.
+do not invent one.
 
 ### Question 3: pause semantics
 
@@ -147,14 +134,12 @@ A three-option question about what `/goal pause` should do to the current turn:
    let the current turn finish normally;
 - **C.**
    conditional pause:
-   abort only if Pi is still in the LLM generation
-  phase,
+   abort only if Pi is still in the LLM generation phase,
    otherwise let tools finish.
 
 Why it failed:
 
-The question assumed that a Pi extension command could abort an arbitrary
-in-flight agent turn.
+The question assumed that a Pi extension command could abort an arbitrary in-flight agent turn.
 The user corrected this:
 
 > A /goal pause ,
@@ -166,21 +151,19 @@ The user corrected this:
 > enforced.
 
 A Pi extension controls its own continuation policy,
- not the Pi runtime's turn
-lifecycle.
+not the Pi runtime's turn lifecycle.
 The only meaningful design choice for pause is whether and how the extension
 stops enqueuing its own follow-up messages.
 
 Correct behavior:
 Confirm what an extension can and cannot do before posing options.
 When the question is constrained by the Pi extension API,
- state that constraint
-up front and ask the design question within it.
+state that constraint up front and ask the design question within it.
 
 ### Termination of the session
 
 After the third failure,
- the user ended the grilling session:
+the user ended the grilling session:
 
 > So far,
 >  three questions,
@@ -193,8 +176,7 @@ This file is the result.
 
 ### Lessons
 
-Do not use Kimi to run grilling sessions on Pi extension designs without first
-verifying that the model understands:
+Do not use Kimi to run grilling sessions on Pi extension designs without first verifying that the model understands:
 
 - the actual command and tool semantics of the extension being replaced;
 - the boundary between extension policy and Pi runtime behavior;
@@ -203,5 +185,4 @@ verifying that the model understands:
    no "What do you think").
 
 If any of those are unclear,
- research the upstream source and the Pi extension
-lifecycle docs before asking the first question.
+research the upstream source and the Pi extension lifecycle docs before asking the first question.

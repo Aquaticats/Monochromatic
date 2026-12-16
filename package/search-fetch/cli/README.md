@@ -1,15 +1,14 @@
 # @monochromatic-dev/search-fetch-cli
 
 `search-fetch`:
-the terminal front door for the shared web search and fetch
-tools,
+the terminal front door for the shared web search and fetch tools,
 writing the shared tools' rendered text to stdout.
 
 ## Pi dependency trust
 
 PZH:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Why
@@ -18,8 +17,7 @@ The pi extension `@monochromatic-dev/search-fetch-pi-plugin` serves pi hosts and
 `@monochromatic-dev/search-fetch-mcp` serves MCP hosts.
 This package serves humans in a shell and agents invoking it through bash,
 with the identical behavior:
-DeepSeek-first search (maximum results with page content) with Exa and Linkup
-fallback,
+DeepSeek-first search (maximum results with page content) with Exa and Linkup fallback,
 `gh` CLI routing for mapped GitHub URLs,
 DeepSeek fetch before Linkup and Exa,
 the global host blocklist,
@@ -99,8 +97,7 @@ and the flag grammar is deliberately strict:
 
 Known flags feed the tolerant shared tool schema:
 `search-fetch fetch <url> --from-date ...` still fetches,
-and the shared tool layer warns about and strips the key its fetch schema does
-not accept,
+and the shared tool layer warns about and strips the key its fetch schema does not accept,
 exactly as it does for a host surface.
 
 ## Output
@@ -108,25 +105,22 @@ exactly as it does for a host surface.
 A data run writes only the shared tools' rendered text to stdout:
 JSONL result lines for provider responses shaped like `{"results":[...]}`,
 JSON or raw page markdown otherwise,
-always ending with the truncation notice naming the full-response temp path when
-truncated.
+always ending with the truncation notice naming the full-response temp path when truncated.
 There is no pretty mode and no `--json` flag.
 
-No `search-fetch://response/<id>` URIs and no `resource_link` blocks appear in
-CLI output;
+No `search-fetch://response/<id>` URIs and no `resource_link` blocks appear in CLI output;
 those are MCP transport features.
 The truncation notice and its temp path serve the same purpose here,
 and the temp file stays readable after the run.
 
-Diagnostics and warnings go to stderr through tagged `@monochromatic-dev/logger-core`
-loggers,
+Diagnostics and warnings go to stderr through tagged `@monochromatic-dev/logger-core` loggers,
 never interleaved with results.
 A failing run leaves stdout empty.
 
 ## Exit codes
 
 Exit codes and stream ownership are recorded once in
-[doc/decision/cli-output-and-exit-codes.md](../../doc/decision/cli-output-and-exit-codes.md):
+[doc/decision/cli-output-and-exit-codes.md](../../../doc/decision/cli-output-and-exit-codes.md):
 
 - `0`:
   success,
@@ -143,8 +137,7 @@ Exit codes and stream ownership are recorded once in
 `process.exitCode` is set explicitly only for the non-standard code `2`;
 `0` and `1` come from normal return and thrown errors.
 
-Argument parsing follows
-[doc/decision/cli-arg-validation.md](../../doc/decision/cli-arg-validation.md):
+Argument parsing follows [doc/decision/cli-arg-validation.md](../../../doc/decision/cli-arg-validation.md):
 `node:util` `parseArgs` in strict mode plus the shared Valibot tool specs.
 
 ## Configuration
@@ -154,10 +147,8 @@ Loads the same global config file as the pi extension
 which now holds only the blocklist.
 Provider keys come from `EXA_API_KEY`,
 `LINKUP_API_KEY`,
-and `DEEPSEEK_API_KEY` in
-the process environment,
-or from the repo's sops/age-encrypted `.env.local.json` through
-`@monochromatic-dev/env-local-json-core`.
+and `DEEPSEEK_API_KEY` in the process environment,
+or from the repo's sops/age-encrypted `.env.local.json` through `@monochromatic-dev/env-local-json-core`.
 The `pi-` prefixes in the config filename and in the `pi-search-fetch-response-`
 temp-dir prefix are historical and intentionally kept.
 
@@ -171,21 +162,18 @@ The reader locates the encrypted store in this order:
    the containing repository,
    or the filesystem root.
 
-Decryption needs `sops` on `PATH` and the age identity from the shared mise
-chain,
+Decryption needs `sops` on `PATH` and the age identity from the shared mise chain,
 which defaults to `~/.config/mise/age.txt`.
 The reader returns only keys the environment did not supply,
 and it never mutates `process.env`.
 
 When the store is unavailable,
-the command still runs the blocklist and
-GitHub-routed `web_fetch` through `gh`.
+the command still runs the blocklist and GitHub-routed `web_fetch` through `gh`.
 Calls that need a missing provider key fail with a value-free store diagnostic
 and exit 1.
 
 The old `exaApiKey` and `linkupApiKey` config fields are rejected.
-A config still carrying them raises `SearchFetchMigrationRequiredError` naming
-`mise run secrets:migrate`,
+A config still carrying them raises `SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`,
 reported as a configuration error on exit 2.
 
 ## Tests
@@ -198,8 +186,7 @@ stream separation,
 exit-status mapping,
 and truncation with its readable temp path.
 `src/params.unit.test.ts` covers the shared-schema validation gate.
-`src/bin.unit.test.ts` runs the built bin as a real process for the
-user-boundary cases:
+`src/bin.unit.test.ts` runs the built bin as a real process for the user-boundary cases:
 bare invocation,
 `--help`,
 `--version`,

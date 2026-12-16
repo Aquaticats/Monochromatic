@@ -22,8 +22,7 @@ The clear refusal the commands print now is at the end of this document.
 Read on 2026-11-11 in this checkout:
 
 - Node `v26.13.0` (`node --version`).
-- `node_modules/@types/node/child_process.d.ts:537-545` declares `CommonOptions.timeout`
-  with `@default 0`,
+- `node_modules/@types/node/child_process.d.ts:537-545` declares `CommonOptions.timeout` with `@default 0`,
   and `:515-529` declares `MessagingOptions.timeout`
   as "In milliseconds the maximum amount of time the process is allowed to run".
 
@@ -107,6 +106,5 @@ naming the option and the shortest and longest deadline it takes.
 `native:install` and `native:ts-checks` both use it,
 so neither can hand Node a `timeout` that is not a bound.
 
-Any other caller of `runGateCommand` that computes a bound from a command line
-must do the same,
+Any other caller of `runGateCommand` that computes a bound from a command line must do the same,
 because `runGateCommand` passes the value through unchanged.

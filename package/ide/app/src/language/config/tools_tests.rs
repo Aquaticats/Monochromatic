@@ -6,16 +6,39 @@
 
 use super::server_environment;
 use crate::language::{
-    config::{LanguageSetup, Languages, Unavailable},
-    launch::{LaunchRequest, ServerLaunch, launch_directly},
-    toolchain::{Failed, Provided, RETRY_AFTER, ToolchainRequest, ToolchainState},
+    config::{
+        LanguageSetup,
+        Languages,
+        Unavailable,
+    },
+    launch::{
+        LaunchRequest,
+        ServerLaunch,
+        launch_directly,
+    },
+    toolchain::{
+        Failed,
+        Provided,
+        RETRY_AFTER,
+        ToolchainRequest,
+        ToolchainState,
+    },
 };
 use std::{
-    cell::{Cell, RefCell},
+    cell::{
+        Cell,
+        RefCell,
+    },
     collections::HashMap,
     fs,
-    os::unix::fs::{PermissionsExt, symlink},
-    path::{Path, PathBuf},
+    os::unix::fs::{
+        PermissionsExt,
+        symlink,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
     time::Instant,
 };
 
@@ -84,13 +107,19 @@ fn project() -> (tempfile::TempDir, PathBuf) {
     return (directory, root);
 }
 
-fn tool(directory: &Path, name: &str) {
+fn tool(
+    directory: &Path,
+    name: &str,
+) {
     fs::create_dir_all(directory).expect("directory");
     fs::write(directory.join(name), "#!/bin/sh\n").expect("program");
     fs::set_permissions(directory.join(name), fs::Permissions::from_mode(0o755)).expect("mode");
 }
 
-fn provided(directories: &[&Path], warnings: &str) -> ToolchainState {
+fn provided(
+    directories: &[&Path],
+    warnings: &str,
+) -> ToolchainState {
     let mut owned: Vec<PathBuf> = Vec::new();
     for directory in directories {
         owned.push(directory.to_path_buf());
@@ -107,7 +136,10 @@ fn failed(message: &str) -> ToolchainState {
     });
 }
 
-fn missing_reason(languages: &Languages, server: &str) -> String {
+fn missing_reason(
+    languages: &Languages,
+    server: &str,
+) -> String {
     let Some(Unavailable::Missing(reason)) = languages.unavailable(server) else {
         panic!(
             "{server} was not reported missing: {:?}",
@@ -174,7 +206,7 @@ fn without_the_toolchain_the_lookup_and_its_message_are_what_they_were() {
 #[test]
 fn a_failure_falls_back_to_the_plain_lookup_and_is_told_to_the_reader() {
     let (_directory, root) = project();
-    answers(vec![failed("Error: toolchain.lock.json is unreadable")]);
+    answers(vec![failed("Error: chromapm.lock.json is unreadable")]);
     let languages = Languages::new(&root, setup()).expect("registry");
     // `sh` is on the plain PATH, so its server still starts.
     assert_eq!(languages.unavailable("sh-ls"), None);
@@ -184,7 +216,7 @@ fn a_failure_falls_back_to_the_plain_lookup_and_is_told_to_the_reader() {
     );
     let notice = languages.toolchain_advisory().join("\n");
     assert!(
-        notice.contains("the toolchain lookup said: Error: toolchain.lock.json is unreadable"),
+        notice.contains("the toolchain lookup said: Error: chromapm.lock.json is unreadable"),
         "{notice}"
     );
     assert!(notice.contains(&root.display().to_string()), "{notice}");

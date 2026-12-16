@@ -26,7 +26,7 @@
  * @example
  * Basic usage for testing array operations:
  * ```ts
- * import { array0to999 } from '@monochromatic-dev/test-fixture-data-sequence';
+ * import { array0to999 } from '@monochromatic-dev/test-fixture-data-sequence/array.0to999.ts';
  *
  * // Test array filtering
  * const evenNumbers = array0to999.filter(n => n % 2 === 0);
@@ -40,21 +40,21 @@
  * @example
  * Using for truthiness testing:
  * ```ts
- * import { array0to999 } from '@monochromatic-dev/test-fixture-data-sequence';
+ * import { array0to999 } from '@monochromatic-dev/test-fixture-data-sequence/array.0to999.ts';
  *
  * // Test all-truthy predicate (adds 1 to make 0 truthy)
  * const allTruthy = array0to999.every(n => n + 1);
  * console.log(allTruthy); // true
  *
- * // Test all-falsy predicate (subtracts 999 to make only 999 truthy)
- * const allFalsy = array0to999.every(n => n - 999);
- * console.log(allFalsy); // false
+ * // Test all-truthy predicate on shifted values (subtracts 999 to make only 999 falsy)
+ * const allTruthyShifted = array0to999.every(n => n - 999);
+ * console.log(allTruthyShifted); // false
  * ```
  *
  * @example
  * Performance testing scenarios:
  * ```ts
- * import { array0to999 } from '@monochromatic-dev/test-fixture-data-sequence';
+ * import { array0to999 } from '@monochromatic-dev/test-fixture-data-sequence/array.0to999.ts';
  *
  * // Benchmark different sorting implementations
  * const testData = [...array0to999].reverse();
@@ -65,7 +65,7 @@
  * // Test memory-intensive operations
  * const chunks = [];
  * for (let loopIndex = 0; loopIndex < array0to999.length; loopIndex += 100) {
- *   chunks.push(array0to999.slice(i, i + 100));
+ *   chunks.push(array0to999.slice(loopIndex, loopIndex + 100));
  * }
  * console.log(chunks.length); // 10 chunks of 100 elements each
  * ```

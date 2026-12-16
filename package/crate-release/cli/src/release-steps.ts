@@ -199,6 +199,9 @@ export function buildPublishDryRunTail(): readonly string[] {
 /**
  Arguments of `systemd-run` that run `cargo publish --dry-run` in a capped transient unit and wait for it.
 
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in any argument that
+ reaches cargo (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+
  @param unitName - unit name without the `.service` suffix
 
  @param workingDirectory - absolute directory of the crate
@@ -233,6 +236,7 @@ export function buildPublishDryRunArguments({
     '--user',
     `--unit=${unitName}`,
     '--collect',
+    '--expand-environment=no',
     '--wait',
     '--pipe',
     `--working-directory=${workingDirectory}`,

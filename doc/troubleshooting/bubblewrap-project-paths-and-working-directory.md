@@ -12,9 +12,8 @@ and a third showed up in the mount audit.
 With the adopted recipe
 (`--ro-bind / / --dev /dev --proc /proc --tmpfs /run --bind STATE/tmp /tmp --bind STATE STATE`),
 a project below `/tmp`,
- `/run` (for example `/run/media/<user>/...` or `/run/user/<uid>/...`),
- or `/dev/shm`
-does not exist inside the sandbox:
+`/run` (for example `/run/media/<user>/...` or `/run/user/<uid>/...`),
+or `/dev/shm` does not exist inside the sandbox:
 
 ```text
 # measured with /usr/bin/bwrap 0.12.0, project /tmp/ide-bind-project.KA4py7
@@ -23,7 +22,7 @@ sh: line 1: /tmp/ide-bind-project.KA4py7/written: No such file or directory
 ```
 
 A server started that way gets a root it cannot see and answers nothing,
- without an error naming the cause.
+without an error naming the cause.
 
 ### The server starts in the canonical directory, not Helix's `PWD` spelling
 
@@ -67,7 +66,7 @@ and failed the write with `Read-only file system`.
 
 bubblewrap clears the environment as soon as it parses the option
 (`bubblewrap.c` at tag `v0.12.0`,
- line 2476):
+line 2476):
 
 ```c
 // bubblewrap.c:2474 (v0.12.0)
@@ -88,7 +87,7 @@ and `getcwd` otherwise:
 ```
 
 After the mounts it changes into that directory if it exists inside,
- and then sets `PWD` itself:
+and then sets `PWD` itself:
 
 ```c
 // bubblewrap.c:3414 (v0.12.0)
@@ -108,7 +107,7 @@ The server therefore runs in the canonical spelling of the same directory,
 while its `initialize` root is Helix's spelling.
 The same line 3427 explains why a server sees `PWD` although the allowlist does not contain it
 (measured:
- `bwrap --unshare-user --ro-bind / / --dev /dev --proc /proc --clearenv -- /usr/bin/env` prints only `PWD=...`).
+`bwrap --unshare-user --ro-bind / / --dev /dev --proc /proc --clearenv -- /usr/bin/env` prints only `PWD=...`).
 
 ### `binfmt_misc` comes from the host's automount and stays unwritable
 
@@ -116,7 +115,7 @@ The host mounts `binfmt_misc` through a systemd automount below `/proc`;
 `--ro-bind / /` copies host mounts recursively and they propagate as `master:` peers,
 so the instance appears below the fresh `/proc` with the mount flag the host has.
 Its files belong to the host's root,
- which is unmapped inside (`nfsnobody`),
+which is unmapped inside (`nfsnobody`),
 so registration is refused:
 
 ```text
@@ -157,8 +156,7 @@ so registration is refused:
     state write lands in the host directory;
   - the full application path:
     `mise run //package/ide/app:inspect:language-confinement`
-    runs rust-analyzer and the TypeScript 7 server on projects below `/tmp` and `$XDG_RUNTIME_DIR`
-    with build-script,
+    runs rust-analyzer and the TypeScript 7 server on projects below `/tmp` and `$XDG_RUNTIME_DIR` with build-script,
      proc-macro,
      launcher,
      and escape probes.
@@ -215,8 +213,7 @@ so registration is refused:
   `gh search issues --repo containers/bubblewrap "PWD"`,
    `"cwd symlink"`,
    `"get_current_dir_name"`,
-   and `gh search prs ... "cwd"`
-  found nothing about `--clearenv` and the working directory.
+   and `gh search prs ... "cwd"` found nothing about `--clearenv` and the working directory.
 - Constraint 1,
    upstream's fault:
   no.

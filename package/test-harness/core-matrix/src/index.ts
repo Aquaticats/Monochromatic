@@ -53,12 +53,13 @@ export { librarySourceTexts, } from './library-source-text.ts';
 export type { LibrarySource, } from './library-source-text.ts';
 
 /**
- The read-only mount that lets any container resolve this checkout's installed packages, for every task in the
+ The read-only mounts that let any container resolve this checkout's installed packages, for every task in the
  repository that runs a JavaScript tool against the mounted checkout.
  */
 export {
   pnpmStoreDirectory,
   pnpmStoreMountArguments,
+  STORE_DIRECTORY_BELOW_CONTAINER_ROOT,
   STORE_DIRECTORY_FROM_HOME,
   STORE_DIRECTORY_VARIABLE,
 } from './pnpm-store-mount.ts';
@@ -112,21 +113,19 @@ export {
 export type { CachyosImageCliResult, } from './cachyos-image-cli.ts';
 
 /**
- The Rust toolchain `toolchain.lock.json` records, for container builds that install Rust themselves.
+ The Rust toolchain `chromapm.lock.json` records, for container builds that install Rust themselves.
  */
 export {
   LockedRustToolchainError,
   lockedRustToolchainFromText,
   readLockedRustToolchain,
   RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
-  TOOLCHAIN_LOCK_FILE_NAME,
 } from './locked-rust-toolchain.ts';
 
 /**
  Build arguments that hand the lock row of Zig or `cargo-about` to a container build that installs the tool itself.
  */
 export {
-  LOCK_FILE_NAME,
   LOCKED_BUILD_ARGUMENT_TOOLS,
   LockedToolBuildArgumentsError,
   lockedToolBuildArgumentsFromText,
@@ -152,3 +151,8 @@ export type {
   ContainerImageOptions,
   ImageLabelQuery,
 } from './container-image-rebuild-on-changed-inputs.ts';
+export {
+  LOCK_FILE_NAME,
+  NO_LOCK_IN_DIRECTORY,
+  readLockIn,
+} from './reading-the-lock-file.ts';

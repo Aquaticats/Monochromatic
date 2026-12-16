@@ -1,0 +1,112 @@
+apparmor_restrict_unprivileged_userns=0
+
+################ K0: gate bounds, apparmor=unconfined, unmask=ALL, no capability added
+== context: K0: gate bounds, apparmor=unconfined, unmask=ALL, no capability added
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=0
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+SUBSET_MOUNTED
+arm3 exit=0
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+FULL_MOUNTED
+arm5 exit=0
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ K0: gate bounds, apparmor=unconfined, unmask=ALL, no capability added container exit=0
+
+################ K5: K0 plus the engine own seccomp profile passed as a file
+== context: K5: K0 plus the engine own seccomp profile passed as a file
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=0
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+SUBSET_MOUNTED
+arm3 exit=0
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+FULL_MOUNTED
+arm5 exit=0
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ K5: K0 plus the engine own seccomp profile passed as a file container exit=0
+
+################ K6: gate bounds, apparmor=unconfined, unmask=/proc/sys, unmask=/proc/sysrq-trigger only
+== context: K6: gate bounds, apparmor=unconfined, unmask=/proc/sys, unmask=/proc/sysrq-trigger only
+kernel: 7.0.0-28-generic
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=0
+knob /proc/sys/kernel/unprivileged_userns_clone=1
+knob /proc/sys/user/max_user_namespaces=55373
+knob /proc/sys/kernel/yama/ptrace_scope=1
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm3 exit=32
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm5 exit=32
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196660k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ K6: gate bounds, apparmor=unconfined, unmask=/proc/sys, unmask=/proc/sysrq-trigger only container exit=0

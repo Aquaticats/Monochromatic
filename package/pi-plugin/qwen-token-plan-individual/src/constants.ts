@@ -16,9 +16,9 @@ import {
 
 /**
  Zero price rate the facts table serves.
- `ModelCost` in `@earendil-works/pi-ai` 1.5.2 requires four finite numbers and
+ `ModelCost` in `@earendil-works/pi-ai` 1.8.0 requires four finite numbers and
  carries no unknown marker,
- and every row of the builtin catalog
+ and every row of the installed builtin catalog
  (`dist/providers/data/qwen-token-plan-individual.json`)
  prices all four at zero,
  so the projection copies that acceptance.
@@ -32,7 +32,7 @@ export const QWEN_TOKEN_PLAN_COST_RATE_ZERO = 0;
 /**
  Display name pi shows for the route,
  kept byte-identical to the builtin provider's own
- (`@earendil-works/pi-ai` 1.5.2 `dist/providers/qwen-token-plan-individual.js`),
+ (`@earendil-works/pi-ai` 1.8.0 `dist/providers/qwen-token-plan-individual.js`),
  so the override changes the served catalog and nothing else on screen.
  */
 export const QWEN_TOKEN_PLAN_INDIVIDUAL_PROVIDER_NAME = 'Qwen Token Plan Individual';
@@ -40,11 +40,15 @@ export const QWEN_TOKEN_PLAN_INDIVIDUAL_PROVIDER_NAME = 'Qwen Token Plan Individ
 /**
  Chat endpoint base pi streams over,
  kept byte-identical to the builtin provider's own
- (`@earendil-works/pi-ai` 1.5.2 `dist/providers/qwen-token-plan-individual.js`)
+ (`@earendil-works/pi-ai` 1.8.0 `dist/providers/qwen-token-plan-individual.js`)
  and to the `baseUrl` every builtin model row carries.
+
+ Pi 1.8.0 moved this route to `token-plan.maas.qwencloudapi.com`; the market
+ host `token-plan.ap-southeast-1.maas.aliyuncs.com` this constant named until
+ 2026-12-04 was 1.5.2's base, and the listing core's live fetch moved first.
  */
 export const QWEN_TOKEN_PLAN_INDIVIDUAL_BASE_URL =
-  'https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1';
+  'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1';
 
 //endregion Provider identity
 
@@ -53,7 +57,7 @@ export const QWEN_TOKEN_PLAN_INDIVIDUAL_BASE_URL =
 /**
  Display name pi shows for the credential in status surfaces,
  kept byte-identical to the builtin provider's own
- (`@earendil-works/pi-ai` 1.5.2 `dist/providers/qwen-token-plan-individual.js`).
+ (`@earendil-works/pi-ai` 1.8.0 `dist/providers/qwen-token-plan-individual.js`).
  */
 export const QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_LABEL =
   'Qwen Token Plan Individual API key';
@@ -62,7 +66,7 @@ export const QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_LABEL =
  The builtin provider's own environment name,
  kept as the last credential home so an export written for the builtin keeps
  working under the override
- (`@earendil-works/pi-ai` 1.5.2 `dist/env-api-keys.js` maps this route to it).
+ (`@earendil-works/pi-ai` 1.8.0 `dist/env-api-keys.js` maps this route to it).
  */
 export const QWEN_TOKEN_PLAN_INDIVIDUAL_BUILTIN_CREDENTIAL_ENV =
   'QWEN_TOKEN_PLAN_API_KEY';

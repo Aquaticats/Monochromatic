@@ -1,24 +1,36 @@
 //! A save in progress is not shown:
-//!  an in-place save and a delete-then-rewrite reach the window only
-//! once finished,
+//!  an in-place save and a delete-then-rewrite reach the window only once finished,
 //!  as long as the writer pauses for less than the write-quiet period.
 //! An ignored measurement reports which pause lengths let a truncated file through.
 
 /// Shipped window setup and the bounded wait shared with the watch tests.
 use super::watch_tests::open;
 /// The production window and the bounded wait for startup state.
-use super::{AppWindow, render};
+use super::{
+    AppWindow,
+    render,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
-use crate::native::waiting_tests::{NAVIGATION_UNREACHED, Waiting};
+use crate::native::waiting_tests::{
+    NAVIGATION_UNREACHED,
+    Waiting,
+};
 /// Reading positions,
 ///  and the shipped write-wait intervals named in the measurement output.
 use ide_app::{
     document::ReadingPosition,
-    refresh_policy::{REREAD_GAP, WRITE_QUIET, WRITE_WAIT_LIMIT},
+    refresh_policy::{
+        REREAD_GAP,
+        WRITE_QUIET,
+        WRITE_WAIT_LIMIT,
+    },
 };
 /// Real headless timers drive the same refresh timers as the shipped event loop;
 /// `ComponentHandle` provides `hide` on the generated window.
-use slint::{ComponentHandle, platform::update_timers_and_animations};
+use slint::{
+    ComponentHandle,
+    platform::update_timers_and_animations,
+};
 /// What:
 ///  `OpenOptions` opens a file with chosen flags;
 ///  `Write` provides `write_all`;
@@ -36,10 +48,17 @@ use slint::{ComponentHandle, platform::update_timers_and_animations};
 /// const handle = openSync(path, 'w'); /* wait */ writeSync(handle, text); closeSync(handle);
 /// ```
 use std::{
-    fs::{self, File, OpenOptions},
+    fs::{
+        self,
+        File,
+        OpenOptions,
+    },
     io::Write,
     path::Path,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// Text on disk before each save,
@@ -59,7 +78,10 @@ pub(super) const NEW: &str = "I was a big cat, but now I am a human!\n";
 pub(super) const PAUSE: Duration = Duration::from_millis(40);
 
 /// Record the window's source text when it differs from every text recorded so far.
-fn note(window: &AppWindow, seen: &mut Vec<String>) {
+fn note(
+    window: &AppWindow,
+    seen: &mut Vec<String>,
+) {
     // What: `to_string` copies the toolkit string into an owned Rust `String`.
     // Why: The record outlives the next model update.
     //
@@ -75,7 +97,11 @@ fn note(window: &AppWindow, seen: &mut Vec<String>) {
 
 /// Run native timers for `span`,
 ///  recording every distinct source text the window shows.
-pub(super) fn watch_texts(window: &AppWindow, span: Duration, seen: &mut Vec<String>) {
+pub(super) fn watch_texts(
+    window: &AppWindow,
+    span: Duration,
+    seen: &mut Vec<String>,
+) {
     let start = Instant::now();
     // The time check comes first, so a stalled thread leaves the loop without running timers late.
     while start.elapsed() < span {
@@ -87,7 +113,11 @@ pub(super) fn watch_texts(window: &AppWindow, span: Duration, seen: &mut Vec<Str
 
 /// Run native timers until the window shows `target`,
 ///  recording every text shown on the way.
-pub(super) fn until_text(window: &AppWindow, target: &str, seen: &mut Vec<String>) {
+pub(super) fn until_text(
+    window: &AppWindow,
+    target: &str,
+    seen: &mut Vec<String>,
+) {
     let start = Instant::now();
     loop {
         update_timers_and_animations();
@@ -115,12 +145,14 @@ fn rest(window: &AppWindow) {
 ///  after a marker text,
 ///  waiting until the window shows each.
 /// The read that shows `OLD` restarts the 1 s sweep clock,
-///  so the save that follows within a few
-/// hundred milliseconds cannot coincide with a sweep read.
+///  so the save that follows within a few hundred milliseconds cannot coincide with a sweep read.
 /// This is setup,
 ///  so it waits with the 2 s bound;
 ///  the watch tests assert that a replace shows promptly.
-pub(super) fn baseline(window: &AppWindow, displayed: &Path) {
+pub(super) fn baseline(
+    window: &AppWindow,
+    displayed: &Path,
+) {
     for text in ["marker\n", OLD] {
         let staged = displayed.with_extension("tmp");
         fs::write(&staged, text).expect("staged baseline");
@@ -184,8 +216,7 @@ fn native_source_does_not_show_an_in_place_save_before_it_finishes() {
 /// A save that deletes the file and writes it again is shown only when the new file is finished:
 /// neither the missing file nor the empty new file replaces the displayed text.
 /// The new file is created after the missing file was read and the reread gap has passed,
-///  so only
-/// the write wait keeps the empty file from being read.
+///  so only the write wait keeps the empty file from being read.
 #[test]
 fn native_source_does_not_show_a_deleted_file_before_its_rewrite_finishes() {
     let fixture = crate::test_scratch::scratch().expect("disposable project");

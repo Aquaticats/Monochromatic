@@ -222,8 +222,7 @@ Larger CI machines consume the allowance faster.
 Before recurring paid execution,
 account plan,
 current usage,
-and applicable cap semantics
-must be inspectable so the proposed monthly allocation can fit the user's ceiling.
+and applicable cap semantics must be inspectable so the proposed monthly allocation can fit the user's ceiling.
 Published per-product limits do not yet prove an aggregate billing cap.
 The current browser connection could not inspect account settings;
 CLI authentication itself is verified.

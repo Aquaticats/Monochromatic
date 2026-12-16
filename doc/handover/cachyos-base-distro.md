@@ -1,19 +1,19 @@
 # CachyOS base distro migration
 
 Decision:
- `doc/decision/container-base-distro.md` and AGENTS.md rule `BXD` (`0cc8c31051`,
+`doc/decision/container-base-distro.md` and AGENTS.md rule `BXD` (`0cc8c31051`,
 2026-10-29).
 Containers start `FROM docker.io/cachyos/cachyos:latest`,
 unpinned;
- Alpine only on architectures CachyOS lacks.
+Alpine only on architectures CachyOS lacks.
 
 Owner follow-ups the same day:
- CPU-level ladder ("v4,
+CPU-level ladder ("v4,
 fallback to v3,
 and plain,
 and so on.")
 through `ARG CACHYOS_IMAGE`,
- and images that build shipped releases are split into a CachyOS dev image and a release image on the current base.
+and images that build shipped releases are split into a CachyOS dev image and a release image on the current base.
 
 ## In flight (2026-10-29)
 
@@ -131,8 +131,7 @@ through `ARG CACHYOS_IMAGE`,
   `21e72de5c0`,
   docs `ba5582e60c`):
    both print `music-player 0.1.13` on this host from the container path;
-  the container path of `run-quick`
-   also stopped ignoring its own `CARGO_TARGET_DIR` and LTO settings.
+  the container path of `run-quick` also stopped ignoring its own `CARGO_TARGET_DIR` and LTO settings.
 - `XDG_RUNTIME_DIR` tmpfs in container cargo runs (`26146d128a`):
   the three `unplayable_notification` tests pass.
 - `ui_lists_render_tests::a_search_result_title_wider_than_the_page_ends_in_an_ellipsis` fails on both images
@@ -141,7 +140,8 @@ through `ARG CACHYOS_IMAGE`,
   #1815.
 - Docs:
   `doc/troubleshooting/cachyos-container-binary-needs-newer-glibc-than-host.md`,
-   `doc/troubleshooting/cachyos-image-migration-package-differences.md` (`533ed23205`).
+   `doc/troubleshooting/cachyos-image-migration-package-differences.md` (`533ed23205`;
+  renamed on 2026-11-19 to `doc/troubleshooting/cachyos-image-package-and-tool-differences.md`).
 - `doc/decision/ide-releases.md` and `doc/runbook/release-the-ide.md` now name the Ubuntu 24.04 release image
    (monochromatic-ec,
   `8e843b1aa5`);
@@ -228,11 +228,9 @@ through `ARG CACHYOS_IMAGE`,
   that every p-map file with survivors had a stem-matching test,
   was also wrong:
    it was checked after the survivor agent had added `p-map-stop.unit.test.ts`,
-  and several p-map survivors
-   came from tests living under another stem (the agent's report lists them).
+  and several p-map survivors came from tests living under another stem (the agent's report lists them).
   Owner chose "Kill or justify all":
-  one subagent per package adds killing tests or justified
-   `mutation-test-disable` suppressions,
+  one subagent per package adds killing tests or justified `mutation-test-disable` suppressions,
   then reruns `test:mutation`
    (units `pmap-survivors-final`,
   `pmemoize-survivors-final`;
@@ -265,8 +263,7 @@ through `ARG CACHYOS_IMAGE`,
    no fork bug found.
   Gap:
   suppression directives work per line and mutation family,
-  so proofs for equivalent mutants also hide killable
-   ones on the same line (p-map ignored 58 to 114,
+  so proofs for equivalent mutants also hide killable ones on the same line (p-map ignored 58 to 114,
   p-memoize 9 to 11).
   Owner chose "Split lines in source":
   both agents resumed to isolate each proven-equivalent mutant on its own line
@@ -276,13 +273,11 @@ through `ARG CACHYOS_IMAGE`,
   p-memoize after that round:
   killed 149,
   survived 0,
-  ignored 7 (`b6f224be40` removed the decorator check and its
-   suppression;
+  ignored 7 (`b6f224be40` removed the decorator check and its suppression;
   `e179a0d72b` dropped an equality guard that hid killable mutants).
   Four older suppressions (`mimic-function.ts` 310/312/314,
   `p-memoize.ts:620`,
-  the `CACHE_DISABLED` description)
-   were inherited unverified;
+  the `CACHE_DISABLED` description) were inherited unverified;
   narrowed runs checked each.
   p-memoize final:
   killed 150,
@@ -312,8 +307,7 @@ through `ARG CACHYOS_IMAGE`,
   60 survived,
   16 timed out.
   Independent cross-check of the 83 against that run (`verify-final3.ts`,
-  `verify-final3.log` in
-   `~/temp/agent/mutation-survivors/p-map/`):
+  `verify-final3.log` in `~/temp/agent/mutation-survivors/p-map/`):
   61 survived or timed out without a directive (7 matched by hand
    because the report text embeds a directive comment),
   22 were killed.
@@ -340,8 +334,7 @@ through `ARG CACHYOS_IMAGE`,
    colons,
   spaces or newlines;
   malformed entries rejected with a diagnostic;
-  26 tests in
-   `enumerate.suppression.unit.test.ts`);
+  26 tests in `enumerate.suppression.unit.test.ts`);
   `c46c066470` narrows 16 p-map directives to the proven replacement.
   p-map final (unit `pmap-survivors-final4`):
   killed 301,
@@ -366,7 +359,7 @@ through `ARG CACHYOS_IMAGE`,
 ## music-player `run`: zigbuild adopted for now
 
 Owner adopted cargo-zigbuild "for now" for the `run` fallback (glibc 2.39) and asked for issue #1814 to replace it
- after a choosing-technology pass,
+after a choosing-technology pass,
 because Zig's upstream cannot take this project's issue reports.
 Declined for now:
 distrobox ("Must be podman"),
@@ -377,6 +370,6 @@ an Ubuntu 24.04 build image and running inside podman ("Neither").
 Release workflows (Ubuntu 24.04 glibc floor),
 the root `Dockerfile`,
 `mvm` default VM,
- `vm-builder` (`ucore-hci`),
+`vm-builder` (`ucore-hci`),
 `config/pnpr`,
 `music-player/desktop-app/Containerfile.alpine`.

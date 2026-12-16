@@ -1,0 +1,2599 @@
+{
+ "libraryFiles": 262,
+ "program": [
+  {
+   "user": "dependent-version-bump-check",
+   "file": "native/dependent_version/dependent_version_fixture_cases.rs",
+   "test": true,
+   "module": "dependent_version_policy",
+   "crate": "cli",
+   "path": "crate::dependent_version::dependent_version_policy"
+  },
+  {
+   "user": "dependent-version-bump-check",
+   "file": "native/dependent_version/dependent_version_fixture_cases.rs",
+   "test": true,
+   "module": "policy_trigger",
+   "crate": "cli",
+   "path": "crate::policy::policy_trigger::Trigger"
+  },
+  {
+   "user": "dependent-version-bump-check",
+   "file": "native/dependent_version/dependent_version_fixture_json.rs",
+   "test": true,
+   "module": "hexadecimal_of_bytes",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes"
+  },
+  {
+   "user": "dependent-version-bump-check",
+   "file": "native/dependent_version/dependent_version_fixture_output.rs",
+   "test": true,
+   "module": "dependent_version_policy",
+   "crate": "cli",
+   "path": "crate::dependent_version::dependent_version_policy::DependentFinding"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/a_panic_that_ends_one_item_tests.rs",
+   "test": true,
+   "module": "merge_second_pass",
+   "crate": "cli",
+   "path": "crate::merge::merge_second_pass::tests::await_it"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/a_panic_that_ends_one_item_tests.rs",
+   "test": true,
+   "module": "merge_second_pass",
+   "crate": "cli",
+   "path": "crate::merge::merge_second_pass::tests::await_it"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/a_panic_that_ends_one_item_tests.rs",
+   "test": true,
+   "module": "merge_second_pass",
+   "crate": "cli",
+   "path": "crate::merge::merge_second_pass::tests::await_it"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/a_panic_that_ends_one_item_tests.rs",
+   "test": true,
+   "module": "merge_second_pass",
+   "crate": "cli",
+   "path": "crate::merge::merge_second_pass::tests::await_it"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/blocking_job.rs",
+   "test": false,
+   "module": "panic_notice",
+   "crate": "cli",
+   "path": "crate::invocation::panic_notice::while_panics_are_expected"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/call_catching_panics_awaiting.rs",
+   "test": false,
+   "module": "panic_notice",
+   "crate": "cli",
+   "path": "crate::invocation::panic_notice::while_panics_are_expected"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/lazy_runtime_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::wait_until"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/lazy_runtime_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::wait_until"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/parallel_runner_on_the_runtime_awaiting_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/parallel_runner_on_the_runtime_awaiting_tests.rs",
+   "test": true,
+   "module": "transaction_git",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git::GitContext"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/parallel_runner_on_the_runtime_awaiting_tests.rs",
+   "test": true,
+   "module": "transaction_git",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git::GitRequest"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/parallel_runner_on_the_runtime_awaiting_tests.rs",
+   "test": true,
+   "module": "transaction_git",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git::GitRequest::new"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/parallel_runner_on_the_runtime_awaiting_tests.rs",
+   "test": true,
+   "module": "transaction_git_awaiting",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git_awaiting::run_git_awaiting"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/runtime_limits_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/runtime_limits_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/runtime_probe.rs",
+   "test": false,
+   "module": "test_only_switches",
+   "crate": "cli",
+   "path": "crate::foundation::test_only_switches::value_in"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/the_build_of_the_process_runtime.rs",
+   "test": false,
+   "module": "test_only_switches",
+   "crate": "cli",
+   "path": "crate::foundation::test_only_switches::text"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/the_build_of_the_process_runtime.rs",
+   "test": false,
+   "module": "panic_notice",
+   "crate": "cli",
+   "path": "crate::invocation::panic_notice::while_panics_are_expected"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/work_awaited_within_a_ceiling.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/foundation/work_awaited_within_a_ceiling.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holder_parsers.rs",
+   "test": false,
+   "module": "holder_scan_evidence",
+   "crate": "cli",
+   "path": "crate::lock::holder_scan_evidence::Holder"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holder_parsers.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::trim_javascript"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holder_parsers.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::decimal_attempt"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holder_parsers.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::trim_javascript"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holder_parsers.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::decimal_attempt"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holder_parsers.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::trim_javascript"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holders.rs",
+   "test": false,
+   "module": "holder_scan_evidence",
+   "crate": "cli",
+   "path": "crate::lock::holder_scan_evidence"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holders.rs",
+   "test": false,
+   "module": "proc_fd_holder_scan",
+   "crate": "cli",
+   "path": "crate::lock::proc_fd_holder_scan"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holders_tests.rs",
+   "test": true,
+   "module": "proc_fd_holder_scan",
+   "crate": "cli",
+   "path": "crate::lock::proc_fd_holder_scan"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holders_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/lock/index_lock_holders_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/captured_child_run_to_its_end_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/captured_child_run_to_its_end_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_through_a_pidfd_descriptor_limit_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_through_a_pidfd_descriptor_limit_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_through_a_pidfd_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+   "test": false,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::stop_push"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+   "test": false,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::STOP_GRACE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+   "test": false,
+   "module": "stopped_git_locks",
+   "crate": "cli",
+   "path": "crate::lock::stopped_git_locks::LockLedger::none"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+   "test": false,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+   "test": false,
+   "module": "scratch_step_stall_decided_once",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_stall_decided_once"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+   "test": false,
+   "module": "forwarding",
+   "crate": "cli",
+   "path": "crate::invocation::forwarding"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+   "test": false,
+   "module": "stopped_git_locks",
+   "crate": "cli",
+   "path": "crate::lock::stopped_git_locks::LockLedger"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+   "test": false,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::stop_push"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+   "test": false,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::stall_ceiling_of"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::take_the_window"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::take_the_window"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::take_the_window"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::take_the_window"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_awaited_until_it_exits_the_stop_or_the_ceiling_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window::plant_looks_that_cannot_be_made"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/child_waited_for_within_a_ceiling_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/descriptor_record_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/member_signalled_through_its_pidfd_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/open_file_of_a_descriptor.rs",
+   "test": false,
+   "module": "plain_file",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::plain_file::MOUNT_TABLE_LIMIT"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/open_file_of_a_descriptor.rs",
+   "test": false,
+   "module": "plain_file",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::plain_file::read_plain_text_at"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/open_file_of_a_descriptor.rs",
+   "test": false,
+   "module": "plain_file",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::plain_file::MOUNT_TABLE_LIMIT"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/open_file_of_a_descriptor_in_a_child_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/open_file_of_a_descriptor_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/output_capture_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/output_capture_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/output_capture_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/output_capture_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::while_test_lives"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/output_capture_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/output_capture_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_identity.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::trim_javascript"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_identity_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_start.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::trim_javascript"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_start.rs",
+   "test": false,
+   "module": "json_record",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::json_record::MAX_SAFE_INTEGER"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_start.rs",
+   "test": false,
+   "module": "js_text",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::js_text::trim_javascript"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_start_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_tree_other_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_tree_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_tree_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_tree_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_tree_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_tree_thread_child_lists.rs",
+   "test": false,
+   "module": "plain_file",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::plain_file::read_plain_text_at"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_use_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_use_tests.rs",
+   "test": true,
+   "module": "fs_btrfs_test_support",
+   "crate": "linux-file-and-disk-calls",
+   "path": "crate::subvolume::fs_btrfs_test_support::btrfs_fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_use_tests.rs",
+   "test": true,
+   "module": "fs_btrfs_ioctl",
+   "crate": "linux-file-and-disk-calls",
+   "path": "crate::subvolume::fs_btrfs_ioctl::subvolume_create_at"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/process_use_tests.rs",
+   "test": true,
+   "module": "fs_btrfs_ioctl",
+   "crate": "linux-file-and-disk-calls",
+   "path": "crate::subvolume::fs_btrfs_ioctl::subvolume_create_at"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/quiet_ledger.rs",
+   "test": false,
+   "module": "json_record",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::json_record::quote"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay.rs",
+   "test": false,
+   "module": "forwarding",
+   "crate": "cli",
+   "path": "crate::invocation::forwarding::ChildOutcome"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_child_published_to_the_handler.rs",
+   "test": false,
+   "module": "forwarding",
+   "crate": "cli",
+   "path": "crate::invocation::forwarding::ChildOutcome"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_child_published_to_the_handler.rs",
+   "test": false,
+   "module": "scratch_step_stall_decided_once",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_child_published_to_the_handler.rs",
+   "test": false,
+   "module": "forwarding",
+   "crate": "cli",
+   "path": "crate::invocation::forwarding::outcome_of"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_child_published_to_the_handler.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_child_published_to_the_handler.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_child_published_to_the_handler.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_child_published_to_the_handler.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_tests.rs",
+   "test": true,
+   "module": "service_client_interrupted",
+   "crate": "cli",
+   "path": "crate::service::service_client_interrupted::stop"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::REAL_GIT"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::repository"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_without_relay.rs",
+   "test": false,
+   "module": "forwarding",
+   "crate": "cli",
+   "path": "crate::invocation::forwarding::ChildOutcome"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/signal_relay_without_relay.rs",
+   "test": false,
+   "module": "forwarding",
+   "crate": "cli",
+   "path": "crate::invocation::forwarding::outcome_of"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/step_output_held_open_by_a_program_the_step_started.rs",
+   "test": false,
+   "module": "shown_so_it_cannot_rewrite_the_line",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::shown_so_it_cannot_rewrite_the_line"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/step_output_read_whole_through_pipes.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/step_output_read_whole_through_pipes_tests.rs",
+   "test": true,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/step_output_read_whole_through_pipes_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/step_output_read_whole_through_pipes_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/stop_waits_while_a_member_cannot_be_interrupted_tests.rs",
+   "test": true,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::STOP_GRACE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/stuck_children_reaped_when_the_kernel_lets_go_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/thread_quiet_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it.rs",
+   "test": false,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it.rs",
+   "test": false,
+   "module": "scratch_step_held_by_the_kernel",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_held_by_the_kernel::held_by_the_kernel_line"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it.rs",
+   "test": false,
+   "module": "scratch_step_held_by_the_kernel",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_held_by_the_kernel::HeldByTheKernel"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it_tests.rs",
+   "test": true,
+   "module": "native_commit_waiting_notice",
+   "crate": "cli",
+   "path": "crate::commit::native_commit_waiting_notice"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it_tests.rs",
+   "test": true,
+   "module": "scratch_step_look_below",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_look_below::the_controls_window"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it_tests.rs",
+   "test": true,
+   "module": "forwarding",
+   "crate": "cli",
+   "path": "crate::invocation::forwarding::ChildOutcome"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::SharedSink"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/wait_after_the_stop_saying_the_kernel_holds_it_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/waiting_for_a_step_the_kernel_holds.rs",
+   "test": false,
+   "module": "scratch_step_stall_decided_once",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/waiting_for_a_step_the_kernel_holds.rs",
+   "test": false,
+   "module": "scratch_step_held_by_the_kernel",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_held_by_the_kernel::a_stall_is_waited_for"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/process/waiting_for_a_step_the_kernel_holds.rs",
+   "test": false,
+   "module": "scratch_step_held_by_the_kernel",
+   "crate": "cli",
+   "path": "crate::commit::scratch_step_held_by_the_kernel::AStall"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_clock_marks_and_stopping.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_drop_time_measurement_tests.rs",
+   "test": true,
+   "module": "stopped_git_locks",
+   "crate": "cli",
+   "path": "crate::lock::stopped_git_locks::LockLedger"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_drop_time_measurement_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::OBJECT_STEP_CEILING"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_drop_time_measurement_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_drop_time_measurement_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_drop_time_measurement_tests.rs",
+   "test": true,
+   "module": "child_class",
+   "crate": "cli",
+   "path": "crate::push::child_class::CHILD_WAIT_VARIABLE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_drop_time_measurement_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_drop_time_measurement_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::git"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_run.rs",
+   "test": false,
+   "module": "lock_holder_records",
+   "crate": "cli",
+   "path": "crate::lock::lock_holder_records::note_child_started"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_run.rs",
+   "test": false,
+   "module": "transaction_git_request_and_reply_types",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_run.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "child_class",
+   "crate": "cli",
+   "path": "crate::push::child_class::ChildClass"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::OBJECT_STEP_CEILING"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "transaction_git",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git::watch_terms_of"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::SharedSink"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::SharedSink::default"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_one_shot_through_pipes_tests.rs",
+   "test": true,
+   "module": "child_class",
+   "crate": "cli",
+   "path": "crate::push::child_class::CHILD_WAIT_VARIABLE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime.rs",
+   "test": false,
+   "module": "lock_holder_records",
+   "crate": "cli",
+   "path": "crate::lock::lock_holder_records::note_child_started"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime_tests.rs",
+   "test": true,
+   "module": "transaction_git",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git::watch_terms_of"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime_tests.rs",
+   "test": true,
+   "module": "child_class",
+   "crate": "cli",
+   "path": "crate::push::child_class::ChildClass::Object"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::OBJECT_STEP_CEILING"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::OBJECT_STEP_CEILING"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::OBJECT_STEP_CEILING"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_output_watched_on_the_runtime_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::OBJECT_STEP_CEILING"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_signalling_only_the_child_that_was_started.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_signalling_only_the_child_that_was_started.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_task_loop_and_notice.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "child_class",
+   "crate": "cli",
+   "path": "crate::push::child_class"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::OBJECT_STEP_CEILING"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "transaction_git",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::while_test_lives"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::STOP_GRACE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::STOP_GRACE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::STOP_GRACE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/child_watch_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/push_progress.rs",
+   "test": false,
+   "module": "push_deadline_and_patience_settings",
+   "crate": "cli",
+   "path": "crate::push::push_deadline_and_patience_settings::push_deadline"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/push_progress.rs",
+   "test": false,
+   "module": "push_limit_held_for_an_ordering",
+   "crate": "cli",
+   "path": "crate::push::push_limit_held_for_an_ordering::limit_has_passed"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/push_progress.rs",
+   "test": false,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/push_progress_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/push_progress_tests.rs",
+   "test": true,
+   "module": "lfs_upload_explanations",
+   "crate": "cli",
+   "path": "crate::lfs::lfs_upload_explanations::stopped_upload_words"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/push_progress_tests.rs",
+   "test": true,
+   "module": "bounded_push",
+   "crate": "cli",
+   "path": "crate::push::bounded_push::PUSH_DEADLINE_VARIABLE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/start_retry.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::warn"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/wait_progress.rs",
+   "test": false,
+   "module": "push_deadline_and_patience_settings",
+   "crate": "cli",
+   "path": "crate::push::push_deadline_and_patience_settings::positive_seconds"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/wait_progress_tests.rs",
+   "test": true,
+   "module": "push_deadline_and_patience_settings",
+   "crate": "cli",
+   "path": "crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/wait_progress_tests.rs",
+   "test": true,
+   "module": "push_deadline_and_patience_settings",
+   "crate": "cli",
+   "path": "crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE"
+  },
+  {
+   "user": "starting-and-watching-programs",
+   "file": "native/push/wait_progress_tests.rs",
+   "test": true,
+   "module": "push_deadline_and_patience_settings",
+   "crate": "cli",
+   "path": "crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair.rs",
+   "test": false,
+   "module": "package_repair_relink_hand_over",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_relink_hand_over"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo.rs",
+   "test": false,
+   "module": "package_repair_prewarm",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_prewarm::PrewarmEntry"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_concurrent.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_concurrent.rs",
+   "test": false,
+   "module": "panic_notice",
+   "crate": "cli",
+   "path": "crate::invocation::panic_notice::while_panics_are_expected"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_jobs.rs",
+   "test": false,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_lock.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_lock_keeping_the_bytes.rs",
+   "test": false,
+   "module": "private_storage",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::private_storage"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_lock_names.rs",
+   "test": false,
+   "module": "path_bytes_in_records",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::path_bytes_in_records::hex_of_path"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_lock_never_replacing.rs",
+   "test": false,
+   "module": "rename_that_never_replaces",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::rename_that_never_replaces::rename_unsupported"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_lock_never_replacing.rs",
+   "test": false,
+   "module": "rename_that_never_replaces",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::rename_that_never_replaces::exchange"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_lock_never_replacing.rs",
+   "test": false,
+   "module": "rename_that_never_replaces",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::rename_that_never_replaces::exchange"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_lock_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_one_workspace.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_one_workspace.rs",
+   "test": false,
+   "module": "package_repair_prewarm",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_prewarm::PrewarmEntry"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_one_workspace.rs",
+   "test": false,
+   "module": "package_repair_prewarm_job",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_prewarm_job::stage_the_worktrees_own_state"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_one_workspace.rs",
+   "test": false,
+   "module": "package_repair_prewarm_job",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_prewarm_job::Staged"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_one_workspace.rs",
+   "test": false,
+   "module": "package_repair_prewarm_job",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_prewarm_job::Staged::Staged"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_one_workspace.rs",
+   "test": false,
+   "module": "package_repair_prewarm_job",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_prewarm_job::Staged::Nothing"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "the_git_facts_a_package_repair_is_given",
+   "crate": "cli",
+   "path": "crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::executable"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "package_repair_prewarm_job",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_prewarm_job::staging_of"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::executable"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::repository"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::git"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::git_context"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "the_git_facts_a_package_repair_is_given",
+   "crate": "cli",
+   "path": "crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_cargo_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command.rs",
+   "test": false,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command.rs",
+   "test": false,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::REPAIR_TOOL_START_CEILING"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_finding_the_program.rs",
+   "test": false,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::executable"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_words.rs",
+   "test": false,
+   "module": "standard_error_descriptor",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::standard_error_descriptor::StandardErrorDescriptor"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_command_words.rs",
+   "test": false,
+   "module": "wait_ceilings",
+   "crate": "cli",
+   "path": "crate::service::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_pnpm.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_pnpm.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_pnpm.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_pnpm_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::executable"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_pnpm_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_pnpm_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_request.rs",
+   "test": false,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_request.rs",
+   "test": false,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::read_from_the_process"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "service_work",
+   "crate": "cli",
+   "path": "crate::landing::service_work::work_directory"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "work_item",
+   "crate": "cli",
+   "path": "crate::landing::work_item"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::executable"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "transaction_git",
+   "crate": "cli",
+   "path": "crate::transaction::transaction_git::GitContext"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "the_git_facts_a_package_repair_is_given",
+   "crate": "cli",
+   "path": "crate::transaction::the_git_facts_a_package_repair_is_given::common_directory_awaiting"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "the_git_facts_a_package_repair_is_given",
+   "crate": "cli",
+   "path": "crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::REAL_GIT"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "add_timing",
+   "crate": "cli",
+   "path": "crate::worktree::add_timing::begin"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "worktree_copy_after_lock",
+   "crate": "cli",
+   "path": "crate::worktree_copying::worktree_copy_after_lock::note_the_steps_the_repair_measured"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "add_timing",
+   "crate": "cli",
+   "path": "crate::worktree::add_timing::finish"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tests.rs",
+   "test": true,
+   "module": "add_timing",
+   "crate": "cli",
+   "path": "crate::worktree::add_timing::ADD_TIMING_FILE"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_copy_removal.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_copy_removal.rs",
+   "test": false,
+   "module": "package_repair_relink_notice",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_relink_notice::git_dir_of_a_worktree"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_copy_removal.rs",
+   "test": false,
+   "module": "package_repair_relink_notice",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_relink_notice::record_notice"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_install.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_launcher_records.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_launcher_records.rs",
+   "test": false,
+   "module": "plain_file",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::plain_file::read_plain_file_through_links"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_names_and_bounds.rs",
+   "test": false,
+   "module": "plain_file",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::plain_file::SMALL_FILE_LIMIT"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_object_identity.rs",
+   "test": false,
+   "module": "diagnostic_log",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::diagnostic_log::debug"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_object_identity.rs",
+   "test": false,
+   "module": "plain_file",
+   "crate": "safe-file-saving",
+   "path": "crate::foundation::plain_file::read_plain_text_at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::executable"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_tests.rs",
+   "test": true,
+   "module": "start_directory",
+   "crate": "cli",
+   "path": "crate::foundation::start_directory::StartDirectory::at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::finished_within_at"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::spawn_owned"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_toolchain_tests.rs",
+   "test": true,
+   "module": "package_repair_relink_notice",
+   "crate": "cli",
+   "path": "crate::repair::package_repair_relink_notice::take_notices"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_touches_only_its_own_worktree_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tree_clone_placing.rs",
+   "test": false,
+   "module": "worktree_copy_stage",
+   "crate": "cli",
+   "path": "crate::worktree_copying::worktree_copy_stage::copy_file_exclusive"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/repair/package_repair_tree_clone_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support"
+  },
+  {
+   "user": "parallel-work-within-a-budget",
+   "file": "native/testing/parallel_test_support.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::wait_until"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/worktree/shell_quote_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::fixture"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/worktree/shell_quote_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::git"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/worktree/shell_quote_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::git"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/worktree/shell_quote_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::git"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/worktree/shell_quote_tests.rs",
+   "test": true,
+   "module": "test_support",
+   "crate": "cli",
+   "path": "crate::testing::test_support::remove"
+  },
+  {
+   "user": "fix-packages-after-copying-a-folder",
+   "file": "native/worktree/shell_quote_tests.rs",
+   "test": true,
+   "module": "hexadecimal_of_bytes",
+   "crate": "text-time-and-log-line-formats",
+   "path": "crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes"
+  }
+ ],
+ "unplaced": [
+  "native/process/captured_child_run_to_its_end_callers_tests.rs: crate::source_guard::source_scan_tests",
+  "native/repair/package_repair_toolchain_copy_removal.rs: crate::service_error",
+  "native/repair/package_repair_toolchain_copy_removal.rs: crate::service_error"
+ ],
+ "lifted": [
+  "disposable-test-folders",
+  "parallel-work-within-a-budget",
+  "dependent-version-bump-check",
+  "starting-and-watching-programs",
+  "fix-packages-after-copying-a-folder"
+ ],
+ "folded": [
+  "safe-file-saving",
+  "linux-file-and-disk-calls",
+  "text-time-and-log-line-formats",
+  "talking-to-the-systemd-user-manager"
+ ]
+}

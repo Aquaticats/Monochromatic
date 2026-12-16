@@ -2,28 +2,22 @@
 //!  and the kinds of decision.
 //!
 //! A decision is the shared service's answer for one track:
-//!  the constant linear gain to
-//! apply,
+//!  the constant linear gain to apply,
 //!  how it was reached (a short full scan,
 //!  a proportional probe with margin,
-//!  or a
-//! full exact scan),
+//!  or a full exact scan),
 //!  the peak it was based on,
 //!  and the track length.
-//!  The cache stores
-//! these;
+//!  The cache stores these;
 //!  playback applies the `gain`.
 
 /// What:
 ///      `#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub enum DecisionKind`.
-///  The
-///           three ways the policy reaches a gain.
-///  `Eq` is valid because the variants
-///           are plain tags.
+///  The three ways the policy reaches a gain.
+///  `Eq` is valid because the variants are plain tags.
 ///  Sibling shape:
 ///  a bool "exact or not";
-///  an enum keeps the
-///           three cases distinct for the cache and for debugging.
+///  an enum keeps the three cases distinct for the cache and for debugging.
 /// Why:
 ///       A reader (and the cache) must tell an exact decision from a probe estimate,
 ///           since only probe estimates carry the margin and can be improved by warming.
@@ -37,8 +31,7 @@ pub enum DecisionKind {
     /// What:
     ///      `ShortFullScan`.
     ///  The track was at or below the short-scan cutoff,
-    ///  so it
-    ///           was scanned in full;
+    ///  so it was scanned in full;
     ///  the peak and gain are exact.
     /// Why:
     ///       Short tracks are cheap to scan exactly,
@@ -52,12 +45,10 @@ pub enum DecisionKind {
     /// What:
     ///      `ProbeEstimate`.
     ///  A long track was probed at proportional coverage;
-    ///  the
-    ///           gain is from the sampled peak inflated by the fixed margin.
+    ///  the gain is from the sampled peak inflated by the fixed margin.
     /// Why:
     ///       This is the estimate that may be a little too quiet,
-    ///  and that background
-    ///           warming can later replace with an exact full scan.
+    ///  and that background warming can later replace with an exact full scan.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -67,13 +58,11 @@ pub enum DecisionKind {
     /// What:
     ///      `FullScanExact`.
     ///  A long track was scanned in full:
-    ///  either its duration
-    ///           was unknown so the policy could not probe,
+    ///  either its duration was unknown so the policy could not probe,
     ///  or warming upgraded it.
     /// Why:
     ///       An exact decision for a long track,
-    ///  strictly better evidence than a
-    ///           probe estimate for the same track.
+    ///  strictly better evidence than a probe estimate for the same track.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -84,13 +73,11 @@ pub enum DecisionKind {
 
 /// What:
 ///      `#[derive(Clone, Copy, Debug, PartialEq)] pub struct Decision`.
-///  The service's
-///           answer for one track:
+///  The service's answer for one track:
 ///  the gain to apply and the evidence behind it.
 /// Why:
 ///       Playback needs the gain;
-///  the cache needs the kind and peak to decide whether a
-///           later,
+///  the cache needs the kind and peak to decide whether a later,
 ///  better decision may replace it.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,8 +113,7 @@ pub struct Decision {
     /// What:
     ///      `pub measured_peak: f32`.
     ///  The peak the gain was computed from:
-    ///  the exact
-    ///           true peak for a full scan,
+    ///  the exact true peak for a full scan,
     ///  or the sampled peak for a probe.
     ///  `f32`
     ///           (sibling `f64`) to match the meter.
@@ -142,8 +128,7 @@ pub struct Decision {
     /// What:
     ///      `pub duration_secs: f64`.
     ///  The decoded track length.
-    ///  `f64` (sibling `f32`)
-    ///           for precision on long tracks.
+    ///  `f64` (sibling `f32`) for precision on long tracks.
     /// Why:
     ///       Stored for debugging and to recompute the branch under a policy change.
     ///

@@ -1,17 +1,55 @@
 # Codex Bash hook resource limits
 
+For `hook exited with code 127`,
+check the [missing limiter diagnosis](codex-hook-exit-127-missing-bash-limit.md) before installing the binary.
+
 ## Scope and environment
 
-Observed on Linux with cgroup v2,
-`codex-cli 0.162.1`,
-and nextest `0.9.148`.
-The local implementation is
-[`package/codex-plugin/bash-limit`](../../package/codex-plugin/bash-limit/README.md).
+The December repair used Linux cgroup v2 and `codex-cli 0.177.4`.
+The October reports used `codex-cli 0.162.1` and nextest `0.9.148`.
+The local implementation is [`package/codex-plugin/bash-limit`](../../package/codex-plugin/bash-limit/README.md).
 The [decision record](../decision/codex-shell-worker-limits.md) owns the accepted budgets and measurements.
 
 ## Native hook boundary
 
-### Increasing capacity without leaving the hook and kernel mismatched
+### Changing the active budget at 2026-12-13T09:49:21-05:00
+
+A stale budget blocks the next Bash command,
+including one meant to repair it.
+Use the [budget change procedure](../../package/codex-plugin/bash-limit/README.md#change-the-budget)
+from a separate terminal.
+The helper reads the user unit,
+checks the parent controls and compares `cpu.max` as a ratio.
+The [exit 127 incident](codex-hook-exit-127-missing-bash-limit.md) records the installed host tests.
+
+Codex checked the following in isolated CachyOS containers running systemd with a disposable user.
+
+- With the parent absent,
+  the documented restore commands started the slice from disk and created a writable child.
+  A repeat copy with `cp --update=none-fail` refused to replace an existing unit.
+- Editing the installed unit to use the October limits made `--initialize` return 2.
+  Running `--apply piwork3285273.slice` changed the live limits and verified them.
+  Returning to the current defaults worked the same way.
+  The helper refused an inactive slice and a separate active slice without a `codex` child.
+- `systemctl --user --runtime set-property` wrote per-unit files under the user's runtime directory.
+  They survived a user manager restart in the same container.
+  A fresh container with no runtime overrides loaded the edited file alone.
+  A deliberately different test budget produced `memory.max=6442450944`,
+  `memory.swap.max=134217728`,
+  `cpu.max=350000 100000` and `pids.max=1999` in both runs.
+- A one-byte swap limit became zero and the largest unsigned 64-bit task count became `max` in a control run.
+  The updated helper refused each case with exit 2 before changing any live value.
+  The page size came from `getconf PAGESIZE`.
+  The container's own resource ceilings remained in force during these checks.
+
+On the restored workstation,
+the child had no separate `pids.max`.
+The parent supplied the aggregate limit.
+Check for tighter limits in an existing child before attributing a failure to the parent.
+This is a non-final verification record.
+The test did not force memory exhaustion or reboot the workstation.
+
+### Increasing task capacity in the October installation
 
 On 2026-10-15 the user authorized 2048 tasks instead of 256.
 Changing only systemd caused the installed hook to reject every subsequent command,
@@ -22,35 +60,28 @@ including restoration:
 Codex worker limits: Worker control pids.max must be 256; restore the systemd slice configuration.
 ```
 
-The baseline `package/codex-plugin/bash-limit/src/limits.rs:32` required the exact pair
-`("pids.max", "256")`;
-commit `561ac46f20` changes that pair to `("pids.max", "2048")`.
-The check remains exact;
-the increase does not disable enforcement.
+The baseline `package/codex-plugin/bash-limit/src/limits.rs:32` required `("pids.max", "256")`.
+Commit `561ac46f20` changed that pair to `("pids.max", "2048")`.
+The check stayed exact after the increase.
 
 The existing `codex` child also had `pids.max=256`.
 Raising its parent alone therefore left command descendants capped at 256 tasks.
-Both live controls now report 2048,
-and the persistent slice definition records `TasksMax=2048`.
-The native tests pass five cases,
-including changed-control rejection;
-Clippy passes.
-The installed hook accepts subsequent real shell commands without changing their trust definition.
+Both controls then reported 2048,
+and the persistent slice definition recorded `TasksMax=2048`.
+The native tests passed five cases,
+including changed-control rejection.
+Clippy passed.
+The installed hook accepted subsequent shell calls with the existing trust definition.
 The 4 GiB memory cap,
-zero swap,
-and 200% CPU quota remain intact.
+zero swap and 200% CPU quota stayed in place until the December update.
 
 The recovery first restored the parent through the file-edit interface,
 which is outside the shell hook.
 The coordinated update then rebuilt and tested the helper and installed it with the matching kernel limit.
 The recovery script retained the old helper and restored the original bound if compilation or verification failed.
-Do not raise a checked kernel value in one tool call and defer updating the corresponding helper to another call.
-That intermediate mismatch prevents the next shell command from running.
-
-This is a local configuration coordination issue,
-not an upstream Codex defect.
-No upstream report is proposed;
-the maintained helper owns both the check and its diagnostic.
+This was a local configuration issue.
+The maintained helper now reads the installed unit and checks the running values against it.
+No upstream report is proposed.
 
 ### Original host contract
 
@@ -61,8 +92,7 @@ Source inspected:
 `codex-rs/core/src/tools/handlers/unified_exec/exec_command.rs`,
 functions `pre_tool_use_payload` and `with_updated_hook_input`.
 
-The [official hook documentation](https://learn.chatgpt.com/docs/hooks)
-describes command rewrites,
+The [official hook documentation](https://learn.chatgpt.com/docs/hooks) describes command rewrites,
 blocking exit status 2,
 and exact-definition trust.
 The host fixture in `tests/native_host.rs` independently exercises this boundary.
@@ -271,13 +301,10 @@ and its TypeScript workers held 38 and 102 threads.
 The enclosing slice retained `pids.max=256` and reported the cumulative counter `pids.events: max 60`.
 These observations are consistent with task pressure;
 they do not identify the failing allocation or establish an upstream defect.
-The earlier new-reference history fanout incident in
-[`cli-git-tag-push-eagain.md`](cli-git-tag-push-eagain.md)
-is not established as this incident's cause.
+The evidence does not establish [new-reference history fanout](cli-git-tag-push-eagain.md) as this incident's cause.
 
 The lint process was deliberately terminated with `SIGTERM`.
-The wrapper reported
-`[task-oxlint] failed to execute oxlint: Command was terminated with SIGTERM`.
+The wrapper reported `[task-oxlint] failed to execute oxlint: Command was terminated with SIGTERM`.
 That run is incomplete verification,
 not a passed check or proof of a hung linter.
 The slice then reported 23 tasks.
@@ -293,12 +320,12 @@ the interrupted invocation supplies no completed lint evidence.
 The explicit manifest eventually covered all 319 files with unchanged final source hashes.
 Completed groups and individual-file invocations reported 14,477 warnings and 495 errors in total.
 An individual invocation of `src/source-contribution-test-fixture.ts` reported
-`Finished in 396.2s on 1 file with 486 rules using 1 threads.`
+`Finished in 396.2s on 1 file with 486 rules using 1 threads.`.
 It produced 49 warnings and no errors.
 This establishes completed failing coverage,
 not a passed package check.
-The complete logs and source hashes are retained under
-`~/temp/agent/pi-lint-groups-20261014-zO6k2A/`.
+The logs and source hashes were saved under `~/temp/agent/pi-lint-groups-20261014-zO6k2A/`.
+That temporary directory was absent at 2026-12-13T09:51:39-05:00.
 
 A trial `GOMAXPROCS=2` invocation observed eight threads in the active TypeScript worker,
 compared with 38 in the earlier snapshot.
@@ -339,6 +366,9 @@ and 7,064 inside `reachableValueSources`.
 The identified verification child was deliberately stopped with its formatter output retained.
 The log is `${HOME}/temp/agent/pi-contribution-fixture-format-20261014.log`;
 the profile is `pi-fixture-format-20261014.cpuprofile` in the same scratch directory.
+
+Note 2026-12-15T17:54:59-05:00:
+Neither file was present in `${HOME}/temp/agent` when checked on 2026-12-15.
 
 Commit `a07329f154` separates the fixture into original-reference construction,
 run composition,

@@ -224,9 +224,9 @@ async function readCompletedChild(
  
  @param parentSessionId - session identifier of calling session
  
- @param consume - whether to rename matched files to `.reported`. Use `true`
-   from reliable delivery hooks (UserPromptSubmit, Stop), `false` from
-   best-effort hooks (PreToolUse, PostToolUse, etc.).
+ @param consume - whether to rename matched files to `.reported`. All delivery
+   hooks pass `true`; `false` is reserved for diagnostic or observability reads
+   that leave the file for a consuming hook.
  
  @returns combined context string, or {@link NOTHING_TO_REPORT} if nothing to report
  

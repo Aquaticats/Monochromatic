@@ -88,8 +88,7 @@ Successful export,
 build authorization,
 and a subsequent registry request remain distinct assertions.
 
-The [GitHub Actions integration][github-builds] requires a project trust relationship for its
-recommended OIDC route.
+The [GitHub Actions integration][github-builds] requires a project trust relationship for its recommended OIDC route.
 That is a different credential contract from the native job injection.
 This follow-up does not create a GitHub trust relationship or qualify the GitHub OIDC route.
 
@@ -108,8 +107,7 @@ Only `CreateBuild`,
 `GetBuildKitConnection`,
 `ReportBuildHealth`,
 `ReportStatusStream`,
-and `FinishBuild`
-may reach `https://api.depot.dev`.
+and `FinishBuild` may reach `https://api.depot.dev`.
 The relay admits one creation containing the exact owned project identifier and requires its authorization
 header to match the injected job credential.
 Project,
@@ -133,8 +131,7 @@ Local preflight at `2026-10-18T14:45:16.436Z` retained these controls:
   not Depot infrastructure.
 - A network-disabled,
   mount-free `2 CPU`,
-  `2 GiB` container executed the copied first-party queue consumer
-  under the exact retained Node `24.22.0` image.
+  `2 GiB` container executed the copied first-party queue consumer under the exact retained Node `24.22.0` image.
   FIFO execution,
   clearing,
   rejection,
@@ -203,8 +200,7 @@ The original `profile.json` records actual `x64`,
 two available CPUs,
 `8336855040` memory bytes,
 and an injected token with no alternative Depot credential.
-The missing-token command exited one with
-`missing API token, please run depot login`.
+The missing-token command exited one with `missing API token, please run depot login`.
 The positive ordinary CLI request then obtained `200` responses for one `CreateBuild`,
 BuildKit connection lookup,
 health/status reporting,
@@ -337,10 +333,8 @@ and every referenced configuration/layer blob with `200`.
 Authorization was removed on cross-origin redirects;
 no signed URL or credential value is published.
 
-The saved index is
-`sha256:6af2ea8c461c034d875f805cc973972b7e2977ca324690be65f9133db30f5469`.
-Its runnable AMD64 manifest is
-`sha256:003e7caae307e87f0e77b8ab77e9e08518aa35449fcd77e96e448f3758582c0d`.
+The saved index is `sha256:6af2ea8c461c034d875f805cc973972b7e2977ca324690be65f9133db30f5469`.
+Its runnable AMD64 manifest is `sha256:003e7caae307e87f0e77b8ab77e9e08518aa35449fcd77e96e448f3758582c0d`.
 The native consumer and independent local verifier checked every descriptor's byte count and SHA-256,
 the decompressed runnable layer's configuration `diff_id`,
 and the exact frozen first-party source bytes.

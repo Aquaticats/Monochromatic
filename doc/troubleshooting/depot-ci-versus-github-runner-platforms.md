@@ -1,5 +1,9 @@
 # Depot's 2026-10-17 product documentation distinguishes CI sandboxes from native GitHub runners
 
+Note 2026-12-15T17:54:59-05:00:
+This file is a running ledger of the Depot CI and GitHub runner incidents observed on 2026-10-17 and 2026-10-18;
+each incident section below records its own observations and its own upstream-filing outcome.
+
 ## Symptom
 
 The evaluation summary said macOS and Windows required another provider.
@@ -46,7 +50,7 @@ These are documentation and retained-placement checks.
 Actual Depot native-runner execution is separate follow-up work.
 An empty repository runner listing is not a failure proof for ephemeral runners.
 
-## Verified correction and tradeoff
+## Verified correction
 
 Describe the orchestrator and compute provider separately.
 Depot can supply Windows and macOS compute through GitHub Actions;
@@ -66,20 +70,6 @@ also explains that unrecognized labels become Depot Ubuntu.
 
 The prior conclusion that the existing compute-provider split was necessary is withdrawn.
 The original trial placement remains a historical fact.
-
-## Upstream filing decision
-
-1.  No upstream fault is established:
-    the product documentation distinguishes these services.
-2.  No upstream implementation change is required to correct this report.
-3.  Native GitHub runner use is documented;
-    repository compatibility still needs execution evidence.
-4.  Contribution acceptance was not evaluated because no upstream defect is alleged.
-5.  No upstream fix expectation is asserted.
-6.  No upstream prototype is needed for our product-scope error.
-
-There is nothing to file upstream.
-The correction belongs in this repository's report and execution ledger.
 
 ## Current GitHub runner KVM observation contradicts deployed troubleshooting
 
@@ -203,8 +193,7 @@ no upstream fault is assigned to an unidentified writer.
 
 ## Corrected actual GitHub guest lifecycle
 
-The corrected [eighth control][github-kvm-group-replay]
-at `64d6a666e63e4773ee56666148ae9c8ba371877a`
+The corrected [eighth control][github-kvm-group-replay] at `64d6a666e63e4773ee56666148ae9c8ba371877a`
 restores the original workspace prerequisites and passes the actual frozen `mvm` owner.
 The child retains UID/GID `1001`,
 adds actual device group `993` and makes no group-database change.
@@ -216,20 +205,20 @@ and a 51-byte host shared-directory CLI push/pull roundtrip matches
 This does not independently prove guest payload visibility or guest writes.
 The 2026-10-18 independent receipt review found that the harness only creates a guest directory,
 then pushes and pulls the same shared-host filename.
-Frozen `package/mvm/cli/src/file-transfer.ts:282` copies the input into `sharedHostPath`:
+Frozen `package/mvm/cli/src/file-transfer.ts:293` copies the input into `sharedHostPath`:
 
 ```typescript
-// package/mvm/cli/src/file-transfer.ts:282
+// package/mvm/cli/src/file-transfer.ts:293
 await copyFile(
   hostPath,
   sharedHostPath,
 );
 ```
 
-Its pull path reads that host file at `package/mvm/cli/src/file-transfer.ts:409`:
+Its pull path reads that host file at `package/mvm/cli/src/file-transfer.ts:418`:
 
 ```typescript
-// package/mvm/cli/src/file-transfer.ts:409
+// package/mvm/cli/src/file-transfer.ts:418
 const content = await readFile(sharedHostPath,);
 ```
 
@@ -239,8 +228,7 @@ guest payload read/transformation/write needs its separate consumer.
 
 Cleanup finds no private domain,
 both owned daemon PIDs exited and the error list is empty.
-The [public sequence receipt][mvm-sequence-evidence]
-retains all eight original ZIPs:
+The [public sequence receipt][mvm-sequence-evidence] retains all eight original ZIPs:
 the native failed and successful attempts,
 the paired initial standard/Depot GitHub jobs and the four standard-GitHub diagnostic jobs.
 GitHub hashes match the advertised API digests;
@@ -262,6 +250,20 @@ The separate all-provider four-CPU equivalent proxy is USD 0.1238.
 These are interval-based planning quantities,
 not an invoice or measured billable VM lifetime.
 Historical admission reservations remain preserved separately.
+
+## Upstream filing decision for the product-scope correction
+
+1.  No upstream fault is established:
+    the product documentation distinguishes these services.
+2.  No upstream implementation change is required to correct this report.
+3.  Native GitHub runner use is documented;
+    repository compatibility still needs execution evidence.
+4.  Contribution acceptance was not evaluated because no upstream defect is alleged.
+5.  No upstream fix expectation is asserted.
+6.  No upstream prototype is needed for our product-scope error.
+
+There is nothing to file upstream.
+The correction belongs in this repository's report and execution ledger.
 
 [gha-kvm-doc]: https://depot.dev/docs/github-actions/troubleshooting
 [gha-kvm-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/39104064329

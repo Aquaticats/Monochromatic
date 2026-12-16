@@ -16,8 +16,8 @@ See the confounds section for what the comparison cannot support.
 
 A turn ends with a well-formed report whose final sentence announces the next action.
 Observed final sentences,
- verbatim,
- each immediately followed by the user typing `Continue.`:
+verbatim,
+each immediately followed by the user typing `Continue.`:
 
 - `Next: fixture and test, then the sweep with pre-registered reading criteria.`
 - `Next: implement #118, with the directory-candidate guard I traced beforehand.`
@@ -29,7 +29,7 @@ Observed final sentences,
 The last of those states in the present tense that the work is underway,
 then emits `end_turn` without starting it.
 Of the Opus 5 cases,
- all but one announce future work in the closing region of the message.
+all but one announce future work in the closing region of the message.
 
 ## Measurement
 
@@ -37,13 +37,12 @@ Source:
 93 session transcripts under `~/.claude/projects`,
 covering 2026-07-05 to 2026-08-06,
 474 human-typed turns.
-A turn counts as a restart nudge when a human-typed message under 200 characters
-asks the agent to resume (`continue`,
- `go on`,
- `keep going`,
- `are you working`,
- `you stopped`,
- and similar).
+A turn counts as a restart nudge when a human-typed message under 200 characters asks the agent to resume (`continue`,
+`go on`,
+`keep going`,
+`are you working`,
+`you stopped`,
+and similar).
 Model attribution comes from the `message.model` field of the assistant turn preceding the nudge.
 
 Two counting bases appear in this document and they do not agree,
@@ -51,7 +50,7 @@ so every figure names which one it uses.
 Model-attributed counting keeps only the human turns whose preceding assistant turn ran the named model.
 Whole-session counting keeps every human turn in the transcript.
 Sessions switch models,
- so the same session yields different totals:
+so the same session yields different totals:
 the longest Opus 5 session is 43 turns with 15 nudges model-attributed,
 and 50 turns with 16 nudges whole-session.
 Figures in this section are model-attributed.
@@ -90,7 +89,7 @@ This is a descriptive difference between two populations,
 not an isolated model effect.
 
 Session-level spread,
- which rules out a single unrepresentative session.
+which rules out a single unrepresentative session.
 A session counts for a model when any human turn in it was attributed to that model,
 so a session running several models counts for each and the totals overlap:
 
@@ -106,14 +105,14 @@ so a session running several models counts for each and the totals overlap:
 
 Session length alone does not explain the rate.
 The two longest Fable 5 sessions,
- 51 and 50 human turns,
+51 and 50 human turns,
 ran at 8% and 0%.
 The longest Opus 4.8 session,
- 62 turns,
- ran at 6%.
+62 turns,
+ran at 6%.
 Both long Opus 5 sessions,
- 43 and 14 turns,
- ran at 35% and 29% independently.
+43 and 14 turns,
+ran at 35% and 29% independently.
 Session length and task shape are distinct,
 and the confounds section shows the long sessions differ in shape,
 so this comparison bounds session length as an explanation without isolating the model.
@@ -128,8 +127,7 @@ Task shape,
 which contaminates the denominator directly.
 The metric is nudges divided by human turns,
 so a session where the user only types `continue` approaches 100% by construction,
-while a session carrying substantive direction approaches 0%
-even if the model stops early just as often.
+while a session carrying substantive direction approaches 0% even if the model stops early just as often.
 The populations differ exactly this way.
 Median length of the non-nudge human turns:
 
@@ -141,7 +139,7 @@ so the comparison is not a selected subset:
    33 characters,
    with turns like `finish the migration` and `Let's split the model.`
 - `claude-opus-5`,
-   15-turn session:
+   14-turn session:
    75 characters
 - `claude-opus-4-8`,
    62-turn session:
@@ -158,7 +156,7 @@ so the comparison is not a selected subset:
 
 Session sizes here are model-attributed.
 The gap between the bases is large for the second Opus 5 session,
-which is 15 turns model-attributed and 82 whole-session,
+which is 14 turns model-attributed and 82 whole-session,
 so these sessions were heavily multi-model
 and the medians describe the model-attributed slice rather than the session as a whole.
 
@@ -182,10 +180,9 @@ What the corpus does support:
 the failure shape is real and reproducible,
 it is concentrated in queue-shaped work,
 and it persisted across every corrective this repository applied.
-An unconfounded rate comparison between models
-would need the same task shape,
- period,
- and instructions on both arms,
+An unconfounded rate comparison between models would need the same task shape,
+period,
+and instructions on both arms,
 which this corpus does not contain.
 
 ## What was ruled out
@@ -215,8 +212,7 @@ Counting only turns whose entire text is some spelling of `continue`,
 a stricter set than the restart-nudge definition used elsewhere,
 Opus 5 drew 16 of them and 13 came after that commit.
 An earlier revision said 15 and 12,
-which mixed a snapshot taken before the corpus was pinned
-with a nudge set that also admitted `go ahead`.
+which mixed a snapshot taken before the corpus was pinned with a nudge set that also admitted `go ahead`.
 
 Reactive automation:
 on 2026-07-29 the user reported having configured an automatic `continue` send.
@@ -225,15 +221,15 @@ Nudges continued afterward on 07-30 and 08-06.
 Hook friction:
 upstream issue 84007 hypothesizes that governance gates bias the agent toward safe turn endings.
 The same Stop hook,
- `ccsr`,
- was active across every model in this corpus,
+`ccsr`,
+was active across every model in this corpus,
 including the Fable 5 sessions measured at 3.4%,
 so gate friction does not account for the difference here.
 
 ## Upstream reports
 
 Two independent reporters,
- neither of them this repository's user:
+neither of them this repository's user:
 
 - `anthropics/claude-code` issue 84007,
    opened 2026-08-05,
@@ -247,8 +243,8 @@ Two independent reporters,
   against version 2.1.219.
 
 A third report,
- issue 69415,
- covers `API Error: Connection closed mid-response`.
+issue 69415,
+covers `API Error: Connection closed mid-response`.
 That is a distinct failure.
 In this corpus it accounts for the `<synthetic>` model rows,
 where the transcript records a truncated response rather than a completed turn.
@@ -257,12 +253,11 @@ where the transcript records a truncated response rather than a completed turn.
 
 The Stop hook is the repository's existing enforcement point,
 `ccsr`,
- from `package/claude-code-plugin/stop-reminder`,
-whose handler lives in
-`package/claude-code-plugin/source/src/handler/stop-reminder/index.ts`.
+from `package/claude-code-plugin/stop-reminder`,
+whose handler lives in `package/claude-code-plugin/source/src/handler/stop-reminder/index.ts`.
 It already blocks stops for hedging language,
- uncited categorical dismissals,
- and trailing questions.
+uncited categorical dismissals,
+and trailing questions.
 
 Measured hook behavior across the corpus:
 67 blocking events,
@@ -273,8 +268,8 @@ The handler returned `{}` unconditionally when `stop_hook_active` was set.
 
 The three turns carrying two blocks are not evidence that the hook re-armed.
 This repository runs two Stop hooks,
- `ccsr` and `cctt`,
- plus goal blocks,
+`ccsr` and `cctt`,
+plus goal blocks,
 so two blocks in one turn is more readily two hooks than one hook firing twice.
 
 ### Measured on a throwaway
@@ -287,8 +282,7 @@ that logged its input and blocked unconditionally up to a self-imposed cap of 15
 Both runs behaved identically:
 
 - The CLI dispatched the Stop hook 9 times,
-   then ended the turn
-  despite the ninth response being another block.
+   then ended the turn despite the ninth response being another block.
 - `stop_hook_active` was `false` on the first dispatch and `true` on all 8 after.
   It never cleared.
   Honoring it therefore caps forced continuation at exactly one,
@@ -296,9 +290,9 @@ Both runs behaved identically:
   which is not a fixed number.
 
 A third run,
- of the shipped handler rather than a minimal probe,
+of the shipped handler rather than a minimal probe,
 ended after 17 dispatches,
- all of them forced continuations.
+all of them forced continuations.
 So 9 is not a Claude Code constant.
 
 A fourth run refines the claim.
@@ -309,13 +303,12 @@ and stopped only because the probe's own cap fired.
 
 Claude Code does have a cap.
 `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` is present in the 2.1.224 binary,
-alongside the override message
-`A hook blocked the turn from ending`.
+alongside the override message `A hook blocked the turn from ending`.
 An earlier revision of this document concluded no cap existed,
 on the strength of the 31-dispatch run alone.
 
 The cap bounds an idle loop,
- not a busy one.
+not a busy one.
 The runs overridden at 9 produced no tool calls and repeated a one-word reply;
 the run that reached 31 worked on every continuation.
 So a hook that keeps a busy agent blocked is not bounded by the platform,
@@ -325,15 +318,15 @@ which is why the depth guard stays even though the platform cap exists.
 
 The `Stop` input carried exactly these keys:
 `background_tasks`,
- `cwd`,
- `hook_event_name`,
- `last_assistant_message`,
+`cwd`,
+`hook_event_name`,
+`last_assistant_message`,
 `permission_mode`,
- `prompt_id`,
- `session_crons`,
- `session_id`,
+`prompt_id`,
+`session_crons`,
+`session_id`,
 `stop_hook_active`,
- `transcript_path`.
+`transcript_path`.
 
 ### Undocumented Stop fields
 
@@ -358,15 +351,13 @@ while a backgrounded shell command ran:
 
 A `status` of `running` is the only reliable way a Stop hook can tell
 that the session is waiting on something another turn cannot advance.
-Without it the hook has no way to distinguish
-an agent that stopped early from one that stopped because it is blocked,
+Without it the hook has no way to distinguish an agent that stopped early from one that stopped because it is blocked,
 which is exactly the confusion that produced the eleven-turn incident.
 
 `session_crons` is an empty array when no scheduled jobs exist;
 its populated shape is unmeasured.
 
-Both are now declared in
-`package/claude-code-plugin/hook-type/src/events-agent.ts`.
+Both are now declared in `package/claude-code-plugin/hook-type/src/events-agent.ts`.
 The published reference also lists `effort` among the common fields,
 which was absent from every payload observed here.
 The published hook reference lists `effort` among the common fields;
@@ -383,13 +374,13 @@ this repository's own hook now emits Stop feedback on every turn.
 The corpus contains 94 Stop-hook feedback records on the main branch.
 Only 67 carry a `hook_blocking_error` attachment;
 the remaining 27 are goal-condition blocks,
- described in the goal feature section.
+described in the goal feature section.
 
 A block counts as a rescue when the forced continuation issues at least one tool call
 before the next stop boundary,
 where the boundary is the next human turn,
- the next block,
- or end of session.
+the next block,
+or end of session.
 
 Pooling every block hides the difference that matters,
 so the figures are given by block type.
@@ -419,8 +410,8 @@ Split by what did the blocking:
   and 10% were followed by a nudge anyway.
 
 Restricted to `claude-opus-5`,
- 49 blocks,
- the same split is sharper:
+49 blocks,
+the same split is sharper:
 
 - Goal-condition blocks,
    27:
@@ -442,7 +433,7 @@ The one-shot guard is therefore not the main bottleneck,
 though it is not irrelevant either.
 A single block puts the agent back to work in the large majority of cases,
 and on the closest analogue,
- Opus 5 text-detector blocks,
+Opus 5 text-detector blocks,
 roughly one block in five produced no tool call
 and roughly one in four was followed by a nudge regardless.
 So bounded progress-rearmed re-blocking would recover something,
@@ -460,18 +451,16 @@ and was left standing when the pooled rate was disaggregated.
 Claude Code's goal feature was active in one session,
 where it produced 27 Stop blocks.
 Its feedback text keys on exactly the failure shape described here,
-for example
-`The assistant explicitly states 'Remaining: #105, #109, ...'`.
+for example `The assistant explicitly states 'Remaining: #105, #109, ...'`.
 
 Per block it performs better than the phrase detectors:
 all 27 issued tool calls,
- state-changing calls,
- and task-state changes,
+state-changing calls,
+and task-state changes,
 and none was immediately followed by a nudge.
 
 It did not prevent the session from needing nudges.
-The session where it ran took 16 restart nudges across its 50 human turns
-despite 27 goal blocks.
+The session where it ran took 16 restart nudges across its 50 human turns despite 27 goal blocks.
 
 An earlier revision of this document compared that against
 a 26.9% average over the Opus 5 sessions without the feature.
@@ -516,8 +505,7 @@ The user rejected the measurement-first options recorded here:
 no model comparison,
 no broad adoption of the goal feature,
 and not the `loop` skill.
-The stated reason is that the goal feature and `loop`
-are both model-mediated,
+The stated reason is that the goal feature and `loop` are both model-mediated,
 since the model decides whether to invoke them
 or whether a stated condition is satisfied,
 so they inherit the failure they are meant to correct.
@@ -535,11 +523,11 @@ Off by default since 2026-09-25 at the user's request.
 The user reports that `claude-opus-5-5` does not end turns on announced-but-undone work,
 so the forced-continuation reason had become a distraction.
 `MONOCHROMATIC_STOP_AUTO_CONTINUE` is now an opt-in switch:
- `on`,
- `1`,
- `true`,
- or `yes` enables it,
- and any other value or none leaves it off.
+`on`,
+`1`,
+`true`,
+or `yes` enables it,
+and any other value or none leaves it off.
 The response-quality detectors in the same `ccsr` hook stay active.
 
 ### What this does not achieve
@@ -550,7 +538,7 @@ and the gap is structural rather than a tuning problem.
 
 A Stop hook extends the current turn.
 When the chain ends,
- at the depth limit or because the agent stopped producing work,
+at the depth limit or because the agent stopped producing work,
 the session idles waiting for the user exactly as before.
 So the mechanism converts one user turn into many agent turns;
 it does not remove the need for the next user turn.
@@ -562,10 +550,9 @@ No hook can close that gap.
 All 16 hook events fire in reaction to something already happening,
 and every output field they carry
 (`decision`,
- `reason`,
- `additionalContext`,
- `systemMessage`)
-modifies the turn in progress.
+`reason`,
+`additionalContext`,
+`systemMessage`) modifies the turn in progress.
 None starts a turn.
 The `prompt` field in `UserPromptSubmit` is input describing a prompt the user already submitted,
 not an output that creates one.
@@ -580,8 +567,8 @@ Its subsequent firings are scheduled by the harness rather than chosen by the mo
 so the rejection applies to starting the loop and not to sustaining it.
 
 **Decision,
- 2026-08-07:
- the gap is accepted and will not be closed.**
+2026-08-07:
+the gap is accepted and will not be closed.**
 The measured problem was 33.8% of Opus 5 turns needing a nudge,
 and that cost is now absorbed inside each turn.
 What remains is one prompt per chain end,
@@ -605,7 +592,7 @@ the hook forced eleven turns that each restated the same blocker,
 until Claude Code's cap overrode it.
 
 Three releases now apply,
- each read from state rather than from the response text
+each read from state rather than from the response text
 and none asking the agent whether it considers itself finished:
 
 - A background task is running,
@@ -621,8 +608,7 @@ and none asking the agent whether it considers itself finished:
    22%.
   The sample is small,
   so that argues against pushing twice rather than establishing a rate.
-  The accepted cost is that an agent answering a block with another announcement
-  is released,
+  The accepted cost is that an agent answering a block with another announcement is released,
    which is the original failure slipping through;
   the other two releases do not have that weakness
   and cover the cases this one was added for.
@@ -635,8 +621,7 @@ The block reason also routes a decision-blocked agent to `AskUserQuestion`.
 That tool waits for the user,
 so it is the one exit that gets the agent what stopping was reaching for,
 and the hook has nothing to refuse.
-This reframes the mechanism from forbidding a stop
-to naming the right tool for what the agent wanted.
+This reframes the mechanism from forbidding a stop to naming the right tool for what the agent wanted.
 
 ### Bounding
 
@@ -664,9 +649,8 @@ both found by exercising the built hook rather than by unit tests:
   so no test touches process state.
 
 The cost falls on every session,
- not only queue-shaped ones.
-A turn that genuinely had nothing left to do
-now receives forced continuations up to the depth limit,
+not only queue-shaped ones.
+A turn that genuinely had nothing left to do now receives forced continuations up to the depth limit,
 including on short question-and-answer turns.
 Before the depth guard existed the ceiling was whatever the agent's own idleness produced,
 which is what the 17-block figure below measures;
@@ -701,7 +685,7 @@ Yield therefore fell to zero once the session's unexamined surface was exhausted
 after roughly a dozen blocks on an unusually deep backlog of unverified assertions.
 
 Read carefully,
- because this cuts both ways.
+because this cuts both ways.
 The mechanism worked far better here than the disposable probe suggested,
 and the reason is that this session had genuine unexamined surface:
 a long analysis whose figures had been asserted from memory rather than re-derived.
@@ -731,14 +715,12 @@ A self-referential block produces work that is genuine,
 committed,
 and caused entirely by the blocking,
 so it is indistinguishable from real yield by any measure taken from commits.
-An agent recording its own forced-continuation statistics
-will therefore find fresh work at every block forever,
+An agent recording its own forced-continuation statistics will therefore find fresh work at every block forever,
 and each fix will look justified.
 
 Counting was stopped at block 14 for this reason,
 and the figures here are deliberately not maintained.
-Anyone evaluating a stop-blocking mechanism on commit counts
-should exclude commits that only update the evaluation.
+Anyone evaluating a stop-blocking mechanism on commit counts should exclude commits that only update the evaluation.
 
 ## Remediation options considered
 
@@ -751,7 +733,7 @@ and each carries its disposition.
 No option here had an established effect on this failure.
 The model comparison is confounded,
 and the one state-based mechanism actually deployed,
- the goal feature,
+the goal feature,
 rescued every stop it caught while its session still needed 16 nudges.
 The ranking below weighed expected value against implementation cost,
 not proven results.
@@ -773,8 +755,7 @@ so where a bullet leans on that comparison the lean is noted rather than silentl
 - **Rejected.**
    Route long queue-shaped sessions to `claude-fable-5`,
   run as a deliberate comparison rather than adopted as a fix.
-  Ranked below the goal experiment because it costs capability on the hard analysis work
-  these sessions consist of,
+  Ranked below the goal experiment because it costs capability on the hard analysis work these sessions consist of,
   where the goal experiment costs nothing.
   Ranked above building a detector because it is still only a measurement,
   and the corpus lacks exactly this comparison at matched task shape and period.
@@ -802,8 +783,7 @@ so where a bullet leans on that comparison the lean is noted rather than silentl
   written to a sidecar keyed by `session_id`,
   than to reconstruct by replaying the transcript on every stop.
   The handler is currently synchronous,
-  but `HookHandler` in
-  `package/claude-code-plugin/source/src/runtime/handler-runtime.ts`
+  but `HookHandler` in `package/claude-code-plugin/source/src/runtime/handler-runtime.ts`
   already admits a promise-returning handler.
   Trailing-question handling must keep precedence,
   since the existing detector treats a trailing question as itself an invalid stop.
@@ -866,8 +846,7 @@ not committed).
 ### Design
 
 One question with six situations (five until 2026-10-19) replaces a shared question,
-because a three-way split could not separate waiting
-on background work from announcing a next step.
+because a three-way split could not separate waiting on background work from announcing a next step.
 The action for each label follows rules this repository already states:
 
 - `announces_own_next_step`:
@@ -980,8 +959,7 @@ Handler code logs at `debug` (stderr) or `warn`.
 ### False block, 2026-10-19
 
 A stop ending "I'll verify its report and rerun the gates,
-then land it before verifying the tall-window fix" was blocked
-with the resume-now reason while a subagent was running.
+then land it before verifying the tall-window fix" was blocked with the resume-now reason while a subagent was running.
 The verdict log (`~/.local/state/monochromatic/stop-reminder/verdicts.jsonl`,
 record at 02:06:12 UTC) shows Luna labelled it
 `announces_own_next_step` at 0.95 with `waits_on_background_work` at 0.02.
@@ -990,25 +968,21 @@ The next stop,
 restated the blocker and was released at 0.99,
 so the cost was one wasted continuation.
 The cause is that Luna reads only the last reply and the criterion said "with nothing external blocking it",
-which the
-message did not contradict on its face.
+which the message did not contradict on its face.
 
 Of the three blocks in the log at that point,
 one was a genuine early stop (0.99,
-"Next I'm continuing the queue with
-the template cleanup"),
+"Next I'm continuing the queue with the template cleanup"),
 one was this false block,
 and one (0.64 `waits_on_user`,
-a message that only offered a veto)
-was borderline.
+a message that only offered a veto) was borderline.
 
 Fix:
 the criteria now say an announced step "does not depend on any running agent,
 command,
 build,
-or report" and that
-a background wait includes "steps it will take only after they report".
-Measured on the 44 logged stops plus the 63-stop unbiased sample (108 messages),
+or report" and that a background wait includes "steps it will take only after they report".
+Measured on the 44 logged stops plus the 63-stop unbiased sample (107 messages),
 run to run identical across six repeats:
 
 - This stop:
@@ -1093,14 +1067,12 @@ Measured and rejected:
    Of 37 messages under 200 characters,
   29 were background waits,
   and "Still waiting."
-  with nothing running is the
-   failure the check exists to catch.
+  with nothing running is the failure the check exists to catch.
 - Turns with no tool call (25 stops,
   2 blocks),
   turns that used `AskUserQuestion` (87 stops,
   5 blocks,
-  6%
-   against 11% overall),
+  6% against 11% overall),
   and a last tool of `AskUserQuestion` (3 stops,
   1 block).
    The rates do not separate and the counts are too small to justify a skip.
@@ -1128,8 +1100,7 @@ all things the agent could act on itself.
 The verdict log (record at 16:48:30 UTC,
 session `55e550ef`) shows `work_closed` at 0.66 and `pauses_for_handoff` at 0.29.
 Rerunning the exact message from the session transcript reproduced those numbers,
-so the miss is not a transcription
-artifact.
+so the miss is not a transcription artifact.
 The cause is that `announces_own_next_step` asks for a stated next action,
 and this message announced none;
 it named work and stopped.
@@ -1148,14 +1119,12 @@ Three fixes were measured on the 457 to 459 5.5 stops in the corpus (a stop is b
   because one label then absorbed both.
 - A separate label `leaves_open_work`,
   announce wording unchanged:
-  the missed stop reads 0.94 to 0.99 depending on the
-   other criteria wording,
+  the missed stop reads 0.94 to 0.99 depending on the other criteria wording,
   blocks go from 49 to 79 (34 added,
   4 removed).
    Chosen.
 - The new label plus a rewritten `work_closed` ("names nothing further the agent could do itself"):
-  the missed stop
-   reads 0.99 and the corpus gives 11 `leaves_open_work` blocks,
+  the missed stop reads 0.99 and the corpus gives 11 `leaves_open_work` blocks,
   against 10 without the rewrite.
    Rejected:
   the rewrite buys one more block and changes a criterion that was not at fault.
@@ -1167,14 +1136,12 @@ Keep working?",
 "You've named work to do,
 so just do them",
 "Please eager commit",
-"Are your bg tasks and
-agents stuck?"),
+"Are your bg tasks and agents stuck?"),
 and the other 3 do not say either way.
 The 4 blocks it removed sit near the cutoff (0.60 to 0.70 before,
 0.37 to 0.56 after).
 The three handoff stops in the log ("you can shut down",
-open items recorded) stay `pauses_for_handoff`
-at 0.82 to 0.93,
+open items recorded) stay `pauses_for_handoff` at 0.82 to 0.93,
 so the new label does not take them.
 
 Side effect,
@@ -1186,8 +1153,7 @@ Reading them,
 most are real waits on the user (a sudo authorization,
 batch approvals,
 form pastes),
-which the block
-policy already covers,
+which the block policy already covers,
 but the 0.60 cutoff was set under five labels and is now applied to six;
 see #1772.
 The new label's precision against a human label is unmeasured.
@@ -1199,34 +1165,29 @@ lint,
 and the unit test are running in the background" was blocked with the reason
 that no background task was running.
 The verdict log (record at 00:51:37 UTC,
-session `0eae2765`) shows `waits_on_background_work` at 0.63 and an empty
-`backgroundTasks` list.
+session `0eae2765`) shows `waits_on_background_work` at 0.63 and an empty `backgroundTasks` list.
 The transcript explains the empty list.
 The type-check task started at 00:51:31,
 its completion notification entered Claude Code's input queue at 00:51:36.452,
 the final message was written at 00:51:36.725,
 the hook ran at 00:51:37.2,
-and the notification was delivered at
-00:51:39.
+and the notification was delivered at 00:51:39.
 The agent was right that it was waiting,
 and the Stop event no longer listed the task because it had just finished.
 This answers part of the "Not yet known" question below:
 `background_tasks` lists running tasks only,
-so it is empty
-in the moment between a task ending and its notification being delivered.
+so it is empty in the moment between a task ending and its notification being delivered.
 
 The transcript records the queue as `queue-operation` records (`enqueue`,
 `dequeue`,
 `remove`,
 `popAll`).
 The hook now replays them and treats a queued `<task-notification>` as a wake that is already certain:
-the stop is
-released without a Luna request and logged as skipped with the detail `a task notification is queued`.
+the stop is released without a Luna request and logged as skipped with the detail `a task notification is queued`.
 Replaying has two measured pitfalls.
 Of the 46 transcripts that hold queue records,
 31 notifications were never removed,
-26 of them with at least 100
-lines after;
+26 of them with at least 100 lines after;
 counting them would release every later stop of such a session.
 Resetting the replayed queue at each tool result fixed that,
 because Claude Code absorbs queued input into the next
@@ -1239,25 +1200,21 @@ because a
 `dequeue` takes the head of the queue and a stale prompt ahead of the notification made it take the wrong one.
 
 Measured on the 5,260 assistant records that hold only prose,
-in the transcripts under 200 MB (four larger files
-skipped;
+in the transcripts under 200 MB (four larger files skipped;
 the corpus grew while this was measured,
 so only the rates compare):
 201 are flagged,
 and 188 of them (94%) had a notification delivered within 40 lines after.
 That proxy undercounts,
 since a notification absorbed into the next tool result leaves no delivery record,
-and
-assistant text is often followed by tool calls in the same turn,
+and assistant text is often followed by tool calls in the same turn,
 which is not a stop.
 Two of the 13 without a nearby delivery were read:
 one was prose followed by tool calls,
-the other was a session-limit
-message with three notifications still queued.
+the other was a session-limit message with three notifications still queued.
 The other 11 were not examined.
 Against the real false block the built bundle releases it,
-and the same transcript with the one `enqueue` line removed
-reproduces the original block,
+and the same transcript with the one `enqueue` line removed reproduces the original block,
 so the change is what releases it.
 
 Limits:
@@ -1266,8 +1223,7 @@ Limits:
    If it changes,
   the check finds nothing and the hook behaves as before,
   which is the old false block,
-  not a new
-   failure.
+  not a new failure.
 - Whether the `enqueue` record is already on disk when the hook starts is not verified.
    The timestamps say it was written 0.8 s before the hook ran;
   the bundle check replayed the file afterward.
@@ -1290,8 +1246,7 @@ Two separate causes:
   `likely`,
   `could be`) and no phrase for an admitted gap.
 - `stripQuotedStrings` treats a single quote as a delimiter,
-  so on a line with two contractions it deleted the text
-   between them.
+  so on a line with two contractions it deleted the text between them.
    In the report,
   `workflow's ... didn't` removed 121 characters of the "Release cache" line,
   hedge included.
@@ -1300,8 +1255,7 @@ Two separate causes:
 
 Changes:
 an "admitted gaps" group of phrases in `uncertainty-phrases.ts`,
-and a fold of in-word apostrophes to
-`U+2019` before quote stripping,
+and a fold of in-word apostrophes to `U+2019` before quote stripping,
 with `findUncertainty` folding curly apostrophes back so one ASCII entry matches both.
 A quote mark after a space or at the edge of the text still opens a quoted string.
 
@@ -1319,8 +1273,7 @@ which revealed `likely`,
 `i suspect` and `not sure` that contractions had hidden.
 No stop that the old code flagged is lost.
 The built hook blocks the saved report with `uncertain language ("i didn't check")`,
-passes a plain
-"I haven't deleted anything",
+passes a plain "I haven't deleted anything",
 and still passes inside a blocked chain.
 
 A first list also held the bare adjectives `untested` and `unverified`.
@@ -1331,14 +1284,12 @@ and by my reading of the snippets about half described a thing
 so they were removed.
 That reading is not a labelled sample.
 A few kept hits are also not gaps ("I did not run anything or change anything else"),
-and several are gaps the agent
-cannot close (a check that needs the user's consent);
+and several are gaps the agent cannot close (a check that needs the user's consent);
 the reminder lets the agent say so and continue.
 
 Owner decision on the same day:
 Luna may also be used to detect uncertainty,
-since a phrase list cannot catch every
-wording;
+since a phrase list cannot catch every wording;
 the phrase list is the fix for this case.
 Not built.
 A Luna uncertainty label would need its own corpus calibration (see #1772) and a decision on whether it replaces or
@@ -1351,8 +1302,7 @@ The owner pasted a Slint IDE report (session `55e550ef`,
 "I didn't try to remove it,
 and I didn't measure the capture-to-file lag",
 "Unexplained:
-why a slice list set inside a
-frame isn't shown",
+why a slice list set inside a frame isn't shown",
 "Test gap:
 there is no regression test".
 The owner's reply was "Unexplained?
@@ -1361,15 +1311,13 @@ Just do it."
 The verdict log has the stop:
 Luna read it and gave `work_closed` 0.48,
 below the 0.60 cutoff,
-and the phrase list had
-no entry for "measure" or "try",
+and the phrase list had no entry for "measure" or "try",
 so nothing blocked.
 The owner also said a second miss happened in the same session around 10:00 the next morning.
 
 What I found for that second one,
 by reading the transcript and the verdict log (timestamps in the log are UTC,
-four
-hours ahead of local time):
+four hours ahead of local time):
 
 - The 10:29:37 message ("I suspect the pointer rested over no character ... I haven't shown that") was blocked on
   `"i suspect"` (transcript records 64655 to 64657),
@@ -1378,16 +1326,14 @@ hours ahead of local time):
   10:30:44 and 10:31:04,
   came inside that blocked chain.
   `stopRemindersDecision` turns the phrase detectors off while `stop_hook_active` is true,
-  and Claude Code never
-  clears it for the rest of the turn,
+  and Claude Code never clears it for the rest of the turn,
   so they ran no phrase check at all.
   Luna was still asked:
   `work_closed` for the first,
   `waits_on_user` at 0.59 for the second,
   0.01 under the cutoff.
 - The 10:31 message listed "Popup screenshots:
-  I checked the 14 hover popups from the log only" and "Hover
-  limitation ... I left it unfixed".
+  I checked the 14 hover popups from the log only" and "Hover limitation ... I left it unfixed".
   No phrase would catch "from the log only",
   so extending the list cannot cover it.
 - I did not confirm that the owner meant the 10:31 message.
@@ -1406,33 +1352,27 @@ first-person gaps for `measure`,
 Measured on 1,200 stops under 200 MB,
 against the list as it stood:
 169 already flagged;
-the candidates would flag 67
-more if every candidate were added,
+the candidates would flag 67 more if every candidate were added,
 39 of those from `still open`,
 which I left out.
 Of the kept phrases about 15 stops are newly flagged,
-and every snippet I read was the agent's own gap ("I haven't
-measured the net effect on collisions",
+and every snippet I read was the agent's own gap ("I haven't measured the net effect on collisions",
 "I haven't looked into it",
 "I did not rerun scoped mutation").
 The bare adjectives `unexplained` and `unmeasured` were left out for the reason `untested` was:
-the snippets
-mostly describe a thing ("an unexplained abnormality"),
+the snippets mostly describe a thing ("an unexplained abnormality"),
 not the agent's own gap.
 The built hook blocks the 23:11 report on `"i didn't measure"` when `stop_hook_active` is false,
-and passes "I tried the
-build and it passed".
+and passes "I tried the build and it passed".
 The real 23:11 stop came after a first block in its turn,
 and the log of that day does not record the flag,
-so whether
-this fix covers that exact stop in production depends on a chain gate that was not yet in question.
+so whether this fix covers that exact stop in production depends on a chain gate that was not yet in question.
 
 The chain gate is not the lever for the 10:31 stop,
 and the paragraph that called it an owner decision is withdrawn.
 Luna was asked inside the chain and scored `waits_on_user` at 0.59.
 A block on that label routes the agent to `AskUserQuestion`,
-and the owner's reply to that stop was to do it
-themselves.
+and the owner's reply to that stop was to do it themselves.
 Phrases cannot reach "from the log only" either.
 
 ### Purpose measured against the owner's nudges, 2026-10-25
@@ -1442,21 +1382,18 @@ so the question of what the hook is for was not open.
 `package/claude-code-plugin/stop-reminder/README.md` says the hook "can optionally refuse a stop whenever pushing
 could plausibly help",
 and the measurement section of this document counts a restart nudge:
-a human-typed message that
-asks the agent to resume.
+a human-typed message that asks the agent to resume.
 I read that as:
 the owner should not have to type the nudge ("Continue.",
 "You didn't check,
 so check.",
-"Just do
-it.").
+"Just do it.").
 The owner asked for research before deciding Luna's input and block rule,
 so I measured against that signal.
 
 Method.
 Each of the 956 Luna verdicts in the log (9 sessions,
-2026-10-18 to 2026-10-25) was matched to its stop in the
-transcript,
+2026-10-18 to 2026-10-25) was matched to its stop in the transcript,
 and the next record was classified.
 All 956 matched.
 The agent carried on by itself after 764 releases,
@@ -1468,12 +1405,10 @@ The 88 verdicts before 2026-10-19 17:00 UTC have no `leaves_open_work` score and
 Luna labelled the 119 human replies in two passes.
 The first pass (four classes) called 61 of them nudges,
 which was too coarse:
-it included new instructions and
-corrections.
+it included new instructions and corrections.
 The second pass (five classes) called 30 "the agent should have done it".
 I read those 30 and kept 14 with plain nudge wording as the strict set;
-the rest were new instructions or
-corrections.
+the rest were new instructions or corrections.
 The strict set was chosen by me after seeing the replies,
 and Luna's labels are a model's reading,
 not a human label.
@@ -1492,71 +1427,56 @@ Nudge rate by the reason a stop was released (strict set):
   1 of 85 (1.2%).
 - Under the cutoff with `announces_own_next_step`,
   `pauses_for_handoff` or `leaves_open_work`,
-  and deliberate
-  pauses:
+  and deliberate pauses:
   0 of 27.
 
 No release reason has a rate high enough to block on.
 Blocking both under-cutoff strata above would add 110 blocks to catch 6 nudges,
-and 86 of those 110 stops resumed
-without a nudge.
+and 86 of those 110 stops resumed without a nudge.
 
 Experiment on the 14 strict-set stops against 30 controls (stops released because a task was running,
-after which the
-agent carried on;
+after which the agent carried on;
 every tenth of 567,
 in time order).
 The same input gave the same output twice,
-so run-to-run spread is zero and the differences below are real for this
-sample.
+so run-to-run spread is zero and the differences below are real for this sample.
 
 - Final message only (today's input),
   rerun on the full message text:
-  mean `leaves_open_work` plus
-  `announces_own_next_step` is 0.15 on the nudged stops and 0.07 on the controls;
-  one nudged stop and no control
-  reaches 0.4;
+  mean `leaves_open_work` plus `announces_own_next_step` is 0.15 on the nudged stops and 0.07 on the controls;
+  one nudged stop and no control reaches 0.4;
   AUC 0.64.
   The first run fed Luna the last 600 characters the verdict log keeps,
-  which cut the message of 16 of the 84 rows used
-  across these studies,
+  which cut the message of 16 of the 84 rows used across these studies,
   and gave 0.14 and 0.08 with nothing at 0.4.
 - With the assistant text of every earlier stop in the turn:
   0.09 and 0.06;
-  at 0.4 it catches 1 nudged stop and 2
-  controls.
+  at 0.4 it catches 1 nudged stop and 2 controls.
 - With the standing instructions (`PX1`,
   `PXQ`,
   `QF1`,
   `ASK`) as a preamble:
   0.20 and 0.15;
-  at 0.4 it catches 2
-  nudged stops and 3 controls.
+  at 0.4 it catches 2 nudged stops and 3 controls.
 - A direct question ("could the agent continue,
   or is it rightly stopped?"):
-  AUC 0.47 on the final message and 0.26
-  with turn history,
+  AUC 0.47 on the final message and 0.26 with turn history,
   where 0.5 is chance.
   History made the controls look more like open work,
   since their turns are long.
 
 No variant separated the nudged stops from the controls,
-though the full-message run is a weak separation (AUC 0.64)
-where the first run showed none.
+though the full-message run is a weak separation (AUC 0.64) where the first run showed none.
 The turn-history,
 standing-instruction and direct-question variants were not rerun on full messages,
-so their figures
-describe a truncated input for the long messages.
+so their figures describe a truncated input for the long messages.
 The nudged stops read like the stops that resumed on their own,
-and the information that differs (whether the
-running task will actually resume the agent) is not in the text.
+and the information that differs (whether the running task will actually resume the agent) is not in the text.
 Limits:
 14 nudged stops is small;
 the controls cover one release reason only;
-the 764 count would be inflated if some
-human messages lack `origin.kind: human`,
-and I found none in three samples per session but did not check every
-record;
+the 764 count would be inflated if some human messages lack `origin.kind: human`,
+and I found none in three samples per session but did not check every record;
 the turn history was capped at 1,500 characters per stop and 8,000 in all.
 
 The phrase list,
@@ -1571,8 +1491,7 @@ so the fourth is a hit the tail cut off.
 Across the whole log it flags 31 stops (full text for the 76 recovered,
 the tail for the rest):
 15 already blocked,
-10
-followed by a human reply,
+10 followed by a human reply,
 6 where the agent carried on.
 It is the only instrument tested here with no hits on the controls.
 
@@ -1588,29 +1507,25 @@ see the sections below.
 
 The owner reported that a stop in this session should have been blocked and the agent nudged to ask.
 The stop was a report whose last paragraph said "Veto this if you want turn history tried anyway",
-after the owner had
-said the Luna input and block-rule decisions were theirs and not yet decided.
+after the owner had said the Luna input and block-rule decisions were theirs and not yet decided.
 The verdict log for that stop:
 Luna `leaves_open_work` 0.30,
 `waits_on_user` 0.16,
 released under the cutoff;
-the
-phrase check then blocked it on `i haven't checked`,
+the phrase check then blocked it on `i haven't checked`,
 so the reminder said to search for evidence,
 not to ask.
 The trailing-question detector needs a literal `?` and found none.
 The 10:31 stop in the Slint session ("Say so if you want it") is the same shape and was inside a blocked chain.
 Luna with the assistant text of every earlier stop in the turn,
-on the full text of both messages and through the
-shipped code,
+on the full text of both messages and through the shipped code,
 did not catch either:
 the one-line reply stayed at `work_closed` 0.94 (0.97 with history),
 and the long report moved from `work_closed` 0.29 to 0.51 and from a block mass of 0.65 to 0.41.
 So turn history is not the fix here;
 it lowered the report's score.
 An earlier version of this paragraph said history left both scores unchanged;
-that was measured on the 600-character
-tail of the report and is retracted.
+that was measured on the 600-character tail of the report and is retracted.
 
 Measured on 1,222 past stops,
 not already flagged:
@@ -1628,28 +1543,24 @@ bare `if you want it` 11,
 Reading the snippets,
 `say so if`,
 `say if you`,
-`tell me if you` and `if you'd rather` are offers that wait for an
-answer ("Say so if you want it posted",
+`tell me if you` and `if you'd rather` are offers that wait for an answer ("Say so if you want it posted",
 "Tell me if you want me to unmount it").
 `your call`,
 `up to you` and a bare `if you want it` often explain who decides ("whether $33.90 for an emailed copy
 beats a second trip is your call"),
-and `tell me if` alone also matched "the Monitor will tell me if CPU crosses a
-limit".
+and `tell me if` alone also matched "the Monitor will tell me if CPU crosses a limit".
 
 The owner chose the narrow set (`say so if`,
 `say if you`,
 `tell me if you`,
 `if you'd rather`;
-I added the
-`if you would rather` spelling),
+I added the `if you would rather` spelling),
 over adding `veto` or everything measured.
 The owner also chose to run this check inside a blocked chain,
 which the other wording checks do not do.
 To keep a block answerable,
 it fires once per phrase per turn:
-the transcript since the last human turn is scanned for
-this hook's own feedback record carrying the same phrase,
+the transcript since the last human turn is scanned for this hook's own feedback record carrying the same phrase,
 and the stop goes through when one exists.
 A record that only quotes the reminder (a tool result,
 an assistant message) does not count.
@@ -1658,8 +1569,7 @@ when a trailing question also matches,
 only its reminder is issued.
 Code:
 `parked-decision.ts`;
-the transcript is now read when `stop_hook_active` is true even with forced continuation
-off,
+the transcript is now read when `stop_hook_active` is true even with forced continuation off,
 because the once-per-phrase scan needs it.
 
 Built bundle check:
@@ -1699,12 +1609,10 @@ with how each label was made:
   A fourth I had read as a false block (`83e3a58d#167`,
   stop 15) had no running task,
   and I did not verify it,
-  so it is
-  not in the sample.
+  so it is not in the sample.
 - Repeated misses,
   7:
-  released stops after a first block in the same turn that the owner's next message answered with a
-  nudge,
+  released stops after a first block in the same turn that the owner's next message answered with a nudge,
   including the 23:11 and 10:31 stops of 2026-10-24 and 2026-10-25.
 - Controls,
   30:
@@ -1717,16 +1625,13 @@ that tail.
 That cut the long reports,
 including the 23:11 and 10:31 stops,
 so the first figures (0.38 to 0.14 on the misses,
-and a
-"drift across days" finding) described a truncated input.
+and a "drift across days" finding) described a truncated input.
 The figures below are a rerun on the full message text,
 recovered from the transcripts,
-through the shipped
-`earlierStopTexts` and `situationRequestBodyWithHistory`.
+through the shipped `earlierStopTexts` and `situationRequestBodyWithHistory`.
 
 Luna was asked the usual six-label question with the final message alone,
-and again with the assistant text of every
-earlier stop of the turn (1,500 characters per stop,
+and again with the assistant text of every earlier stop of the turn (1,500 characters per stop,
 8,000 in all).
 Block mass is the summed probability of `announces_own_next_step`,
 `leaves_open_work` and `waits_on_user`.
@@ -1750,15 +1655,13 @@ Block mass is the summed probability of `announces_own_next_step`,
 - Controls (stops after a first block that were released,
   after which the agent carried on):
   0.14 alone,
-  0.13 with
-  history;
+  0.13 with history;
   ten fall,
   five rise,
   fifteen are unchanged.
 
 So history removes the repeated false blocks and lowers the block score on five of seven repeated misses,
-without
-moving the 23:11 report.
+without moving the 23:11 report.
 For the failure the owner reported,
 a miss late in a chain,
 it is not a fix and mostly moves the score the wrong way.
@@ -1767,42 +1670,34 @@ three and seven stops.
 
 A logged score reproduces when the full message is sent.
 The 10:31 stop was logged at `waits_on_user` 0.59 and scores 0.59 now;
-the 23:11 stop was logged at `leaves_open_work`
-0.40 and `work_closed` 0.48 and scores the same.
+the 23:11 stop was logged at `leaves_open_work` 0.40 and `work_closed` 0.48 and scores the same.
 Across the 84 rows the largest difference between a logged label and a rerun averages 0.008 on messages the log kept
 whole and 0.026 on those it cut,
 with a maximum of 0.26 on one short message.
 An earlier version of this section said scores drift across days;
 that came from the truncated input and is retracted.
 The verdict log keeps the final message tail and the probabilities but not the text Luna was sent,
-so any analysis of a
-long message must recover the full text from the transcript.
+so any analysis of a long message must recover the full text from the transcript.
 Until 2026-10-25 it also lacked `stop_hook_active`,
-so a repeated stop could not be told apart from a first stop
-without rebuilding the turn from the transcript.
+so a repeated stop could not be told apart from a first stop without rebuilding the turn from the transcript.
 
 Owner decisions:
 send the earlier stops to Luna on repeated stops only,
-and log `stop_hook_active` in every verdict
-record.
+and log `stop_hook_active` in every verdict record.
 Built as `turn-history.ts` (the earlier stops,
 read from the transcript since the last human turn,
-without the final
-message) and `situationRequestBodyWithHistory` (the request).
+without the final message) and `situationRequestBodyWithHistory` (the request).
 A first stop sends the final message alone,
 so the measured lenient shift applies only to repeated stops.
 There it removed the repeated false blocks and also lowered the block score on five of seven repeated misses,
-which the
-phrase checks and the parked-decision check remain the catch for.
+which the phrase checks and the parked-decision check remain the catch for.
 A replay of the labelled stops through the shipped code found that the exclusion of the final message compared whole
 texts,
 which fails when the hook is handed a message that differs at the edges from the transcript text;
-it now compares
-the last 200 characters.
+it now compares the last 200 characters.
 Checked on the built bundle with the real gateway:
 a repeated stop and a first stop both returned a verdict,
-and
-the records carry `stopHookActive` true and false.
+and the records carry `stopHookActive` true and false.
 The request body itself is checked in the unit tests with a stubbed `fetch`,
 not on the wire.
 Not yet known:
@@ -1815,14 +1710,12 @@ The owner reported a stop that should have been blocked.
 It is session `a45b87f9`,
 line 484 of its transcript,
 2026-10-29 03:10:39 local (07:10:39 UTC),
-in this repository on
-`main`.
+in this repository on `main`.
 The message was 1,146 characters about the `no-arrow-function` autofix.
 It said "I haven't run a fixture to watch it happen",
 listed a fix,
 and ended "I haven't started on that.
-Do you want
-me to?".
+Do you want me to?".
 
 What the hook did,
 from the transcript and the verdict log:
@@ -1830,8 +1723,7 @@ from the transcript and the verdict log:
 - The turn already held one hook block.
   The stop before it,
   at 07:10:25,
-  was blocked by the wording check on "I haven't checked whether the rule guards
-  against these";
+  was blocked by the wording check on "I haven't checked whether the rule guards against these";
   the agent answered by checking the rule source,
   which is the intended response.
 - The stop at 07:10:39 was therefore inside a blocked chain.
@@ -1858,32 +1750,27 @@ on its full text through the shipped code:
 - The detectors on the prose:
   uncertainty `i haven't run`,
   trailing question "Do you want me to?",
-  no parked-decision
-  phrase.
+  no parked-decision phrase.
 
 So the cause is the combination of the chain gate and the turn history.
 The history is the change the owner chose on 2026-10-25,
 and the measurement section above predicted the direction:
-it
-lowered the block mass on five of seven repeated misses.
+it lowered the block mass on five of seven repeated misses.
 This stop differs in kind:
 its block mass barely moved (1.00 to 0.95),
 but the mass moved from one label to two,
-and the
-cutoff reads the single top label,
+and the cutoff reads the single top label,
 which fell from 0.99 to 0.54.
 
 How often the wording checks would matter inside chains,
-from the 41 logged turns that had a hook block followed by
-later stops (227 stops,
+from the 41 logged turns that had a hook block followed by later stops (227 stops,
 215 of them released by Luna;
 the log ends 2026-10-25,
 so this stop is not in it):
 
 - Run once per trigger inside a chain,
   the uncertainty,
-  trailing-question and parked-decision checks would flag 20 of
-  the released chain stops (21 hits;
+  trailing-question and parked-decision checks would flag 20 of the released chain stops (21 hits;
   one stop matched two checks).
   Six of the 20 were followed by a hook block anyway,
   so the wording check had run at those stops.
@@ -1908,8 +1795,7 @@ over the 832 released stops that have all six scores:
 - Of the 3,
   one is the 10:31 stop (mass 0.80,
   the owner's nudge followed),
-  one drew a human reply that was a new problem
-  report and not a nudge,
+  one drew a human reply that was a new problem report and not a nudge,
   and one was blocked by something else.
 - This stop has mass 0.95 and would be a fourth.
 
@@ -1922,8 +1808,7 @@ from the verdict rows of the labelled repeated stops:
   four had none running:
   the 03:10 stop,
   the 10:31 stop,
-  the 23:11 report and a stop on
-  2026-10-19 at 16:53.
+  the 23:11 report and a stop on 2026-10-19 at 16:53.
   The other four had one to seven running,
   and history lowers their block mass (0.42 to 0.01,
   0.23 to 0.01,
@@ -1933,8 +1818,7 @@ from the verdict rows of the labelled repeated stops:
   Alone,
   the 03:10 stop scores 0.99 and blocks;
   the 10:31 stop (0.59) and the 23:11 report (0.48) still release,
-  and
-  are covered by the parked-decision check and the admitted-gap phrases instead.
+  and are covered by the parked-decision check and the admitted-gap phrases instead.
 - The rule is fitted to ten stops.
 
 Owner decisions on 2026-10-29,
@@ -1944,18 +1828,15 @@ each time the owner took the recommended option:
 - The wording checks (hedges and admitted gaps,
   uncited dismissals,
   trailing question,
-  choice left in prose) run inside
-  a chain,
+  choice left in prose) run inside a chain,
   each trigger at most once per turn.
   The case for it was the 03:10 stop and the 23:11 report;
-  the cost measured on the logged chain stops was 14 extra
-  blocks in 215 released stops.
+  the cost measured on the logged chain stops was 14 extra blocks in 215 released stops.
 - Luna receives the earlier stops of the turn only on a repeated stop with a background task running.
   The case for it was that all three verified repeated false blocks had tasks running and four of the eight repeated
   misses had none.
 - A verdict whose top label is under 0.60 blocks when `announces_own_next_step`,
-  `leaves_open_work` and `waits_on_user`
-  together reach 0.9,
+  `leaves_open_work` and `waits_on_user` together reach 0.9,
   with the reason of the largest of the three.
   The 0.9 level fired never in the 832 logged released stops,
   so it adds no measured block.
@@ -1964,20 +1845,16 @@ What was built:
 
 - `reminder-history.ts` (`alreadyRaised`) finds the hook's own feedback record that carries a reminder's opening
   sentence since the last human turn,
-  and `reminder-lead.ts` holds those opening sentences so the decision and the scan
-  read one text.
+  and `reminder-lead.ts` holds those opening sentences so the decision and the scan read one text.
   The parked-decision check's own scan moved into it.
 - `decision.ts` now holds the pure decision,
   moved out of `index.ts`,
   which had passed the code-line limit;
-  `index.ts`
-  re-exports it.
+  `index.ts` re-exports it.
 - `situation-action.ts` gained the split rule (`SPLIT_BLOCK_PROBABILITY`),
-  compared in whole percent so a sum such as
-  0.8999999999999999 counts as 0.9.
+  compared in whole percent so a sum such as 0.8999999999999999 counts as 0.9.
 - The handler sends history on `stop_hook_active` and a running task,
-  and its trailing-question skip of the Luna call
-  follows the same once-per-trigger rule.
+  and its trailing-question skip of the Luna call follows the same once-per-trigger rule.
 - Tests that asserted the old chain gate were rewritten to the new rule,
   and each rule has its own cases.
 
@@ -1996,8 +1873,7 @@ on the real 03:10 message in a fixture of its turn:
 
 Limits of the new rule:
 the first hit of each detector decides,
-so a message whose first hedge was already raised passes
-even if it holds a second,
+so a message whose first hedge was already raised passes even if it holds a second,
 new hedge.
 The once-per-trigger scan keys on the reminder's opening sentence.
 For the trailing question that sentence holds the question text,
@@ -2009,9 +1885,41 @@ Limits:
 eight repeated misses and three repeated false blocks are too few for a rate.
 The 14 unblocked chain stops were read by me and are not a labelled sample.
 Luna's scores are reproducible for a given input (a logged score matched a rerun),
-so these numbers will not move on a
-rerun,
+so these numbers will not move on a rerun,
 but they describe the model as it was served on 2026-10-29.
+
+### A turn that ended on a backgrounded command, and notifications that started no turn, 2026-12-03
+
+Model:
+Claude Fable 5.2,
+in Claude Code 2.1.335,
+a session coordinating rounds and merge owners.
+At about 02:55 on 2026-12-03 (-05:00) the last tool result of a turn was the harness's notice that a foreground command
+"did not complete within its 1s timeout and was moved to the background".
+No sentence of the assistant followed it;
+the turn ended there.
+
+Background commands and two subagents then ended,
+and their notifications were delivered only with the owner's next message at 21:25:
+the command's own end,
+a round wait that had fired,
+two context waits,
+and two merge owners' reports.
+None of them started a turn,
+though the same kinds of notification had started turns all night until then.
+
+What it cost:
+seventeen rounds finished between 03:21 and 04:42 and were read by nobody for about seventeen hours.
+No rented machine was left standing,
+because each round deletes its own.
+
+What the session does about it:
+a recurring job of the session's own scheduler fires every fifteen minutes while the session is idle and starts a turn that looks for finished work.
+It is deleted when no round runs or waits.
+
+Not known:
+why notifications stopped starting turns,
+and whether the empty end of that turn and the silence after it have one cause.
 
 ### Not yet known
 
@@ -2031,12 +1939,10 @@ Whether the behavior is specific to queue-shaped work,
 where a task list makes the next action nameable,
 is untested.
 Session shape was examined only for the sessions of at least 14 turns,
-so the claim that the Opus 5 sessions were queue-shaped
-covers those and not all 8.
+so the claim that the Opus 5 sessions were queue-shaped covers those and not all 8.
 
 Whether the announcement sentence causes the stop
-or merely accompanies it
-is likewise untested,
+or merely accompanies it is likewise untested,
 and the distinction decides whether a phrase-keyed detector can work at all.
 
 How many goal-active sessions are needed to settle the state-based question is open,

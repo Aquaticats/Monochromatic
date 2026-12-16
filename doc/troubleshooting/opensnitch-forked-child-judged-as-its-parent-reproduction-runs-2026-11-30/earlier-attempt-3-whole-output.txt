@@ -1,0 +1,17 @@
+Running as unit: run-p2369553-i23248163.scope; invocation ID: b1733ec76375486d9d366346e5f52c9e
+pushed <local path> -> /home/ubuntu/reproduction.tar in VM <machine>
+pushed <local path> -> /home/ubuntu/guest-step.sh in VM <machine>
+pushed <local path> -> /home/ubuntu/machine-setup.sh in VM <machine>
+total 40
+drwxr-xr-x 7 runner runner  4096 Nov 30 23:13 .
+drwxr-x--- 3 runner runner  4096 Nov 30 23:07 ..
+drwxr-xr-x 3 runner runner  4096 Nov 30 23:01 .github
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 LICENSES
+-rw-r--r-- 1 runner runner 12000 Nov 30 23:13 README.md
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 patches
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:02 scripts
+drwxr-xr-x 2 runner runner  4096 Nov 30 23:01 sources##[machine] <machine>, image and kernel:
+PRETTY_NAME="Ubuntu 26.04 LTS"
+NAME="Ubuntu"
+Linux mvm-<machine> 7.0.0-28-generic #28-Ubuntu SMP PREEMPT_DYNAMIC Sun Jun 21 01:01:36 UTC 2026 x86_64 GNU/Linux
+##[step] checkout

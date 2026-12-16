@@ -1,0 +1,81 @@
+============================== #6373
+Held under the owner's 2026-11-18 hold on heavy worktree use until the ZFS route is built.
+
+## What goes wrong
+
+A review of the change that hands the landed-worktree sweep's removals to the commit service (reviewing commit `7533b7202d`) reproduced three losses as mechanisms, in the library's own harness and not in the built wrapper:
+
+- the service's removal keeps no held commit;
+- an ignored file written into a handed-over worktree is deleted;
+- a stale removal record removes a worktree that was added again at the same path.
+
+It also found two gate failures in the `worktree_landed_removal` tests. These facts are from the old task description; the review file is outside the repository and I did not open it, and I did not rerun anything.
+
+## What is known
+
+- `fix/git-policy-cli-landed-removal-handed-to-the-service-proves-again-before-it-destroys` is merged (`32323116f1`).
+- The guards that address the losses are on unmerged branches: `fix/git-policy-cli-landed-removal-never-destroys-a-nested-repository-a-detached-worktree-a-late-commit-or-a-hidden-edit` (tip `915ef30e09`, 62 commits ahead), `fix/git-policy-cli-landed-removal-passes-every-control-main-passes-shell-aliases-forwarded-unread-and-three-removal-names-settled` (tip `00ba90b007`, 66 ahead) and the integration branch `integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work` (tip `d8b7120b6b`, 73 ahead).
+- Related open issues about the same sweep, not the same defects: 6353, 6354, 6355, 6321, 6322.
+- Workaround until released: before restarting an agent at a path whose branch has landed, check that no removal is pending for that path.
+
+## What would count as done
+
+Each loss has a control that fails without the fix and passes with it, the guards are merged, and a release carries them.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+============================== #6383
+Held under the owner's 2026-11-18 hold on heavy worktree use.
+
+## What is wanted
+
+The guard that stops a command from discarding work reads a command line and a path as Git does. The work is on two unmerged branches: `fix/git-policy-cli-discarding-guard-reads-a-command-line-and-a-path-as-git-does` (tip `54733be64c`, 107 commits ahead of `main`) and `fix/git-policy-cli-discarding-guard-refuses-nothing-git-runs-safely-and-a-failed-question-is-never-a-no` (tip `be13e799eb`, 115 ahead). Several rounds of review answers sit in `test/review-git-policy-cli-discarding-guard-*` branches.
+
+## What is known
+
+- The old task description says a fresh run was still to finish and its range review was to be queued; no result of that run is in the repository. A handover of 2026-11-16 says the next brief takes the default route as its one subject: the guard reaches the commit the service builds, with a control that does not force the Git route.
+- The owner's rule that a branch may not make anything `main` does well worse applies to it (handover "Standing directions").
+
+## What would count as done
+
+A review of the final tip finds it fit, the branches are merged, and a release carries the guard.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+============================== #6381
+Held under the owner's 2026-11-18 hold on heavy worktree use.
+
+## What is wanted
+
+`mpm-shadow` removes the old versions of tools it installed, by the owner's cleanup decisions (the two newest version names plus every pin, a hidden-process age rule, obsolete flat downloads by age and holder, a damaged lock named and blocking), without making `install` slower than on `main`.
+
+## What is known
+
+- Branch `feat/mpm-shadow-cli-removal-of-old-versions-with-a-control-for-each-state-and-main-merged`, tip `23047b7e40` (2026-11-18T22:33:49-05:00), 65 commits ahead of `main`, not merged. Its handover note of 2026-11-18 (`e3457b4240`) records the cost on one interleaved round of `install --frozen-lockfile` with a pending-cleanup hint: 33.918 to 34.782 times `main` when nothing is removed, 50.183 to 53.927 times with one removal; the same-binary control spread was 0.187 to 1.344. By the repository's rule that a slowdown under host pressure is ours to remove, the next step is to split the total by logged steps and remove it, make it cheaper or move it off the install's waiting path, over more rounds than one.
+- A smaller branch, `fix/mpm-shadow-cli-install-with-nothing-to-do-costs-what-it-did-before-install-took-a-tool` (tip `cca2c3b023`, three commits ahead), holds a control and a fix for the cost of an install with nothing to do.
+- Related branches not merged: `feat/mpm-shadow-cli-removes-by-itself-the-old-versions-it-installed-by-size-and-last-modified-time` and `fix/mpm-shadow-cli-install-removes-no-version-answers-its-review-in-a-fresh-run`.
+- The earlier part of this task, `mpm-shadow install` taking a tool by name (issue 6300, closed), is released in 0.2.7-alpha.11 (`76cc96469e`).
+
+## What would count as done
+
+The removal is merged with an `install` that costs no more than `main` within the same-binary control's spread, measured by interleaved rounds, and each removal state has a control that fails without its guard.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+============================== #6384
+Held under the owner's 2026-11-18 hold on heavy worktree use.
+
+## What goes wrong
+
+A Pi run can sit for hours in one tool command that prints nothing, and the driver does not notice. On 2026-11-15 three runs were held silent for hours; one was a wrapped commit built from the no-manager branch (unmerged) that ran 725 minutes with 22,833 s of CPU. Its author was told by a note to find the unbounded wait first. The evidence files are outside the repository and I did not open them.
+
+## What is known
+
+- Branch `fix/pi-shared-subagent-driver-a-tool-command-that-says-nothing-for-a-stated-time-is-noticed`, tip `9231ec72c4` (2026-11-16T02:17:15-05:00), 14 commits ahead of `main`, not merged.
+- Open from the old description: the user service manager did not answer for about two minutes around 05:24 to 05:26:43 that day, and the cause was not found.
+
+## What would count as done
+
+A command that says nothing for a stated time is noticed and ends or reports its run, with a control that fails without the change, and the branch is merged.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.

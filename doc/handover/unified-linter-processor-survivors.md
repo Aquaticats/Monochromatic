@@ -6,8 +6,7 @@
 > (2026-10-30 `4264752442`) and its TypeScript replacement serves its job today.
 
 Note 2026-10-30:
-`package/linter/monochromatic-lint/bin/test-container.mjs` and `clippy-container.mjs` are
-TypeScript files now;
+`package/linter/monochromatic-lint/bin/test-container.mjs` and `clippy-container.mjs` are TypeScript files now;
 read those names here as `test-container.ts` and `clippy-container.ts`.
 
 ## Purpose and how to respond
@@ -46,8 +45,7 @@ A set comparison of both reports finds exactly those 6 removed and none added:
   The one mutant of the new `>=` comparison is caught.
 
 Baseline for comparison,
-from `target/verification/mutation-exJwfB` on image
-`57e310bd9253f1fd6e84437012336fb14c9ecf36fef71091b3fd9fe15beab3f5`:
+from `target/verification/mutation-exJwfB` on image `57e310bd9253f1fd6e84437012336fb14c9ecf36fef71091b3fd9fe15beab3f5`:
 380 mutants,
 302 caught,
 52 missed,
@@ -89,8 +87,7 @@ one at a time,
 and the processor test slice was run against it.
 Planting used a single container created from `localhost/monochromatic-lint-test:processor-survivors`
 with `--network=none --memory=2g --cpus=2 --pids-limit=128` and no mounts.
-That image was
-`57e310bd9253f1fd6e84437012336fb14c9ecf36fef71091b3fd9fe15beab3f5`,
+That image was `57e310bd9253f1fd6e84437012336fb14c9ecf36fef71091b3fd9fe15beab3f5`,
 the same content-addressed image the baseline campaign mutated,
 because the branch base has identical crate sources.
 Fresh copies of the processor sources and tests,
@@ -357,8 +354,7 @@ because container re-extraction rejects it in the next step.
 Only the refusal reason changes,
 so the test asserts the exact message.
 
-The `85:22` mutant produces identical host bytes whenever the deleted line and the following line
-have the same prefix,
+The `85:22` mutant produces identical host bytes whenever the deleted line and the following line have the same prefix,
 which every existing deletion test used.
 The new test deletes a line whose comment marker is indented differently from its neighbours.
 
@@ -427,8 +423,7 @@ or a following line feed.
 Only the line feed can occur.
 The native lexer ends a line comment at the next line feed or at the end of input:
 `line_comment` in `ra-ap-rustc_lexer` 0.165.0 (`src/lib.rs`,
-the version pinned in `Cargo.lock`)
-calls `eat_until(b'\n')`,
+the version pinned in `Cargo.lock`) calls `eat_until(b'\n')`,
 which advances to the first line feed byte or to the end.
 A carriage return before that line feed is therefore the last byte of the comment token,
 not the byte after it.
@@ -502,8 +497,7 @@ and three are worth knowing about:
   then inserted `X` between the carriage return and line feed of `/// Alpha.\r\n`.
   The group was accepted and the fixed host read `/// Alpha.\rX\n`,
   a bare carriage return followed by a new line,
-  because the carriage return stays inside the comment token and the comment re-extracts
-  to the intended bytes.
+  because the carriage return stays inside the comment token and the comment re-extracts to the intended bytes.
   The unmodified source refuses the same group with this refusal.
   The existing test asserted only that some refusal happened,
   and container verification supplied one for the shape it used.
@@ -545,8 +539,7 @@ which reported no warnings.
   `localhost/monochromatic-lint-mutation:processor-survivors`:
   `40b37f300a715458f8b86a19d5dd41c245bf59cdc33fa8e9c8ed4042e15997c8`.
 - `cargo-mutants` 27.1.0,
-  executable SHA-256
-  `f985f265ee3ea3e453aa98b04c52134953911f692f8ce8abf137f3873202a2d0`,
+  executable SHA-256 `f985f265ee3ea3e453aa98b04c52134953911f692f8ce8abf137f3873202a2d0`,
   the same executable as the baseline campaign.
 - Bounds:
   no network,

@@ -16,8 +16,7 @@ The initial assumption that recursion had a spelled-out long option was wrong.
 
 ## Root cause
 
-The same-release source tag `v2.56.0` resolves to
-`a018953688f1b10bddf91bff8747068f5f4746a4`
+The same-release source tag `v2.56.0` resolves to `a018953688f1b10bddf91bff8747068f5f4746a4`
 in the read-only `git/git` clone.
 In `builtin/ls-tree.c:354`,
 the recursion option has a short name and a null long name:
@@ -53,8 +52,7 @@ it is not a Git defect or a reason to treat the source tree as empty.
 
 The bounded read-only controls run through the private research controller's
 `verify-git-ls-tree-recursion-options` Mise task.
-Both commands target immutable repository source
-`e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`:
+Both commands target immutable repository source `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`:
 
 ```sh
 # From the repository root; Git's recursion flag has no long form.

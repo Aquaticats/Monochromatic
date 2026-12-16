@@ -26,8 +26,7 @@ Preparation.
 
 - The reference step:
   `REFERENCE 1` is a Telegram post that the cache returned with 25 characters (line 214);
-  the `ATTESTED` step then dropped the `gemma-4-26b-a4b-it` reading because the 60-character quote
-  "I am ArtsEpiphany,
+  the `ATTESTED` step then dropped the `gemma-4-26b-a4b-it` reading because the 60-character quote "I am ArtsEpiphany,
   an admin from the online forum Transland."
   was found in the archive and not in the reference
   (line 230),
@@ -235,8 +234,7 @@ The consolidation terminals read 3 `slate-endorsed-standing` (slices 0,
 3 and 6),
 2 `slate-unjudged-standing` (slices 8 and 9),
 3 `consolidated` (slices 4,
-5 and 11) and
-2 `gate-kept-standing` (slices 12 and 14).
+5 and 11) and 2 `gate-kept-standing` (slices 12 and 14).
 Four polish gates ran (slices 6,
 8,
 12 and 14),
@@ -293,8 +291,7 @@ The rulings of the `zheermao22` read
 reason before vote everywhere,
 tied finalists run off,
 Gemma readers lifted,
-the KaTeX shim)
-stand.
+the KaTeX shim) stand.
 
 - Reason before vote.
   The key is now `assessment`,

@@ -1,0 +1,17 @@
+# Source of the account's user path unit that starts pi-plugins-refresh.service at each move of `main` in the main checkout.
+# `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install` renders the at-sign placeholders and copies it,
+# and the service beside it, into the account's `~/.config/systemd/user`, then enables and starts this unit.
+#
+# The watched file is Git's own reflog of the branch `main`, which Git appends one line to at every move of the branch, a fast-forward
+# and a merge alike. Watching it was measured, not read: on 2026-11-30 a commit to a throwaway repository started the unit 398 ms
+# after the commit was made (the package's README, "The unit that rebuilds them when main moves").
+[Unit]
+Description=Start the rebuild of Pi's built plugin files when main of @REPOSITORY@ moves
+Documentation=file://@REPOSITORY@/package/pi-shared/subagent-driver/README.md
+
+[Path]
+PathChanged=@REFLOG@
+Unit=pi-plugins-refresh.service
+
+[Install]
+WantedBy=paths.target

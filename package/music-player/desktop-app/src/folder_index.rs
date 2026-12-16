@@ -1,13 +1,15 @@
-//! Folder index for the folder picker and the In order playback walk.
+//! Folder index for the folder picker and the track list rows.
 //!
 //! Ported from `core/FolderIndex.kt`.
 //!  It groups the library by top-level folder,
-//!  then lays out
-//! each folder as one flat list:
+//!  then lays out each folder as one flat list:
 //!  the folder's own tracks first,
-//!  then each subfolder as a header
-//! row followed by its tracks.
-//!  Playback order follows the same list.
+//!  then each subfolder as a header row followed by its tracks.
+//!  This list orders names by `collation_key`,
+//!  which is not number-aware;
+//!  playback does not follow it:
+//!  `InOrder` plays the page in the queue's load order,
+//! whose walk sorts sibling names with `natural_cmp`.
 
 /// Ordering result used when sorting folder and track names.
 use std::cmp::Ordering;
@@ -86,8 +88,7 @@ const MIN_FOLDERED_SEGMENTS: usize = 2;
 
 /// What:
 ///      `pub struct FolderTrackRow { track, index_in_library }`.
-///  One track together with its
-///  position in the library list it came from.
+///  One track together with its position in the library list it came from.
 /// Why:
 ///       Playback and selection address tracks by library index,
 ///  so the index travels with the track.
@@ -135,12 +136,12 @@ pub enum FolderListItem {
 /// What:
 ///      `pub struct FolderEntry { name, items, track_count }`.
 ///  One top-level folder,
-///  its flat
-///  list of rows,
+///  its flat list of rows,
 ///  and the total number of tracks under it.
 /// Why:
 ///       The picker shows each folder's name and count,
-///  and playback walks `items` in order.
+///  and the track list draws `items` in this order;
+///  playback follows the queue's load order instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,7 +152,7 @@ pub struct FolderEntry {
     /// Top-level folder name,
     ///  or `UNFILED_FOLDER_NAME` for root-level tracks.
     pub name: String,
-    /// Flat list of track rows and subfolder headers in playback order.
+    /// Flat list of track rows and subfolder headers in the picker and track list order.
     pub items: Vec<FolderListItem>,
     /// Every track under this folder,
     ///  including tracks in deeper subfolders.
@@ -161,10 +162,8 @@ pub struct FolderEntry {
 /// What:
 ///      `struct PlacedRow { subfolder, row }`.
 ///  One track inside a top-level folder,
-///  with the
-///  subfolder path between that folder and the file.
-///  An empty subfolder means the track sits
-///  directly in the folder.
+///  with the subfolder path between that folder and the file.
+///  An empty subfolder means the track sits directly in the folder.
 /// Why:
 ///       Placement is computed once per track,
 ///  so grouping and sorting work on plain values.
@@ -183,8 +182,7 @@ struct PlacedRow {
 
 /// What:
 ///      `fn split_segments(display_path: &str) -> Vec<&str>`.
-///  Cuts a display path into its
-///  non-empty segments,
+///  Cuts a display path into its non-empty segments,
 ///  dropping `.` and `..`.
 /// Why:
 ///       RelPath keeps its splitter private,
@@ -206,8 +204,7 @@ fn split_segments(display_path: &str) -> Vec<&str> {
 
 /// What:
 ///      `fn subfolder_path(segments: &[&str]) -> String`.
-///  Joins the segments between the top-level
-///  folder and the file name,
+///  Joins the segments between the top-level folder and the file name,
 ///  through `join_display_path` so each name is sanitized the same way.
 ///  Callers pass at least two segments.
 /// Why:
@@ -237,7 +234,10 @@ fn subfolder_path(segments: &[&str]) -> String {
 /// ```ts
 /// const namedOrder = <T>(left: [string, T], right: [string, T]): number => folderNameOrder(left[0], right[0]);
 /// ```
-fn named_order<T>(left: &(String, T), right: &(String, T)) -> Ordering {
+fn named_order<T>(
+    left: &(String, T),
+    right: &(String, T),
+) -> Ordering {
     return folder_name_order(&left.0, &right.0);
 }
 
@@ -247,8 +247,7 @@ fn named_order<T>(left: &(String, T), right: &(String, T)) -> Ordering {
 ///  then by code point when the keys tie.
 /// Why:
 ///       `Camellia` and `camellia` tie on the key,
-///  and the code point tie-break keeps the picker
-///  order stable across runs.
+///  and the code point tie-break keeps the picker order stable across runs.
 ///  Rust `str` ordering is byte order,
 ///  which is code point order for UTF-8.
 ///
@@ -256,7 +255,10 @@ fn named_order<T>(left: &(String, T), right: &(String, T)) -> Ordering {
 /// ```ts
 /// const folderNameOrder = (a: string, b: string) => collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0);
 /// ```
-fn folder_name_order(left: &str, right: &str) -> Ordering {
+fn folder_name_order(
+    left: &str,
+    right: &str,
+) -> Ordering {
     let by_key = collation_key(left).cmp(&collation_key(right));
     if by_key != Ordering::Equal {
         return by_key;
@@ -266,8 +268,7 @@ fn folder_name_order(left: &str, right: &str) -> Ordering {
 
 /// What:
 ///      `fn folder_entry(name: String, placed: Vec<PlacedRow>) -> FolderEntry`.
-///  Builds one top-level
-///  folder's flat list:
+///  Builds one top-level folder's flat list:
 ///  its own tracks first,
 ///  then each subfolder as a header and its tracks.
 /// Why:
@@ -279,7 +280,10 @@ fn folder_name_order(left: &str, right: &str) -> Ordering {
 /// ```ts
 /// // direct tracks, then for each sorted subfolder: header followed by its tracks
 /// ```
-fn folder_entry(name: String, placed: Vec<PlacedRow>) -> FolderEntry {
+fn folder_entry(
+    name: String,
+    placed: Vec<PlacedRow>,
+) -> FolderEntry {
     let track_count = placed.len();
     let mut items: Vec<FolderListItem> = Vec::new();
     let mut by_subfolder: BTreeMap<String, Vec<FolderTrackRow>> = BTreeMap::new();
@@ -331,13 +335,12 @@ fn unfiled_entry(rows: Vec<FolderTrackRow>) -> FolderEntry {
 
 /// What:
 ///      `pub fn folder_index(tracks: &[Track]) -> Vec<FolderEntry>`.
-///  Groups the library by top-level
-///  folder and returns the folder entries in name order.
+///  Groups the library by top-level folder and returns the folder entries in name order.
 ///  Root-level tracks form the Unfiled entry,
 ///  listed last and only when such tracks exist.
 ///  An empty library gives an empty list.
 /// Why:
-///       The folder picker and In order playback both need the same flat list,
+///       The folder picker and the track list both need a flat list,
 ///  so it is built once here.
 ///
 /// In TS you'd write (pseudocode):
@@ -359,10 +362,10 @@ pub fn folder_index(tracks: &[Track]) -> Vec<FolderEntry> {
         }
         let folder = segments[0].to_string();
         let subfolder = subfolder_path(&segments);
-        by_folder
-            .entry(folder)
-            .or_default()
-            .push(PlacedRow { subfolder, row });
+        by_folder.entry(folder).or_default().push(PlacedRow {
+            subfolder,
+            row,
+        });
     }
     let mut named: Vec<(String, Vec<PlacedRow>)> = by_folder.into_iter().collect();
     named.sort_by(named_order);

@@ -14,17 +14,18 @@ import {
   FEED_PREVIEW_CHARACTERS,
   POLL_MILLISECONDS,
 } from '../dist/final/node/index.mjs';
+import { THE_BASH_CALL_WRITTEN_AS_TEXT, } from './a-call-written-as-text-fixture.ts';
 import {
   seen,
   writeLogLine,
 } from './stand-in-pi-log-fixture.ts';
 import {
   answer,
+  COMPACTION_REFUSAL_TEXT,
   emit,
   finishRun,
   LONG_REPLY,
 } from './stand-in-pi-records-fixture.ts';
-
 /**
  How many looks at the inbox a delayed answer spans, so a driver that sends the next message without waiting for this answer has
  sent it before the answer comes.
@@ -92,7 +93,7 @@ async function answerSlowly(id: unknown,): Promise<void> {
 export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
   [
     'reject',
-    function rejectPrompt(id,) {
+    function rejectPrompt(id,): void {
       emit({
         type: 'response',
         id,
@@ -102,8 +103,33 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     },
   ],
   [
+    'empty-answer',
+    function finishWithAnEmptyReply(id,): void {
+      // A model that answers with no text, as a turn cut by the provider leaves it: the run's last assistant message says nothing.
+      answer({ id, },);
+      finishRun('',);
+    },
+  ],
+  [
+    'call-written-as-text',
+    function answerWithACallWrittenAsTextAndThenWithAReport(id,): void {
+      // The turn of the first prompt ends on a call the model wrote out as characters, which made none. The line that asks for it
+      // again as a call is answered by a report, which is what a model that then does its work ends with.
+      answer({ id, },);
+      finishRun((seen.prompts === 1) ? THE_BASH_CALL_WRITTEN_AS_TEXT : 'the report',);
+    },
+  ],
+  [
+    'call-written-as-text-every-time',
+    function answerWithACallWrittenAsTextEveryTime(id,): void {
+      // A model that writes its call out as characters again after the line that asks for it as a call.
+      answer({ id, },);
+      finishRun(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+    },
+  ],
+  [
     'reject-inbox',
-    function rejectLaterMessages(id,) {
+    function rejectLaterMessages(id,): void {
       if (seen.prompts > 1) {
         emit({
           type: 'response',
@@ -118,8 +144,33 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     },
   ],
   [
+    'compaction-refuses-the-inbox-message',
+    function refuseWhileTheSessionCompacts(id,): void {
+      if (seen.prompts === 1) {
+        answer({ id, },);
+        finishRun('done',);
+        return;
+      }
+      if (seen.prompts === 2) {
+        // A manual compaction or a branch summary holds the session, so Pi refuses before it prepares the prompt at all.
+        emit({
+          type: 'response',
+          id,
+          success: false,
+          error: COMPACTION_REFUSAL_TEXT,
+        },);
+        void writeLogLine('marker prompt-refused-while-compacting',);
+        return;
+      }
+      // The compaction ended, so the same message goes through on the look after it.
+      answer({ id, },);
+      void writeLogLine('marker message-taken-after-compacting',);
+      finishRun('done',);
+    },
+  ],
+  [
     'handled',
-    function handlePrompt(id,) {
+    function handlePrompt(id,): void {
       answer({
         id,
         data: { disposition: 'handled', },
@@ -128,14 +179,14 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'never-settles',
-    function neverSettle(id,) {
+    function neverSettle(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
     },
   ],
   [
     'silent-inbox',
-    function acceptThenStaySilent(id,) {
+    function acceptThenStaySilent(id,): void {
       if (seen.prompts > 1) {
         return;
       }
@@ -145,7 +196,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'settle-gap',
-    function endWithoutSettling(id,) {
+    function endWithoutSettling(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({ type: 'agent_end', },);
@@ -154,7 +205,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'many-turns',
-    function startManyTurns(id,) {
+    function startManyTurns(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       for (let turn = 0; turn < MANY_TURNS; turn += 1) {
@@ -164,7 +215,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'dialog',
-    function askDialog(id,) {
+    function askDialog(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({
@@ -184,7 +235,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'tools',
-    function useTools(id,) {
+    function useTools(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({
@@ -215,7 +266,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'noise',
-    function writeNoise(id,) {
+    function writeNoise(id,): void {
       answer({ id, },);
       stdout.write('this line is not JSON\n',);
       finishRun('after the noise',);
@@ -223,7 +274,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'process-answer-longer-than-a-line',
-    function reportLongAnswerAboutEndedWork(id,) {
+    function reportLongAnswerAboutEndedWork(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({ type: 'turn_start', },);
@@ -242,22 +293,37 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     },
   ],
   [
+    'call-never-returns',
+    function leaveACallOpen(id,): void {
+      // Pi took the prompt and started a call whose end never comes, which is the shape a run of 2026-11-30 had for eleven hours:
+      // the stand-in is no real Pi, and it says nothing about what a hung tool does beyond leaving the call open in the feed.
+      answer({ id, },);
+      emit({ type: 'agent_start', },);
+      emit({ type: 'turn_start', },);
+      emit({
+        type: 'tool_execution_start',
+        toolName: 'bash',
+        args: { command: 'mise run //package/x:test', },
+      },);
+    },
+  ],
+  [
     'long-reply',
-    function finishLong(id,) {
+    function finishLong(id,): void {
       answer({ id, },);
       finishRun(LONG_REPLY,);
     },
   ],
   [
-    'crash-on-steer',
-    function startThenWait(id,) {
+    'crash-on-inbox-message',
+    function startThenWait(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
     },
   ],
   [
     'slow-answer',
-    function answerAfterWaiting(id,) {
+    function answerAfterWaiting(id,): void {
       seen.answering += 1;
       emit({ type: 'agent_start', },);
       void answerSlowly(id,);

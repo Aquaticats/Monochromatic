@@ -51,8 +51,7 @@ and timing-based splitting with real nextest output.
 Its final split returns 374 passes and one existing ignored case,
 with every expected identity present exactly once.
 Repeated same-key upload duplicates rows and needs integration care.
-The [expanded native/browser runs](depot-expanded-execution-2026-10-16.md)
-pass native feature checks,
+The [expanded native/browser runs](depot-expanded-execution-2026-10-16.md) pass native feature checks,
 Clippy,
 and DOM interactions;
 the logger/filesystem browser run retains one WebKit failure and one skip.
@@ -177,8 +176,7 @@ The measured benefit therefore requires increasing compilation concurrency as we
 The sixteen/sixteen configuration has the lowest cold-build combined cost at the user's time valuation.
 Source rebuilds put eight/eight and sixteen/sixteen within one US cent of combined cost,
 an unresolved economic tie given the observed spread.
-See the [sizing report](depot-runner-sizing-2026-10-15.md)
-for every configuration,
+See the [sizing report](depot-runner-sizing-2026-10-15.md) for every configuration,
 raw evidence,
 cost method,
 and processor-model limitations.
@@ -437,8 +435,7 @@ No account setting was changed.
 
 ## Monthly plan scenarios
 
-The [resumed execution replay](depot-resumed-cost-2026-10-16.md)
-is the latest measured-workload allocation.
+The [resumed execution replay](depot-resumed-cost-2026-10-16.md) is the latest measured-workload allocation.
 It replaces the earlier desktop routes with source-specific preparation plus one fresh consumer,
 replaces the core baseline with its feature matrix,
 and adds representative browser jobs.
@@ -469,8 +466,7 @@ they do not establish lower typical runtime or a complete monthly bill.
 The following retained scenarios document the earlier measured inputs.
 
 The [expanded change-stream replay](depot-expanded-cost-2026-10-15.md)
-and [desktop interaction overlay](depot-desktop-cost-2026-10-15.md)
-record the preceding cost assessment.
+and [desktop interaction overlay](depot-desktop-cost-2026-10-15.md) record the preceding cost assessment.
 Applying five measured workloads to the pretrial change stream gives Developer monthly subtotals of
 USD 77.35 for every affected revision,
 USD 73.06 with cancellation of unfinished superseded work,
@@ -678,8 +674,7 @@ The passing host suites do not replace those checks.
   Two concurrent sandboxes executed successfully;
   no capacity benchmark was performed.
 
-The [machine-readable evidence](depot-trial-2026-10-15.evidence.json)
-records build IDs,
+The [machine-readable evidence](depot-trial-2026-10-15.evidence.json) records build IDs,
 job intervals,
 fixture outcomes,
 and cost calculations.

@@ -1,0 +1,207 @@
+# Routing table: 6 open issues that name the Git wrapper, none named by a merge on `main`
+
+Written 2026-12-02T06:05:37-05:00 and re-checked at 2026-12-02T06:55:27-05:00, unapproved and non-final. The reading started at `1fa27a3f5b5137473840f2e2698bcb7ba059eed6`; `main` then moved, `origin/main` was merged into this branch as a fast-forward to `62fe449fb1ceaec7f49cd6859e46eab394ec2215`, and every file and line this table names was read again there. The only citation the move changed is the control at `binary_service_commit_tests.rs`, from `:1160` to `:1177`. The owner declares completion.
+
+## Count by verdict
+
+Six issues, six verdicts: **PART 1**, **GONE 2**, **SENTENCE 1**, **BLOCKED 2**.
+No `DONE` and no `ROUND` in this list.
+
+- `PART`: #1770, whose leftover is sized `BLOCKED`.
+- `GONE`: #1382, #82.
+- `SENTENCE`: #630.
+- `BLOCKED`: #574, #492.
+
+The commands each section rests on are named in it, and their whole output is `keep/evidence-commands.txt`. No file of the repository was changed, so nothing of this round is committed on the branch.
+
+---
+
+#1770 | PART | the store and a control landed; the failing arm is the consumer's mounts
+
+1. **The issue, read whole with its comments** (`gh issue view 1770 --comments`).
+It reports a scoped shadow commit that dies at an unrelated LFS filter in the RPC consumer.
+Triage reproduced it, ruled the wrapper out, and the last comment re-probed at `6ad29d302d` with the installed wrapper `0.6.1-alpha.8`, git 2.56.0 and git-lfs 3.8.1 in three arms, then asked two things of a person: which environment applies the mount change, and whether `test -w .git/lfs` holds inside the consumer container.
+Labels on `main`: `ready-for-human`, `difficulty:easy`.
+
+2. **What `main` does today.**
+`lfs` is one of the entries the shadow shares, so the shadow's `lfs` name is the real store and never a private one: `package/git-policy/cli/src/native/shadow/shadow_links.rs:88` (`SHARED_ENTRY_NAMES`).
+A store the repository does not hold yet is created and linked: `shadow_links.rs:112` (`LFS_STORE_ENTRY_NAME`), `:317` (`shared_entries_of`), `:344` (the one name a creation makes) and `:544` (`make_the_store_a_filter_writes_into`), which landed in `5d7b8b2b63` on 2026-11-11T20:29:35-05:00.
+An entry the repository does hold is linked as it stands, so a `.git/lfs` that cannot be written stays that way, and the clean filter then fails the commit exactly as native Git does; every wrapper-side remedy was rejected in `doc/troubleshooting/git-policy-shadow-lfs.md`, "What does not work", where "Having the wrapper create `.git/lfs/tmp`" is rejected because the wrapper runs with the child's permissions.
+The acceptance control the triage asked for is on `main`: `package/git-policy/cli/src/native/binary/binary_service_commit_tests.rs:1177`, `a_scoped_commit_beside_a_stat_dirty_lfs_asset_lands_through_the_service`, from `e95a43090c` on 2026-11-01T08:26:09-05:00, which needs real `git-lfs` and says so and stops when the program is absent.
+
+3. **Has a real run met the state.**
+Yes, twice.
+The incident is a real run: on 2026-10-18 the configured MiMo RPC worker `pi-mimo-rpc-session-9Tl0ts` attempted a protected, explicit-path commit and it exited 128 with `Error cleaning Git LFS object: open <worktree>/.git/cli-git/shadow/<transaction>/lfs/tmp/2882421905: no such file or directory` and `fatal: package/ide/app/design/screenshots/2026-10-05-annotations-as-built/caret-card-dark.png: clean filter 'lfs' failed` (`doc/troubleshooting/git-policy-shadow-lfs.md`, "Symptom").
+The re-probe is the second: on 2026-10-20 against `main` at `6ad29d302d`, the arm with the unrelated asset staged and `.git/lfs` read-only with `tmp` removed exited 128 with the same clean-filter failure, while the same repository with a writable store exited 0.
+
+4. **What is lost when it is met.**
+The commit does not land: the owned changes stay staged and the worker stops retrying, so a person must change the mount and run the commit again.
+The issue measured no length, and nothing that cannot be made again is lost.
+
+5. **Verdict: `PART`.**
+What a merge did: the shadow now makes and links a store a clean filter can write into (`5d7b8b2b63`), and the acceptance control for the issue's own shape is in the suite (`binary_service_commit_tests.rs:1177`).
+What is left: the failing arm itself, a `.git/lfs` that exists and cannot be written with `tmp` absent, which no change in this tree mends.
+Sized as **`BLOCKED`**.
+It waits on the environment of the consumer container, which is not in this tree, and on a person's answer to `test -w .git/lfs` there.
+No record under `doc/decision/` speaks of it: `rg -n '\.git/lfs' doc/decision/` finds nothing, and `rg -n -i 'paus' doc/decision/*.md` finds no LFS step or push step.
+The one place a pause is claimed is `doc/planning/git-wrapper-open-issues-against-main.md:399-401`, which says the failure sits at the shadow and LFS-filter boundary and that LFS is paused.
+It unblocks when the person owning that container answers `test -w .git/lfs` and either leaves `.git/lfs` writable or creates `.git/lfs/tmp` with write access before the child starts, both of which the record's "Verified workarounds" section already measured.
+
+6. **Closing comment.** None is written for `PART`; the section is the record.
+
+---
+
+#1382 | GONE | the `.mjs` bin scripts are TypeScript now, and a lint rule bans the wrapper
+
+1. **The issue, read whole** (`gh issue view 1382 --json body`; it has no comments).
+It asks that three `.mjs` bin scripts stop wrapping their top-level logic in `async function main()`: `package/linter/monochromatic-lint/bin/mutate-container.mjs:322`, `package/linter/monochromatic-lint.fuzz/bin/container.mjs:57` and `package/linter/monochromatic-lint.fuzz/bin/planted-controls.mjs:111`, or that a written convention exempt `bin/*.mjs` from the rule.
+Labels on `main`: `bug`, `ready-for-agent`, `difficulty:easy`.
+
+2. **What `main` does today.**
+None of the three paths exists.
+`package/linter/monochromatic-lint/bin/mutate-container.mjs` became `bin/mutate-container.ts` in `6682fc5d82` (2026-10-29T21:00:31-04:00, `git log --diff-filter=D -1 -- package/linter/monochromatic-lint/bin/mutate-container.mjs`).
+`package/linter/monochromatic-lint.fuzz/bin/container.mjs` and `bin/planted-controls.mjs` became `.ts` in `ba6a0c3d7c` (2026-10-30T02:02:12-04:00).
+The successors write top-level code with top-level await and declare no `main()` wrapper: `package/linter/monochromatic-lint.fuzz/bin/container.ts:70` (`const compiler = await rustc([`), `bin/planted-controls.ts:304` (`await rm(`).
+The convention the issue asked for is stated and enforced: `.agents/skills/project-code-review/SKILL.md:1353-1374`, "Script conventions", "Top-level code, no `main()` wrapper", with the rule `no-restricted-syntax/no-main-wrapper` set to `error` at `package/config/oxlint/src/rule/restriction.ts:63` and implemented at `package/oxlint-plugin/no-restricted-syntax/src/rule/no-main-wrapper.ts`, which accepts a `main` a file exports, passes on, or guards.
+
+3. **Has a real run met the state.**
+No run met it.
+The issue was filed by the 2026-10-17 repository-wide review, and its own body calls it "polish rather than a correctness risk", because `await main()` already avoids the unhandled-rejection hazard the standards example warns about.
+
+4. **What is lost when it is met.**
+Nothing but a mixed shape inside one review unit, and that unit's files are gone; the shape also cannot return, because the lint rule fails it.
+
+5. **Verdict: `GONE`.**
+The searches: `rg --files -g '**/bin/*.mjs'` lists one path, `package/music-player/desktop-app/bin/third-party-notices.mjs`, and it declares no `main`; `rg -n 'await main\(' -g '*.mjs'` lists nothing; the three paths the issue names answer "No such file or directory".
+The acceptance's second arm ("a written convention states that `bin/*.mjs` executables are exempt") is moot: `AGENTS.md` rule `NMJ` writes scripts as `.ts`, never `.mjs`, and the lint rule refuses the wrapper itself.
+
+6. **Closing comment:** `keep/closing-comments/1382.md`.
+
+---
+
+#630 | SENTENCE | no run met it, and its two disagreements change no scenario's outcome
+
+1. **The issue, read whole with its comments** (`gh issue view 630 --comments`).
+It counts 15 clusters of copied arrangement code across the e2e scenario fixtures and ranks three options; its comment of 2026-10-20 records option 2 (shared helpers, per-scenario code) as the chosen scope, then a second comment of the same day narrows it: the two rename-order sites are order-insensitive, so "the order question is cosmetic and gives no correctness reason to start the migration", and the remaining verification is `test:e2e:concurrent:native`, whose base image needs a network.
+A later comment defers it until wrapper release `0.6.1-alpha.11`, which has shipped.
+Labels on `main`: `enhancement`, `ready-for-agent`, `difficulty:medium`.
+
+2. **What `main` does today.**
+The suite and the copying it describes are still there: `package/git-policy/cli/e2e` holds 162 files, 24 of them `scenario-*-fixture.ts`.
+The shared base line is generated twice, at `package/git-policy/cli/e2e/scenario-subsumption-fixture.ts:118-131` and `scenario-shared-file-fixture.ts:206-219`.
+The rename projections still disagree: `commit-shape-trace-fixture.ts:605-611` returns `[change.path, change.from]`, `trace-replay-fixture.ts:243-249` returns `[change.from, change.path]`.
+The attempt-token matcher is written three times: `observation-attempt-fixture.ts:386`, `observation-fixture.ts:239` and `observation-fixture.ts:360`.
+`describe` is copied at `scenario-replay-degradation-fixture.ts:104` and `scenario-shared-file-fixture.ts:297`.
+The issue's last cluster has no home any more: `package/*/open-code-review-issue/src/jsonl-replay.ts` does not exist (`ls` answers "No such file or directory").
+
+3. **Has a real run met the state.**
+No.
+The state was built by reading, and the issue's own comment of 2026-10-20 settled the one place where reading suggested a correctness difference: `changeIds` only feeds `ids.some(id >= pathCount)` (`commit-shape-trace-fixture.ts:605-614`) and `selectedPaths` only fills `[...new Set(...)]` (`trace-replay-fixture.ts:243`), whose elements are then used as a `Map` key and as `git commit -- <paths>` pathspecs (`trace-execution-fixture.ts:282`, `:301`, `:392`), where no order selects anything different.
+Nothing in the tree records a failing run for the duplication.
+
+4. **What is lost when it is met.**
+Nothing, measured: no run failed, no work is lost and no wait was measured; what the copying costs is the next author's time, who copies again.
+
+5. **Verdict: `SENTENCE`.**
+The sentence, under a new heading `## A scenario fixture keeps its own arrangement` in `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`, placed after the section `## One fixture folder per test`:
+
+> Each `scenario-*-fixture.ts` under `e2e/` keeps its own repository declaration and its own run body, and shares only the seeding, ledger and assertion helpers it calls, because `changeIds` feeds a range check and `selectedPaths` a set, so the rename order those two disagree about cannot change a scenario's outcome.
+
+6. **Closing comment:** `keep/closing-comments/630.md`.
+
+---
+
+#574 | BLOCKED | the mechanism, the token test and block-versus-warn are the owner's, undecided
+
+1. **The issue, read whole with its comments** (`gh issue view 574 --comments`).
+It asks for a deterministic check that rejects non-descriptive short-form names, lists three candidate mechanisms, and states three open questions: which tokens count as generally understood, whether the check refuses with exit `2` or warns, and (in the triage comment) which surface enforces it.
+A later comment defers it until wrapper release `0.6.1-alpha.11`, which has shipped, and says the next step is research and then a question to the owner.
+Labels on `main`: `ready-for-human`.
+
+2. **What `main` does today.**
+Nothing reads a branch or worktree name for its meaning.
+`package/git-policy/cli/src/native/policy/policy_registry.rs:45-77` lists every policy the executable compiles in: the five core built-ins at `:48-60`, `require-root`, `linked-worktree-only`, `branch-worktree-only`, `add-explicit` and `final-newline` (fixed order at `SPEC.md:26863-26867`), then `markdown/autofix`, `mono/forbidden-root-context`, `mono/dependent-version-bump`, `mono/catalog-specifiers` and `security/forbidden-strings`. None of the ten reads a branch or worktree name for its meaning.
+`package/git-policy/cli/src/native/command/rule_branch_worktree.rs:1-19` decides where a branch may be created, never what it is called.
+`package/git-policy/cli/src/native/command/command_branch_create.rs:1-19` reads option names and argument counts for `branch`, `checkout` and `switch`, so it can tell that a branch is being created and nothing about its name.
+No policy, hook or checker in the tree matches a name segment against a dictionary, the repository's vocabulary or an allowlist: `rg -n -i 'descriptive|allowlist' package/git-policy/cli/src` finds only the tool-cache allowlist of `invocation/effective_target.rs:41`, which classifies a worktree target and never a name.
+
+3. **Has a real run met the state.**
+Yes, and a person met it rather than a program.
+The issue's body: an agent created the branches and worktrees `feat/ccc-push`, `feat/ccc-locks` and `ccc-e2e-slice2`, where `ccc` stood for "cli-git concurrent commits", the owner flagged the names, and they were renamed on 2026-09-26 (`doc/handover/cli-git-concurrent-commits.md:224-231` records the old names and the deletions of the old remote branches).
+
+4. **What is lost when it is met.**
+Nothing but a reader's moment: the rename happened at once, no work was lost, and the owner put the rate at 0.1% of sessions or fewer, which is why no `AGENTS.md` rule was added and why the owner asked for a deterministic check instead.
+
+5. **Verdict: `BLOCKED`.**
+It waits on the owner's decision, which no round can settle: the three candidate mechanisms it lists (a cli-git core policy on `branch`, `checkout -b`, `switch -c` and the worktree commands; a Claude Code `PreToolUse` hook on the Bash commands that create branches or worktrees; a shared name checker used by both) are unevaluated, the token test is a value judgement, and refusing with exit `2` against warning changes what every person meets when they name a branch.
+No record under `doc/decision/` speaks of it: `rg -ln -i 'branch name|descriptive name|short form|name checker' doc/decision/` returns `doc/decision/cli-git-concurrent-commits.md` (which names a branch name only as a fact a prototype hook could read), `doc/decision/cli-git-wrapper-owner-answers-2026-11-13.md` and one owner-answers record, and none of the three decides a name check.
+It unblocks on the owner picking the surface, the tokens that must pass (`fix`, `feat`, `e2e`, `ci` and version-like are named in the issue) and whether a violation refuses or warns; a round then adds the policy or the hook with its fixtures.
+
+6. **Closing comment.** None is written for `BLOCKED`.
+
+---
+
+#492 | BLOCKED | its three design points are owner choices; the check task covers the state today
+
+1. **The issue, read whole with its comments** (`gh issue view 492 --comments`).
+It proposes a post-push policy stage on the auto-push path so the Worker URL check runs unattended, and names three open design points: error level against warning-only once the push has landed, network calls inside the wrapper (timeouts, offline behaviour, opt-out), and whether to skip dry runs and Markdown-free pushes.
+Its comment of 2026-10-20 found the consumer missing; a later comment defers it until release `0.6.1-alpha.11`, which has shipped, and says the next step is research and then a question to the owner.
+Labels on `main`: `ready-for-human`.
+
+2. **What `main` does today.**
+No post-push stage exists, and the trigger set is closed: `package/git-policy/cli/src/native/policy/policy_trigger.rs:46` and `:99` write it as `pre-forward`, `post-commit`, `manual-push`, `direct-check` and `direct-fix`; `rg -n -i 'post.?push' package/git-policy/cli/src` finds nothing.
+The consumer the issue's Context names exists now, which the 2026-10-20 comment could not say: `package/config/lfs-r2-worker/mise.toml:313` declares `check:markdown-urls`, which HEADs every Worker object URL embedded in repository Markdown and asserts a 200, an image content type and a length equal to the LFS pointer's size; it is documented at `package/config/lfs-r2-worker/README.md:183` and run in `doc/runbook/lfs-r2-worker.md:607`.
+Nothing runs it automatically: `rg -n 'markdown-urls' .github/` finds no workflow, and `rg -ln 'markdown-urls' .` returns only its own task, README, runbook, two troubleshooting records and three planning and audit files.
+The design record keeps the stage open: `doc/planning/lfs-readme-image-rendering.md:272-273`, "Post-push verification is a mise check task now; a post-push policy stage is tracked in issue #492."
+
+3. **Has a real run met the state.**
+No.
+The only recorded runs of the check are green: 26 of 26 Worker object URLs returned 200, an image content type and the pointer's size, with a positive control that failed on a byte mismatch, a `.txt` suffix and a missing object (`doc/planning/lfs-readme-image-rendering.md:342-350`).
+No record holds a failure from it: `rg -n 'FAIL .*Worker|Worker object URL.*failed|broken Worker' doc/` finds nothing.
+
+4. **What is lost when it is met.**
+A line that misleads, until someone runs the check: a README whose image 404s. No work is lost and no wait was measured anywhere.
+
+5. **Verdict: `BLOCKED`.**
+It waits on the owner's answers to its three design points, which are values and not measurements: whether a finding after the push has landed is error-level or warning-only, whether the wrapper makes network calls and with what timeout, offline and opt-out behaviour, and whether to skip dry runs and Markdown-free pushes.
+No record under `doc/decision/` speaks of a post-push stage, and the record that leaves it open is `doc/planning/lfs-readme-image-rendering.md:272-273`.
+Nothing is lost meanwhile, which is why no round is proposed: the state is one sentence a person can check by running the task.
+It unblocks on the owner answering those three; a round then widens the closed trigger set at `policy_trigger.rs:46`, adds the stage to the auto-push path after the remote acknowledges, registers the check on it, and states the stage in `package/git-policy/cli/README.md`.
+
+6. **Closing comment.** None is written for `BLOCKED`.
+
+---
+
+#82 | GONE | the second consumer and its destination are gone; one paused package is left
+
+1. **The issue, read whole with its comments** (`gh issue view 82 --comments`).
+It asks for the `Translations`, `RootTranslation` and `TranslationFunctions` wrapper triple that two `typesafe-i18n` consumers each declared to be extracted into a shared module, naming `packages/webapp-edu/paper2vn/src/client/i18n/i18n-types.ts` and `packages/webapp-content/ssg-test/src/i18n/i18n-types.ts` as the two copies and `module/es` or a new `packages/module/typesafe-i18n-types/` as destinations.
+Its comments mark it `blocked-on-185-r2` on issue #210, round 2 of the `module/es` split.
+Labels on `main`: `enhancement`, `blocked-on-185-r2`, `difficulty:medium`.
+
+2. **What `main` does today.**
+One consumer is left, and it is outside the active workspace.
+`package-paused/webapp-edu/paper2vn/src/client/i18n/i18n-types.ts:20-24` still declares `Translations`, `TranslationFunctions` and `RootTranslation`, and it is the only file in the tree that does: `rg -l 'RootTranslation'` finds that file and `doc/audit/dry.md`, which describes the old pair.
+The other consumer is gone: `rg --files -g '*ssg-test*'` finds nothing, `ls package` holds no `webapp` entry, and `ls package-paused/webapp-content` holds only `messages-demo`, which mentions no `i18n`.
+The destination is gone: `ls module` answers "No such file or directory".
+Only one `package.json` names the library: `rg -l '"typesafe-i18n"' -g 'package.json'` returns `package-paused/webapp-edu/paper2vn/package.json`.
+`package-paused/README.md`, under ``What "paused" means operationally``, states what paused means: such a package is not a workspace member, so pnpm does not install or link it and its tasks are not fanned out; `pnpm-workspace.yaml` keeps `typesafe-i18n` in the catalog (`:195`) for no active consumer.
+
+3. **Has a real run met the state.**
+No run met it: the issue was built by an audit (`AUDIT.dry.md`), so the state was established by reading two files against each other.
+
+4. **What is lost when it is met.**
+Nothing: one paused consumer needs no generic wrapper, and the duplication the issue describes cannot recur while the workspace holds no second `typesafe-i18n` consumer.
+
+5. **Verdict: `GONE`.**
+Issue #185 is closed and #210 is open, but the state this issue speaks of does not return through #210: the split's destinations belong to `module/es`, which no longer exists, and the surviving consumer sits in `package-paused/`, outside the workspace whose types a shared module would serve.
+If `paper2vn` resumes and a second consumer appears, the extraction starts again from two files, which is what the issue asks for and is not what is on `main` today.
+
+6. **Closing comment:** `keep/closing-comments/82.md`.
+
+---
+
+## Seen on the way
+
+- `doc/planning/git-wrapper-open-issues-against-main.md:399-401` says the owner paused `#1770` because LFS is paused, and no record under `doc/decision/` carries that pause.
+- `doc/troubleshooting/git-policy-shadow-lfs.md:94-95` cites `link_shadow_entries` at `shadow_links.rs:368` and its source block quotes `link_directory_entries` at `shadow_links.rs:294`; on `main` those two functions are at `:577` and `:403`.

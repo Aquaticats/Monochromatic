@@ -1,0 +1,62 @@
+Running as unit: run-p1136495-i9538933.scope; invocation ID: <hex>
+== the image and its glibc
+PRETTY_NAME=CachyOS
+ldd (GNU libc) 2.44
+== the tools this build starts with
+0.17.1
+cargo 1.100.0 (3acc79c0c 2026-11-05) (Arch Linux rust 1:1.100.0-1)
+rustc 1.100.0 (0ef1bc386 2026-11-09) (Arch Linux rust 1:1.100.0-1)
+NAME       TYPE       SIZE  USED PRIO
+/dev/zram0 partition 61.7G 34.8G  100
+/dev/dm-0  partition  128G    0B   10
+container-build-started 2026-11-30T06:15:46+00:00
+== the snapshot at the driver's crate path
+container-cargo-status 0
+   Compiling tracing-subscriber v0.3.23
+   Compiling zbus_macros v6.5.0
+   Compiling rayon v1.12.0
+   Compiling tokio-rustls v0.26.6
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling uuid v1.29.3
+   Compiling endi v1.1.1
+   Compiling hex v0.4.3
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/forced-act/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/forced-act/package/linter/monochromatic-lint)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/forced-act/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/forced-act/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 7m 12s
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/03704aeb57e5893f/out/native_candidates-03704aeb57e5893f
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/65d9fb9dbdd2ff17/out/monochromatic_git_policy_cli-65d9fb9dbdd2ff17
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/898115057201c135/out/native_binary-898115057201c135
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f0a8d801d0805730/out/git_policy_cli-f0a8d801d0805730
+/opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+== what each artifact is
+artifact /opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/03704aeb57e5893f/out/native_candidates-03704aeb57e5893f size=8630128 sha256=<hex> floor=GLIBC_2.39
+artifact /opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/65d9fb9dbdd2ff17/out/monochromatic_git_policy_cli-65d9fb9dbdd2ff17 size=873576 sha256=<hex> floor=GLIBC_2.39
+artifact /opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/898115057201c135/out/native_binary-898115057201c135 size=18418840 sha256=<hex> floor=GLIBC_2.39
+artifact /opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/f0a8d801d0805730/out/git_policy_cli-f0a8d801d0805730 size=92764376 sha256=<hex> floor=GLIBC_2.39
+artifact /opt/forced-act/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32642232 sha256=<hex> floor=GLIBC_2.39
+== the library test binary this driver\s arm starts
+library-test-binary 
+== the artifacts tarball, at its path under the crate root
+tar: Substituting `.' for empty member name
+tar: : Cannot stat: No such file or directory
+tar: Exiting with failure status due to previous errors
+artifacts-tarball 45 bytes
+== the container's own memory peak
+1:net_cls:/
+0::/
+10737418240
+container-build-finished 2026-11-30T06:23:00+00:00

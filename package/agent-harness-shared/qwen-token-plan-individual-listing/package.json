@@ -1,4 +1,5 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing",
   "description": "Harness-neutral Qwen Token Plan individual listing core: facts table, listing-to-models mapping with sibling-facts fallback, thinking-level expansion, the checked-in snapshot, and the bounded listing fetch shared by the DSH and pi qwen-token-plan-individual plugins",
   "type": "module",
@@ -6,7 +7,7 @@
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/agent-harness-shared/qwen-token-plan-individual-listing"
   },
   "exports": {
@@ -28,5 +29,6 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/agent-harness-shared/qwen-token-plan-individual-listing"
 }

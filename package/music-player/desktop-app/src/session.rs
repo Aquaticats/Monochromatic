@@ -1,15 +1,19 @@
 //! Desktop session persistence.
 //!  Current JSON stores one `playback_mode`;
-//!  former
-//! `shuffle` and `repeat_track` fields exist only in the private read model used
-//! during migration.
+//!  former `shuffle` and `repeat_track` fields exist only in the private read model used during migration.
 //! The former `page_control_style` key is ignored on read and no longer written.
+//! The record shapes and their defaults live in the sibling file `session_record.rs`,
+//! and the atomic replacement of the file in `session_file_replacement.rs`,
+//! so that each file stays within the line budget;
+//! `Session` is re-exported here,
+//! so every caller still names `session::Session`.
 
-/// Owned filesystem path used for the source root and selected track.
-use std::path::{Path, PathBuf};
-
-/// Serde derives used by current output and the private migration input.
-use serde::{Deserialize, Serialize};
+/// Borrowed and owned filesystem paths:
+/// the session file and the disposable test home.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Current four-state playback model.
 use crate::command::PlaybackMode;
@@ -19,125 +23,83 @@ use crate::identity;
 
 /// The four text sizes the Settings page changes,
 /// and the rule that reads one stored field.
-use crate::text_size::{size_or_default, TextElement, TextSizes};
+use crate::text_size::{
+    TextElement,
+    TextSizes,
+    size_or_default,
+};
 
-/// Current session shape written to disk.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct Session {
-    /// Opened directory whose scan produces the queue.
-    pub source_root: Option<PathBuf>,
-    /// Selected track path,
-    ///  or no selection.
-    pub selected: Option<PathBuf>,
-    /// Resume position in seconds.
-    pub position_secs: f64,
-    /// Output gain from zero to one.
-    pub volume: f32,
-    /// Single selected completion and transport behavior.
-    pub playback_mode: PlaybackMode,
-    /// Track rows template text the user edited,
-    /// or None to use the default.
-    pub track_rows_template: Option<String>,
-    /// Playing track template text the user edited,
-    /// or None to use the default.
-    pub playing_template: Option<String>,
-    /// Auto-play on select (D129):
-    /// whether selecting a track also starts it.
-    /// On when the file has no such field.
-    pub auto_play_on_select: bool,
-    /// Text size setting:
-    /// one pixel size for each of four texts,
-    /// written as four flat keys beginning `text_size_`.
-    /// The defaults are the sizes the app drew before the setting existed.
-    #[serde(flatten)]
-    pub text_sizes: TextSizes,
-}
+/// What:
+///      `#[path = "session_file_replacement.rs"] mod file_replacement;` declares a child module
+///           whose code lives in the sibling file `session_file_replacement.rs`.
+/// Why:
+///       The atomic replacement of the session file fills a file of its own,
+///  and this file keeps the one writer `save_at` that publishes through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fileReplacement from "./session_file_replacement";
+/// ```
+#[path = "session_file_replacement.rs"]
+mod file_replacement;
 
-/// Private permissive input shape that recognizes current and former fields.
-#[derive(Debug, Deserialize)]
-#[serde(default)]
-struct StoredSession {
-    /// Current source root.
-    source_root: Option<PathBuf>,
-    /// Current selected track.
-    selected: Option<PathBuf>,
-    /// Current resume position.
-    position_secs: f64,
-    /// Current output gain.
-    volume: f32,
-    /// Current wire text when it is a string.
-    playback_mode: Option<String>,
-    /// Former shuffle enum text,
-    ///  used only when `playback_mode` is absent.
-    shuffle: Option<String>,
-    /// Former independent repeat flag,
-    ///  including whether the key was present.
-    repeat_track: Option<bool>,
-    /// Track rows template text,
-    /// when the user edited it.
-    track_rows_template: Option<String>,
-    /// Playing track template text,
-    /// when the user edited it.
-    playing_template: Option<String>,
-    /// Auto-play on select,
-    /// when a newer build saved it.
-    auto_play_on_select: bool,
-    /// Stored text size of each element in the order of `TextElement::ALL`,
-    /// `None` where the key is absent.
-    /// Kept as raw
-    /// JSON and filled by `parse_stored`,
-    /// not by serde,
-    /// so one corrupt value falls back to its own default and never
-    /// fails the whole file,
-    /// and an explicit null is told apart from a missing key.
-    #[serde(skip)]
-    text_sizes: [Option<serde_json::Value>; 4],
-}
+/// What:
+///      `#[path = "session_record.rs"] mod record;` declares a child module
+///           whose code lives in the sibling file `session_record.rs`.
+/// Why:
+///       The record shapes and their defaults fill a file of their own,
+///  and this file reads and writes them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as record from "./session_record";
+/// ```
+#[path = "session_record.rs"]
+mod record;
 
-/// Supplies defaults for missing fields in the permissive input shape.
-impl Default for StoredSession {
-    /// Returns missing-field defaults for current and former JSON shapes.
-    fn default() -> StoredSession {
-        return StoredSession {
-            source_root: None,
-            selected: None,
-            position_secs: 0.0,
-            volume: 1.0,
-            playback_mode: None,
-            shuffle: None,
-            repeat_track: None,
-            track_rows_template: None,
-            playing_template: None,
-            auto_play_on_select: true,
-            text_sizes: [None, None, None, None],
-        };
-    }
-}
+/// What:
+///      `pub use record::Session;` re-exports the record at the `session` path.
+/// Why:
+///       Callers say `session::Session`,
+///  unaware of the submodule split.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Session } from "./session_record";
+/// ```
+pub use record::Session;
 
-/// Supplies first-run values for the current session shape.
-impl Default for Session {
-    /// Returns first-run desktop session values.
-    fn default() -> Session {
-        return Session {
-            source_root: None,
-            selected: None,
-            position_secs: 0.0,
-            volume: 1.0,
-            playback_mode: PlaybackMode::InOrder,
-            track_rows_template: None,
-            playing_template: None,
-            auto_play_on_select: true,
-            text_sizes: TextSizes::default(),
-        };
-    }
-}
+/// What:
+///      `use file_replacement::replace_file;` brings the atomic replacement into this file.
+/// Why:
+///       Every save publishes through that one writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { replaceFile } from "./session_file_replacement";
+/// ```
+use file_replacement::replace_file;
+
+/// What:
+///      `use record::StoredSession;` brings the permissive read shape into this file.
+/// Why:
+///       Reading a stored file and migrating it both start from that shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoredSession } from "./session_record";
+/// ```
+use record::StoredSession;
 
 /// Loads,
 ///  migrates,
 ///  and saves sessions.
 impl Session {
     /// Converts permissive input into current state and reports whether to rewrite.
-    fn from_stored(stored: StoredSession, has_current_mode: bool) -> (Session, bool) {
+    fn from_stored(
+        stored: StoredSession,
+        has_current_mode: bool,
+    ) -> (Session, bool) {
         let should_rewrite =
             !has_current_mode || stored.shuffle.is_some() || stored.repeat_track.is_some();
         let current_mode = stored.playback_mode.as_deref();
@@ -179,8 +141,7 @@ impl Session {
     /// each falling back to its own default.
     /// Why:
     /// a corrupt or out-of-range field costs only that element its size (and is logged),
-    /// never the other
-    /// sizes and never the rest of the session.
+    /// never the other sizes and never the rest of the session.
     fn text_sizes_from(stored: &[Option<serde_json::Value>; 4]) -> TextSizes {
         let mut sizes = TextSizes::default();
         for (element, field) in TextElement::ALL.iter().zip(stored) {
@@ -192,7 +153,8 @@ impl Session {
     /// Parses permissive input while preserving whether the current key was present.
     fn parse_stored(text: &str) -> Result<(StoredSession, bool), serde_json::Error> {
         let value: serde_json::Value = serde_json::from_str(text)?;
-        let has_current_mode = matches!(value.as_object(), Some(object) if object.contains_key("playback_mode"));
+        let has_current_mode =
+            matches!(value.as_object(), Some(object) if object.contains_key("playback_mode"));
         let mut text_sizes: [Option<serde_json::Value>; 4] = Default::default();
         for (position, element) in TextElement::ALL.iter().enumerate() {
             text_sizes[position] = match value.as_object() {
@@ -232,14 +194,15 @@ impl Session {
     ///
     /// A missing file is a first run and stays quiet.
     /// A file that exists but cannot be read,
-    /// or whose text is not a
-    /// session,
+    /// or whose text is not a session,
     /// resets the saved state to defaults,
     /// so each is logged with the error and the path.
     fn load_at(path: &Path) -> Session {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Session::default(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Session::default();
+            }
             Err(error) => {
                 tracing::warn!(?error, path = %path.display(), "failed to read the playback session; using defaults");
                 return Session::default();
@@ -259,7 +222,6 @@ impl Session {
         return session;
     }
 
-    /// Writes only the current session shape to the app config directory.
     /// What:
     /// `load_templates` reads the two saved template texts,
     /// None where the user kept the default.
@@ -275,7 +237,10 @@ impl Session {
     /// Why:
     /// the template editor saves here,
     /// and the playback record is rewritten by the controller separately.
-    pub fn save_templates(track_rows: Option<&str>, playing: Option<&str>) -> std::io::Result<()> {
+    pub fn save_templates(
+        track_rows: Option<&str>,
+        playing: Option<&str>,
+    ) -> std::io::Result<()> {
         let mut session = Session::load();
         session.track_rows_template = track_rows.map(str::to_string);
         session.playing_template = playing.map(str::to_string);
@@ -287,9 +252,8 @@ impl Session {
     /// on when the file has none.
     /// Why:
     /// the window starts from the saved choice (D129),
-    /// and a session file written before the setting existed must
-    /// keep loading,
-    /// with the setting off.
+    /// and a session file written before the setting existed must keep loading,
+    /// with the setting on.
     #[must_use]
     pub fn load_auto_play_on_select() -> bool {
         return Session::load().auto_play_on_select;
@@ -312,7 +276,10 @@ impl Session {
     /// Why:
     /// the persistence tests write a file in a temporary directory,
     /// never the user's own session file.
-    fn save_auto_play_on_select_at(path: &Path, enabled: bool) -> std::io::Result<()> {
+    fn save_auto_play_on_select_at(
+        path: &Path,
+        enabled: bool,
+    ) -> std::io::Result<()> {
         let mut session = Session::load_at(path);
         session.auto_play_on_select = enabled;
         return session.save_at(path);
@@ -323,8 +290,7 @@ impl Session {
     /// every element at its default when the file has none.
     /// Why:
     /// the window starts from the saved sizes,
-    /// and a session file written before the setting existed must keep
-    /// loading with the sizes the app always drew.
+    /// and a session file written before the setting existed must keep loading with the sizes the app always drew.
     #[must_use]
     pub fn load_text_sizes() -> TextSizes {
         return Session::load().text_sizes;
@@ -347,7 +313,10 @@ impl Session {
     /// Why:
     /// the persistence tests write a file in a temporary directory,
     /// never the user's own session file.
-    fn save_text_sizes_at(path: &Path, sizes: TextSizes) -> std::io::Result<()> {
+    fn save_text_sizes_at(
+        path: &Path,
+        sizes: TextSizes,
+    ) -> std::io::Result<()> {
         let mut session = Session::load_at(path);
         session.text_sizes = sizes;
         return session.save_at(path);
@@ -370,79 +339,17 @@ impl Session {
     /// Why:
     /// `save` and the persistence tests share one writer,
     /// and it replaces the file whole (see `replace_file`),
-    /// so
-    /// an interrupted save leaves the previous complete session.
-    fn save_at(&self, path: &Path) -> std::io::Result<()> {
+    /// so an interrupted save leaves the previous complete session.
+    fn save_at(
+        &self,
+        path: &Path,
+    ) -> std::io::Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
         let json = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
         return replace_file(path, json.as_bytes());
     }
-}
-
-/// What:
-/// `SAVE_LOCK` serializes the replacements of session files inside this process.
-/// Why:
-/// the controller and the settings and template editors save from different threads,
-/// and the replacement uses one
-/// temporary file name per target,
-/// so two overlapping saves would write into the same temporary file.
-static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-/// What:
-/// `replace_file` writes `bytes` to a temporary file beside `path`,
-/// flushes it to disk and renames it over `path`.
-/// Why:
-/// `std::fs::write` truncates the target before the new bytes land,
-/// so a crash,
-/// kill or power loss during the
-/// write left a half-written session that failed to parse on the next launch.
-/// A rename inside one directory is atomic
-/// on one filesystem,
-/// so `path` is always either the previous complete file or the new complete file.
-/// The temporary
-/// file shares the directory because a rename across filesystems is not atomic.
-/// A failed save removes its temporary file and leaves `path` as it was;
-/// a temporary file left by a killed save is
-/// truncated by the next one.
-fn replace_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let Some(name) = path.file_name() else {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            format!("the session path {} has no file name", path.display()),
-        ));
-    };
-    let mut temporary_name = name.to_os_string();
-    temporary_name.push(".tmp");
-    let temporary = path.with_file_name(temporary_name);
-    let _guard = SAVE_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let written = match write_synced(&temporary, bytes) {
-        Ok(()) => std::fs::rename(&temporary, path),
-        Err(error) => Err(error),
-    };
-    if written.is_err()
-        && let Err(error) = std::fs::remove_file(&temporary)
-        && error.kind() != std::io::ErrorKind::NotFound
-    {
-        tracing::warn!(?error, path = %temporary.display(), "failed to remove the temporary playback session file");
-    }
-    return written;
-}
-
-/// What:
-/// `write_synced` creates (or truncates) the file at `path`,
-/// writes `bytes` and flushes them to the disk.
-/// Why:
-/// the rename in `replace_file` must only publish bytes that already reached the disk,
-/// or a power loss after the
-/// rename could leave the new name on an empty file.
-fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    /// Imports the write trait that the synced file write needs.
-    use std::io::Write;
-    let mut file = std::fs::File::create(path)?;
-    file.write_all(bytes)?;
-    return file.sync_all();
 }
 
 /// Resolves the app-private session JSON path.
@@ -458,11 +365,9 @@ fn session_path() -> Option<PathBuf> {
 /// Why:
 /// the entry points that read and write the user's own session file (`load`,
 /// `save_auto_play_on_select`,
-/// the
-/// shutdown snapshot) can be tested without touching it;
+/// the shutdown snapshot) can be tested without touching it;
 /// the check runs before any write,
-/// so a platform whose config
-/// home ignores `XDG_CONFIG_HOME` fails the test instead of writing the user's file.
+/// so a platform whose config home ignores `XDG_CONFIG_HOME` fails the test instead of writing the user's file.
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) fn use_disposable_config_home(test: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
@@ -477,7 +382,10 @@ pub(crate) fn use_disposable_config_home(test: &str) -> PathBuf {
         std::env::set_var("XDG_CONFIG_HOME", &home);
     }
     let path = session_path().expect("the config home resolves");
-    assert!(path.starts_with(&home), "the session file {path:?} is not inside the disposable home {home:?}");
+    assert!(
+        path.starts_with(&home),
+        "the session file {path:?} is not inside the disposable home {home:?}"
+    );
     return path;
 }
 

@@ -1,8 +1,7 @@
 # One-sided pairing: what the corpus actually contains
 
 Measured 2026-08-21 for `#157`,
-over all 92 bilingual entries in
-`one-among-us/data/people`,
+over all 92 bilingual entries in `one-among-us/data/people`,
 with `parseDocument` from the built package.
 Zero provider calls.
 The script is `container-asymmetry-census.mjs`,
@@ -55,8 +54,7 @@ interrgned        ZH-only    258   containers zh=1 en=0   page zh=4429  en=11476
 mikaela_khara     ZH-only    250   containers zh=2 en=1   page zh=3092  en=8781
 ```
 
-`Zha_Ke`'s single English container holds 3652 dense characters
-against a Chinese page of 278 characters total.
+`Zha_Ke`'s single English container holds 3652 dense characters against a Chinese page of 278 characters total.
 The container holds more than thirteen times the entire source page.
 `shihai4h` is the only other entry where a one-sided container exceeds a thousand characters.
 
@@ -133,13 +131,11 @@ fails the same way the EN-heavy one did.
 
 Measured 2026-08-21,
 after the census,
-from the pairing cache
-`~/temp/agent/readable-20260820-pairings/Zha_Ke/pairing.efaf7d6f...json`
+from the pairing cache `~/temp/agent/readable-20260820-pairings/Zha_Ke/pairing.efaf7d6f...json`
 and the prepared artifact `~/temp/agent/readable-20260820/artifacts/Zha_Ke.json`.
 Zero provider calls.
 
-`#157` recorded that block pairing declines and then falls through to
-`groupNodesAligned`'s monotone scorer,
+`#157` recorded that block pairing declines and then falls through to `groupNodesAligned`'s monotone scorer,
 which never declines,
 so an explicit refusal becomes a confident guess.
 That is not what happened here.
@@ -189,15 +185,21 @@ chunk 3  source raw  116  incumbent raw  282  = en[5] exactly
 Chunk 1 is the exception,
 and it is the exception by 3664 characters.
 Normalized,
-its standing text is 3044 characters
-against 180 for the block the pairing actually named,
-so 93 percent of what the judges were shown at `Zha_Ke#1`
-is the two blocks the roster had already declined to pair.
+its standing text is 3044 characters against 180 for the block the pairing actually named,
+so 93 percent of what the judges were shown at `Zha_Ke#1` is the two blocks the roster had already declined to pair.
 
 The raw ratio is 3875 over 41,
 which is the 94.5 the bed reported.
 The dense ratio is 75.9.
 Either way it is an order of magnitude outside the band every other slice sits in.
+
+Note of 2026-12-15T18:16:59-05:00:
+the preparation check under `What the checks found` reports the same chunk 1
+as `3886` standing English characters with `3672` characters in the two declined blocks,
+against `3875` and `3664` under `The slicer swept the declined blocks back in`;
+no record reconciles the differing masses,
+so both readings stand as measured,
+and the `93 percent` and `94.5` shares follow the figures beside them.
 
 ## What this changes
 
@@ -220,8 +222,7 @@ Nothing in the settled artifact records any of this.
 `alignmentFindings` is empty,
 and the only place the declined pairing survives is a cache file beside the run.
 That is `#135`,
-and it is what made this take a pairing cache and a parser to reconstruct
-rather than a single read of the artifact.
+and it is what made this take a pairing cache and a parser to reconstruct rather than a single read of the artifact.
 
 ## The sweep is deliberate, and that constrains the fix
 
@@ -443,8 +444,7 @@ That is a throw at preparation,
 on a live corpus entry,
 not a silent loss.
 `declinedTargetBlocks` now reads the steps backwards
-and refuses to decline any block a further rendering follows
-with no new pairing opened in between.
+and refuses to decline any block a further rendering follows with no new pairing opened in between.
 Inside a rendering,
 staying in the slice is the lesser cost.
 
@@ -515,6 +515,11 @@ it carries 41 against 211,
 and the preparation emits
 `alignment target-unclaimed (pair 0: 2 translation blocks no original claims, 3672 characters: block/2, block/3)`
 into the channel that was empty when the entry settled.
-The judges now compare 41 characters of original against 211 of English
-rather than against 3886,
+The judges now compare 41 characters of original against 211 of English rather than against 3886,
 of which 3672 had already been declined.
+
+Note of 2026-12-15T18:16:59-05:00:
+this check gives `3886` and `3672`,
+where `The slicer swept the declined blocks back in` gives `3875` and `3664`;
+no record reconciles the two readings,
+and both stand as measured.

@@ -52,8 +52,7 @@ Lanes.
   the critic stage heard 4 of 6 on each slice,
   with 11 claims on slice 2 (line 263),
   16 on slice 3 (280),
-  11 on slice 0 (384)
-  and 15 on slice 1 (445);
+  11 on slice 0 (384) and 15 on slice 1 (445);
   15 panel clusters in all (3,
   5,
   4 and 3 per slice);
@@ -83,8 +82,7 @@ Lanes.
   the winners are `hf:zai-org/GLM-5.3-Flash` for slice 0 (weight 3,
   line 1577),
   `minimax-m3` for slices 1 and 2 (weight 2.5 each,
-  lines 1616 and 1668)
-  and a composite of `hf:zai-org/GLM-5.3-Flash`,
+  lines 1616 and 1668) and a composite of `hf:zai-org/GLM-5.3-Flash`,
   `hf:moonshotai/Kimi-K3` and `minimax-m3` for slice 3 (weight 3.5,
   line 1490).
   Seven `candidate fails the publication rule` warns were each followed by a revised candidate
@@ -110,8 +108,7 @@ Why repairIssues rose from 29 to 36:
   slice 1 holds 9,
   slice 2 holds 5 and slice 3 holds 14.
   The status split is 30 accepted (22 minor and 8 major),
-  4 rejected (all on slice 1)
-  and 2 `needs-human` (slice 1 major,
+  4 rejected (all on slice 1) and 2 `needs-human` (slice 1 major,
   slice 2 minor).
   Slice 3,
   the passage with the invented suicide method,
@@ -283,8 +280,7 @@ and each status is what the log and the artifact show.
   one cut,
   in the lane contest of slice 2 (stream line 1737,
   warn 1743):
-  `cut-mid-reply after 40 answer chars and 25012 reasoning chars (310531 chars on the wire),
-  first byte at 13688ms`,
+  `cut-mid-reply after 40 answer chars and 25012 reasoning chars (310531 chars on the wire), first byte at 13688ms`,
   after 153,209 ms of stream.
   The 40 answer characters begin "Let me analyze the four lines.",
   as the `opening` field of the stream line prints them.
@@ -358,8 +354,7 @@ and each status is what the log and the artifact show.
   all from `gemma-4-26b-a4b-it`,
   all `group-index-out-of-range` with the indices 2 and 3 (lines 343 and 344),
   2,
-  3 and 4 (468 to 470)
-  and 2,
+  3 and 4 (468 to 470) and 2,
   3 and 4 (653 to 655),
   in 3 of the 15 panel rounds (rounds at lines 342,
   467 and 652;

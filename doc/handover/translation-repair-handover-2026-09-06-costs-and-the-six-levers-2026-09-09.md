@@ -156,8 +156,7 @@ which `SPEND cost=` is read off the wire against:
 The owner asked on 2026-09-09 where 200 USD went in a day and said to do everything to stop bleeding,
 to always fix and relaunch,
 and not to ignore that whatever reaches Hyper and Synthetic more efficiently makes those last longer.
-The reckoning and the six levers are in the planning log under
-"The owner asks where 200 USD went,
+The reckoning and the six levers are in the planning log under "The owner asks where 200 USD went,
 and six levers land".
 In one breath:
 every call on every provider carries a measured `max_tokens` (`completion-cap.ts`);

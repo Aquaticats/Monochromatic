@@ -1,3 +1,8 @@
+import { homedir, } from 'node:os';
+import {
+  isAbsolute,
+  join,
+} from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 /**
@@ -62,6 +67,32 @@ export function stripTrailingSlashes(dir: string,): string {
 }
 
 /**
+ Resolve the account's configuration directory for both
+ `xdg-terminals.list` and KDE's `kdeglobals`. A relative path would let the
+ working directory choose which terminal executes the supplied command.
+
+ @returns absolute XDG override or current user's default config directory
+
+ @example
+ ```ts
+ const preferences = join(userConfigDirectory(), 'kdeglobals')
+ ```
+ */
+export function userConfigDirectory(): string {
+  /**
+   Only an absolute override is a valid XDG base directory.
+   */
+  const configured = process.env
+    .XDG_CONFIG_HOME;
+  if ((configured !== undefined) && isAbsolute(configured,))
+    return configured;
+  return join(
+    homedir(),
+    '.config',
+  );
+}
+
+/**
  Builds ordered list of xdg-terminals.list config file paths to search.
  Desktop-specific variants (e.g. `kde-xdg-terminals.list`) are checked before
  the generic `xdg-terminals.list` for each config directory.
@@ -79,18 +110,6 @@ export function stripTrailingSlashes(dir: string,): string {
 export function configPaths(
   { desktops, }: { readonly desktops: readonly string[]; },
 ): readonly string[] {
-  /**
-   HOME envar fallback for path roots when the variable is unset.
-   */
-  const home = process.env
-    .HOME
-    ?? '/tmp';
-  /**
-   XDG config base; defaults under HOME per spec.
-   */
-  const configHome = process.env
-    .XDG_CONFIG_HOME
-    ?? `${home}/.config`;
   /**
    System config search list from XDG_CONFIG_DIRS; defaults to /etc/xdg per spec.
    */
@@ -113,7 +132,7 @@ export function configPaths(
 
   //region Config directories (XDG_CONFIG_HOME + XDG_CONFIG_DIRS)
   for (const dir of [
-    configHome,
+    userConfigDirectory(),
     ...configDirs,
   ]) {
     for (const desktop of desktops)

@@ -15,6 +15,12 @@ import type { QwenTokenPlanListingEntry, } from './listing.ts';
  `qwenTokenPlanIndividualFacts`, so this snapshot pins membership only.
  Regenerate it with the `refresh-snapshot` mise task, which prints the drift
  the rewrite would change.
+
+ Two entries are newer than that read: `deepseek-v4.1-flash-1214` and `qwen4-max`,
+ with the stamps the same endpoint gave them on 2026-12-15. Pi resolves the model a
+ command line names before the live listing is read, so the id a pool runs has to be
+ here. They were added alone because a whole refresh that day also drops
+ `qwen4-max-preview`, which the facts table still holds.
  */
 export const qwenTokenPlanIndividualListingSnapshot: {
   readonly fetchedAt: string;
@@ -105,6 +111,14 @@ export const qwenTokenPlanIndividualListingSnapshot: {
     {
       id: 'qwen4-max-preview',
       created: 1_794_362_561,
+    },
+    {
+      id: 'deepseek-v4.1-flash-1214',
+      created: 1_794_794_362,
+    },
+    {
+      id: 'qwen4-max',
+      created: 1_794_794_362,
     },
   ],
 };

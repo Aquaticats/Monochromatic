@@ -59,7 +59,8 @@ export type EnglishVerbEntry = {
  Input passed to {@link defineEnglishLocale}.
  
  Vocabulary categories must be exhaustively keyed to the consumer's
- unions; missing entries fail at compile time via `satisfies`.
+ unions; missing entries fail at compile time through the
+ `Readonly<Record<..., string>>` field types.
  */
 export type DefineEnglishLocaleInput<
   Label extends string,

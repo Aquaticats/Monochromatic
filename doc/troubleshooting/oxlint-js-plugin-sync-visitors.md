@@ -37,8 +37,7 @@ commit `da0e5bf6687b4bc5f376898f2d59832c6419ce15`.
 
 The call chain is synchronous from Rust into JS and back.
 
-`crates/oxc_linter/src/lib.rs:805-814` calls the external linter callback and immediately waits for a
-`Result`:
+`crates/oxc_linter/src/lib.rs:805-814` calls the external linter callback and immediately waits for a `Result`:
 
 ```rust
 // crates/oxc_linter/src/lib.rs:805-814

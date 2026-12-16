@@ -93,8 +93,7 @@ the standing latency note.
 
 `CuspariaKLSY10` (frozen `d2e39e095`,
 pid 3035347,
-overlap 8)
-launched 23:59 UTC on Bedrock and OpenRouter
+overlap 8) launched 23:59 UTC on Bedrock and OpenRouter
 (meters 48.96 USD Bedrock,
 96.27 OpenRouter at launch),
 waiter b553g3h0x.
@@ -243,8 +242,7 @@ the next pass on which Synthetic's window runs out mid-lane is read for the re-s
 
 `CuspariaKLSY9` (frozen `334c02f23`,
 pid 2992337,
-overlap 8)
-launched 23:37 UTC on Bedrock and OpenRouter
+overlap 8) launched 23:37 UTC on Bedrock and OpenRouter
 (meters 49.06 USD Bedrock,
 96.34 OpenRouter at launch;
 Synthetic's window spent,
@@ -311,8 +309,7 @@ No class.
 The 19 minutes are Synthetic's:
 with its window open again the GLM-5.3-Flash seat ran there (19 streams at 50.0 s mean,
 112 s max,
-no OpenRouter endpoint named)
-and the rounds waited in grace for it,
+no OpenRouter endpoint named) and the rounds waited in grace for it,
 1,270 s of grace across 80 rounds against `yingying6`'s 91 s across 81 (the six longest rounds 61 to 106 s in grace,
 a select,
 three refiner and a translate round);
@@ -325,8 +322,7 @@ glm-5.3 still refused as no provider (17 lines) with Synthetic wet.
 `zheermao7` (frozen `6361d74d0`,
 pid 2972518,
 entry id `zheermao101`,
-overlap 8)
-launched 23:05 UTC on Bedrock,
+overlap 8) launched 23:05 UTC on Bedrock,
 OpenRouter and Synthetic
 (meters 49.30 USD Bedrock,
 96.63 OpenRouter at launch),
@@ -409,8 +405,7 @@ No class.
 
 `yingying7` (frozen `6361d74d0`,
 pid 2969122,
-overlap 8)
-launched 22:47 UTC on Bedrock and OpenRouter
+overlap 8) launched 22:47 UTC on Bedrock and OpenRouter
 (meters 49.32 USD Bedrock,
 96.69 OpenRouter at launch),
 waiter bnvb061ax.
@@ -528,8 +523,7 @@ the consolidation refuses it now at both doors.
 
 `shi_Yumiaoya17` (frozen `6361d74d0`,
 pid 2953486,
-overlap 8)
-launched 22:36 UTC on Bedrock and OpenRouter
+overlap 8) launched 22:36 UTC on Bedrock and OpenRouter
 (meters 49.64 USD Bedrock,
 96.97 OpenRouter at launch),
 waiter bpts8jr04.
@@ -591,7 +585,7 @@ safe because fragments are joined by a blank line),
 so the page carried every word of the definition and ended "below.\n";
 `pageCarriesEveryWording` (`corpus-run/published-page-check.ts`) searched the raw would-ship wording,
 "below.
- ",
+",
 found no such stretch,
 and the entry stopped ERROR.
 The two page-assembly passes of classes ninety-nine and one hundred were silent (no `page assembly:` line),
@@ -621,8 +615,7 @@ nothing missing.
 
 `shi_Yumiaoya16` (frozen `314ca4b8c`,
 pid 2942500,
-overlap 8)
-launched 22:26 UTC on Bedrock and OpenRouter
+overlap 8) launched 22:26 UTC on Bedrock and OpenRouter
 (meters 49.98 USD Bedrock,
 97.30 OpenRouter at launch),
 waiter bxei53tuc.
@@ -678,8 +671,7 @@ No class.
 
 `shi_Yumiaoya15` (frozen `0f685f551`,
 pid 2923082,
-overlap 8)
-launched 22:07 UTC on Bedrock and OpenRouter
+overlap 8) launched 22:07 UTC on Bedrock and OpenRouter
 (meters 50.29 USD Bedrock,
 97.52 OpenRouter at launch),
 waiter bx91ra6hw.

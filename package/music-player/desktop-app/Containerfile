@@ -11,7 +11,7 @@ FROM ${CACHYOS_IMAGE}
 # Build toolchain:
 #   rustup-installed nightly Rust compiler + cargo + clippy. NOT the distro's `rust`
 #                          package: the repository builds with the nightly
-#                          toolchain.lock.json pins (see the rustup RUN below).
+#                          chromapm.lock.json pins (see the rustup RUN below).
 #   gcc                    cc for building C dependencies (libopus is compiled
 #                          from source by opusic-sys, the opus crate's -sys
 #                          backend; see the opus pin in Cargo.toml)
@@ -62,12 +62,12 @@ RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed 
 # at run time. If CARGO_HOME were /cargo here, the run-time volume mount would
 # shadow the proxies. `--profile minimal` plus the clippy component keeps the
 # layer small while still providing `cargo clippy`.
-# The toolchain is the nightly toolchain.lock.json pins (`.tools.rust.version`), as in Containerfile.windows-gnu;
+# The toolchain is the nightly chromapm.lock.json pins (`.tools.rust.version`), as in Containerfile.windows-gnu;
 # the build context is this package directory, so the caller reads that key and passes it as
 # `--build-arg RUST_TOOLCHAIN=` (package/test-harness/core-matrix/src/bin/locked-rust-toolchain.ts prints it); an empty value stops the build.
 ARG RUST_TOOLCHAIN
 RUN test -n "${RUST_TOOLCHAIN}" \
-    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of toolchain.lock.json>" >&2; exit 1; }
+    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of chromapm.lock.json>" >&2; exit 1; }
 ENV RUSTUP_HOME=/rustup
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
@@ -94,7 +94,7 @@ RUN arch="$(uname -m)" \
 # Zig's bundled glibc stubs for a chosen version, so `cargo zigbuild --target x86_64-unknown-linux-gnu.2.39` makes a binary that
 # needs nothing newer than glibc 2.39 (Ubuntu 24.04's, the repository's release floor). Zig is a stopgap used only for this
 # one build path; issue #1814 tracks replacing it.
-# Zig is the archive toolchain.lock.json records (`.tools.zig.artifacts`), so the image builds with what developers and CI
+# Zig is the archive chromapm.lock.json records (`.tools.zig.artifacts`), so the image builds with what developers and CI
 # build with, and a daily lock update moves it. The build context is this package directory, not the repository root, so the
 # lock cannot be read at build time: the caller reads the row and passes both values as
 # `--build-arg` (package/test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts zig prints them for the host's
@@ -116,11 +116,12 @@ RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed 
     && rm --recursive --force /var/cache/pacman/pkg/*
 
 ENV CARGO_HOME=/cargo
-# Enable Slint's experimental builtins so `FlexboxLayout` (used for the wrapping,
-# variable-width page-tab bar) is recognised. slint-build reads this env var at
-# compile time (build.rs); without it the Slint compiler rejects `FlexboxLayout`
-# with "Unknown element". It is baked here so every cargo task (build, check,
-# clippy, test, run) compiles the UI consistently. The feature is experimental
-# upstream and its API may change across Slint versions.
-ENV SLINT_ENABLE_EXPERIMENTAL_FEATURES=1
+# Name the Slint experimental language features the UI compiles, so build, check,
+# clippy, test, and run all agree. Slint 1.19.0 reads a comma-separated list of
+# kebab-case names and rejects any other value, '1' included (the boolean switch
+# through 1.18.1). `internal-types` is what `SlintInternal.accent-color` in
+# `ui/theme.slint` needs; `FlexboxLayout` needs no feature from 1.19.0 on. The
+# feature is experimental upstream and its name may change across Slint versions
+# (doc/troubleshooting/slint-lsp-experimental-features.md).
+ENV SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types
 WORKDIR /work

@@ -1,17 +1,13 @@
 //! Native Win32 OLE drag source for outbound file drag on Windows.
 //!
 //! GDK's Win32 backend leaves the file-to-"Shell IDList Array" conversion unimplemented,
-//!  so a
-//! `GtkDragSource` cannot deliver files to Explorer (see
+//!  so a `GtkDragSource` cannot deliver files to Explorer (see
 //! doc/troubleshooting/gtk4-windows-outbound-file-drag.md).
-//!  This drives the native OLE drag
-//! directly:
+//!  This drives the native OLE drag directly:
 //!  build shell PIDLs for the paths,
 //!  wrap them in an `IDataObject`,
-//!  and run `SHDoDragDrop`
-//! on the GTK main thread (already an OLE STA because GDK calls `OleInitialize`).
-//!  Compiled only on
-//! Windows.
+//!  and run `SHDoDragDrop` on the GTK main thread (already an OLE STA because GDK calls `OleInitialize`).
+//!  Compiled only on Windows.
 
 /// What:
 ///  imports the borrowed path type.
@@ -42,7 +38,11 @@ use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 ///  run the drag,
 ///  and free the PIDLs.
 use windows::Win32::UI::Shell::{
-    BHID_DataObject, ILCreateFromPathW, ILFree, SHCreateShellItemArrayFromIDLists, SHDoDragDrop,
+    BHID_DataObject,
+    ILCreateFromPathW,
+    ILFree,
+    SHCreateShellItemArrayFromIDLists,
+    SHDoDragDrop,
 };
 /// What:
 ///  imports the wide-string type.
@@ -54,8 +54,7 @@ use windows::core::HSTRING;
 ///  start a native OLE drag offering `paths` to Explorer as a copy.
 /// Why:
 ///  entry point wired from a `GtkGestureDrag` on Windows;
-///  logs and swallows OLE errors so a
-///      failed drag never crashes the UI.
+///  logs and swallows OLE errors so a failed drag never crashes the UI.
 pub fn start_file_drag(paths: &[&Path]) {
     if let Err(error) = run_drag(paths) {
         tracing::error!(%error, "native OLE drag failed");
@@ -66,11 +65,9 @@ pub fn start_file_drag(paths: &[&Path]) {
 ///  build the shell data object for `paths` and run the modal OLE drag.
 /// Why:
 ///  `SHDoDragDrop` blocks on its own message-pumping loop until drop or cancel;
-///  it must run on
-///      the GTK main thread,
+///  it must run on the GTK main thread,
 ///  already an OLE STA.
-///  Passing `None` for the drop source uses the shell
-///      default,
+///  Passing `None` for the drop source uses the shell default,
 ///  and `IShellItemArray::BindToHandler` needs an annotated binding (two generics).
 fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
     unsafe {
@@ -86,8 +83,10 @@ fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
         if owned.is_empty() {
             return Ok(());
         }
-        let pidls: Vec<*const ITEMIDLIST> =
-            owned.iter().map(|pidl| *pidl as *const ITEMIDLIST).collect();
+        let pidls: Vec<*const ITEMIDLIST> = owned
+            .iter()
+            .map(|pidl| *pidl as *const ITEMIDLIST)
+            .collect();
         let array = SHCreateShellItemArrayFromIDLists(&pidls)?;
         let data: IDataObject = array.BindToHandler(None, &BHID_DataObject)?;
         let effect = SHDoDragDrop(None, &data, None, DROPEFFECT_COPY)?;

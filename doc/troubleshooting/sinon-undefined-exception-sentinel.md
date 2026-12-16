@@ -21,8 +21,7 @@ It is separate from Sinon's symbol-named spy diagnostic behavior.
 
 ## Root cause
 
-The inspected Sinon source is commit
-`ab289e92cdd76caf8cec2b0a8c9a391283e6c9df`,
+The inspected Sinon source is commit `ab289e92cdd76caf8cec2b0a8c9a391283e6c9df`,
 matching the session's `22.1.0` source checkout.
 In that checkout,
 `src/sinon/behavior.js:163` invokes the supplied factory and throws its result:

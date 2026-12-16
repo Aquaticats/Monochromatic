@@ -1,10 +1,18 @@
 //! The store of servers' last standard-error lines.
 //!  Every test uses its own server name,
-//!  because
-//! the store is shared by the whole test process.
+//!  because the store is shared by the whole test process.
 
 use super::{
-    CUT_MARK, KEPT_LINES, LINE_BYTES, cut, ended, forget, is_closed, remember, take, unescape,
+    CUT_MARK,
+    KEPT_LINES,
+    LINE_BYTES,
+    cut,
+    ended,
+    forget,
+    is_closed,
+    remember,
+    take,
+    unescape,
 };
 
 #[test]

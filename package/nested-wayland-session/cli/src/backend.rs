@@ -4,15 +4,12 @@
 //!  the output,
 //! and the dmabuf protocol state.
 //!
-//! This runs while the process's `WAYLAND_DISPLAY` still points at the PARENT
-//! compositor (the host session),
+//! This runs while the process's `WAYLAND_DISPLAY` still points at the PARENT compositor (the host session),
 //!  so the winit window becomes a client of the host.
 //! It mirrors anvil's proven winit path:
 //!  build the renderer,
-//!  query the render node so
-//! we can advertise dmabuf v4 modifier feedback (falling back to v3),
-//!  and bind the
-//! EGL display for Mesa's legacy hardware-acceleration path.
+//!  query the render node so we can advertise dmabuf v4 modifier feedback (falling back to v3),
+//!  and bind the EGL display for Mesa's legacy hardware-acceleration path.
 
 /// What:
 ///      Grouped `use` of the renderer traits,
@@ -31,12 +28,21 @@
 /// ```
 use smithay::{
     backend::{
-        renderer::{gles::GlesRenderer, ImportEgl},
-        winit::{self, WinitEventLoop},
+        renderer::{
+            ImportEgl,
+            gles::GlesRenderer,
+        },
+        winit::{
+            self,
+            WinitEventLoop,
+        },
     },
     reexports::{
         wayland_server::DisplayHandle,
-        winit::{dpi::PhysicalSize, window::WindowAttributes},
+        winit::{
+            dpi::PhysicalSize,
+            window::WindowAttributes,
+        },
     },
 };
 
@@ -61,11 +67,9 @@ use tracing::info;
 
 /// What:
 ///      `use crate::{cli::Config, state::BackendPieces};`.
-///  Our config input and the
-///           carrier struct for the built pieces.
+///  Our config input and the carrier struct for the built pieces.
 /// Why:
-///       `init_backend` reads the requested size from `Config` and returns
-///           `BackendPieces`.
+///       `init_backend` reads the requested size from `Config` and returns `BackendPieces`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +77,14 @@ use tracing::info;
 /// import { BackendPieces } from "./state";
 /// ```
 use crate::{
-    backend_parts::{build_dmabuf, build_output},
-    backend_select::{nested_failure_message, ParentEnvironment},
+    backend_parts::{
+        build_dmabuf,
+        build_output,
+    },
+    backend_select::{
+        ParentEnvironment,
+        nested_failure_message,
+    },
     cli::Config,
     render_backend::RenderBackend,
     screen_geometry::ScreenGeometry,
@@ -86,8 +96,7 @@ use crate::{
 /// What:
 ///      `const OUTPUT_REFRESH_MHZ: i32 = 60_000;`.
 ///  Signed `i32`;
-///  Smithay reports
-///           refresh in millihertz,
+///  Smithay reports refresh in millihertz,
 ///  so 60 Hz is 60000.
 /// Why:
 ///       Named so the magic number is not repeated at the mode-construction site.
@@ -105,8 +114,7 @@ pub const OUTPUT_REFRESH_MHZ: i32 = 60_000;
 /// What:
 ///      `pub fn init_backend(display_handle: &DisplayHandle, config: &Config) ->
 ///           Result<(BackendPieces, WinitEventLoop)>`.
-///  Borrows the display handle and
-///           config,
+///  Borrows the display handle and config,
 ///  returns the built pieces plus the winit event source to register.
 /// Why:
 ///       Isolate all the winit/EGL/dmabuf construction from the state wiring.
@@ -154,7 +162,10 @@ pub fn init_backend(
     // ```
     let attributes = WindowAttributes::default()
         .with_title("nested-wayland-session")
-        .with_inner_size(PhysicalSize::new(physical_width as u32, physical_height as u32));
+        .with_inner_size(PhysicalSize::new(
+            physical_width as u32,
+            physical_height as u32,
+        ));
 
     // What:     `let (mut backend, winit) = winit::init_from_attributes::<GlesRenderer>(
     //           attributes).map_err(...)?;`. Creates the backend + event loop. The
@@ -166,7 +177,10 @@ pub fn init_backend(
     let (mut backend, winit) = match winit::init_from_attributes::<GlesRenderer>(attributes) {
         Ok(pair) => pair,
         Err(err) => {
-            return Err(anyhow::anyhow!(nested_failure_message(&err.to_string(), ParentEnvironment::from_process())))
+            return Err(anyhow::anyhow!(nested_failure_message(
+                &err.to_string(),
+                ParentEnvironment::from_process()
+            )));
         }
     };
 
@@ -193,7 +207,8 @@ pub fn init_backend(
     //           renderer's EGL display and creates the dmabuf v4 (or v3) global.
     // Why:      dmabuf v4 feedback needs the render node's device id so the client allocates
     //           buffers on the right GPU.
-    let (dmabuf_state, dmabuf_global, dmabuf_feedback) = build_dmabuf(display_handle, backend.renderer())?;
+    let (dmabuf_state, dmabuf_global, dmabuf_feedback) =
+        build_dmabuf(display_handle, backend.renderer())?;
 
     // What:     `if backend.renderer().bind_wl_display(display_handle).is_ok() { ... }`.
     //           `bind_wl_display` (from `ImportEgl`, enabled by `use_system_lib`) sets up
@@ -219,5 +234,5 @@ pub fn init_backend(
             geometry,
         },
         winit,
-    ))
+    ));
 }

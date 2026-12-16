@@ -57,8 +57,7 @@ The runs before this one on the same entry are in
 
 A first reader read the log `temp/agent/corpus-pass-XingZ6021.log`
 (21,947 lines by `wc`,
-7,448,487 bytes)
-and the run directory `corpus-pass-XingZ6021/` beside it,
+7,448,487 bytes) and the run directory `corpus-pass-XingZ6021/` beside it,
 and quoted the source at the run's tip `bcff23b8ce`
 (`git show bcff23b8ce:<path>`,
 read only).
@@ -118,8 +117,7 @@ and a figure the check did not recompute is marked as read by the first reader o
   The scripts only read local files:
   the log,
   the run directory,
-  the public corpus at the pinned commit (`git show a41fc607ea:<path>`)
-  and the source at the run's tip.
+  the public corpus at the pinned commit (`git show a41fc607ea:<path>`) and the source at the run's tip.
   No provider was called,
   no built runner,
   probe or corpus pass was run,
@@ -130,8 +128,7 @@ and a figure the check did not recompute is marked as read by the first reader o
 - The figures of `XingZ6020` quoted here for comparison were the lead's read of that run when this record was made.
   That read is now filed as checked by a second reader,
   with the log lines behind each figure,
-  in
-  [the run of XingZ6020](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md),
+  in [the run of XingZ6020](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md),
   [its stages](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-stages.md),
   [its evidence](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-evidence.md)
   and [its defects](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-defects.md).
@@ -586,8 +583,7 @@ DeepSeek or Claude keys (the check's scan).
   `-effort-medium` or `-effort-high` id and no other Claude model appears in any `SPEND` or stream line.
   The source seats Haiku on the owner's "Haiku wide" of 2026-10-22
   (it is also the fourth in the checker order,
-  `run/src/corpus-run/run-config.ts:394`)
-  and Sonnet as an editor on "Sonnet edits" (`:648`).
+  `run/src/corpus-run/run-config.ts:394`) and Sonnet as an editor on "Sonnet edits" (`:648`).
 - NeuralWatt:
   `deepseek-v4.1-flash` 1,067 streams (1,052 with content,
   14 completed with no answer,
@@ -747,8 +743,7 @@ no `SPEND` and no stream (`spendmodels.ts`).
   N1 and N2).
   The credit stood at 23.9 percent when the run began and read 0 percent 72.4 min later,
   while this run's Kimi and Qwen streams
-  (the log shows 3,318,644 and 4,089,901 prompt tokens in `SPEND`)
-  were the traffic on the key that the log can see;
+  (the log shows 3,318,644 and 4,089,901 prompt tokens in `SPEND`) were the traffic on the key that the log can see;
   the log cannot show whether other users of the same key spent from it too.
   The log does not say how much of the credit an hour of this run's Synthetic calls costs,
   so the drain rate (0.33 points a minute over that stretch) is a rate of the meter,
@@ -858,8 +853,7 @@ The check found the mechanism:
   (01:00 to 04:00 UTC and 06:00 to 10:00 UTC on weekdays other than Chinese public holidays are peak,
   all other hours off peak);
   `shared-contract/src/direct-card-sides.ts:51` to `:56` says "PRICED AT PEAK,
-  ALWAYS" with rates of
-  0.006,
+  ALWAYS" with rates of 0.006,
   0.3 and 1.2 USD per million tokens.
 - The run lay between Saturday 22:49 UTC and Sunday 00:55 UTC,
   so every call was off peak and the true rate was half.

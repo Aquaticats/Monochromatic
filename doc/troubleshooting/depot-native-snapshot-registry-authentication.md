@@ -28,8 +28,7 @@ only the required response status and request identity are published.
 
 Current Depot registry documentation permits a user access token as the registry password,
 with username `x-token`.
-The exact OCI manifest request returned a Bearer challenge naming
-`https://api.depot.dev/auth/registry/token`,
+The exact OCI manifest request returned a Bearer challenge naming `https://api.depot.dev/auth/registry/token`,
 service `l4zncjjbj5.registry.depot.dev`,
 and scope `repository:research-reuse-20261018:pull`.
 

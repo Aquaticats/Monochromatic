@@ -1,0 +1,134 @@
+--- a/package/git-policy/cli/src/native/index/index_reset.rs
++++ b/package/git-policy/cli/src/native/index/index_reset.rs
+@@ -321,7 +321,29 @@
+         paths.push(entry.path.clone());
+     }
+     // The index's own entries the change list takes, appended beside the tree's, which the sort below puts in one order.
+-    paths.extend(selected_paths(index.entries.as_slice(), names));
++    // What:
++    //  The selection's own work, timed and counted for this round's measurement builds only.
++    // Why:
++    //  The build this line is in is never committed: the round reads the scan's milliseconds and its questions from
++    //  one printed line per landing, and the release tree carries neither.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // const began = performance.now(); const taken = selectedPaths(index.entries, names);
++    // console.error(`SCRATCH-MEASURE entries=${index.entries.length} names=${names.length} scan_ms=${performance.now() - began} questions=${selectionQuestions()}`);
++    // ```
++    let measured_began: std::time::Instant = std::time::Instant::now();
++    // The entries the change list takes, which the timed call answers.
++    let measured_taken: Vec<Vec<u8>> = selected_paths(index.entries.as_slice(), names);
++    // The one line this round's measurement script reads off the service's standard error.
++    eprintln!(
++        "SCRATCH-MEASURE entries={} names={} scan_ms={:.3} questions={}",
++        index.entries.len(),
++        names.len(),
++        measured_began.elapsed().as_secs_f64() * 1000.0,
++        crate::index_reset_selection::selection_questions(),
++    );
++    paths.extend(measured_taken);
+     paths.sort();
+     paths.dedup();
+     let mut edit: Edit<'_> = Edit {
+--- a/package/git-policy/cli/src/native/index/index_reset_selection.rs
++++ b/package/git-policy/cli/src/native/index/index_reset_selection.rs
+@@ -28,62 +28,44 @@
+ 
+ use crate::index_full::FullEntry;
+ 
+-#[cfg(test)]
+-thread_local! {
+-    /// How many times one entry's path was compared against a key during a search,
+-    /// counted by the controls and never by the release executable.
+-    /// It is per thread,
+-    /// so a control that counts its own searches cannot be disturbed by another control's.
+-    static SELECTION_QUESTIONS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+-}
+-
+-/// What:
+-///   `selection_questions()` answers how many entries' paths this thread's searches have compared against a key so far.
+-/// Why:
+-///   A control reads it before and after one selection and asserts the count,
+-///  which is how "a name costs the logarithm of the entries" is shown rather than argued.
+-///
+-/// In TS you'd write (pseudocode):
+-/// ```ts
+-/// function selectionQuestions(): number // comparisons asked so far
+-/// ```
+-#[cfg(test)]
++/// What:
++///  The questions this process's selections have asked,
++///  counted with an atomic because the measurement build is no test build and the release tree counts nothing.
++/// Why:
++///  One printed line per landing reports how much work the selection did,
++///  and the two builds this round measured differ in the selection and in nothing else.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// let questions = 0; // one atomic counter for the whole process
++/// ```
++static SELECTION_QUESTIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
++/// What:
++///  The number of questions this process's selections have asked so far.
++/// Why:
++///  The print beside the selection reads it after the scan it timed.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// function selectionQuestions(): number
++/// ```
+ pub(crate) fn selection_questions() -> u64 {
+-    return SELECTION_QUESTIONS.get();
+-}
+-
+-/// What:
+-///  Counts one comparison of an entry's path against a key,
+-///  for the controls.
+-/// Why:
+-///  The release executable pays nothing for a count no reader of a landing's answer asks for,
+-///  and the number is what a control compares before and after the search it measures.
+-///
+-/// In TS you'd write (pseudocode):
+-/// ```ts
+-/// function noteSelectionQuestion(): void
+-/// ```
+-#[cfg(test)]
++    return SELECTION_QUESTIONS.load(std::sync::atomic::Ordering::Relaxed);
++}
++
++/// What:
++///  Counts one question a name was asked about an entry's path.
++/// Why:
++///  The count is the measurement's answer to "how does the work grow", and a question is counted where it is asked.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// function noteSelectionQuestion(): void { questions += 1; }
++/// ```
+ fn note_selection_question() {
+-    // The count this thread had made before this question, which this question adds to.
+-    let before: u64 = selection_questions();
+-    // The count with this question added, kept for the next reader.
+-    SELECTION_QUESTIONS.set(before + 1);
+-}
+-
+-/// What:
+-///  Does nothing:
+-///  the release executable counts no comparison a search makes.
+-/// Why:
+-///  `first_at` asks the counter on every comparison either way,
+-///  so a build without the controls pays one call and no count.
+-///
+-/// In TS you'd write (pseudocode):
+-/// ```ts
+-/// function noteSelectionQuestion(): void {} // release build
+-/// ```
+-#[cfg(not(test))]
+-fn note_selection_question() {}
++    SELECTION_QUESTIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++}
+ 
+ /// What:
+ ///  The position of the first entry whose path is not before `path`,

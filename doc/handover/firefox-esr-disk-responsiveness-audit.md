@@ -62,8 +62,7 @@ not independent reviews.
 
 ## Completed source audit at 2026-11-03T03:41:02-05:00
 
-The [source audit report](../audit/firefox-esr-disk-responsiveness.md)
-records direct UI filesystem operations,
+The [source audit report](../audit/firefox-esr-disk-responsiveness.md) records direct UI filesystem operations,
 waits and locks carrying background disk latency to the UI,
 render-thread shader reads,
 content-thread localStorage waits,

@@ -24,20 +24,25 @@ Measured on identical input:
 - `{"a":1, // x\n"b":2}` owns the comment on value `a`.
 
 The mechanism is that both scanners decide "same line" from `\n` alone
-(`package/jsonc-edit/core-ts/src/scan.ts:11` and
-`package/jsonc-edit/core-rust/src/scan.rs:216`),
+(`package/jsonc-edit/core-ts/src/scan.ts:11` and `package/jsonc-edit/core-rust/src/scan.rs:216`),
 while the comment body scanner ends at CR,
 LF or CRLF.
-A document written entirely with classic-Mac CR line endings therefore attaches every
-comment to the preceding value.
+A document written entirely with classic-Mac CR line endings therefore attaches every comment to the preceding value.
+Note 2026-12-15T18:02:19-05:00:
+in `package/jsonc-edit/core-rust/src/scan.rs` line 216 is now `pub fn consume(`;
+`capture_trailing` at line 354 still keeps CR as same-line whitespace and stops at any other character,
+the comment body's CR and LF comparison is at line 261 in `comment`,
+and the CR and LF whitespace comparisons are at lines 318 and 319 in `trivia`.
+In `package/jsonc-edit/core-ts/src/parse-trivia.ts`,
+`captureTrailing` tests `char === '\n'` at line 165;
+line 11 of `package/jsonc-edit/core-ts/src/scan.ts` still holds the `\n` entry in `JSON_WHITESPACE`.
 
 ## Options
 
 - Keep `\n`-only line boundaries for ownership.
    No code change,
    both implementations already agree,
-   and LF-only line counting matches neighboring JSONC tooling such as microsoft
-   `jsonc-parser`.
+   and LF-only line counting matches neighboring JSONC tooling such as microsoft `jsonc-parser`.
    Cost:
    internally asymmetric,
    since CR ends a comment but not a line,
@@ -47,8 +52,7 @@ comment to the preceding value.
    and CR-only documents then behave like LF and CRLF ones.
    Cost:
    a design change to the released TypeScript package plus a matching Rust change,
-   re-verification of the shared whitespace and comma-lookahead logic that the fuzz and
-   conformance suites exercise,
+   re-verification of the shared whitespace and comma-lookahead logic that the fuzz and conformance suites exercise,
    for an input shape no requirement names.
 
 ## Decision

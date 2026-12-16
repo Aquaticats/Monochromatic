@@ -16,7 +16,7 @@ import { ATTR_QUERY_KEY, } from './patterns.ts';
  
  @example
  ```ts
- const r: Replacement = { start: 10, end: 20, text: "'./file.sql?attr=text'" };
+ const r: Replacement = { start: 10, end: 20, text: "'./file.sql?__importattr=text'" };
  ```
  */
 export type Replacement = {

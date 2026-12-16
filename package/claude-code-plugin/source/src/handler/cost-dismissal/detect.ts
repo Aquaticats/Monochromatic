@@ -1,8 +1,8 @@
 /**
- Size-dismissal detection over one thinking block.
+ Size-dismissal detection over one assistant text unit.
 
  Detection returns hashes and indexes,
- never reasoning text.
+ never the scanned text.
 
  @module
  */
@@ -20,18 +20,18 @@ import {
 } from './sentences.ts';
 
 /**
- Number of leading hex characters of the block's SHA-256 kept as its hash.
+ Number of leading hex characters of the text unit's SHA-256 kept as its hash.
 
- Long enough to tell blocks apart on this machine,
+ Long enough to tell text units apart on this machine,
  short enough that the shadow log stays small.
  */
 const BLOCK_HASH_CHARS = 16;
 
 /**
- One detection inside one thinking block.
+ One detection inside one assistant text unit.
 
- Carries a hash of the block and the sentence index instead of any text,
- since reasoning text stays on this machine.
+ Carries a hash of the text unit and the sentence index instead of any text,
+ since scanned text stays on this machine.
  */
 type CostDismissalHit = {
   /**
@@ -40,25 +40,25 @@ type CostDismissalHit = {
   readonly pattern: typeof SIZE_DISMISSAL;
 
   /**
-   First 16 hex characters of the SHA-256 of the whole block.
+   First 16 hex characters of the SHA-256 of the whole text unit.
    */
   readonly blockHash: string;
 
   /**
-   Zero-based index of the matching sentence inside the block.
+   Zero-based index of the matching sentence inside the text unit.
    */
   readonly sentenceIndex: number;
 };
 
 /**
- Finds size-dismissal sentences in one thinking block.
+ Finds size-dismissal sentences in one assistant text unit.
 
- One left-to-right pass per block: sentences are walked in order,
+ One left-to-right pass per unit: sentences are walked in order,
  and each is checked against both vocabularies once.
 
- @param block - Thinking text of one block
+ @param block - Assistant text of one unit
 
- @returns Hits in sentence order, empty when the block dismisses nothing
+ @returns Hits in sentence order, empty when the unit dismisses nothing
 
  @example
  ```ts
@@ -68,13 +68,13 @@ type CostDismissalHit = {
  */
 function findSizeDismissal(block: string,): readonly CostDismissalHit[] {
   /**
-   SHA-256 of the block, truncated, so records can locate it without text.
+   SHA-256 of the text unit, truncated, so records can locate it without text.
    */
   const digest = createHash('sha256',)
     .update(block,)
     .digest('hex',);
   /**
-   Short block identifier recorded instead of any text.
+   Short text-unit identifier recorded instead of any text.
    */
   const blockHash = digest.slice(
     0,
@@ -85,7 +85,7 @@ function findSizeDismissal(block: string,): readonly CostDismissalHit[] {
    */
   const hits: CostDismissalHit[] = [];
   /**
-   Sentences of the block, matched one at a time.
+   Sentences of the unit, matched one at a time.
    */
   const sentences = sentencesOf(block,);
   for (const [sentenceIndex, sentence,] of sentences.entries()) {

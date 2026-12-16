@@ -1,0 +1,9 @@
+yg-outside-1             active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yf-o1                    active  (2 vCPUs, 8 GiB)  in DE1
+ys-control-r1            active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yd-i1                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+ya-cs-big-1              active  (4 vCPUs, 16 GiB)  in SBG5
+yk-o1                    active  (2 vCPUs, 8 GiB)  in DE1
+qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in BHS5
+qt-release-wait          active  (2 vCPUs, 8 GiB)  in BHS5
+qr-removal-resume-2026-11-29 active  (2 vCPUs, 8 GiB)  in BHS5

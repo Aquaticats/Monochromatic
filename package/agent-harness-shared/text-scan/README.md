@@ -4,15 +4,14 @@ Regex-free text-scanning helpers shared by agent harness integrations.
 
 This package lives under `package/agent-harness-shared/` because current
 consumers are Pi and Claude Code plugin code paths.
-It is a holding package for the DRY extraction in
-`doc/planning/dry-pi-plugins-claude-code-plugin.md`.
+It is a holding package for the DRY extraction in `doc/planning/dry-pi-plugins-claude-code-plugin.md`.
 Long-term generic module splits are tracked in GitHub issue #276.
 
 ## Pi dependency trust
 
 PJG:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Exports
@@ -57,3 +56,12 @@ Run package validation from the repository root:
 mise run //package/agent-harness-shared/text-scan:test:unit
 mise run //package/agent-harness-shared/text-scan:lint
 ```
+
+## Owner answers of 2026-11-10
+
+- Asked whether the translation-repair family keeps its own character predicates (issue 1673),
+  the owner answered at 2026-11-10T08:16:10-05:00:
+  "Migrate it,
+  and isAsciiLetter should be in the `const` pkg."
+  So the family moves to this shared owner,
+  and `isAsciiLetter` belongs to `@monochromatic-dev/const`.

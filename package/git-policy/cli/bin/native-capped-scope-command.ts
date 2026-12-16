@@ -16,6 +16,17 @@ import { randomUUID } from 'node:crypto';
 import { systemdRunProgram } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
 
 import {
+  SCOPE_NOT_READ,
+  type ScopeAccountingRead,
+  checkScopeCgroupPath,
+  checkScopeSlice,
+  readScopeAccounting,
+} from './native-check-scope-accounting.ts';
+import {
+  checkScopePollMilliseconds,
+  watchScopeAccounting,
+} from './native-check-scope-watch-accounting.ts';
+import {
   maximumUnitIoWeight,
   textCapProblem,
   wholeCapProblem,
@@ -64,16 +75,49 @@ export type ScopeCaps = {
 };
 
 /**
- The caps every recorded run of the coordinator's TypeScript check script used, kept so a log of an earlier run and one of
- the next are comparable.
+ The caps every check's scope carries: what its control group may use, sized from the checks' own readings.
 
- The first three are that script's own values (`CPUQuota=200%`, `MemoryMax=4G`, `TasksMax=400`). Its disk weight was
- thirty, which is above the ten a per-command control group may carry (rule `RXS`), so it is one here.
+ Measured twice on this host, one scope per run with a task bound and a memory bound no run met, reading that scope's
+ `pids.peak`, `memory.peak` and `cpu.stat` while it ran. The readings of 2026-11-27 (a 8192 task bound and 16G, host load
+ average 12.7 to 25.5, other sessions building): `//package/git-policy/cli:test:unit` peaked at 434 to 463 tasks and
+ 1,820.6 to 2,218.8 MiB, using 70.4 to 76.9 s of CPU time; `lint:types` at 33 to 39 tasks and 401.4 to 416.7 MiB;
+ `lint:oxlint` at 62 to 89 tasks and 810.3 to 1,016.0 MiB.
+
+ The readings of 2026-11-30, taken again because the package had grown from 63 to 101 unit test files, in the same shape
+ (a 8192 task bound and 16G, host load average 13.7 to 19.3, `nproc` 4, two rounds with the arms' order reversed and the
+ run's own log kept): `test:unit` peaked at 506 to 541 tasks and 2,393.8 to 2,519.3 MiB, using 99.3 to 110.3 s of CPU
+ time in 125.8 to 145.0 s; `lint:types` at 33 to 54 tasks and 402.7 to 465.7 MiB; `lint:oxlint` at 62 to 90 tasks and
+ 872.6 to 1,117.7 MiB. So the suite's peak memory rose 13.5 per cent and its peak tasks 16.8 per cent in three days,
+ while the type check and the lint stayed where they were.
+
+ `TasksMax` 1024 is 1.89 times the highest task peak measured (541) and 483 tasks above it. The value every earlier run
+ carried was 400, below the peak the suite reaches, so a loaded host turned the bound into six test failures (issue 6605).
+
+ `MemoryMax` 5G is 5,120 MiB, 2.03 times the highest peak charged (2,519.3 MiB on 2026-11-30) and 2,601 MiB above it. It
+ was 4G, 1.85 times the 2,218.8 MiB the suite charged on 2026-11-27, which left 1.58 GiB of room once the package grew by
+ 38 test files; the margin is kept above twice the measured peak because a bound met turns a legitimate peak into a
+ memory kill that reads like a failing test.
+
+ `CPUQuota` 800% is the quota at which these checks finish in the time their work takes. At the 200% every earlier run
+ carried, the round of 2026-11-27 measured the unit suite at 2.66 to 2.79 times the wall time of its 800% runs (37.81,
+ 39.06 and 38.27 s against 14.23, 14.46 and 13.72 s), the type check at 2.6 to 3.4 times (3.46 to 4.42 s against 1.31 to
+ 1.35 s) and the lint at 1.4 to 2.4 times; the suite's tasks waited 8.77 to 9.19 times as long for the 200% quota as they
+ ran, against 1.35 to 1.59 at 800%. The round of 2026-11-30 measured the same two arms on a host whose load average was
+ 13.7 to 19.3: the suite 126.1 and 125.8 s at 800% against 145.0 and 143.2 s at 200% (1.14 to 1.15 times), the type check
+ 3.53 and 1.72 s against 6.01 and 5.35 s (1.70 to 3.11 times), and the lint 23.32 and 9.99 s against 17.93 and 14.23 s,
+ which is the 200% arm faster than the 800% one. The same quota's two rounds differed by 2.3 times for the lint, so the
+ spread inside one arm is larger than the difference between the arms on that host: those timings size nothing, and the
+ value stays the one the 2026-11-27 readings sized. The gate these checks run beside caps its own unit at 1000% and its
+ suite container at four CPUs, and 800% is a ceiling these checks reach in bursts rather than a reservation: their measured
+ average use at 800% was 4.98 to 5.13 threads on 2026-11-27 and 6.8 threads on 2026-11-30.
+
+ `IOWeight` 1 is the lowest disk weight every other capped unit of the repository uses (rule `RXS`); the scratch script's
+ 30 is above what a per-command control group may carry.
  */
 export const defaultCheckScopeCaps: ScopeCaps = {
-  unitCpuQuota: '200%',
-  unitMemoryMax: '4G',
-  unitTasksMax: 400,
+  unitCpuQuota: '800%',
+  unitMemoryMax: '5G',
+  unitTasksMax: 1_024,
   unitIoWeight: 1,
 };
 
@@ -195,7 +239,12 @@ export function checkScopeName({
  The arguments after the `systemd-run` program name that start one capped scope.
 
  `--quiet` keeps systemd's own "Running scope as unit" line out of the check's output, which a person reads as the check's
- own answer.
+ own answer. The slice is named rather than left to systemd's default, so the path this runner reads the scope's
+ counters from (`bin/native-check-scope-accounting.ts`) is the path the scope is put in; measured on this host on
+ 2026-11-27, a scope that named no slice landed in `app.slice`, which is what {@link checkScopeSlice} states.
+
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the program or in
+ any of its arguments, so a check that is given one of them runs the text it was given (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
 
  @param name - the scope's name
 
@@ -227,6 +276,8 @@ export function scopeArguments({
     '--user',
     '--scope',
     '--quiet',
+    '--expand-environment=no',
+    `--slice=${checkScopeSlice}`,
     `--unit=${name}`,
     `--property=CPUQuota=${caps.unitCpuQuota}`,
     `--property=MemoryMax=${caps.unitMemoryMax}`,
@@ -239,7 +290,7 @@ export function scopeArguments({
 }
 
 /**
- How one command in its own scope ended.
+ How one command in its own scope ended, and what that scope counted while it ran.
  */
 export type ScopeOutcome = {
   /**
@@ -258,6 +309,15 @@ export type ScopeOutcome = {
    Whether its deadline ended it instead of it ending by itself.
    */
   readonly timedOut: boolean;
+  /**
+   How long the scope ran the command, from the moment `systemd-run` was started to the moment it answered.
+   */
+  readonly elapsedMilliseconds: number;
+  /**
+   The last figures read from the scope while it ran, or {@link SCOPE_NOT_READ} when its control group was never there to
+   read.
+   */
+  readonly accounting: ScopeAccountingRead;
 };
 
 /**
@@ -335,7 +395,13 @@ export async function endCappedScope({
 }
 
 /**
- Runs one command in its own capped scope and reports how it ended, ending the scope when its deadline passes.
+ Runs one command in its own capped scope and reports how it ended and what that scope counted, ending the scope when its
+ deadline passes.
+
+ The scope's counters are read while it runs (`bin/native-check-scope-accounting.ts`), because a scope takes its control
+ group with it: what a caller reads after the command ended is the last sample taken before that. A check refused a fork
+ or killed for memory therefore answers with the reading that names it, and `bin/native-ts-checks.ts` says so beside the
+ check's own result.
 
  @param name - the scope's name
 
@@ -355,7 +421,11 @@ export async function endCappedScope({
 
  @param stopProgram - the `systemctl` that ends the scope, which a test replaces with a stand-in
 
- @returns its status, its output and whether the deadline ended it
+ @param scopeRoot - the cgroup hierarchy's root, which a test points at a fixture tree
+
+ @param pollMilliseconds - how long between two reads of the scope, which a test shortens
+
+ @returns its status, its output, whether the deadline ended it, how long it ran and what its scope counted
 
  @example
  ```ts
@@ -372,6 +442,8 @@ export async function runInCappedScope({
   environment = process.env,
   scopeProgram = systemdRunProgram,
   stopProgram = systemctlProgram,
+  scopeRoot,
+  pollMilliseconds = checkScopePollMilliseconds,
 }: {
   readonly name: string;
   readonly caps: ScopeCaps;
@@ -382,7 +454,27 @@ export async function runInCappedScope({
   readonly environment?: NodeJS.ProcessEnv;
   readonly scopeProgram?: string;
   readonly stopProgram?: string;
+  readonly scopeRoot?: string;
+  readonly pollMilliseconds?: number;
 }): Promise<ScopeOutcome> {
+  /**
+   The control group this check's scope takes, which its counters are read from while it runs.
+   */
+  const cgroupPath = checkScopeCgroupPath({
+    name,
+    ...(scopeRoot === undefined ? {} : { root: scopeRoot, }),
+  });
+  /**
+   The watch of this check's scope, which reads its counters once an interval while it runs.
+   */
+  await using watch = watchScopeAccounting({
+    cgroupPath,
+    intervalMilliseconds: pollMilliseconds,
+  });
+  /**
+   When the scope was asked for, which is what the check's wall time is counted from.
+   */
+  const startedAt = performance.now();
   /**
    What the scope's command printed and how it ended.
    */
@@ -398,29 +490,48 @@ export async function runInCappedScope({
     environment,
     workingDirectory,
   });
-  if (!outcome.timedOut)
-    return {
-      status: outcome.status,
-      stdout: outcome.stdout,
-      stderr: outcome.stderr,
-      timedOut: false,
-    };
-  // The client is gone but the command it started is still in the scope, so the scope is ended by the name it carries.
   /**
-   What ending the scope found.
+   How long the scope held the command, which a check held at its CPU quota is reported by.
    */
-  const stop = await endCappedScope({
-    name,
-    program: stopProgram,
-    environment,
-  });
-  if (!stop.ended)
-    throw new NativeGateError(`the check ${name} ran past its deadline and its scope could not be ended, so what it started may still run: ${stop.detail === '' ? 'the manager printed nothing' : stop.detail}`);
+  const elapsedMilliseconds = performance.now() - startedAt;
+  if (outcome.timedOut) {
+    // The client is gone but the command it started is still in the scope, so the scope is ended by the name it carries,
+    // before anything else waits, which is what keeps a check that ignores its deadline from outliving it.
+    /**
+     What ending the scope found.
+     */
+    const stop = await endCappedScope({
+      name,
+      program: stopProgram,
+      environment,
+    });
+    if (!stop.ended)
+      throw new NativeGateError(`the check ${name} ran past its deadline and its scope could not be ended, so what it started may still run: ${stop.detail === '' ? 'the manager printed nothing' : stop.detail}`);
+  }
+  await watch.stop();
+  // A scope still exists for a moment after its command ends, so this last look keeps the final counters when it is
+  // there and leaves the last sample taken while it ran when it is not. The kernel removes the group a file at a time as
+  // it goes, so this look answers a part of the group as readily as the whole of it: what it answers replaces the last
+  // reading only when it answers every part of that one.
+  /**
+   What the scope's control group answered once its command had ended.
+   */
+  const lastLook = await readScopeAccounting({
+    cgroupPath,
+    replaces: watch.lastRead(),
+  },);
+  /**
+   The reading this outcome carries: the last look when the scope was still there, and the last sample taken while it
+   ran otherwise.
+   */
+  const accounting = lastLook === SCOPE_NOT_READ ? watch.lastRead() : lastLook;
   return {
     status: outcome.status,
     stdout: outcome.stdout,
     stderr: outcome.stderr,
-    timedOut: true,
+    timedOut: outcome.timedOut,
+    elapsedMilliseconds,
+    accounting,
   };
 }
 

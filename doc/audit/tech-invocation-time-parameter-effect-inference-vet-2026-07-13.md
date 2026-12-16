@@ -1,41 +1,41 @@
 # Invocation-time parameter effect inference technology vet
 
 Status:
- implementation selection complete;
+implementation selection complete;
 consumer and platform validation remain acceptance gates.
 
 Lifecycle phase:
- adopted by the 2026-07-13 implementation request.
+adopted by the 2026-07-13 implementation request.
 
 Subject:
- invocation-time parameter effect inference.
+invocation-time parameter effect inference.
 
 Decision scope:
- select an analyzer and cross-invocation cache architecture for external package,
+select an analyzer and cross-invocation cache architecture for external package,
 Node,
 ECMAScript,
 and browser callable effects in the semantic readonly Oxlint plugin.
 
 Started:
- 2026-07-13.
+2026-07-13.
 
 Last updated:
- 2026-07-13.
+2026-10-20.
 
 Governing skill commit:
- `3b6d1bd6ac0c6eb5704152ddb00e2b69ddcf653b`.
+`3b6d1bd6ac0c6eb5704152ddb00e2b69ddcf653b`.
 
 Governing skill SHA-256:
- `71c50a51d0f0086f789e350ef43824f8aead66435f9ab92d94aae751d16d8359`.
+`71c50a51d0f0086f789e350ef43824f8aead66435f9ab92d94aae751d16d8359`.
 
 Compatibility fingerprint:
- `02360896073ee2f8ead5747ed02c62ab4bf676ce4db7aa7b21065c47c417bd9c`.
+`02360896073ee2f8ead5747ed02c62ab4bf676ce4db7aa7b21065c47c417bd9c`.
 
 Active audit owner:
- current Pi session implementing the semantic readonly rule.
+current Pi session implementing the semantic readonly rule.
 
 Prior compatible report:
- none found.
+none found.
 The earlier
 [`tech-readonly-parameter-semantic-bridge-vet-2026-07-12.md`](./tech-readonly-parameter-semantic-bridge-vet-2026-07-12.md)
 selected the TypeScript 7 bridge but did not decide external implementation inference or cross-process reuse.
@@ -170,18 +170,18 @@ Discovery is saturated with one implementation survivor.
 ### Extend the current TypeScript 7 analyzer
 
 Discovery source:
- current plugin and prior semantic-bridge decision.
+current plugin and prior semantic-bridge decision.
 
 Base category:
- custom composition of inspectable open-source local technology.
+custom composition of inspectable open-source local technology.
 
 Overlays:
- incumbent extension,
+incumbent extension,
 high-trust plugin execution,
 and multi-platform support.
 
 Lifecycle:
- selected for implementation with validation gates.
+selected for implementation with validation gates.
 
 The current analyzer already resolves exact TypeScript signatures,
 tracks parameter origins,
@@ -196,13 +196,13 @@ diagnostics.
 ### Jelly
 
 Discovery source:
- GitHub and npm static-analysis searches.
+GitHub and npm static-analysis searches.
 
 Base category:
- inspectable open-source local analyzer.
+inspectable open-source local analyzer.
 
 Lifecycle:
- hard-gate exit.
+hard-gate exit.
 
 The Jelly README explicitly says its ECMAScript model is intentionally not fully sound and treats the Node standard
 library as unknown code.
@@ -223,17 +223,16 @@ accessed 2026-07-13.
 ### React Compiler mutation and aliasing inference
 
 Discovery source:
- repository search for JavaScript mutation inference.
+repository search for JavaScript mutation inference.
 
 Base category:
- inspectable open-source compiler subsystem.
+inspectable open-source compiler subsystem.
 
 Lifecycle:
- category mismatch and performance hard-gate exit.
+category mismatch and performance hard-gate exit.
 
 The inference implementation operates on React Compiler's own HIR and is coupled to React-specific compiler semantics.
-The current source file
-`compiler/packages/babel-plugin-react-compiler/src/Inference/InferMutationAliasingEffects.ts`
+The current source file `compiler/packages/babel-plugin-react-compiler/src/Inference/InferMutationAliasingEffects.ts`
 is 2,975 lines before its supporting HIR,
 range,
 and validation modules.
@@ -251,13 +250,13 @@ Primary sources:
 ### CodeQL JavaScript data flow
 
 Discovery source:
- CodeQL JavaScript data-flow search.
+CodeQL JavaScript data-flow search.
 
 Base category:
- inspectable query libraries plus a prebuilt database extractor and CLI.
+inspectable query libraries plus a prebuilt database extractor and CLI.
 
 Lifecycle:
- integration and execution hard-gate exit.
+integration and execution hard-gate exit.
 
 CodeQL provides whole-program local and global data-flow libraries and supports custom library models.
 It requires extracting a CodeQL database and running queries outside the synchronous rule visitor.
@@ -277,13 +276,13 @@ Primary sources:
 ### `effect-analyzer`
 
 Discovery source:
- npm and prior semantic-bridge audit.
+npm and prior semantic-bridge audit.
 
 Base category:
- inspectable open-source TypeScript analyzer.
+inspectable open-source TypeScript analyzer.
 
 Lifecycle:
- category mismatch and TypeScript-version hard-gate exit.
+category mismatch and TypeScript-version hard-gate exit.
 
 The project analyzes Effect-TS program structure,
 service dependencies,
@@ -300,13 +299,13 @@ accessed 2026-07-13.
 ### Oxlint-owned persistent lint cache
 
 Discovery source:
- Oxlint documentation and tracker.
+Oxlint documentation and tracker.
 
 Base category:
- incumbent host capability.
+incumbent host capability.
 
 Lifecycle:
- unavailable.
+unavailable.
 
 Oxlint issue `#21672` specifically requests caching for expensive JavaScript plugins and remains open.
 The current JavaScript-plugin documentation describes `createOnce`,
@@ -317,13 +316,13 @@ The plugin cannot delegate persistence to Oxlint 1.73.
 ### Persistent TypeScript API session
 
 Discovery source:
- TypeScript 7 installed declarations and TypeScript Go source.
+TypeScript 7 installed declarations and TypeScript Go source.
 
 Base category:
- incumbent compiler capability.
+incumbent compiler capability.
 
 Lifecycle:
- synchronous-client hard-gate exit for current release.
+synchronous-client hard-gate exit for current release.
 
 `typescript/unstable/sync` exposes `API.fromLSPConnection`,
 but the installed synchronous client rejects socket options before connecting:
@@ -498,7 +497,7 @@ Cons:
 - a file-only result cache would still need project-dependency invalidation for transitive effects.
 
 Ranking:
- content-addressed summaries > persistent daemon > Oxlint-only cache.
+content-addressed summaries > persistent daemon > Oxlint-only cache.
 The disk design outranks the daemon because it is available through the current synchronous API and has a narrower
 failure boundary.
 The daemon outranks waiting for Oxlint because it is technically implementable,

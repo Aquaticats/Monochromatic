@@ -1,0 +1,922 @@
+# What `main` keeps of the landed-removal guards of issue 6373, state by state
+
+Status:
+unapproved and non-final.
+A read-only survey.
+Nothing was built,
+no test was run,
+and no file of the repository was changed by this round.
+
+Read at `main`,
+which moved twice while the round ran:
+the worktree was made from `6da7572d05`,
+the survey read `22fbd921e8` (2026-12-02T08:03:56-05:00),
+and the worktree was merged to `0df636a062` before the round ended.
+Neither move touches a file this table cites (`git diff --name-only` over those ranges names no removal,
+landed-sweep or invocation file the table quotes).
+Every `path:line` below is in this worktree,
+and every quotation was checked against its line by the round's own `check-citations` script,
+whose last output is `keep/citation-check-2026-12-02T09-05.log`:
+52 quotations,
+0 mismatches.
+Each row of `keep/citations.tsv` names one line and the text that line holds,
+so a row whose id this table cites by a `fn` name and a line number proves that the name stands on that line.
+The first run of that script is kept as `keep/citation-check-2026-12-02T08-20.log`;
+it read 6 mismatches,
+all of them a line number in this table that was one or two lines off,
+and the table's line numbers were corrected before the second run.
+
+## Counts by verdict
+
+Two sets of states are counted apart,
+because the brief asks for two things.
+
+- Step 1,
+  the issue's three losses on the two routes a landed worktree is removed by:
+  6 rows,
+  `KEPT` 6.
+- Step 2,
+  the states the branches' controls name,
+  grouped:
+  14 state groups.
+  `ROUND` 7,
+  `KEPT` 6,
+  one that reading could not settle 1.
+
+Of the 90 test names in the list this round was given,
+86 are controls and 4 are fixture helpers of the branch's binary test file
+(`a_repository_with_a_recorded_worktree`,
+`a_repository_with_a_recorded_worktree_in`,
+`a_repository_whose_worktrees_share_a_suffix`,
+`a_worktree_inside_the_repository`;
+measured by reading whether `#[test]` stands above each `fn` in
+`git show origin/integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work:package/git-policy/cli/src/native/binary/binary_worktree_removal_git_work_escape_tests.rs`).
+
+## The two routes, named
+
+Both routes start at the same proof file,
+and that file is where a guard added to both routes would go
+(`worktree_removal_second_look.rs:122`,
+`why_the_worktree_stays`).
+
+- Sweep route:
+  a merge that lands a branch calls `swept_after_a_merge`
+  (`package/git-policy/cli/src/native/lock/index_writer_forward.rs:420`),
+  which calls `after_a_merge`
+  (`worktree/worktree_landed_after_a_merge.rs:254`),
+  which calls `sweep_landed_worktrees` (`worktree/worktree_landed_removal.rs:182`).
+  Each candidate goes through `examine_and_remove`
+  (`worktree/worktree_landed_removal_one_candidate.rs:223`),
+  which asks `why_the_worktree_stays` (`:249`) and then calls `remove_here_or_hand_over`:
+  the btrfs destroy runs there,
+  and a `LeftToGit` answer is handed to the commit service (`:147`).
+- Service route:
+  the commit service's work loop calls `subvolume_delete`
+  (`landing/service_work_worktree_upkeep.rs:125`),
+  which calls `delete_subvolume_of` (`worktree/worktree_remove_hand_over_service_removal.rs:101`),
+  which calls `remove_the_worktree_of` (`:191`),
+  whose own proof is `why_the_worktree_stays` (`:266`) and whose deletion is `git worktree remove` (`:335`,
+  `:340`).
+- The person's own `git worktree remove` is a third route:
+  `worktree_copying/worktree_copy_forward.rs:432` calls `remove_subvolume_worktree`
+  (`worktree/worktree_remove.rs:157`) with `last_look: None`,
+  so on `main` that route asks neither the second look nor any ignored-file question,
+  and a `LeftToGit` answer leaves the command to real Git.
+  It matters here only where a control claims it drives "every route".
+
+## Step 1: the issue's three losses, on each route
+
+### The service's removal keeps no held commit, on the sweep route | KEPT
+
+- Path:
+  `sweep_landed_worktrees` (`worktree/worktree_landed_removal.rs:182`) to `keep_held_commits` (`:237`),
+  before any candidate is examined (`:283`).
+- Guard,
+  quoted:
+  `let kept: KeptCommits = keep_held_commits(place.common_dir, place.context);`
+  (`worktree_landed_removal.rs:237`),
+  and a refusal stops the whole sweep:
+  `if !kept.refused.is_empty() {` (`:239`),
+  `sweep.failed = Some(kept.refused.join("\n"));` (`:241`).
+  A held commit that a reference can hold reaches `refs/cli-git/kept/<batch>` and the worktree may go.
+- Control on this route:
+  `a_landed_worktree_holding_a_commit_keeps_it_on_a_side_reference`
+  (`worktree/worktree_landed_removal_tests.rs:1815`),
+  which asserts `"the kept reference names the held commit"` (`:1840`) and then prunes and asks `cat-file -t`.
+- Added to `main` by `2c390fbe8f`,
+  2026-11-11T00:24:57-05:00 (`git log -S'fn a_landed_worktree_holding_a_commit_keeps_it_on_a_side_reference('`),
+  so it predates the issue (filed 2026-11-23).
+
+### The service's removal keeps no held commit, on the service route | KEPT
+
+- Path:
+  `remove_the_worktree_of` (`worktree/worktree_remove_hand_over_service_removal.rs:191`) to
+  `keep_held_commits` (`:237`) after the service's Git is resolved and before anything is deleted.
+- Guard,
+  quoted:
+  `let kept: KeptCommits = keep_held_commits(item.git_dir.as_path(), &context);`
+  (`:237`),
+  `if !kept.refused.is_empty() {` (`:241`) which returns `keep_the_worktree`.
+- Control on this route:
+  `the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference`
+  (`worktree/worktree_remove_hand_over_tests.rs:1315`) drives `delete_subvolume_of_with`
+  (`:1451` region) and asserts
+  `"the commit the reference lock held is named by a reference no removal deletes"` (`:1401`),
+  then prunes and asks `cat-file -e`.
+- Added to `main` by `cd2b00a887`,
+  2026-11-11T23:46:16-05:00.
+
+### An ignored file written into a handed-over worktree is deleted, on the sweep route | KEPT
+
+- Path:
+  `why_the_worktree_stays` through `examine_and_remove` (`one_candidate.rs:249`) before the destroy or the hand-over.
+- Guard,
+  quoted:
+  `"it holds ignored files that {} does not hold with the same bytes ({}), and nothing proves they are not yours",`
+  (`worktree/worktree_removal_second_look.rs:174`),
+  with
+  `"this command runs in a repository without a worktree, so nothing proves the ignored files there are not yours",`
+  (`:167`) when no compared worktree is named.
+- Control on this route:
+  `a_landed_worktree_holding_an_ignored_file_the_person_wrote_stays`
+  (`worktree_landed_removal_tests.rs:1694`):
+  `"nothing is removed while the worktree holds the person's ignored file: {sweep:?}"`
+  (`:1705`) and `"the reason names the file: {}"` (`:1710`).
+- Added by `c82d043aa9`,
+  2026-11-11T00:16:27-05:00.
+- What this does not cover:
+  an ignored **directory** is never read on this route
+  (`worktree/worktree_landed_ignored_files.rs`,
+  "Ignored directories are not read"),
+  and the sweep line says so (`worktree_landed_sweep_notice.rs:125`);
+  a tracked edit behind a mark is not an ignored file,
+  and that is step 2's second group.
+
+### An ignored file written into a handed-over worktree is deleted, on the service route | KEPT
+
+- Path:
+  `remove_the_worktree_of` (`service_removal.rs:191`) reads the compared worktree the hand-over wrote
+  (`:259`) and asks the same proof (`:266`).
+- Guard:
+  the same sentence (`worktree_removal_second_look.rs:174`),
+  plus the refusal to remove at all when no compared worktree is recorded (`:167`).
+- Control on this route:
+  `the_service_keeps_a_worktree_whose_ignored_file_was_written_after_the_hand_over`
+  (`worktree_remove_hand_over_tests.rs:1235`):
+  `matches!(&verdict, Verdict::Failed(words) if words.contains("person.log")),`
+  (`:1250`),
+  and its positive control `the_service_removes_a_worktree_whose_ignored_file_the_compared_worktree_also_holds`
+  (`:1273`):
+  `"a copy the other tree also holds is nothing to lose"` (`:1292`).
+- Added by `cd2b00a887`,
+  2026-11-11T23:46:16-05:00.
+
+### A stale removal record removes a worktree added again at the same path, on the service route | KEPT
+
+- Path:
+  `remove_the_worktree_of` (`service_removal.rs:191`),
+  first `registered_worktree` (`:211`),
+  then the identity question (`:222`).
+- Guard,
+  quoted:
+  `why_this_is_another_worktree(item, target.as_path(), registration.admin.as_path())`
+  (`:222`),
+  whose sentence is
+  `"the worktree the record was written for is gone, and another one stands at {} now; it was left exactly as it is",`
+  (`worktree/worktree_remove_hand_over_records_beside_the_registration.rs:288`).
+  The identity is the device and inode of the registration and of the worktree root,
+  written beside the registration by the hand-over.
+- Control on this route:
+  `a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_named`
+  (`worktree_remove_hand_over_tests.rs:1487`):
+  `matches!(&verdict, Verdict::Skipped(words) if words.contains("nothing proves the worktree standing at") && words.contains(linked.worktree.display().to_string().as_str())),`
+  (`:1525`),
+  and the new worktree's ignored file is still there.
+- Added by `cd2b00a887`,
+  2026-11-11T23:46:16-05:00.
+
+### A stale removal record removes a worktree added again at the same path, on the sweep route | KEPT
+
+- The sweep writes no removal record:
+  it removes in its own process or hands one record to the service.
+  The state the sweep can meet is a worktree added at a path after the merge that landed.
+- Path:
+  `sweep_landed_worktrees` (`worktree_landed_removal.rs:182`) to the registration test
+  `if !place.registered_before.holds(one) {` (`:280`),
+  which skips such a worktree before any proof.
+- Control on this route:
+  `a_worktree_added_after_the_merge_is_not_removed_by_its_sweep`
+  (`worktree_landed_removal_tests.rs:2073`):
+  `"a worktree added after the merge landed is not removed: {sweep:?}"` (`:2122`).
+- Added by `d535c8646a`,
+  2026-11-11T00:37:52-05:00.
+
+### What step 1 comes to
+
+All three losses the issue names are guarded on `main`,
+on both routes,
+each with a control that drives
+that route,
+and all six controls were on `main` by 2026-11-12,
+before the issue was filed.
+The branch the issue says is merged (`32323116f1`) is the one that put them there.
+So `main` does not fail any of the three losses the issue names;
+it fails states the branches found afterwards,
+which step 2 names.
+
+## Step 2: every state the branches' controls name
+
+Each group below is one state,
+and the count at its head is the number of the 90 names that assert it.
+The grouping is this round's judgement:
+`keep/state-groups.py` assigns every one of the 90 names to one group and prints these counts,
+and its run,
+`keep/state-groups-run-2026-12-02.log`,
+names any name left unassigned,
+twice assigned,
+or unknown to the list.
+
+Four of the 90 are fixture helpers,
+not states:
+`a_repository_with_a_recorded_worktree`,
+`a_repository_with_a_recorded_worktree_in`,
+`a_repository_whose_worktrees_share_a_suffix`,
+`a_worktree_inside_the_repository`.
+
+The verdicts of the fourteen state groups:
+`ROUND` 7,
+`KEPT` 6,
+one that reading could not settle 1.
+Where a group says `KEPT`,
+its verdict is about the two landed routes;
+where `main`'s third route (the person's own unforced `git worktree remove`) differs,
+the group says so.
+
+### A commit only a name that dies with the worktree reaches | ROUND
+
+28 controls,
+among them `a_commit_only_the_detached_head_names_is_stranded`,
+`a_commit_only_the_head_reflog_names_is_stranded`,
+`a_commit_only_fetch_head_names_is_stranded`,
+`a_commit_only_a_person_worktree_reference_names_is_stranded`,
+`a_commit_only_a_detached_worktree_inside_holds_is_stranded`,
+`a_commit_only_an_annotated_tag_names_is_refused_and_survives_a_collection`,
+`every_dying_name_holding_every_kind_of_object_keeps_the_worktree`,
+`a_reference_or_a_reflog_that_names_a_tag_keeps_the_tag_and_what_it_names`,
+`a_record_of_an_operation_that_stopped_names_the_commit_it_holds`,
+`a_detached_head_in_capitals_names_the_commit_git_prints`,
+`a_worktree_on_its_branch_holds_no_commit_named_by_nothing`,
+`a_file_name_is_a_reflogs_only_when_git_reads_it_as_one`,
+`only_complete_lines_are_read`,
+`the_sweep_keeps_a_worktree_that_holds_a_commit_nothing_else_names`,
+`the_service_keeps_a_worktree_whose_head_names_a_commit_nothing_else_names`.
+
+- `main`'s answer:
+  `NONE`.
+  The proof both landed routes call (`worktree_removal_second_look.rs:122`) asks about a registered worktree
+  inside (`:140`),
+  a lock,
+  an unfinished operation,
+  a process inside,
+  ignored files (`:174`) and the removal snapshot (`:188`).
+  It reads no `HEAD`,
+  no `refs/worktree`,
+  no `refs/bisect`,
+  no `refs/rewritten`,
+  no log under the worktree's own Git directory,
+  and no operation record.
+  A commit a reference lock holds is a different state on `main` (`keep_held_commits`),
+  and it is kept.
+- Control on `main` for this state:
+  `NONE`.
+
+### An edit a flag hides, under `assume-unchanged` or `skip-worktree` | ROUND
+
+9 controls:
+`an_edit_behind_assume_unchanged_is_named`,
+`an_edit_behind_skip_worktree_is_named`,
+`a_clean_worktree_holds_no_hidden_edit`,
+`a_marked_file_that_did_not_change_is_not_named`,
+`a_marked_file_the_worktree_does_not_hold_is_not_named`,
+`a_named_pipe_at_the_index_is_not_waited_for`,
+`a_named_pipe_at_the_index_holds_neither_a_removal_nor_a_merge`,
+`a_hidden_edit_is_refused_and_the_printed_opt_out_runs_the_removal`,
+`a_hidden_edit_in_a_worktree_inside_keeps_the_outer_one_on_every_route`.
+
+- `main`'s answer:
+  it sees the mark and refuses its own destroy,
+  and then runs Git,
+  which deletes the edit.
+  The proof refuses:
+  `if flags & ASSUME_VALID != 0 {` (`worktree_clean_stat_verdicts.rs:343`) with
+  `format!("{shown} is marked assume-unchanged"),` (`:346`).
+  `remove_with` answers that refusal with `"{} is not proven clean ({reason}); Git decides",`
+  (`worktree_remove_when_every_condition_holds.rs:368`) and `return RemoveOutcome::LeftToGit;` (`:373`),
+  after which the sweep hands the removal to the service and the service runs `git worktree remove`
+  (`worktree_remove_hand_over_service_removal.rs:335`).
+- Control on `main` for the state,
+  but not for keeping the work:
+  `a_reftable_worktree_whose_edit_the_index_hides_is_refused`
+  (`worktree/worktree_clean_a_removals_proof_tests.rs:573`) asserts the state and then
+  `"stock Git deletes a worktree whose only change the flag hides: {}"` (`:600`) and
+  `assert_eq!(refusal.kind, CleanRefusalKind::AssumeUnchanged, "{refusal}");` (`:605`).
+  So `main`'s own control records that the edit is deleted.
+- No control on `main` asserts that the edit survives any route:
+  `NONE`.
+
+### A commit or a hidden edit made while the proof of cleanliness runs | ROUND
+
+2 controls:
+`a_commit_made_during_the_proof_of_cleanliness_keeps_the_worktree`,
+`a_hidden_edit_made_during_the_proof_of_cleanliness_keeps_the_worktree`.
+
+- `main` asks its second look at the destroy on both landed routes (`one_candidate.rs:249`,
+  `service_removal.rs:266`),
+  so the place to ask exists;
+  the two questions it would ask are the two states above,
+  and it asks neither.
+- Control on `main`:
+  `NONE`.
+  `main`'s `confirm` watches a directory's identity and the lock (`worktree_removal_holds_the_worktree.rs`),
+  not `HEAD` and not the marked index.
+
+### A registration that cannot be read, names no branch, or is not UTF-8 | ROUND
+
+4 controls:
+`an_unreadable_registration_is_the_reason_nothing_is_removed`,
+`an_unreadable_registration_is_the_reason_no_list_is_given`,
+`a_registration_this_program_cannot_read_is_refused_and_the_nested_worktree_stays`,
+`a_nested_worktree_whose_name_is_not_utf8_keeps_the_outer_worktree`.
+
+- `main`'s answer:
+  it drops such a registration without a word,
+  so the outer worktree can be removed over it.
+  A detached registration is dropped by `let Some(branch) = one.branch else { continue };`
+  (`worktree/worktree_landed_registrations.rs:94`),
+  and a `gitdir` that cannot be read is dropped by `.ok()?;` (`:154`).
+  The path bytes are read through `String::from_utf8_lossy` (`:156`),
+  so a non-UTF-8 path is mangled and
+  then fails `canonicalize`.
+- Control on `main`:
+  `NONE`.
+
+### A worktree registered inside the one being removed | KEPT
+
+3 controls:
+`a_removal_takes_the_worktree_registered_inside_it`,
+`a_removal_of_a_worktree_with_none_inside_takes_it_alone`,
+`a_commit_only_a_worktree_inside_names_keeps_the_outer_one_on_every_route`.
+
+- `main`'s guard on the two landed routes:
+  `return Some(nested_worktree_reason(inside.as_slice()));`
+  (`worktree_removal_second_look.rs:140`),
+  read again inside the destroy window
+  (`worktree_landed_removal_last_look.rs`,
+  `nothing_new_would_go_with_it`).
+- Controls on `main` on both landed routes:
+  `a_landed_worktree_holding_another_registered_worktree_stays` (`worktree_landed_removal_tests.rs:787`):
+  `"nothing is removed while a registered worktree is inside the one that landed: {sweep:?}"` (`:818`),
+  and `the_service_keeps_a_worktree_another_worktree_was_added_inside_after_the_hand_over`
+  (`worktree_remove_hand_over_tests.rs:1161`):
+  `matches!(&verdict, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),`
+  (`:1192`).
+  `a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_that_holds_it` (`:2200`) and
+  `a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the_worktree_that_holds_it`
+  (`:2380`) cover the window on the sweep route.
+- Where `main` differs:
+  the person's own unforced `git worktree remove` never calls that proof
+  (`worktree_copying/worktree_copy_forward.rs:432` passes `last_look: None`,
+  and `why_the_worktree_stays` has only the two landed-route callers),
+  so on that route a nested worktree goes.
+  Probe G measured it on a throwaway repository
+  (`keep/probe-nested-detached-under-an-ignored-name-2026-12-02.log`:
+  `-- the nested checkout still there? no`).
+  This is the state of the next group but one,
+  and the branches' control for the route is `every_route_a_removal_reaches_git_by_is_guarded`.
+
+### A repository inside an ignored folder that is not this repository's worktree | KEPT
+
+3 controls:
+`a_git_repository_inside_an_ignored_directory_is_named_with_its_branch_tips`,
+`a_repository_inside_an_ignored_folder_is_deleted_with_the_log_line_that_says_so`,
+`a_repository_that_holds_no_branch_says_so`.
+
+- Both `main` and the branches delete it:
+  the owner's answer keeps only Git work and untracked files,
+  and "a nested repository even when its commits exist nowhere else" goes
+  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+  "How far the protection of a worktree being removed reaches").
+  `main` says so as a class:
+  `A directory Git ignores went with it unread` (`worktree_landed_sweep_notice.rs:125`),
+  asserted by `line.contains("A directory Git ignores went with it unread"),`
+  (`worktree_landed_sweep_notice_tests.rs:74`).
+- Nothing is kept on either side,
+  so `main` loses nothing the branches keep here.
+  What `main` lacks is the naming,
+  which is the next group.
+
+### What a removal deleted besides the tracked files is named, with a nested repository's branch tips | ROUND
+
+4 controls:
+`what_a_removal_deleted_besides_the_tracked_files_is_named`,
+`a_removed_worktree_says_the_ignored_files_went_with_it`,
+`an_ignored_directory_that_goes_is_named`,
+`a_worktree_with_nothing_ignored_says_nothing_went`.
+
+- `main`'s answer:
+  one sentence naming the class (`worktree_landed_sweep_notice.rs:125`).
+  Nothing names the entries,
+  and nothing names a deleted nested repository's branch tips.
+- Control on `main`:
+  the class sentence only (`worktree_landed_sweep_notice_tests.rs:74`);
+  `NONE` for the entries and the tips.
+
+### A path Git's own reader resolves | KEPT
+
+5 controls:
+`a_dot_names_no_component_and_two_dots_take_one_back`,
+`a_last_component_that_is_not_there_is_kept_as_it_was_spelled`,
+`a_link_is_followed_and_two_dots_after_it_leave_where_it_names`,
+`a_dangling_link_resolves_to_its_target_and_a_loop_resolves_to_nothing`,
+`the_comparison_folds_ascii_case_exactly_when_the_setting_says_so`.
+
+- `main` has its own reading of Git's `realpath` (`worktree/path_git_resolves_an_operand_to.rs`),
+  with a control for each shape:
+  `a_path_whose_last_component_is_gone_is_read_from_the_folder_above_it`
+  (`path_git_resolves_an_operand_to_tests.rs:16`),
+  `a_trailing_separator_names_the_folder_only_while_it_stands` (`:57`),
+  `a_link_whose_target_is_gone_names_the_path_it_points_at` (`:101`),
+  `a_dotdot_component_resolves_against_what_the_link_named` (`:134`).
+- A link loop is refused by `main`'s link counter,
+  and `main`'s reader is a different implementation of the same four rules.
+  Reading settles the four shapes above;
+  it does not settle whether the two readers agree on every shape,
+  and the branch's own control for that has no counterpart on `main` under another name (see the list of
+  things reading could not settle).
+
+### A name that differs by case, under `core.ignorecase` | ROUND
+
+5 controls:
+`a_case_differing_name_is_guarded_where_git_resolves_it`,
+`a_case_differing_name_behind_a_dot_or_a_link_is_guarded_where_git_resolves_it`,
+`without_ignorecase_a_case_differing_name_is_gits_own_answer`,
+`without_ignorecase_a_case_differing_name_is_refused_and_the_opt_out_is_gits_own_answer`,
+`a_suffix_two_worktrees_share_is_guarded_on_the_worktree_git_picks`.
+
+- `main`'s answer:
+  the guard declines and Git decides.
+  `ends_with_name_ignoring_case(candidate.as_bytes(), operand.as_bytes()),`
+  (`worktree_remove_registry_tests.rs:56`) is documented as "a looser match only sends more removals to Git",
+  and the pick itself is a byte comparison:
+  `path_git_picks_for_operand(common.as_path(), OsStr::new("TOPIC")),` (`:79`) answers `None`.
+  Under `core.ignorecase` Git picks the worktree for a case-differing name,
+  so `main` sends the removal to Git,
+  whose own removal deletes what it ignores.
+- Control on `main` for Git's answer:
+  `a_name_that_differs_only_by_case_picks_no_worktree` (`:67`).
+  `NONE` for keeping the work under `core.ignorecase`.
+- `core.ignorecase` is unset in this repository (`git config --get core.ignorecase` exited 1),
+  so this state is not met here today.
+
+### The operand answer and the spellings of the removal option | KEPT
+
+12 controls:
+`every_spelling_git_resolves_is_guarded_and_a_spelling_git_refuses_is_gits`,
+`every_spelling_that_names_a_worktree_is_guarded_and_a_clean_one_still_goes`,
+`every_spelling_of_the_removal_option_in_every_position_reads_as_git_reads_it`,
+`the_operand_answer_separates_the_worktree_git_picks_from_the_names_git_refuses`,
+`the_spellings_the_wrapper_reads_run_and_the_one_after_remove_is_real_gits`,
+`the_forms_git_reads_as_no_force_are_guarded`,
+`the_options_that_carry_are_configuration_and_never_movement`,
+`an_option_after_the_directory_is_the_same_removal`,
+`an_option_this_program_does_not_read_is_refused_and_usage_stays_gits`,
+`a_removal_whose_option_follows_the_path_is_judged_too`,
+`a_relative_c_removes_like_real_git_and_still_guards`,
+`the_plan_names_the_worktree_the_guard_read`.
+
+- `main`'s controls under other names:
+  `every_spelling_that_names_one_worktree_names_it_for_the_refusal` (`worktree_remove_plan_tests.rs:269`),
+  `every_spelling_of_git_s_force_counts_the_way_git_counts_it` (`:458`),
+  `a_command_carrying_an_option_git_refuses_counts_no_force` (`:502`),
+  `a_registered_worktree_whose_folder_is_gone_is_still_the_one_the_command_names` (`:377`),
+  `a_directory_the_repository_does_not_register_names_no_worktree` (`:530`).
+- `main` plans the command with `worktree/worktree_remove_plan.rs`,
+  which reads the operand the way Git does;
+  a spelling it does not read it refuses rather than passing on.
+
+### A removal behind a shell alias | KEPT
+
+2 controls:
+`every_shell_alias_is_forwarded_as_it_is`,
+`every_shell_alias_is_forwarded_and_a_removal_it_runs_is_not_guarded`.
+
+- `main`'s controls:
+  `a_bound_slots_removal_is_refused_behind_every_shell_alias`
+  (`invocation/entry_slot_refusals_read_every_spelling_tests.rs:1545`) and
+  `a_removal_behind_a_chain_past_the_reading_is_left_to_git` (`:2862`),
+  beside `a_shell_alias_the_wrapper_cannot_read_is_left_to_git` (`:2104`).
+- Where the two disagree:
+  the branch's second control says a removal an alias runs is **not** guarded.
+  `main` refuses removals behind every alias it reads,
+  so `main` refuses more,
+  and nothing in `main`'s source says which one a person meets.
+  This is a difference to settle by a build,
+  not a `main` gap.
+
+### The refusal's sentence, the path it quotes, and the command a person copies | KEPT
+
+5 controls:
+`the_refusal_quotes_the_path_it_prints`,
+`the_sentence_names_the_worktree_as_it_stands`,
+`a_shell_reads_the_printed_path_back_unchanged`,
+`the_printed_opt_out_runs_for_a_hostile_path`,
+`a_stranded_commit_is_refused_and_the_printed_opt_out_runs_the_removal`.
+
+- `main` quotes with `worktree/shell_quote.rs` (controls in `worktree/shell_quote_tests.rs`) and prints the
+  command with the quoted path:
+  `worktree_landed_sweep_notice.rs`,
+  `removal_command`,
+  asserted by `a_kept_worktree_is_named_with_its_reason_and_the_command_that_removes_it`
+  (`worktree_landed_sweep_notice_tests.rs:150`).
+- A hostile path,
+  and a shell reading the printed command back,
+  are not asserted on `main` for a removal:
+  `NONE` for those two.
+  The group is counted `KEPT` because the sentence is the same one and nothing is lost when those two are wrong;
+  only a person's copy fails.
+
+### Every route a removal reaches Git by, with a file that is no name | ROUND
+
+2 controls:
+`every_route_a_removal_reaches_git_by_is_guarded`,
+`a_file_git_does_not_read_as_a_name_authorizes_no_removal`.
+
+- `main`'s answer:
+  the two landed routes and the person's route each reach `git worktree remove` through a
+  different caller (`worktree_landed_removal_one_candidate.rs:147`,
+  `worktree_remove_hand_over_service_removal.rs:335`,
+  `worktree_copying/worktree_copy_forward.rs:432`),
+  and only the first two call the proof that asks the nested-worktree,
+  lock,
+  operation and ignored-file questions
+  (`worktree_removal_second_look.rs:122` has those two callers and no third).
+  So the questions of the stranded-object,
+  hidden-edit and nested-worktree groups are missing on the person's route as well,
+  and a file Git does not read as a name is a name for no guard there.
+- Control on `main` for the guard standing at every route:
+  `NONE`.
+
+### A removal carrying `--no-worktree-copy` | NOT SETTLED BY READING
+
+2 controls:
+`a_removal_that_skips_the_copy_is_refused_and_its_opt_out_runs_it`,
+`a_removal_that_skips_the_copy_is_refused_for_a_stranded_commit_too`.
+
+- What I read:
+  `--no-worktree-copy` is a wrapper control (`invocation/escape_hatch.rs:33`) that reaches
+  `copy_bypassed` (`invocation/entry.rs:423`) and skips the copy at `invocation/entry_forward_action_planning.rs:325`.
+  Nothing in the paths I read shows that it skips a removal's own guard on `main`.
+- What would settle it:
+  a build of `main` and one `git worktree --no-worktree-copy remove <a worktree whose name a nested worktree holds>`,
+  run against a fixture,
+  with and without `--no-enforce-worktree`.
+  The branch's control asserts refusal;
+  `main`'s source does not say either way.
+
+## Step 3: the states `main` does not cover
+
+### A commit only a dying name reaches | ROUND
+
+- How it is reached:
+  a person or a tool detaches `HEAD` in a worktree and commits (`git switch --detach`,
+  `git checkout <sha>`),
+  or a commit is taken off a branch by an amend or a reset;
+  and `git bisect` writes `refs/bisect/`,
+  `git rebase -r` writes `refs/rewritten/`,
+  and a fetch of a URL into nothing writes `FETCH_HEAD`.
+  None of these needs a person to force the removal:
+  the sweep and the service remove a landed worktree whenever the branch landed,
+  and the branch can land while the worktree is detached.
+- What is lost:
+  the commit,
+  its trees and blobs,
+  once a collection runs.
+  Measured on a throwaway
+  repository in this round's scratch folder (`keep/probe-what-real-git-worktree-remove-deletes-2026-12-02.log`):
+  a detached worktree holding one commit of its own lost it to `git worktree remove` followed by
+  `git gc --prune=now` (`-- does the object survive? no, a collection took it`).
+- Whether a real run has met it:
+  no record in `doc/` or in the issues names a removal that took such a commit from this repository.
+  The branch's own measurement,
+  quoted in `git show origin/integrate/...:worktree/worktree_removal_keeps_git_work.rs`,
+  found 179 linked worktrees of which 4 hold a commit that only a per-worktree name reaches,
+  all 4 the same fetched commit named by `FETCH_HEAD`,
+  and none named only by a reflog.
+- Verdict:
+  `ROUND`.
+  Cheapest change that makes it safe:
+  refuse.
+  Ask,
+  in `why_the_worktree_stays`
+  (`worktree_removal_second_look.rs:122`),
+  whether the worktree and every worktree registered inside it
+  hold an object that no reference of the common directory and no log under the common `logs` reaches,
+  and keep the worktree naming the object and the one command that names it.
+  One control:
+  `the_sweep_keeps_a_worktree_that_holds_a_commit_nothing_else_names`
+  (the branches' `binary_worktree_removal_git_work_escape_tests.rs`,
+  `fn` at `:238`) beside `the_service_keeps_a_worktree_whose_head_names_a_commit_nothing_else_names`
+  (the branches' `worktree_remove_hand_over_tests.rs`,
+  `fn` at `:639`),
+  which is one control per landed route.
+
+### An edit a flag hides | ROUND
+
+- How it is reached:
+  `git update-index --assume-unchanged` or `--skip-worktree` on a tracked file,
+  which `git sparse-checkout` writes by itself,
+  and then an edit to that file.
+  The landing then deletes it.
+- What is lost:
+  the bytes of the edit.
+  `main`'s own control measures both halves of it:
+  stock Git answers 0
+  and deletes (probe A and B in `keep/probe-what-real-git-worktree-remove-deletes-2026-12-02.log`:
+  `-- git worktree remove: exit=0`,
+  `-- the edited file still there? no`).
+- Whether a real run has met it:
+  no record in `doc/` or in the issues names a hidden edit lost to a removal.
+  `gh issue list --state all --search 'assume-unchanged skip-worktree removal'` returned no issue.
+- Verdict:
+  `ROUND`.
+  The owner's answer of 2026-11-12T13:04:14 says Git work is never destroyed by a removal,
+  "an edit to a tracked file,
+  however it is hidden (`assume-unchanged`,
+  `skip-worktree`)".
+  Cheapest change:
+  refuse,
+  in the same place,
+  by comparing each marked entry's file with the blob its index entry names.
+  One control:
+  `an_edit_behind_assume_unchanged_is_named` (`worktree/worktree_removal_hidden_edits_tests.rs`) with
+  `a_hidden_edit_is_refused_and_the_printed_opt_out_runs_the_removal`
+  (`binary_worktree_removal_git_work_escape_tests.rs`) as the end-to-end arm.
+
+### A commit or a hidden edit made while the proof runs | ROUND
+
+- How it is reached:
+  the proof starts Git and walks the tree;
+  a commit on a detached `HEAD`,
+  or a marked file written,
+  in that window,
+  is deleted by the destroy that follows.
+  No person needs to force anything beyond the two states above.
+- What is lost:
+  the same object or bytes as above.
+- Whether a real run has met it:
+  the issue's own comment records "a commit made while Git's cleanliness check runs lost" as a finding on `main`.
+  Its date (2026-12-02) is after the issue,
+  and it is a review's finding,
+  not a run of the wrapper.
+- Verdict:
+  `ROUND`,
+  and the same two questions asked where the destroy is decided cover it,
+  because `main` already calls the proof in that window on both routes.
+
+### A registration that cannot be read, names no branch, or is not UTF-8 | ROUND
+
+- How it is reached:
+  a worktree registered inside a landed one.
+  This repository's agents add worktrees under `.claude/worktrees/`,
+  an ignored name,
+  and a merge of `main` into a branch is made in a fresh
+  detached worktree (`doc/handover/cli-git-rust-implementation.md:3076`),
+  which is exactly a registration `main` drops at `worktree_landed_registrations.rs:94`.
+- What is lost:
+  the nested worktree's files,
+  its own record,
+  the reflog and the commits held there.
+  Measured on a throwaway repository
+  (`keep/probe-nested-detached-under-an-ignored-name-2026-12-02.log`):
+  Git's own removal of the outer worktree answered 0,
+  `-- the nested checkout still there? no`,
+  and left the nested registration `prunable`,
+  so one `git worktree prune` takes the nested commit with it.
+- Whether a real run has met it:
+  yes,
+  as a reproduced finding.
+  Issue 6428 says the landed sweep "drops every registration with a detached HEAD,
+  so a nested worktree's tracked edit is deleted with its parent",
+  among the findings its reviews reproduced on 2026-11-14.
+- Verdict:
+  `ROUND`.
+  Cheapest change that makes it safe:
+  refuse.
+  Read every registration inside the target without dropping a detached one,
+  without `from_utf8_lossy`,
+  and return the reason rather than skipping one that cannot be read.
+  One control:
+  `a_registration_this_program_cannot_read_is_refused_and_the_nested_worktree_stays`
+  (`binary_worktree_removal_git_work_escape_tests.rs`).
+
+### What a removal deleted is named, with a nested repository's branch tips | ROUND
+
+- How it is reached:
+  any removal of a worktree holding an ignored directory,
+  or a nested repository.
+- What is lost:
+  the record of what went.
+  The files go by the owner's decision;
+  the branch tips of a deleted nested repository are the one part of the record that cannot be reconstructed anywhere.
+- Whether a real run has met it:
+  no issue or `doc/` record names a removed nested repository whose tips nobody could find.
+  The owner's answer of 2026-11-12 asks for the tips,
+  so the state is decided even
+  though no run is recorded meeting it.
+- Verdict:
+  `ROUND` (the tips),
+  and cheap:
+  print the entries the destroy took,
+  with a nested repository's branch tips,
+  in the sweep's and the service's line.
+  One control:
+  `a_git_repository_inside_an_ignored_directory_is_named_with_its_branch_tips`
+  (`worktree/worktree_removal_takes_tests.rs`).
+
+### A removal reached by a route other than the two landed ones | ROUND
+
+- How it is reached:
+  a person's own unforced `git worktree remove` of a worktree whose name a nested worktree holds,
+  or whose tracked file is marked `assume-unchanged`,
+  or whose `HEAD` names a commit nothing else names.
+  No forcing is needed beyond typing the removal the README's advice names.
+- What is lost:
+  whatever the missing questions would have kept,
+  and on the two landed routes the same questions are missing (the groups above),
+  so this is the third route's share of one gap.
+  Measured for the nested worktree on a throwaway repository:
+  `-- the nested checkout still there? no`
+  (`keep/probe-nested-detached-under-an-ignored-name-2026-12-02.log`).
+- Whether a real run has met it:
+  no record in `doc/` or in the issues names a person's own unforced removal
+  that took a nested worktree here;
+  the sweep's own removals are what the issues record (issue 6428).
+- Verdict:
+  `ROUND`.
+  Cheapest change that makes it safe:
+  hand the person's route the same last look the two landed routes
+  already pass (`worktree_removal_second_look.rs:122`),
+  which keeps the worktree instead of removing it.
+  One control:
+  `every_route_a_removal_reaches_git_by_is_guarded`
+  (`binary_worktree_removal_git_work_escape_tests.rs`),
+  on all three routes.
+
+### A name that differs by case, under `core.ignorecase` | ROUND
+
+- How it is reached:
+  `core.ignorecase` set (this repository does not set it;
+  a checkout on a
+  case-insensitive filesystem gets it from Git) and a person typing the worktree's path with other case.
+- What is lost:
+  whatever the guard would have kept,
+  because `main` hands the removal to Git.
+- Whether a real run has met it:
+  `NONE` found,
+  and this host's repository does not set the setting.
+- Verdict:
+  `ROUND`,
+  since a state nobody has met that could lose work gets the cheapest change that makes it safe:
+  fold the case exactly when `core.ignorecase` says so,
+  and guard the worktree Git picks.
+  One control:
+  `a_case_differing_name_is_guarded_where_git_resolves_it` (`binary_worktree_removal_git_work_escape_tests.rs`).
+
+## Step 4: each branch, and what it alone holds
+
+- `fix/git-policy-cli-landed-removal-never-destroys-a-nested-repository-a-detached-worktree-a-late-commit-or-a-hidden-edit`
+  (tip `915ef30e09`,
+  2026-11-15T23:59:38-05:00,
+  merge base `d4b3e8970e`,
+  62 commits ahead).
+  It adds 13 files,
+  none of them on `main`:
+  `worktree_removal_keeps_git_work.rs`,
+  `worktree_removal_hidden_edits.rs`,
+  `worktree_removal_worktrees_it_takes.rs`,
+  `worktree_removal_takes.rs`,
+  `worktree_removal_typed_git_work.rs`,
+  `worktree_path_as_git_resolves_it.rs`,
+  their controls,
+  and `binary/binary_worktree_removal_git_work_escape_tests.rs`.
+  It holds:
+  the stranded-object guard,
+  the hidden-edit guard,
+  the registration list a removal takes
+  (detached and unreadable registrations included),
+  the naming of what went,
+  the case-folding comparison,
+  and the alias forwarding for a wrapped Git.
+  Of the 90 names,
+  85 are on all three branches and 2 are on this branch and the integration branch but not on `00ba90b007`:
+  `every_spelling_that_names_a_worktree_is_guarded_and_a_clean_one_still_goes` and
+  `without_ignorecase_a_case_differing_name_is_refused_and_the_opt_out_is_gits_own_answer`
+  (`keep/which-branch-holds-each-name.txt`).
+  Its states are not all `KEPT` on `main`:
+  the ROUND states above are what it holds.
+- `fix/git-policy-cli-landed-removal-passes-every-control-main-passes-shell-aliases-forwarded-unread-and-three-removal-names-settled`
+  (tip `00ba90b007`,
+  2026-11-16T18:12:08-05:00,
+  merge base `3e91d601fd`,
+  66 commits ahead).
+  The same 13 files,
+  rebased onto a later `main`,
+  and three controls neither other branch has:
+  `every_spelling_git_resolves_is_guarded_and_a_spelling_git_refuses_is_gits`,
+  `the_operand_answer_separates_the_worktree_git_picks_from_the_names_git_refuses`,
+  `without_ignorecase_a_case_differing_name_is_gits_own_answer`
+  (`keep/which-branch-holds-each-name.txt`:
+  3 names on this branch alone).
+  It alone holds those three readings of the operand;
+  it forwards a shell alias with a smaller change to `invocation/forwarded_command.rs` than the other two (5 added,
+  1 removed,
+  against 18 and 4).
+  Its branch name says what it also did:
+  it passes every control `main` passes at its base.
+- `integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work`
+  (tip `d8b7120b6b`,
+  2026-11-16T17:12:26-05:00,
+  merge base `ea8042199c`,
+  73 commits ahead).
+  It contains `915ef30e09` (checked with `git merge-base --is-ancestor`) and adds nothing of its own to the guards:
+  `git diff --name-only 915ef30e09 d8b7120b6b -- package/git-policy/cli` names four files,
+  and none of them is a removal or worktree source file (they are `Cargo.lock`,
+  `Cargo.toml` and two `bin/native-planted-controls-*.ts` files,
+  all from `main`).
+  `00ba90b007` is not an ancestor of it.
+  So no branch's state set contains another's:
+  `d8b7120b6b` has the whole of `915ef30e09` on a newer `main`,
+  `00ba90b007` has three operand controls the other two lack,
+  and the two controls named above are on the other two but not on it.
+
+## Step 5: my reading of issue 6373
+
+The issue's "What would count as done" is one sentence with three clauses.
+Read clause by clause:
+
+- "Each loss has a control that fails without the fix and passes with it".
+  On `main`:
+  yes for the issue's own three losses,
+  and each control drives the route the loss was found on
+  (step 1 above).
+  No for the states the branches were built for after the issue:
+  the stranded object,
+  the hidden edit,
+  the dropped registration,
+  the case answer,
+  the naming of what went.
+  A control that fails without the fix was shown for those only on the branches,
+  and this round ran nothing.
+- "the guards are merged".
+  No. The three branches are on `origin` and their guards are in no file of `main`
+  (`git grep` over `main` finds none of the 13 files).
+- "and a release carries them".
+  No,
+  by the same reading:
+  nothing on `main` carries them,
+  so no release does.
+
+So the issue cannot be closed on `main` today,
+and the reason is not the three losses it names.
+The three losses are guarded and controlled on both routes on `main`,
+since 2026-11-12.
+What a closure needs is the guards for the states step 3 names,
+one control each,
+then a release.
+A closure that names only the issue's three losses would close an issue whose own text is already satisfied
+and leave the states the branches exist for unmerged.
+
+## What this round could not settle by reading
+
+- `a_removal_that_skips_the_copy_is_refused_and_its_opt_out_runs_it`,
+  and its stranded-commit twin:
+  needs a build of `main` (see the NOT SETTLED group above).
+- `every_shell_alias_is_forwarded_and_a_removal_it_runs_is_not_guarded`:
+  the branch says a removal an alias runs is not guarded,
+  `main`'s source and controls say the opposite for every alias it can read;
+  a build would show which one a person meets.
+- Whether `main`'s reader and the branch's `git_real_path` agree on every path shape,
+  including the link count at 32 and a `..` after a link that names an absolute target:
+  both implementations are readable and agree on the four shapes with controls;
+  equality on all shapes is a measurement,
+  not a reading.
+- Whether the four `FETCH_HEAD`-named commits of the branch's measurement are still there:
+  that measurement is on the branch,
+  dated 2026-11-14,
+  and this round ran no scan of the repository's worktrees.
+
+## Seen on the way
+
+- The branch's `worktree_removal_keeps_git_work.rs` holds two paragraphs that contradict each other about `FETCH_HEAD`:
+  one says it is deliberately not read and a keep would have kept four worktrees,
+  while `NAMING_RECORDS` names it and two controls assert it keeps the worktree.

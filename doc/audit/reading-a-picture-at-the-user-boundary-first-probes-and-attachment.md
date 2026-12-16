@@ -35,8 +35,7 @@ which is the ordinary Chinese-to-English expansion rather than a truncated readi
 
 ## Where the screen stands, measured
 
-`readingMakesSense` refuses a reading sharing fewer than two anchors
-with the transcript the archive already carries.
+`readingMakesSense` refuses a reading sharing fewer than two anchors with the transcript the archive already carries.
 Over the four corpus slices that carry both a protected target-only run and a source-side photo reference,
 five assets,
 two readers,
@@ -70,8 +69,7 @@ The ceiling is set by how many Latin-script and digit tokens the picture itself 
 since those are the only tokens that survive into both a Chinese reading and an English transcript.
 The source side of these five slices carries 3 to 11 anchors in total.
 A picture of pure Chinese prose carrying no names,
-handles or dates
-cannot clear a floor of two however correctly it is read.
+handles or dates cannot clear a floor of two however correctly it is read.
 
 ## Cross-model corroboration is far stronger
 
@@ -130,6 +128,16 @@ comparing every reading against every other:
     shared anchors 0 to 2;
     character overlap 0.326 to 0.667
 
+Note 2026-12-15T18:17:34-05:00:
+the character-overlap figures and bands in this record measure distinct-character overlap from these probes,
+not the trigram overlap the pipeline uses.
+The pipeline's corroboration metric is `trigramOverlap` in
+`package/translation-repair/markup/src/reading-corroboration.ts`,
+the share of the smaller reading's distinct character trigrams the larger carries,
+with threshold `CORROBORATION_TRIGRAM_SHARE` 0.30;
+its measured same-picture band is 0.643 to 1.000 and different-picture band 0.000 to 0.129,
+recorded in [the OCR census file](reading-a-picture-at-the-user-boundary-ocr-census-store-proof-and-ocr-gate.md).
+
 Both criteria separate with a gap and no overlap.
 A shared-anchor floor of 3 keeps 5 of 5 same-picture pairs and admits 0 of 40 different ones.
 A character-overlap threshold of 0.75 does the same.
@@ -149,7 +157,7 @@ so it cannot be widened without reading pictures that no transcript describes.
 The wiring was going to be justified as protection:
 a transcript the source cannot account for gets deleted,
 and a reading gives it a source.
-Checking that premise against the nine known transcripts shows it is already false.
+Checking that premise against the eleven known transcripts shows it is already false.
 Every one of them is held by a guard today:
 
 ```text
@@ -197,8 +205,7 @@ and no slice names a picture on the target side without naming it on the source,
 so the source's own references are the whole attachment surface.
 
 They do not reach `Zha_Ke/1`,
-whose 3652 characters transcribe a letter
-named one slice later,
+whose 3652 characters transcribe a letter named one slice later,
 in `Zha_Ke/2`.
 That is the same adjacency the fidelity window was built for,
 measured on 2026-08-18 as every relocation pair in the corpus being adjacent,
@@ -219,8 +226,7 @@ Feeding it into the key would evict every slice on a reason string
 that no model ever read.
 
 The consequence is worth naming so nobody rediscovers it as a defect.
-A slice settled on a run where nobody gathered a picture's bytes
-records `picture Word1.webp: not read`.
+A slice settled on a run where nobody gathered a picture's bytes records `picture Word1.webp: not read`.
 A later run that DOES gather those bytes,
 but whose two readers disagree,
 computes the same empty picture context,
@@ -287,8 +293,7 @@ The slice that actually needs covering cannot be reached by any quote rule.
 `shihai4h/3` is 70 source characters against 284 of target,
 ratio 4.1,
 and it carries NO BLOCKQUOTE ON EITHER SIDE.
-A guard that fires on paired blockquotes over five times their source
-misses it twice over:
+A guard that fires on paired blockquotes over five times their source misses it twice over:
 wrong shape,
 and under the threshold anyway.
 

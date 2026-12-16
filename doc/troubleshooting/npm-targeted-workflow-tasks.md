@@ -16,6 +16,19 @@ It is independent of the automatic workflow's HTTP 404.
 
 ## Owned configuration cause
 
+Note 2026-12-15T17:59:04-05:00:
+this section and the correction below describe the configuration before the 2026-10-29 and 2026-10-31 reorganisations.
+`mise.no-env.toml` is not in the tree:
+commit `7bbe5719d5` made `mise.toml` the hand-written file and moved the environment to
+`.config/mise/conf.d/20-env.toml`.
+`file-enforcer.config.ts` and `generateMiseToml` are not in the tree:
+commit `e7b5130459` deleted the TypeScript file-enforcer.
+Commit `592d78b143` renamed the tasks to `npm:package:pack` and `npm:package:publish`,
+with input `NPM_PACKAGE`;
+`mise.toml:1905-1911` defines them and `.github/workflows/npm-publish.yml:39` and `:64` call them.
+To change the pack or publish task today,
+edit `mise.toml` directly.
+
 Commit `61d38bd704` added `npm:module:pack` and `npm:module:publish` to `mise.toml`.
 The authoritative `mise.no-env.toml` never received those definitions.
 `file-enforcer.config.ts` owns `mise.toml` through `generateMiseToml`,

@@ -2,8 +2,7 @@
 
 /// What:
 ///      `use std::{...};` imports standard-library modules.
-///  `File` owns file
-///           descriptors,
+///  `File` owns file descriptors,
 ///  `BufRead` and `Write` move bytes,
 ///  `Read` names the byte-stream trait the forwarder reads through,
 ///  `c_int` matches C's integer type,
@@ -14,16 +13,20 @@
 use std::{
     ffi::c_int,
     fs::File,
-    io::{self, BufRead, BufReader, Read, Write},
+    io::{
+        self,
+        BufRead,
+        BufReader,
+        Read,
+        Write,
+    },
     thread,
 };
 
 /// What:
-///      `use std::os::fd::FromRawFd;` imports Unix file-descriptor ownership
-///           conversion.
+///      `use std::os::fd::FromRawFd;` imports Unix file-descriptor ownership conversion.
 ///  Sibling `AsRawFd` only borrows an fd,
-///  while `IntoRawFd`
-///           gives one away.
+///  while `IntoRawFd` gives one away.
 /// Why:
 ///       After `pipe` and `dup`,
 ///  Rust needs to own those raw descriptors as files.
@@ -40,8 +43,7 @@ const STDERR_FILE_DESCRIPTOR: c_int = 2;
 
 /// What:
 ///      `const SUPPRESSED_GHOSTTY_OSC_LOG: &[u8] = ...` stores bytes,
-///  not a
-///           `&str`;
+///  not a `&str`;
 ///  sibling `&str` would require valid UTF-8 input.
 /// Why:
 ///       Stderr is a byte stream,
@@ -49,32 +51,24 @@ const STDERR_FILE_DESCRIPTOR: c_int = 2;
 const SUPPRESSED_GHOSTTY_OSC_LOG: &[u8] = b"unimplemented OSC callback";
 
 /// What:
-///      `struct PipeFileDescriptors` names the two numeric ends returned by
-///           Unix `pipe`.
+///      `struct PipeFileDescriptors` names the two numeric ends returned by Unix `pipe`.
 ///  A tuple sibling would hide which fd is read vs write.
 /// Why:
 ///       Error cleanup must close the correct end at each step.
 #[cfg(unix)]
 struct PipeFileDescriptors {
     /// What:
-    ///      `read_fd: c_int` holds the read end of the pipe as a raw OS file
-    ///           descriptor:
-    ///  a small integer the kernel hands out to name an open
-    ///           resource.
-    ///  `c_int` is the integer type matching C's `int` across the
-    ///           FFI boundary.
-    ///  Sibling `i32` is the same 32-bit width on the platforms
-    ///           we target;
+    ///      `read_fd: c_int` holds the read end of the pipe as a raw OS file descriptor:
+    ///  a small integer the kernel hands out to name an open resource.
+    ///  `c_int` is the integer type matching C's `int` across the FFI boundary.
+    ///  Sibling `i32` is the same 32-bit width on the platforms we target;
     ///  owned-wrapper siblings are `OwnedFd` and `File`,
-    ///  which close
-    ///           the descriptor automatically on drop.
+    ///  which close the descriptor automatically on drop.
     /// Why:
     ///       `c_int` (not `i32`,
     ///  and not the owning `OwnedFd`/`File`) because this
-    ///           number comes straight from the C `pipe` call and is passed back into C
-    ///           `close`/`dup2`;
-    ///  keeping it a plain integer means there is no GC and no
-    ///           automatic cleanup,
+    ///           number comes straight from the C `pipe` call and is passed back into C `close`/`dup2`;
+    ///  keeping it a plain integer means there is no GC and no automatic cleanup,
     ///  so the code must close it by hand.
     ///
     /// In TS you'd write (pseudocode):
@@ -86,15 +80,12 @@ struct PipeFileDescriptors {
     ///      `write_fd: c_int` holds the write end of the pipe as a raw OS file
     ///           descriptor (a kernel-assigned integer naming an open resource).
     ///           `c_int` matches C's `int` for the FFI boundary;
-    ///  sibling `i32` is the
-    ///           same width here,
+    ///  sibling `i32` is the same width here,
     ///  and owning siblings `OwnedFd`/`File` would auto-close.
     /// Why:
     ///       `c_int` (not `i32`,
-    ///  not `OwnedFd`/`File`) because this integer is
-    ///           produced by C `pipe` and consumed by C `dup2`/`close`;
-    ///  a raw integer
-    ///           has no GC and no automatic cleanup,
+    ///  not `OwnedFd`/`File`) because this integer is produced by C `pipe` and consumed by C `dup2`/`close`;
+    ///  a raw integer has no GC and no automatic cleanup,
     ///  so the code closes it explicitly.
     ///
     /// In TS you'd write (pseudocode):
@@ -110,24 +101,18 @@ struct PipeFileDescriptors {
 #[cfg(unix)]
 unsafe extern "C" {
     /// What:
-    ///      `fn pipe(pipe_fds: *mut c_int) -> c_int` declares libc's `pipe`
-    ///           syscall.
-    ///  `*mut c_int` is a raw mutable pointer to the first of two
-    ///           C-int slots the kernel fills:
+    ///      `fn pipe(pipe_fds: *mut c_int) -> c_int` declares libc's `pipe` syscall.
+    ///  `*mut c_int` is a raw mutable pointer to the first of two C-int slots the kernel fills:
     ///  index 0 with the read fd,
-    ///  index 1 with
-    ///           the write fd (a raw pointer is an address with no ownership or
-    ///           null-safety guarantees,
+    ///  index 1 with the write fd (a raw pointer is an address with no ownership or null-safety guarantees,
     ///  unlike a Rust reference).
-    ///  It returns a `c_int`
-    ///           status:
+    ///  It returns a `c_int` status:
     ///  `0` on success,
     ///  `-1` on error.
     /// Why:
     ///       Creates an in-memory pipe so stderr bytes can be captured into the read
     ///           end and filtered before reaching the terminal;
-    ///  there is no exception on
-    ///           failure,
+    ///  there is no exception on failure,
     ///  the caller must test the `-1` sentinel.
     ///
     /// In TS you'd write (pseudocode):
@@ -138,14 +123,12 @@ unsafe extern "C" {
     fn pipe(pipe_fds: *mut c_int) -> c_int;
     /// What:
     ///      `fn dup(old_fd: c_int) -> c_int` declares libc's `dup` syscall.
-    ///  It
-    ///           takes one raw file-descriptor integer and returns a new descriptor
+    ///  It takes one raw file-descriptor integer and returns a new descriptor
     ///           (a fresh integer) pointing at the same open resource,
     ///  or `-1` on error.
     /// Why:
     ///       Duplicates the original stderr handle so the filter thread keeps a
-    ///           stable destination to forward kept lines to even after fd 2 is
-    ///           repointed;
+    ///           stable destination to forward kept lines to even after fd 2 is repointed;
     ///  the `-1` return is an error sentinel,
     ///  not an exception.
     ///
@@ -155,36 +138,33 @@ unsafe extern "C" {
     /// ```
     fn dup(old_fd: c_int) -> c_int;
     /// What:
-    ///      `fn dup2(old_fd: c_int, new_fd: c_int) -> c_int` declares libc's `dup2`
-    ///           syscall.
+    ///      `fn dup2(old_fd: c_int, new_fd: c_int) -> c_int` declares libc's `dup2` syscall.
     ///  It atomically makes `new_fd` refer to the same open resource
     ///           as `old_fd`,
     ///  closing whatever `new_fd` pointed at first;
-    ///  both arguments
-    ///           are raw fd integers and it returns `new_fd` on success or `-1` on error.
+    ///  both arguments are raw fd integers and it returns `new_fd` on success or `-1` on error.
     /// Why:
     ///       Repoints fd 2 (stderr) at the pipe's write end so all later writes to
     ///           stderr flow through the filter without changing any caller;
-    ///  failure is
-    ///           reported by the `-1` sentinel.
+    ///  failure is reported by the `-1` sentinel.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function dup2(oldFd: number, newFd: number): number; // newFd ok, -1 error
     /// ```
-    fn dup2(old_fd: c_int, new_fd: c_int) -> c_int;
+    fn dup2(
+        old_fd: c_int,
+        new_fd: c_int,
+    ) -> c_int;
     /// What:
     ///      `fn close(fd: c_int) -> c_int` declares libc's `close` syscall.
-    ///  It
-    ///           takes one raw file-descriptor integer and releases the kernel resource
-    ///           it names,
+    ///  It takes one raw file-descriptor integer and releases the kernel resource it names,
     ///  returning `0` on success or `-1` on error.
     /// Why:
     ///       Raw descriptors are not garbage-collected,
     ///  so each fd opened by `pipe`
     ///           or `dup` must be closed by hand once finished;
-    ///  the `-1` return is the
-    ///           error sentinel rather than a thrown exception.
+    ///  the `-1` return is the error sentinel rather than a thrown exception.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -238,16 +218,14 @@ pub fn install_ghostty_stderr_filter() -> io::Result<()> {
     thread::spawn(move || forward_filtered_stderr(reader_file, writer_file));
     // What:     `Ok(())` returns success with no payload.
     // Why:      fd 2 now routes through the filter.
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
-///      `pub fn install_ghostty_stderr_filter() -> io::Result<()>` is the
-///           non-Unix sibling of the real installer.
+///      `pub fn install_ghostty_stderr_filter() -> io::Result<()>` is the non-Unix sibling of the real installer.
 /// Why:
 ///       The terminal package currently targets Linux,
-///  but this keeps the crate
-///           compiling if Cargo checks it on another platform.
+///  but this keeps the crate compiling if Cargo checks it on another platform.
 #[cfg(not(unix))]
 pub fn install_ghostty_stderr_filter() -> io::Result<()> {
     // What:     `Ok(())` returns success with no payload.
@@ -277,7 +255,7 @@ fn create_pipe() -> io::Result<PipeFileDescriptors> {
     return Ok(PipeFileDescriptors {
         read_fd: pipe_fds[0],
         write_fd: pipe_fds[1],
-    })
+    });
 }
 
 /// What:
@@ -296,12 +274,11 @@ fn duplicate_fd(fd: c_int) -> io::Result<c_int> {
     }
     // What:     `Ok(result)` returns the duplicated fd number.
     // Why:      The caller owns that fd and must eventually close it.
-    return Ok(result)
+    return Ok(result);
 }
 
 /// What:
-///      `fn replace_stderr_with_pipe(write_fd: c_int) -> io::Result<()>` wraps
-///           Unix `dup2`.
+///      `fn replace_stderr_with_pipe(write_fd: c_int) -> io::Result<()>` wraps Unix `dup2`.
 /// Why:
 ///       Repointing fd 2 makes existing C/Zig stderr writes enter our pipe.
 #[cfg(unix)]
@@ -316,7 +293,7 @@ fn replace_stderr_with_pipe(write_fd: c_int) -> io::Result<()> {
     }
     // What:     `Ok(())` returns success with no payload.
     // Why:      stderr now points at the pipe write end.
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
@@ -346,14 +323,15 @@ fn file_from_fd(fd: c_int) -> File {
 ///      `fn forward_filtered_stderr(...)` reads redirected stderr and writes kept
 ///           lines to the original stderr destination.
 ///  Sibling shapes are a `File`-only signature,
-///  which a test cannot make
-///           fail,
+///  which a test cannot make fail,
 ///  and a closure over the two streams,
-///  which reads worse than
-///           named byte-stream traits.
+///  which reads worse than named byte-stream traits.
 /// Why:
 ///       Only Ghostty's known noisy OSC debug line should disappear.
-fn forward_filtered_stderr<R: Read, W: Write>(reader_source: R, mut original_stderr: W) {
+fn forward_filtered_stderr<R: Read, W: Write>(
+    reader_source: R,
+    mut original_stderr: W,
+) {
     // What:     `BufReader::new(reader_source)` buffers reads from the pipe.
     // Why:      Line-oriented filtering should not make one syscall per byte.
     let mut reader = BufReader::new(reader_source);
@@ -427,8 +405,9 @@ fn should_suppress_stderr_line(line: &[u8]) -> bool {
     // What:     `.windows(...).any(is_suppressed_window)` scans overlapping byte windows
     //           with a named function. It is the byte-slice sibling of string `includes`.
     // Why:      This finds the marker without regex or UTF-8 assumptions.
-    return line.windows(SUPPRESSED_GHOSTTY_OSC_LOG.len())
-        .any(is_suppressed_window)
+    return line
+        .windows(SUPPRESSED_GHOSTTY_OSC_LOG.len())
+        .any(is_suppressed_window);
 }
 
 /// What:
@@ -442,21 +421,16 @@ fn is_suppressed_window(window: &[u8]) -> bool {
 
 /// What:
 ///      `#[cfg(test)] #[path = "stderr_filter_tests.rs"] mod tests;`
-///           declares a test-only submodule whose code lives in the sibling
-///           file `stderr_filter_tests.rs`.
-///  `#[cfg(test)]` gates it to test
-///           builds only;
-///  `#[path = "..."]` aims the module at a flat sibling
-///           file instead of the default `stderr_filter/tests.rs`
+///           declares a test-only submodule whose code lives in the sibling file `stderr_filter_tests.rs`.
+///  `#[cfg(test)]` gates it to test builds only;
+///  `#[path = "..."]` aims the module at a flat sibling file instead of the default `stderr_filter/tests.rs`
 ///           subdirectory lookup.
-///  The file stays the `tests` CHILD of
-///           stderr_filter,
+///  The file stays the `tests` CHILD of stderr_filter,
 ///  so its `use super::*` reaches the module items
 ///           (including private ones) unchanged.
 /// Why:
 ///       Keep `stderr_filter.rs` to production code;
-///  the tests live
-///           beside it without inflating this file or its max-lines budget
+///  the tests live beside it without inflating this file or its max-lines budget
 ///           (sibling `*_tests.rs` files are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):

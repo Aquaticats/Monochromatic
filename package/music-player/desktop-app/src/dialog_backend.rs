@@ -3,15 +3,13 @@
 //!
 //! What:
 //! `no_chooser_can_open` is true on Linux when neither the desktop portal nor `zenity` is available,
-//! the two
-//! ways the file dialog library opens a chooser there;
+//! the two ways the file dialog library opens a chooser there;
 //! `NO_DIALOG_MESSAGE` says how to proceed,
 //! and `resolve_on_path` finds the program to run.
 //! Why:
 //! with neither,
 //! `Open folder` did nothing and said nothing (the polish review finding PB5),
-//! because the library
-//! returns the same empty answer for "cancelled" and "no chooser exists".
+//! because the library returns the same empty answer for "cancelled" and "no chooser exists".
 //! `src/folder_chooser.rs` runs the chooser with these facts.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,9 +36,9 @@ pub const ZENITY: &str = "zenity";
 ///  The closing sentence of every message about a chooser that will not open.
 /// Why:
 ///       Both the missing-chooser message and the failed-chooser message end with the two ways forward,
-/// and a test holds
-///       the longer message's ending to this text.
-pub const NO_DIALOG_REMEDY: &str = "Install zenity, or start the player with a folder: music-player /path/to/music";
+/// and a test holds the longer message's ending to this text.
+pub const NO_DIALOG_REMEDY: &str =
+    "Install zenity, or start the player with a folder: music-player /path/to/music";
 
 /// What:
 ///      `pub const NO_DIALOG_MESSAGE: &str`.
@@ -50,8 +48,7 @@ pub const NO_DIALOG_REMEDY: &str = "Install zenity, or start the player with a f
 /// the cause,
 /// and both ways forward:
 /// install a chooser,
-/// or start the player with the folder (the
-///  command line accepts a folder,
+/// or start the player with the folder (the command line accepts a folder,
 /// D95's launch path).
 pub const NO_DIALOG_MESSAGE: &str = "This computer has no folder chooser for the player to open. Install zenity, or start the player with a folder: music-player /path/to/music";
 
@@ -66,7 +63,10 @@ pub const NO_DIALOG_MESSAGE: &str = "This computer has no folder chooser for the
 /// ```ts
 /// const executableOnPath = (program: string, pathVariable: string) => pathVariable.split(delimiter).some((dir) => isFile(join(dir, program)));
 /// ```
-pub fn executable_on_path(program: &str, path_variable: &OsStr) -> bool {
+pub fn executable_on_path(
+    program: &str,
+    path_variable: &OsStr,
+) -> bool {
     return resolve_on_path(program, path_variable).is_some();
 }
 
@@ -77,16 +77,17 @@ pub fn executable_on_path(program: &str, path_variable: &OsStr) -> bool {
 ///  nothing when no folder holds one.
 /// Why:
 ///       Running the found path instead of the bare name starts exactly the program the search found,
-///  even when the
-///       process's own `PATH` names another one;
-///  a test can then give a disposable folder list and be sure
-///       only its stub runs.
+///  even when the process's own `PATH` names another one;
+///  a test can then give a disposable folder list and be sure only its stub runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const resolveOnPath = (program: string, pathVariable: string) => pathVariable.split(delimiter).map((dir) => join(dir, program)).find((file) => isFile(file));
 /// ```
-pub fn resolve_on_path(program: &str, path_variable: &OsStr) -> Option<PathBuf> {
+pub fn resolve_on_path(
+    program: &str,
+    path_variable: &OsStr,
+) -> Option<PathBuf> {
     for directory in std::env::split_paths(path_variable) {
         let candidate: PathBuf = directory.join(program);
         if candidate.is_file() {
@@ -124,7 +125,9 @@ pub(crate) fn portal_is_available() -> bool {
     let Ok(bus) = crate::dbus_step_bound::step(zbus::fdo::DBusProxy::new(&connection)) else {
         return false;
     };
-    return match crate::dbus_step_bound::step(async { return Ok(bus.list_activatable_names().await?) }) {
+    return match crate::dbus_step_bound::step(async {
+        return Ok(bus.list_activatable_names().await?);
+    }) {
         Ok(names) => {
             let mut found = false;
             for name in &names {
@@ -149,7 +152,10 @@ pub(crate) fn portal_is_available() -> bool {
 /// ```ts
 /// const noChooserCanOpen = (zenity: boolean, portal: boolean) => !zenity && !portal;
 /// ```
-pub fn no_chooser_can_open(zenity: bool, portal: bool) -> bool {
+pub fn no_chooser_can_open(
+    zenity: bool,
+    portal: bool,
+) -> bool {
     return !zenity && !portal;
 }
 

@@ -1,0 +1,384 @@
+# The watcher of Claude Code sessions: each pass sees runaway children and memory running short, and tells the owner
+
+**UNAPPROVED AND NON-FINAL.** The owner declares completion.
+Written by a Pi run on DeepSeek on 2026-12-03, on branch
+`feat/claude-cpu-cap-daemon-each-pass-of-the-watcher-sees-a-sessions-runaway-children-and-short-memory-and-tells-the-owner`,
+worktree `.claude/worktrees/pi-claude-cpu-cap-daemon-each-pass-of-the-watcher-sees-a-sessions-runaway-children-and-short-memory-and-tells-the-owner`.
+
+The task was one thing: each pass of `claude-cpu-watch.service` sees a Claude Code session whose child processes
+outnumber, outlive or outgrow what such processes do, and sees the host's memory running short, and tells the owner where
+the owner sees it. Nothing ends a process: this round sees and tells.
+
+What was done: the pass reads the process table, judges each session's descendants and the host's memory against four
+limits, writes one `ALERT` line per session and per episode, and sends one desktop notification per episode the way
+`package/pi-shared/subagent-driver` does. What is open: the unit has not been restarted (the coordinating session's step),
+the alert line has not been seen in the journal of the live unit, and the positive control has been planted only in the
+form of a manual pass (below), never through the unit.
+
+## 1. The state on `main`, with file and line
+
+Read at `origin/main` = `37fd0404dc`. Every path is under `package/claude-cpu-cap/daemon/`.
+
+Memory is sampled as pressure only, and only as `some avg10`:
+
+- `src/types.ts:4-8`: the `Metric` union, whose memory member is `'memory-pressure-some-avg10'`.
+- `src/run-pass.ts:381-397`: `recordMetric` with `readPressure` over `<procRoot>/pressure/memory`, kind `some`.
+  No pass reads `/proc/meminfo`, no pass reads any `/proc/<pid>` directory, and nothing reads the ZFS ARC.
+- `src/pressure.ts:25-58`: `readPressure` reads the file and takes the `avg10` field of the `some` line; a missing
+  `avg10` throws.
+- `src/paths.ts:67-71`: the limit of that metric is 10, overridable by `CPU_WATCH_LIMIT_MEMORY_SOME`.
+- `src/samples.ts:377` and `:385`: the sample row carries CPU pressure and `loadavg`; it has no memory column.
+- `src/streak.ts:25`: the metric starts quiet, and `BAD_AFTER_SAMPLES` (3, `src/constants.ts`) makes an alert take 6 s.
+
+An alert is one logger line and nothing else:
+
+- `src/run-pass.ts:153-161`: `rl.warn(\`ALERT ${metric}=${value} (limit ${limit}), cap ...\`)`, through
+  `@monochromatic-dev/logger-core`, so into the unit's journal.
+- `git grep -n 'notify-send\|notif' origin/main -- package/claude-cpu-cap/daemon` finds nothing but two lines of a
+  licence text: nothing outside the journal tells the owner.
+
+So on 2026-12-02 the existing alert fired into a place nobody reads. The first writer's journal reading was
+`ALERT memory-pressure-some-avg10=94.7 (limit 10)` at 21:39:36 -05:00 and
+`CLEAR memory-pressure-some-avg10=5.2` at 21:53:50; I did not re-read that journal, so I carry its claim as that
+writer's reading and not as mine.
+
+## 2. What is normal here, measured
+
+Method: three scripts, kept in this round's `keep/`, each printing counts, classes, ages and sums, and no command line
+and no environment:
+
+- `keep/measure-claude-descendants.ts`: 464 samples at 1 s over 480 s, of every `claude` process's descendants by count,
+  summed resident memory, cgroup side and oldest outside-the-tool-cgroup age.
+  Table: `keep/measurement-of-ordinary-claude-sessions-2026-12-03T22-59-samples.csv` (1 776 rows),
+  summary: `keep/measurement-of-ordinary-claude-sessions-2026-12-03T22-59-summary.txt`.
+- `keep/watch-direct-children-of-claude.ts`: 2 106 polls at 50 ms over 150 s of the direct children's first and last
+  sight. Table: `keep/direct-children-of-claude-watch-2026-12-03T22-59.csv`,
+  summary: `keep/direct-children-of-claude-watch-2026-12-03T22-59-summary.txt`.
+- `keep/survey-claude-descendants.ts`: one snapshot, and `keep/one-pass-over-the-live-host.ts`: one pass of the shipped
+  code over the live host (`keep/one-pass-over-the-live-host-2026-12-03T00-45.txt`).
+
+Both runs were started in a capped scope (`MemoryMax=512M`, `CPUQuota=50%`, `TasksMax=64`, `IOWeight=1`,
+`RuntimeMaxSec=700`); no load was started, and both measured the host as found, at load average 4.5 to 48.9.
+
+What they found (min, median, p99, max over all sessions and samples):
+
+- descendants per session: 0, 7, 11, **15**;
+- descendants outside the tool cgroup: 0, 2, 2, 5;
+- summed resident memory per session: 0, 113.9, 124.6, **252.8 MiB**;
+- host memory taken (100 percent minus room of `MemAvailable` plus the ZFS ARC above `c_min`): 35.0, 43.6, 52.3,
+  **52.9 percent**, so 29.8 GiB of room of 61.7 GiB at the tightest;
+- memory pressure `some avg10`: 0.0, 0.0, 1.1, 1.4;
+- direct children of a session fell into three classes: 8 `node` started 0.5 to 2.8 s after the session and alive for the
+  whole 150 s watch (two standing servers per session); 10 `bash` in the `claude-code-bash` cgroup (tool commands);
+  15 `node`/`bash` outside that cgroup, started 60 s to 3 185 s after the session, and never seen alive at two polls
+  (observed lifetime 0 ms under a 50 ms poll).
+
+The incident's own figures, from
+`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`:
+164 runs under four sessions (41 each), one run at 846.1 MiB peak against 17.6 MiB normal, 0.65 s against 45 ms,
+60 of 61 GiB of memory in use with 89 GiB of swap, and "101 GiB of memory and swap between them".
+Most of that 101 GiB was swap, so a resident-memory limit under-reads such a pile; count and age are the sturdier signals,
+and the measurement above is what makes them lie far below the pile.
+
+The first writer's 15-minute run failed on its own script (`ENOENT ... '/proc/2164526/task'`, a process that vanished
+while its children were listed). I did not reuse that script: `keep/measure-claude-descendants.ts` is new, tolerates a
+process that vanished, and its two first runs failed on a defect of my own (an `appendFileSync` encoding argument, kept as
+`keep/measurement-first-run-failed-append-encoding-2026-12-03.txt` and
+`keep/direct-children-watch-first-run-failed-append-encoding-2026-12-03.txt`); the runs cited above are the fixed ones.
+
+## 3. What a pass does now
+
+- `src/process-table.ts`: one walk under `<procRoot>`, in two parts. First one `stat` read per process (the parent, the
+  kernel's program name, the start ticks), then `<pid>/status`, `<pid>/cgroup` and `<pid>/exe` for the descendants of a
+  session only.
+- `src/memory-taken.ts`: `<procRoot>/meminfo` and `<procRoot>/spl/kstat/zfs/arcstats`, through
+  `src/files.ts`'s `textAfterLinePrefix`, `firstFieldOf` and `isAllDigits` rather than a regular expression.
+- `src/session-reading.ts`: what one pass saw of one session, and the hook-run test.
+- `src/session-alert-text.ts`: the words of the alert lines and of the notification titles.
+- `src/session-kinds.ts`: the three session kinds and their metric names.
+- `src/desktop-notification.ts`: one `notify-send`, one attempt, bounded, never awaited.
+- `src/session-watch.ts`: the pass itself, called at the end of `runPass` through `recordSessions`, inside a `try`/`catch`
+  that logs `SESSION-WATCH-FAILED` and never stops the cap, the weights, the other alerts or the sample row.
+
+### The cost of a pass, against a control arm in the same round
+
+`keep/time-one-session-watch-pass.ts`, 8 interleaved rounds, `keep/session-watch-pass-timing-2026-12-03T00-42-two-phase-walk.txt`:
+the whole session watch took 29.3 ms at the median (24.0 to 36.5 ms) against a control arm of one read per process at
+19.7 ms, a ratio of medians of 1.49, which is 1.46 percent of the 2 s interval.
+The first shape, which read four files for every one of 1 069 processes, took 172.6 ms a pass against the same control
+(`keep/session-watch-pass-timing-2026-12-03T00-30.txt`), which is 8.6 percent of the interval;
+that is why the walk is two phases.
+
+## 4. A hook run, and what happens when it cannot be told
+
+A pass judges a **direct child** of a Claude Code process a hook run when both hold:
+
+- it is outside the tool cgroup, told by comparing the whole `0::` cgroup path by component against the last component of
+  `paths.cgroupFile`'s directory (so a process in a cgroup nested below `claude-code-bash` is inside, and a
+  `systemd-run --scope` a tool command started is outside); and
+- it started 60 s or more after the session did.
+
+Both properties are measured, not documented: in the 150 s watch, the two standing servers per session appeared 0.5 to 2.8 s
+after the session, and every hook run appeared 60 s to 3 185 s after it and was never seen alive at two 50 ms polls.
+The offset of 60 s is 20 times the latest standing server counted from the session's own start.
+
+When it cannot be told, the age test is off and nothing alerts by age:
+
+- a child whose `<pid>/cgroup` line cannot be read is never judged by age (it still counts in number and memory);
+- on a host whose tool cgroup directory does not exist, which is a host where `CLAUDE_CODE_TOOL_MEMORY_LIMIT` is unset and
+  every tool command would read as a hook run, no child is judged by age and `SESSION-WATCH-CANNOT-TELL` says so once.
+
+Two limits of the test are known and written in the README and the runbook:
+
+- a standing server that starts 60 s or more after its session reads as a hook run, and its age keeps that session's
+  hook-run alert standing (a false positive);
+- a session whose `comm` is not `claude` is not seen at all (every session on this host is `claude`).
+
+## 5. The limits, their values, and what sets each
+
+Each stands in `src/paths.ts` (`resolveSessionLimits`) beside the measurement or the record that set it, is overridable as
+`CPU_WATCH_LIMIT_<NAME>`, and 0 is the positive control that fires.
+
+| limit | value | what sets it |
+|---|---|---|
+| `session-processes` | 600 | 464 samples: the most one session held was 15; the tool cgroup's `pids.peak` read 612 for every session together since it was made |
+| `session-resident-mib` | 8192 | the same samples: the most one session's descendants held was 252.8 MiB; the tool cgroup's `memory.peak` read 3 622 117 376 bytes (3.4 GiB); the incident's pile was about 34 GiB per session if nothing had been swapped out |
+| `session-hook-run-age-s` | 30 | no hook run was seen alive at two 50 ms polls in 150 s; the incident's slowest run took 0.65 s on a quiet host and the pile lived minutes |
+| `memory-taken-percent` | 85 | the samples saw at most 52.9 percent taken; at 2026-11-30T05:50:15-05:00, in the guest stall, `MemAvailable` moved between 4.0 and 9.8 GB, which is 84 to 93.5 percent taken |
+
+The tool cgroup's own figures were read at 2026-12-03T01:47:51-05:00:
+`memory.max` 32000000000, `memory.peak` 3622117376, `pids.peak` 612, `pids.max` max.
+
+## 6. How the owner is told, and what happens with no desktop
+
+One `ALERT` line per session that newly passes a limit, naming the session's process id, each kind with its value and its
+limit, the descendant count, the summed resident memory, how many are outside the tool cgroup, and the oldest hook run with
+its program. One line of its own for the host's memory. `CLEAR` when a kind stops passing, and
+`CLEAR session <pid> ended while alerting` when a session ends while alerting.
+
+Beside the lines, **one desktop notification per episode, not one per pass**: sent when a kind newly alerts, carrying every
+line that newly alerted in that pass, and not sent again while the alert stands; a clear and a new alert is a new episode
+and sends one more.
+
+The delivery is the shape `package/pi-shared/subagent-driver/src/notification-of-a-named-call.ts` uses (read whole):
+`notify-send` with its arguments outside shell syntax, one attempt, killed with `SIGKILL` at 6 000 ms (that module's own
+bound, `NAMED_CALL_NOTIFICATION_ATTEMPT_MILLISECONDS`), standard error captured up to 4 096 bytes, started and never
+awaited, and a failure reported rather than thrown. This package carries its own copy of that shape in
+`src/desktop-notification.ts` instead of importing the driver, because importing it would add a workspace dependency to a
+package whose live unit runs from the main checkout, and a missing link there would restart-loop the watcher and drop the
+cap.
+
+Measured on this host's own session bus, through the package's own code, with the real executable and no stand-in:
+`keep/probe-real-notify-send.ts`, log `keep/one-real-desktop-notification-2026-12-03T03-55.txt`.
+`notify-send` exited zero and the channel logged no failure, so the notification a person sees on this machine is one popup
+titled `Host memory running short` whose body is the `ALERT` line.
+
+With no desktop session (no `DBUS_SESSION_BUS_ADDRESS`, no notification server) `notify-send` exits nonzero or is killed at
+its bound; the channel then writes one `NOTIFICATION-NOT-SENT` line through the pass's logger, which is the unit's journal;
+the pass is not delayed and nothing else is lost, because the alert line is already there.
+
+## 7. The controls, red and green
+
+`keep/session-watch-controls-red-and-green.md` is the ledger; the logs it names are in `keep/`.
+
+- Red: `keep/session-watch-controls-red-2026-12-02T23-30-first-run.txt`, commit `1b895b86b8`, where
+  `watchSessionsAndMemory` returned the state unchanged. Ten children failed, each on its own assertion
+  (`expected [] to have a length of 1 but got +0`, or the undefined-and-string assertion for a warning line never
+  written), and none on a missing import.
+- Green: `keep/session-watch-controls-green-2026-12-02T23-55-first-run.txt`, commit `aaf1dc46cb`. The harness prints one
+  line for a suite whose children all pass, and that line names all eleven controls; the ledger quotes it and checks that it
+  names each one.
+
+The eleven controls are the seven the task asked for and four more:
+
+1. a session holding a pile of 41 hook runs, each 850 MiB and 300 s old, raises one alert naming it and one notification
+   (and only the age and memory clauses pass: 41 processes sit below the count limit, which is the point of counting);
+2. an ordinary session, with its two standing servers, a tool command and a fresh hook run, raises no alert and sends
+   nothing (the negative control);
+3. short memory raises one alert and one notification;
+4. a `session-processes` limit of 0 fires;
+5. a `session-resident-mib` limit of 0 fires;
+6. a `session-hook-run-age-s` limit of 0 fires;
+7. a `memory-taken-percent` limit of 0 fires on an ordinary host;
+8. a second pass of the same episode sends no second notification, and an episode after a clear does;
+9. several sessions over their limits in one pass send one notification carrying both lines;
+10. a host without the tool cgroup judges no hook run by its age, and says so once;
+11. a session that ends while alerting says so, and a new session with the same process id is a new episode.
+
+Controls 4 to 7 are the twins that make "raises no alert" mean something: with a limit of 0 the very same ordinary session
+and the very same ordinary memory do alert.
+
+Further controls, added for the pieces the pass decides with, all on the disposable process root:
+
+- `src/process-table.unit.test.ts`: a name holding both parentheses; a line with no name; a walk grouping a session, its
+  child and its grandchild; a process that ended between the listing and its read; the details of the descendants; a
+  session told by `comm`; a proc root that is not there.
+- `src/memory-taken.unit.test.ts`: a `meminfo` field, an `arcstats` row, the taken percent of a fixture host, a `meminfo`
+  whose `MemTotal` is 0.
+- `src/session-alert-text.unit.test.ts`: a clause per kind, a session line, the memory line, all three notification titles.
+- `src/files.unit.test.ts`: `textAfterLinePrefix`, `firstFieldOf`, `isAllDigits` (including a full-width digit).
+- `src/desktop-notification.unit.test.ts`: a body holding shell syntax stays separate arguments; the reason line; the real
+  process boundary's exit status; the real boundary killing a program that outlives its bound; a refusal thrown; a delivery
+  taken; the channel never throwing and logging one line when a delivery fails.
+- `src/run-pass.unit.test.ts`: a session watch that cannot read the host logs `SESSION-WATCH-FAILED` and the pass still
+  caps, writes its sample row and holds its weight.
+
+## 8. The README and the runbook
+
+`package/claude-cpu-cap/daemon/README.md` gained a section **The session watch** with four subsections:
+*What a pass samples* (the files read, the two-phase cost measurement, and that no command line and no environment is read),
+*What a hook run is, and what a pass does when it cannot tell* (the measured classes, the two-property test, the
+cannot-tell rules and the two known limits), *The limits* (each value and the measurement or record beside it), and
+*What the owner sees* (the alert lines, the `CLEAR` forms, one notification per episode, its titles, and what happens with
+no desktop). Its **Overrides** list gained the four new variables, **What is in the package** names the six new modules, and
+*What the session watch does not do* says plainly that nothing here kills and why.
+
+`doc/runbook/claude-cpu-cap.md` gained, under **What the watch reports**, the new `ALERT` and `CLEAR` forms, the
+`SESSION-WATCH-CANNOT-TELL`, `SESSION-WATCH-FAILED` and `NOTIFICATION-NOT-SENT` lines, a subsection *Telling the owner on
+the desktop* (one `notify-send`, one attempt, 6 s, never awaited, what a machine with no desktop loses, how to restart the
+unit after a merge, and how to plant the positive control once), the four new limits with their units in the list under it,
+and two new **Known gaps** entries (nothing is ended; `comm` is the only way a session is found; a `systemd-run --scope`
+tool command counts as outside the cgroup).
+
+Both files were rendered once (`pandoc --from=gfm --to=html5`) and read:
+`keep/readme-rendered-final.html`, `keep/runbook-rendered.html`. No table, no bold-label bullet and no stray Markdown
+marker survived in either.
+
+## 9. Checks and their counts
+
+Every run in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`, `CPUQuota`, `TasksMax`,
+`IOWeight=1` and `RuntimeMaxSec`.
+
+- `mise run //package/claude-cpu-cap/daemon:test:unit`: exit 0, **44** `[PASS]` lines and no `[FAIL]`, run again on the last
+  commit `7da9495d79` (`keep/final-test:unit-on-the-last-commit-2026-12-03T04-40.txt`; the same on the tree merged with
+  `origin/main` at `37fd0404dc`, `keep/final-test:unit-2026-12-03T04-05.txt`). The suite names include
+  `session-watch`, `process-table`, `memory-taken`, `session-alert-text`, `desktop-notification`, `run-pass`, `cpu-watch`
+  and `files`.
+- `mise run //package/claude-cpu-cap/daemon:lint:types`: exit 0 (`keep/final-lint:types-2026-12-03T04-05.txt`). Its
+  positive control: a file with `const positiveControl: number = 'not a number'` made it exit 1 with
+  `error TS2322` before that file was removed (`keep/lint-types-positive-control-2026-12-03T00-20.txt`).
+- `mise run //package/claude-cpu-cap/daemon:lint:oxlint` and `format:oxlint`: **0 errors, 1 warning**, and that warning is
+  `typescript(no-unsafe-class-instance-assignment)` on `await once(process, 'SIGTERM')` in `src/cpu-watch.ts`, a line this
+  round did not write (`git show origin/main:.../cpu-watch.ts` has it at line 130) (`keep/final-lint:oxlint-2026-12-03T04-05.txt`).
+- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` on every changed file from the worktree root:
+  exit 0, **20 findings, all warnings**, none on a line this round wrote: 10 in the runbook and 10 in the README, every one
+  `markdown/semantic-line-breaks-at-no-boundary` on prose those files already carried before this round
+  (`keep/final-monochromatic-lint-2026-12-03T04-08.txt`). The errors this rule reported on lines I wrote were fixed with
+  the rule's own `--fix` (`keep/lint-fix-2026-12-03T01-30.txt`).
+
+## 10. A proposal on ending processes, or none
+
+**I propose one remedy, and it is not safe enough to build in this round.**
+
+What the measurements support: a **direct child of a Claude Code process, outside the tool cgroup, older than ten times the
+30 s age limit (5 minutes), whose parent session is still alive**, is a runaway: no hook run of this host lived past 50 ms,
+the incident's slowest took 0.65 s, and the pile lived minutes. The end would be `SIGKILL` to that one process, since the
+pile was held by processes that never ended.
+
+What could be lost, and why I do not propose it as automatic: the same test cannot tell a standing server that started late
+from a hook run. Killing a session's MCP or LSP server breaks that session in a way its owner sees as a mystery, and killing
+a hook run mid-write can leave a half-written record. So the proposal needs one more property before it can be automatic,
+and this round's measurements suggest where to look: in 2 106 polls the 14 hook runs and 1 `sh` hook outside the tool cgroup
+were `node` and `bash` children of the session itself, never more than one alive at a time per session, and never with a
+grandchild; the standing servers live for the whole session. A rule that also required *the same program appearing at most
+once, with no child of its own, and no such process for the same session in the previous pass*, would have told them apart in
+every sample taken. That rule has not been measured against a session that starts two servers of one program late, so I
+propose it as the next step's question, not as a decision.
+
+The safer automatic remedy, if the project wants one that needs no such test, is a **memory limit on the processes that have
+none**: the incident's 164 runs were all outside `claude-code-bash`. A `memory.max` on a cgroup that holds a session's
+non-tool children would let the kernel do the ending, and the owner would see a `CLAUDE-SESSION-MEMORY-EXCEEDED` line from
+this pass. That needs a cgroup the session's children are placed in, which needs a change from Claude Code itself; it is the
+one route this round cannot take.
+
+No process was ended or signalled by this round, and no test of it exists.
+
+## 11. Branch, commits and what is left to the coordinating session
+
+Branch `feat/claude-cpu-cap-daemon-each-pass-of-the-watcher-sees-a-sessions-runaway-children-and-short-memory-and-tells-the-owner`.
+Commits, oldest first:
+
+- `c80152699d`: the merge of the first writer's branch
+  `feat/claude-cpu-cap-daemon-the-watcher-sees-a-sessions-runaway-children-and-memory-running-short` (`7e1ca6444c`, the
+  four types), merged unchanged; its two readings were rechecked, not reused.
+- `1b895b86b8`: the controls, red.
+- `aaf1dc46cb`: the pass, the limits, the notification, the README and the runbook, green.
+- `0715473574`: the controls of the walk, the memory reading and the alert words.
+- `bc06562864`, then `3b547cbee3` (the merge of `origin/main` at `37fd0404dc`), then `7da9495d79` (the README's
+  "does not do" section), then `c41254a026` (the tool cgroup's peak figures carry the clock time of the read that took
+  them): the last commit is `c41254a026`, and the branch is pushed to its upstream of the same name.
+
+The coordinating session's steps, which this round did not take:
+
+- restart the unit once after the merge:
+  `systemctl --user restart claude-cpu-watch.service` (the runbook says this, and the round does not touch the owner's unit);
+- plant the positive control once, as the runbook's `CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S=0
+  CPU_WATCH_LIMIT_MEMORY_TAKEN_PERCENT=0 node package/claude-cpu-cap/daemon/src/cpu-watch.ts` under a stopped unit, which
+  this round ran as a plain pass instead (`keep/alert-lines-from-the-live-host-2026-12-03T01-00.txt`: five `ALERT` lines at
+  2026-12-03T05:19:52Z, every session and the memory firing, one notification carrying all five);
+- watch one journal line and one popup arrive from the live unit, which is the one thing this round could not verify
+  because it may not restart the unit.
+
+## 12. What I chose that this task did not decide
+
+- **The memory figure.** "Available memory falls under a limit" is measured as the percent of `MemTotal` that is not room,
+  where room is `MemAvailable` plus the ZFS ARC above `c_min`. That is the repository's own rule for judging memory
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`), and it makes the failing direction
+  "high", so one `>=` rule and a 0 control serve every limit. The other reading, `MemAvailable` alone, would report 8.5 to 11.3 GiB
+  less room on this host (the ZFS ARC above its `c_min` in the live pass) and alert on ordinary load.
+- **One line per session, not one per kind.** A session that passes three limits at once gets one line naming all three, so
+  a person reads one line per session per pass and the notification body stays short.
+- **The notification is sent per episode, keyed by the streak that already exists**, rather than by a separate
+  "already told" flag: an alert is the transition `alerting: false -> true`, so nothing new is stored.
+- **A session's identity is pid plus start ticks**, so a session that restarts with the same pid is a new episode and a
+  session that ends while alerting says so.
+- **Two phases in the walk** after measuring the first shape at 172.6 ms a pass; the README and the module's own doc carry
+  the measurement.
+- **The tool cgroup is named from `paths.cgroupFile`'s directory**, not a second constant, so a test's override points the
+  hook-run test at the fixture's own cgroup, and the whole cgroup path is compared by component rather than by its last.
+- **Regular expressions were replaced** by three small readers in `src/files.ts` after the linter refused them, so no pattern
+  is compiled per pass and no kernel file can make one backtrack.
+- **The new modules were split out of `session-watch.ts` and `test-fixture.ts`** to hold the 300-line limit without a
+  suppression, which the linter's own rule forbids.
+- **`src/desktop-notification.ts` is a copy of the driver's shape**, not an import of it, for the reason in section 6.
+- **Nothing was added to `doc/handover/` or `doc/decision/`**: the durable facts are in the package README, the runbook, the
+  module docs and the commit messages.
+
+## 13. Not done, not verified, and open
+
+- The live unit was not restarted, so no line of this pass has been seen in `claude-cpu-watch.service`'s journal and no
+  popup has arrived from it. Everything above rests on passes run against `/proc` from a capped scope.
+- The main checkout's `node_modules` links: this pass adds no workspace dependency, so the unit's `ExecStart` needs nothing
+  new; I did not verify that by starting the unit.
+- The alert was not observed firing on a real incident. The pile of 2026-12-02 was not reproduced (that would be synthetic
+  load), so the pile's numbers come from the record and the fixture.
+- One `SESSION-WATCH-CANNOT-TELL` case (a host with no tool cgroup) is proven only on the fixture; this host has the cgroup.
+- `doc/handover/claude-cpu-cap-and-thermal-watch.md`, which the README names as the evidence behind the settings, was not
+  edited: the new limits' evidence stands beside their values in `src/paths.ts` and in the README section.
+- No process or unit this round started is left: the capped scopes ended with their commands, `ps` shows no
+  `measure-claude-descendants`, `watch-direct-children-of-claude` or `time-one-session-watch-pass`, and the only units
+  started were transient scopes that had ended by the time the last check ran.
+
+## 14. Evidence in `keep/`
+
+- Measurements: `measurement-of-ordinary-claude-sessions-2026-12-03T22-59-samples.csv`, `-summary.txt`,
+  `direct-children-of-claude-watch-2026-12-03T22-59.csv`, `-summary.txt`,
+  `one-pass-over-the-live-host-2026-12-03T00-45.txt`, `alert-lines-from-the-live-host-2026-12-03T01-00.txt`,
+  `one-real-desktop-notification-2026-12-03T03-55.txt`.
+- Timing: `session-watch-pass-timing-2026-12-03T00-30.txt` (one-phase walk),
+  `session-watch-pass-timing-2026-12-03T00-42-two-phase-walk.txt` (shipped shape).
+- Scripts: `measure-claude-descendants.ts`, `watch-direct-children-of-claude.ts`, `survey-claude-descendants.ts`,
+  `one-pass-over-the-live-host.ts`, `print-alert-lines-from-the-live-host.ts`, `time-one-session-watch-pass.ts`,
+  `probe-real-notify-send.ts`.
+- Controls: `session-watch-controls-red-and-green.md`, `session-watch-controls-red-2026-12-02T23-30-first-run.txt`, the
+  green logs, and the per-module runs named in section 9.
+- Checks: `final-test:unit-on-the-last-commit-2026-12-03T04-40.txt`, `final-test:unit-2026-12-03T04-05.txt`,
+  `final-lint:types-2026-12-03T04-05.txt`,
+  `final-lint:oxlint-2026-12-03T04-05.txt`, `final-monochromatic-lint-2026-12-03T04-08.txt`,
+  `lint-types-positive-control-2026-12-03T00-20.txt`, `lint-fix-2026-12-03T01-30.txt`.
+- The failed first runs, kept as they were: `measurement-first-run-failed-append-encoding-2026-12-03.txt`,
+  `direct-children-watch-first-run-failed-append-encoding-2026-12-03.txt`,
+  `measurement-of-ordinary-claude-sessions-first-run-failed-partial.csv`,
+  `direct-children-of-claude-watch-first-run-failed-partial.csv`,
+  `lint-oxlint-2026-12-03T01-40-first-run.txt`, `lint-types-2026-12-03T01-10.txt`.
+- Rendered docs: `readme-rendered-final.html`, `runbook-rendered.html`.

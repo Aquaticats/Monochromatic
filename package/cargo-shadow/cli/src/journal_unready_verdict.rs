@@ -18,28 +18,41 @@ use std::fs;
 use std::io;
 
 /// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{Path};
-
-
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports `crate::constants::LOCKFILE_NAME` for this file.
 use crate::constants::LOCKFILE_NAME;
 
 /// Imports the control group records and queries for this file.
-use crate::control_group::{LauncherState, launcher_state};
+use crate::control_group::{
+    LauncherState,
+    launcher_state,
+};
 
 /// Imports `crate::crates::{LockSnapshot, read_locks}` for this file.
-use crate::crates::{LockSnapshot, read_locks};
+use crate::crates::{
+    LockSnapshot,
+    read_locks,
+};
 
 /// Imports the journal file names and the durability barrier for this file.
-use crate::journal::{ACKNOWLEDGED_FILE, GROUPS_FILE, INDEX_FILE, MANIFEST_INDEX_FILE, OWNER_FILE, VIEW_FILE};
+use crate::journal::{
+    ACKNOWLEDGED_FILE,
+    GROUPS_FILE,
+    INDEX_FILE,
+    MANIFEST_INDEX_FILE,
+    OWNER_FILE,
+    VIEW_FILE,
+};
 
 /// Imports `crate::journal_manifests::read_manifest_index` for this file.
 use crate::journal_manifests::read_manifest_index;
 
 /// Imports `crate::journal_recover::read_journal` for this file.
 use crate::journal_recover::read_journal;
-
 
 /// What:
 /// `fn is_digit_run(stem: &str) -> bool` says whether text is a non-empty run of decimal digits.
@@ -89,7 +102,18 @@ pub(crate) fn is_snapshot(name: &str) -> bool {
 /// An unknown file may be the only copy of something,
 /// so the journal is kept.
 pub(crate) fn is_unknown_file(name: &str) -> bool {
-    return ![OWNER_FILE, GROUPS_FILE, VIEW_FILE, ACKNOWLEDGED_FILE, INDEX_FILE, MANIFEST_INDEX_FILE].contains(&name) && !is_lock(name) && !is_snapshot(name) && !name.ends_with(".tmp");
+    return ![
+        OWNER_FILE,
+        GROUPS_FILE,
+        VIEW_FILE,
+        ACKNOWLEDGED_FILE,
+        INDEX_FILE,
+        MANIFEST_INDEX_FILE,
+    ]
+    .contains(&name)
+        && !is_lock(name)
+        && !is_snapshot(name)
+        && !name.ends_with(".tmp");
 }
 
 /// What:
@@ -125,28 +149,40 @@ pub(crate) fn launcher_verdict_of(noted: (i32, u64, u64)) -> (i32, LauncherState
 /// `fn note_uncertain(uncertain: &mut Option<String>, message: String)` keeps the first reason a verdict is uncertain.
 /// Why:
 /// A function replaces the closure that captured the `uncertain` variable.
-pub(crate) fn note_uncertain(uncertain: &mut Option<String>, message: String) {
+pub(crate) fn note_uncertain(
+    uncertain: &mut Option<String>,
+    message: String,
+) {
     if uncertain.is_none() {
         *uncertain = Some(message);
     }
 }
 
 /// What:
-/// `fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<String>, String>` decides whether a journal without a ready
-/// record holds nothing that the live files do not already hold,
+/// `fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<PathBuf>, String>` decides whether a journal without a
+/// ready record holds nothing that the live files do not already hold,
 /// and returns the live files to make durable before it is removed;
 /// `Err` says why it must be kept.
 /// Why:
 /// Round 6 (5b2 3):
 /// equal lockfiles do not make a manifest snapshot or an unknown file redundant,
 /// and a missing index is no proof that the directory is empty.
+/// The paths come back as paths and never as text:
+/// a manifest whose name is not UTF-8 would lose its bytes on the way to the barrier,
+/// which would then sync a file that is not there,
+/// succeed by skipping it,
+/// and let the only durable copy go (issue 6550).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function unreadyVerdict(root: string, directory: string): string[]  // throws the reason to keep it
 /// ```
-pub(crate) fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<String>, String> {
-    let listing: fs::ReadDir = fs::read_dir(directory).explained(format_args!("it could not be listed"))?;
+pub(crate) fn unready_verdict(
+    root: &Path,
+    directory: &Path,
+) -> Result<Vec<PathBuf>, String> {
+    let listing: fs::ReadDir =
+        fs::read_dir(directory).explained(format_args!("it could not be listed"))?;
     let mut names: Vec<String> = Vec::new();
     for entry in listing.flatten() {
         names.push(entry.file_name().to_string_lossy().to_string());
@@ -159,7 +195,9 @@ pub(crate) fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<Strin
         }
     }
     if let Some(unknown) = unknown_name {
-        return Err(format!("it holds {unknown}, which this version does not know"));
+        return Err(format!(
+            "it holds {unknown}, which this version does not know"
+        ));
     }
     let mut locks: usize = 0;
     let mut snapshots: usize = 0;
@@ -171,7 +209,9 @@ pub(crate) fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<Strin
             snapshots += 1;
         }
     }
-    let mut live_files: Vec<String> = Vec::new();
+    // What: the live files to make durable, as the paths they really are.
+    // Why: a path that is not UTF-8 must reach the barrier byte for byte, not as text that stands for it.
+    let mut live_files: Vec<PathBuf> = Vec::new();
     match read_journal(directory) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             if locks > 0 {
@@ -184,14 +224,18 @@ pub(crate) fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<Strin
                 return Err("it holds lockfile snapshots that its index does not list".to_string());
             }
             let dirs: Vec<String> = before.iter().map(LockSnapshot::crate_dir_text).collect();
-            let live = read_locks(root, &dirs).explained(format_args!("a live lockfile could not be read"))?;
+            let live = read_locks(root, &dirs)
+                .explained(format_args!("a live lockfile could not be read"))?;
             for (old, now) in before.iter().zip(live.iter()) {
                 if old.source != now.source {
-                    return Err("it holds the only copy of a lockfile that differs from the live one".to_string());
+                    return Err(
+                        "it holds the only copy of a lockfile that differs from the live one"
+                            .to_string(),
+                    );
                 }
             }
             for crate_dir in &dirs {
-                live_files.push(root.join(crate_dir).join(LOCKFILE_NAME).to_string_lossy().to_string());
+                live_files.push(root.join(crate_dir).join(LOCKFILE_NAME));
             }
         }
     }
@@ -203,15 +247,32 @@ pub(crate) fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<Strin
         }
     }
     if has_manifest_index {
-        let manifests = read_manifest_index(directory).explained(format_args!("its manifest index is damaged"))?;
+        let manifests = read_manifest_index(directory)
+            .explained(format_args!("its manifest index is damaged"))?;
         if snapshots != manifests.len() {
-            return Err("it holds manifest snapshots that its manifest index does not list".to_string());
+            return Err(
+                "it holds manifest snapshots that its manifest index does not list".to_string(),
+            );
         }
         for manifest in &manifests {
             match fs::read_to_string(&manifest.path) {
-                Ok(live) if live == manifest.before => live_files.push(manifest.path.to_string_lossy().to_string()),
-                Ok(_) => return Err(format!("it holds the only copy of {}, which differs from the live file", manifest.path.display())),
-                Err(error) => return Err(format!("{} could not be read ({error})", manifest.path.display())),
+                Ok(live) if live == manifest.before => {
+                    // What: `clone` copies the owned path, so the list outlives the manifest index it came from.
+                    // Why: the barrier below is given the manifest's own name, byte for byte.
+                    live_files.push(manifest.path.clone())
+                }
+                Ok(_) => {
+                    return Err(format!(
+                        "it holds the only copy of {}, which differs from the live file",
+                        manifest.path.display()
+                    ));
+                }
+                Err(error) => {
+                    return Err(format!(
+                        "{} could not be read ({error})",
+                        manifest.path.display()
+                    ));
+                }
             }
         }
     } else if snapshots > 0 {
@@ -222,8 +283,7 @@ pub(crate) fn unready_verdict(root: &Path, directory: &Path) -> Result<Vec<Strin
 
 /// The first process id Linux never allocates:
 /// `PID_MAX_LIMIT` for 64-bit kernels (`include/linux/threads.h`),
-/// and the value of
-/// `/proc/sys/kernel/pid_max` is "one greater than the maximum PID" (`proc_sys_kernel(5)`).
+/// and the value of `/proc/sys/kernel/pid_max` is "one greater than the maximum PID" (`proc_sys_kernel(5)`).
 /// An acknowledgement naming zero,
 /// this number
 /// or a larger one was not written by a process.

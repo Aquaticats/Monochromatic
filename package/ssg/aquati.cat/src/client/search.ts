@@ -6,9 +6,10 @@
  into a dropdown list below the input.
  
  Degrades gracefully: if the Pagefind index is missing (e.g. during
- local development without running `build:search`), the search input
- remains functional but shows no results.
- 
+ local development without running `build:search`), or a result's own fragment
+ cannot be fetched, the dropdown shows the localized failure line the page
+ rendered into `<site-search data-failed>` instead of staying silent (issue 3483).
+
  @example
  ```html
  <script type="module" src="/client/search.js"></script>
@@ -16,6 +17,8 @@
  */
 
 import { escapeHtml, } from '@monochromatic-dev/hyperscript-core/ts';
+
+import { cleanResultUrl, } from './search-result-url.ts';
 
 //region Types
 
@@ -94,6 +97,36 @@ const input = document.querySelector<HTMLInputElement>('#search-input',);
  */
 const resultsList = document.querySelector<HTMLUListElement>('#search-results',);
 
+/**
+ Line the client writes below the field when a query matches no page, or when the
+ index or a result fragment cannot be read.
+ */
+const statusLine = document.querySelector<HTMLParagraphElement>('#search-status',);
+
+/**
+ Search widget host, which carries the localized lines in its data attributes.
+ */
+const searchHost = input?.closest<HTMLElement>('site-search',) ?? null;
+
+/**
+ Line shown when a query matched no page.
+ 
+ Read from the host's `data-no-results`, which `src/component/site-search.ts`
+ writes from the locale table, so this module carries no translations of its own.
+ */
+const NO_RESULTS_LINE = searchHost
+  ?.dataset
+  .noResults
+  ?? '';
+
+/**
+ Line shown when the search index or a result's fragment could not be read.
+ */
+const FAILED_LINE = searchHost
+  ?.dataset
+  .failed
+  ?? '';
+
 //endregion DOM references
 
 //region Pagefind lifecycle
@@ -147,78 +180,6 @@ const loadPagefind: () => Promise<PagefindApi | null> = (function initLoader() {
 /* oxlint-enable no-restricted-syntax/no-nullish-union */
 
 //endregion Pagefind lifecycle
-
-//region Search execution
-
-/**
- Performs a search and renders results into the dropdown.
- 
- Uses {@link PagefindApi.debouncedSearch} to coalesce rapid keystrokes.
- When the query is empty, hides the results dropdown.
- 
- @param query - search query string from the input
- */
-async function executeSearch(query: string,): Promise<void> {
-  if (resultsList === null)
-    return;
-
-  if (query.trim()
-    .length
-    === 0) {
-    hideResults();
-    return;
-  }
-
-  /**
-   Pagefind API handle reused across queries once first loaded.
-   */
-  const api = await loadPagefind();
-  if (api === null) {
-    hideResults();
-    return;
-  }
-
-  /**
-   Debounced response that may be `null` when a newer query supersedes this one.
-   */
-  const response = await api.debouncedSearch(
-    query,
-    {},
-    DEBOUNCE_MS,
-  );
-
-  // `null` means this search was superseded by a newer query
-  if (response === null)
-    return;
-
-  if (response.results
-    .length
-    === 0) {
-    hideResults();
-    return;
-  }
-
-  /**
-   Capped slice of best matches; over-large result sets get truncated to {@link MAX_RESULTS}.
-   */
-  const topResults = response.results
-    .slice(
-    0,
-    MAX_RESULTS,
-    );
-  /**
-   Per-result metadata fetched in parallel before rendering.
-   */
-  const loaded = await Promise.all(
-    topResults.map(function loadResultData(result,) {
-      return result.data();
-    },),
-  );
-
-  renderResults(loaded,);
-}
-
-//endregion Search execution
 
 //region Keyboard navigation state
 
@@ -278,20 +239,86 @@ function setActiveOption(index: number,): void {
 //region Result rendering
 
 /**
+ Sets the combobox's expanded state and drops any active descendant when closing.
+ 
+ @param expanded - whether the dropdown is showing
+ */
+function setExpanded(expanded: boolean,): void {
+  if (input === null)
+    return;
+
+  input.setAttribute(
+    'aria-expanded',
+    String(expanded,),
+  );
+
+  if (!expanded)
+    input.removeAttribute('aria-activedescendant',);
+}
+
+/**
+ Empties the status line, which hides it through `:empty`.
+ */
+function clearStatus(): void {
+  if (statusLine === null)
+    return;
+
+  statusLine.textContent = '';
+}
+
+/**
+ Writes the localized line the dropdown shows in place of results.
+ 
+ Used when a query matches no page and when the index or a result's fragment
+ cannot be read, so a visitor is never left with a dropdown that says nothing
+ (issue 3483). The element carries `role="status"`, so assistive technology
+ announces the line when it appears.
+ 
+ @param line - text the page rendered for this case in the visitor's locale
+ */
+function showStatus(line: string,): void {
+  if (statusLine === null)
+    return;
+
+  navState.activeIndex = -1;
+  if (resultsList !== null)
+    resultsList.innerHTML = '';
+
+  statusLine.textContent = line;
+  setExpanded(true,);
+}
+
+/**
+ Hides the results dropdown and clears its content and its status line.
+ */
+function hideResults(): void {
+  if (resultsList === null)
+    return;
+
+  navState.activeIndex = -1;
+  resultsList.innerHTML = '';
+  clearStatus();
+  setExpanded(false,);
+}
+
+/**
  Renders loaded search results into the dropdown list.
  
  Replaces all existing list items and shows the dropdown.
  Each option gets a unique `id` for `aria-activedescendant` referencing.
  Title and URL are escaped; excerpt is trusted HTML from Pagefind
- (contains `<mark>` tags for match highlighting).
+ (contains `<mark>` tags for match highlighting). Result URLs lose the `.html`
+ file name Pagefind indexes them under, so a dropdown link reads like every other
+ link on the site.
  
  @param results - loaded Pagefind result data entries
  */
 function renderResults(results: readonly PagefindResultData[],): void {
-  if ((resultsList === null) || (input === null))
+  if (resultsList === null)
     return;
 
   navState.activeIndex = -1;
+  clearStatus();
 
   resultsList.innerHTML = results
     .map(function resultToListItem(
@@ -306,9 +333,9 @@ function renderResults(results: readonly PagefindResultData[],): void {
         ?? result
           .url,);
       /**
-       Escaped href used both on the link element and on the option's `data-url`.
+       Escaped clean href, used both on the link element and on the option's `data-url`.
        */
-      const url = escapeHtml(result.url,);
+      const url = escapeHtml(cleanResultUrl(result.url,),);
       return [
         `<li id="search-option-${index}" role="option" data-url="${url}">`,
         `<a href="${url}" tabindex="-1">`,
@@ -321,33 +348,105 @@ function renderResults(results: readonly PagefindResultData[],): void {
     },)
     .join('',);
 
-  input.setAttribute(
-    'aria-expanded',
-    'true',
-  );
-  input.removeAttribute('aria-activedescendant',);
-}
-
-/**
- Hides the results dropdown and clears its content.
- */
-function hideResults(): void {
-  if (resultsList === null)
-    return;
-
-  navState.activeIndex = -1;
-  resultsList.innerHTML = '';
-
-  if (input !== null) {
-    input.setAttribute(
-      'aria-expanded',
-      'false',
-    );
-    input.removeAttribute('aria-activedescendant',);
-  }
+  setExpanded(true,);
 }
 
 //endregion Result rendering
+
+//region Search execution
+
+/**
+ Fetches every result's metadata in parallel and renders the dropdown.
+ 
+ A fragment of the index that cannot be read leaves the visitor the failure line
+ instead of an empty dropdown (issue 3483: the fetch rejected uncaught).
+ 
+ @param results - the capped result entries whose metadata to load
+ */
+async function loadAndRender(results: readonly PagefindResult[],): Promise<void> {
+  try {
+    /**
+     Per-result metadata, fetched in parallel before anything is drawn.
+     */
+    const loaded = await Promise.all(
+      results.map(function loadResultData(result,) {
+        return result.data();
+      },),
+    );
+    renderResults(loaded,);
+  }
+  catch (error) {
+    console.warn(
+      'Pagefind result could not be read:',
+      error,
+    );
+    showStatus(FAILED_LINE,);
+  }
+}
+
+/**
+ Performs a search and renders results into the dropdown.
+ 
+ Uses {@link PagefindApi.debouncedSearch} to coalesce rapid keystrokes.
+ When the query is empty, hides the results dropdown. When nothing matches, or
+ the index or a result's fragment cannot be read, writes the localized line the
+ page rendered into the widget instead of leaving the dropdown silent.
+ 
+ @param query - search query string from the input
+ */
+async function executeSearch(query: string,): Promise<void> {
+  if ((resultsList === null) || (statusLine === null))
+    return;
+
+  if (query.trim()
+    .length
+    === 0) {
+    hideResults();
+    return;
+  }
+
+  /**
+   Pagefind API handle reused across queries once first loaded.
+   */
+  const api = await loadPagefind();
+  if (api === null) {
+    showStatus(FAILED_LINE,);
+    return;
+  }
+
+  /**
+   Debounced response that may be `null` when a newer query supersedes this one.
+   */
+  const response = await api.debouncedSearch(
+    query,
+    {},
+    DEBOUNCE_MS,
+  );
+
+  // `null` means this search was superseded by a newer query
+  if (response === null)
+    return;
+
+  if (response.results
+    .length
+    === 0) {
+    showStatus(NO_RESULTS_LINE,);
+    return;
+  }
+
+  /**
+   Capped slice of best matches; over-large result sets get truncated to {@link MAX_RESULTS}.
+   */
+  const topResults = response.results
+    .slice(
+    0,
+    MAX_RESULTS,
+    );
+
+  await loadAndRender(topResults,);
+}
+
+//endregion Search execution
 
 //region Event binding
 

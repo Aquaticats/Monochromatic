@@ -1,8 +1,7 @@
 # A long command line of an unrelated program refused every settle command
 
 The look at the earlier helper could not prove one program of the user,
-so
-`service settle-earlier-batches` refused,
+so `service settle-earlier-batches` refused,
 and running it again cleared nothing while that program ran.
 
 ## Symptom
@@ -42,13 +41,11 @@ each retries a refusal that changed nothing until `PATIENCE` runs out
 ## What the look costs, measured as the look makes it
 
 The ceiling was never reached.
-A probe repeating exactly what
-`package/git-policy/cli/src/native/landing/earlier_service_process_look.rs` does
+A probe repeating exactly what `package/git-policy/cli/src/native/landing/earlier_service_process_look.rs` does
 (the socket table,
 the process table,
 `stat` of each entry,
-one read of `<pid>/cmdline`)
-took 40 samples on this host on 2026-11-10 with the load average at 56 of 8 threads:
+one read of `<pid>/cmdline`) took 40 samples on this host on 2026-11-10 with the load average at 56 of 8 threads:
 
 - the whole look:
   23.0 ms median,
@@ -127,8 +124,7 @@ Summary [ 6.567s] 4 tests run: 4 passed, 920 skipped
 A process whose `<pid>/cmdline` the kernel refuses to open
 (a setuid program such as `fusermount3` or `sudo`,
 a program in another user namespace,
-a process held in the kernel)
-was counted the same way,
+a process held in the kernel) was counted the same way,
 and the refusal named nothing:
 
 ```text
@@ -152,8 +148,7 @@ because the person is the only one who can wait for it or stop it.
   and one argument is at most 32 pages (`MAX_ARG_STRLEN`,
   `include/uapi/linux/binfmts.h`).
   Measured on this host on 2026-11-10:
-  with the default 8 MiB stack limit
-  `getconf ARG_MAX` answers 2,097,152 and the kernel refused a 2 MiB argument list;
+  with the default 8 MiB stack limit `getconf ARG_MAX` answers 2,097,152 and the kernel refused a 2 MiB argument list;
   with `ulimit -s unlimited` it answers 6,291,456,
   and a 5 MiB argument list started while 6 MiB was refused.
   The read reserves only what one process carries
@@ -242,6 +237,5 @@ PASS [  67.803s] service::the_settle_command_names_a_batch_it_could_not_examine_
 - Directory sharing is unchanged:
   the controls drive the look through their own process table where they can,
   and the one control that needs a real other process
-  (`the_settle_command_is_not_held_by_a_service_another_control_is_starting`)
-  still reads the machine's own,
+  (`the_settle_command_is_not_held_by_a_service_another_control_is_starting`) still reads the machine's own,
   because that is what it is about.

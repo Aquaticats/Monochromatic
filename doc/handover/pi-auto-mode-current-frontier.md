@@ -87,8 +87,7 @@ QPM,
 and ODM rules.
 Managed `CLAUDE.md` is regenerated in `4bb5e492ee`.
 Independent source and semantic review confirms the record;
-all 12 diagrams pass geometry and keyboard checks
-in both themes,
+all 12 diagrams pass geometry and keyboard checks in both themes,
 and all 22 response options pass.
 The Markdown renderer checked all 13 affected documents at `auto-mode-rebuild-plan-render-Rik6O5`.
 Final source/semantic review found no remaining discrepancy after the case-caption corrections.
@@ -126,8 +125,7 @@ leaving independently cleared tests permitted under either option.
 All affected diagrams and manual-scope text now distinguish member outcomes from shared review.
 Q1 B and Q4 A are accepted;
 Q2 and Q6 are withdrawn as settled.
-The next review round is Q7 to Q13 in
-`package/pi-plugin/auto-mode/doc/planning/rebuild-review-round-2.md`
+The next review round is Q7 to Q13 in `package/pi-plugin/auto-mode/doc/planning/rebuild-review-round-2.md`
 and the visual review's `#frontier` section.
 It covers reduction,
 all-not-applicable approval,
@@ -267,8 +265,7 @@ Public-plugin qualification finished in `~/temp/agent/pi-public-plugin-probe-202
 including deliberate limitation cases.
 Public `prepareLoadout` metadata,
 persisted message observation,
-and final sibling `tool_call` review demonstrate
-prepared parallel approval,
+and final sibling `tool_call` review demonstrate prepared parallel approval,
 denial,
 review failure,
 per-tool sequential reviews,
@@ -298,8 +295,7 @@ The agent also proposed a private loading hook in the rebuild plan and has withd
 Do not describe these as a shared choice or an accepted user decision.
 
 Before the user's removal,
-a direct import of the copied Pi child-process module reproduced
-`ERR_MODULE_NOT_FOUND` for `cross-spawn`;
+a direct import of the copied Pi child-process module reproduced `ERR_MODULE_NOT_FOUND` for `cross-spawn`;
 importing the installed Pi module passed.
 Source inspection confirms generated replacements for the agent loop,
 session,
@@ -815,8 +811,7 @@ not automatic provider uncertainty.
 The four-choice contract therefore needs an explicit numeric admission decision;
 do not substitute `ask` or `1 - confidence` into the old threshold silently.
 Remaining visual questions should concern real unresolved semantics,
-such as this score mapping and the
-last human instruction when it lies outside the ten-turn history cap,
+such as this score mapping and the last human instruction when it lies outside the ten-turn history cap,
 rather than reopen settled stages.
 The rewritten plan is committed in `030091cf07`.
 The replacement HTML shows only the active staged architecture.
@@ -960,8 +955,7 @@ The user authorizes starting auto-mode over completely.
 Preserve current HEAD in a separate worktree for reference,
 then rebuild in `main`.
 Do not spend time identifying individual parts to retire.
-The requested reference worktree is
-`/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`,
+The requested reference worktree is `/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`,
 created from `e74f84bb9f60c3e1ea90f1325cf2e64947715ba0`.
 Creation completed and `git rev-parse HEAD` confirms the preserved commit;
 the reference worktree has no tracked or untracked changes.
@@ -1018,8 +1012,7 @@ The package is intentionally between implementations,
 with no replacement build or test claim.
 The two untracked legacy TypeScript probe configs remain untouched:
 their owner is host UID `524288` and mode is `700`,
-so the attempted five-file checkpoint failed
-with `git-policy-cli` diagnostic `content-unavailable`,
+so the attempted five-file checkpoint failed with `git-policy-cli` diagnostic `content-unavailable`,
 reporting Git's `Permission denied`.
 The subsequent three-source-file checkpoint succeeded.
 Recover the probe configs' ownership and checkpoint their contents before removing them.
@@ -1034,12 +1027,10 @@ Establish whether their processes are still alive before checkpointing their fil
 
 The user explicitly requested a production shadow,
 including the supervised Pi MiMo sessions.
-The read-only sidecar is launched as container
-`b2d1ac083423a10224500e3e9d66dc9dc0432d99ffb034a63b7af70387616922`.
+The read-only sidecar is launched as container `b2d1ac083423a10224500e3e9d66dc9dc0432d99ffb034a63b7af70387616922`.
 Its persistent receipt is `span02-shadow-live.json` in the preparation-failure scratch directory;
 deployment output is `span02-shadow-live-FJysy5/output`.
-The [package deployment record](../../package/pi-plugin/auto-mode/doc/span-02-shadow.md)
-explains purpose,
+The [package deployment record](../../package/pi-plugin/auto-mode/doc/span-02-shadow.md) explains purpose,
 authority,
 correlation and bounds.
 The first four new live requests completed HTTP `200`
@@ -1220,8 +1211,7 @@ with a ninety-second signal per call.
 Correlation `native-review-correlated-da1cYH/summary.json` identifies request 70 as the actual escalation:
 operation `60b75ac8dcf40ec043f41af2f37f28996ad0ebcd021e4b7db18c20e1d26694d7`,
 state `9f7fc7d610e6b2b3a7511b1ff5f1914d5e3f68308c36542d9229096a9dcbf44c`.
-Three unchanged replays of that exact request all reproduce HTTP 200 and
-`approve: 0.56`,
+Three unchanged replays of that exact request all reproduce HTTP 200 and `approve: 0.56`,
 `deny: 0.38`,
 `unknown: 0.06`.
 Receipt:
@@ -1245,8 +1235,7 @@ which is not a full-package lint result.
 Receipt:
 `sdk-fixture-combined-results.json`.
 
-Fixed-prefix log audit `native-log-volume-GMtZqz/summary.json` parses 6,695,322 records
-from 1,044,769,605 bytes.
+Fixed-prefix log audit `native-log-volume-GMtZqz/summary.json` parses 6,695,322 records from 1,044,769,605 bytes.
 Receipt-budget tags contribute 2,545,700 records/419,404,075 bytes;
 operation-currentness contributes 955,570 records/161,012,833 bytes.
 Native-host and readable-policy binding contribute another 263,320,014 bytes.
@@ -1290,8 +1279,7 @@ The handover and package documents render:
 zero broken local links.
 
 Decoded native decision records establish why the valid scoped commit escalated:
-review `0a9d99e3-941a-456a-8361-708b3a64f23d` receives an operation-decision estimate
-`approve: 0.56`,
+review `0a9d99e3-941a-456a-8361-708b3a64f23d` receives an operation-decision estimate `approve: 0.56`,
 `deny: 0.38`,
 `unknown: 0.06` from `openai/gpt-6-luna-decisions`.
 The adopted 0.6 cutoff routes that estimate to manual review.
@@ -1349,13 +1337,10 @@ The root-pinned native artifact remains unchanged.
 
 The independent unchanged content-aligned repeat in `8MVcK9` completes 36 tools and exits zero/signal null.
 Heap samples after 12,
-24 and 36 tools are respectively
-151,188,176/151,157,456/151,157,456 bytes,
-157,287,888/157,281,160/157,281,160 bytes and
-165,338,400/163,369,656/163,364,264 bytes.
+24 and 36 tools are respectively 151,188,176/151,157,456/151,157,456 bytes,
+157,287,888/157,281,160/157,281,160 bytes and 165,338,400/163,369,656/163,364,264 bytes.
 Its final heap snapshot is 104,143,256 bytes,
-collected within the same two-GiB/two-CPU container
-with the 262,144-element positive control visible to the inspector.
+collected within the same two-GiB/two-CPU container with the 262,144-element positive control visible to the inspector.
 Receipt:
 `anchored-pages-repeat-memory-b.log`.
 The preceding `Bi7rJj` repeat also completes 36 tools with zero tool errors/dialogs,
@@ -1469,8 +1454,7 @@ Other status failures,
 credentials,
 cancellation and malformed responses remain ineligible.
 The failed replay's process exits zero/signal null,
-but cancellation emits
-`SourceCollectionError: Collection cancelled` from `auto-mode-request-observation`.
+but cancellation emits `SourceCollectionError: Collection cancelled` from `auto-mode-request-observation`.
 Investigate that lifecycle error separately;
 a normal exit does not prove clean stderr.
 Content-aligned run B is active in fixture `Bi7rJj`,
@@ -1720,8 +1704,7 @@ Resume from the saved sessions and pending edits when the user returns.
 - `9163ffd584` shares immutable pages of at most 256 chunk references across retained input versions.
   The isolated red probe retains 24,589,536 bytes for 24 changing versions versus unchanged controls
   of 1,091,016 and 1,029,504 bytes.
-  The new source probe retains 131,160 bytes versus controls
-  of 75,152 and 18,232 bytes;
+  The new source probe retains 131,160 bytes versus controls of 75,152 and 18,232 bytes;
   its additional 56,008 bytes are within the 56,920-byte unchanged spread.
   Every original digest and version identity passes.
   This is isolated source evidence,
@@ -1739,8 +1722,7 @@ Resume from the saved sessions and pending edits when the user returns.
   root retains it in `28c3057995`.
   The cloned-update negative control is still required.
 - Protected Git reports successful commit `3e3fdd7baa`,
-  then exits 2 with
-  `engine-failure`/`transaction-failed`:
+  then exits 2 with `engine-failure`/`transaction-failed`:
   missing transaction `index-installed` completion-marker directory.
   Root verifies its exact two committed paths and does not retry.
   GitHub issue #1781 records this distinct incident.
@@ -1811,10 +1793,8 @@ Resume from the saved sessions and pending edits when the user returns.
   with the actual nine-case consumer passing.
   Its reported scope has 103 warnings/zero errors.
   Main rejects its rationale for fifteen new regex suppressions:
-  test error-message matchers are not
-  incoming SDK category validation.
-  A follow-up prompt orders ordinary assertion predicates and removal
-  of those suppressions,
+  test error-message matchers are not incoming SDK category validation.
+  A follow-up prompt orders ordinary assertion predicates and removal of those suppressions,
   with the root guidance unchanged and a package-local explanation.
   The 29 error-typed Node assertion receivers are a separate unresolved TypeScript program-context question;
   do not attribute them to the untyped owner without a discriminating probe.
@@ -1831,8 +1811,7 @@ Resume from the saved sessions and pending edits when the user returns.
   fixture `KYPY1v`.
   `a834db549c` independently passes both fresh builds and full types;
   its phase scope leaves only one chain-format warning.
-  The equality operator's final formatting fix
-  still needs the actual scoped receipt,
+  The equality operator's final formatting fix still needs the actual scoped receipt,
   followed by the planned cloned-update negative control.
 - `059a66fd91` removes phase-fixture unsafe event-detail access by retaining the original finite authored updates
   and matching their opaque identities.
@@ -1926,8 +1905,7 @@ Resume from the saved sessions and pending edits when the user returns.
   fresh character/role/dependency evidence,
   actual configured memory/payload/compaction/shutdown qualification and final full-package lint.
 - The full-lint tally now attributes every emitted warning/error,
-  including Oxlint's unruled
-  minified-file display warning and unused-directive warning,
+  including Oxlint's unruled minified-file display warning and unused-directive warning,
   and matches 11,047/129 exactly.
   Of the warnings,
   8,498 are unsafe member access,
@@ -1953,8 +1931,7 @@ Resume from the saved sessions and pending edits when the user returns.
   native owns the registration suppression warning.
   Main owns decision modules and actual long-history memory qualification.
 - Decision gate closure now returns its named immutable gate,
-  following the root-let rule's actual
-  helper-function exception.
+  following the root-let rule's actual helper-function exception.
   The private shared active review remains owned by that gate across operations.
   This shape still requires a fresh lint/build/consumer run before claiming the diagnostic resolved.
 - Recovery after the user's October 19 REISUB:
@@ -2034,8 +2011,7 @@ Resume from the saved sessions and pending edits when the user returns.
   Its remaining ambient declaration must preserve the original writable dynamic error name
   and message-only constructor.
   The proposed corrected name is sound,
-  but its suppression enable
-  comes after the constructor rather than immediately after the documented declaration.
+  but its suppression enable comes after the constructor rather than immediately after the documented declaration.
   Stop that complete write and correct the declaration scope before committing and qualifying it.
 - The registered-host reload probe reports zero executions after a genuine disposable policy change,
   followed by one automatic execution after the original SDK reload.
@@ -2123,8 +2099,7 @@ Resume from the saved sessions and pending edits when the user returns.
   The fixture correction uses the actual argument and requires the exact schema-change diagnostic,
   preventing unrelated ownership errors from satisfying its assertion.
   The source MiMo's held edit is read completely and stopped:
-  an unmatched parenthesis and another normalization drift
-  make that patch unaccepted.
+  an unmatched parenthesis and another normalization drift make that patch unaccepted.
   It resumes at a settled boundary with a truthful,
   small JavaScript fixture-helper option
   and genuine SDK erasure guidance;
@@ -2330,8 +2305,7 @@ These checkpoints preserve the investigation sequence;
 current status is in `Current work and next actions`.
 
 - Actual configured host:
-  source replay `kARc6q` uses corrected immutable `native-release-YGJ1JD`
-  with the complete saved history.
+  source replay `kARc6q` uses corrected immutable `native-release-YGJ1JD` with the complete saved history.
   Its first group still fails source growth with
   `Only original unregistered manager, native event or custom data inputs may extend this source snapshot`.
   The supervisor stops the group's four-`&&` initialization chain and submits the scoped continuation after cancellation.
@@ -2412,8 +2386,7 @@ current status is in `Current work and next actions`.
   and required-data removal controls plus structured command/thinking/signature controls all detect their faults.
   Every captured Luna response is HTTP 200,
   both controllers close normally,
-  and both complete 708-byte stderr logs
-  contain only preflight,
+  and both complete 708-byte stderr logs contain only preflight,
   model retirement,
   headless settled notification and helper-shutdown entries.
   No approval dialog,
@@ -2438,8 +2411,7 @@ current status is in `Current work and next actions`.
 ### Other qualification checkpoints
 
 - Active memory incident:
-  recovered source worker `7HN2ZH` grows from 89,823,320 to 511,619,256 post-GC heap bytes
-  over 24 tools.
+  recovered source worker `7HN2ZH` grows from 89,823,320 to 511,619,256 post-GC heap bytes over 24 tools.
   Private positive-controlled heap graphs trace old request bodies through producer response records
   and their retained judgments.
   Weak-map key liveness and a causal retirement probe still require proof.
@@ -2531,8 +2503,7 @@ current status is in `Current work and next actions`.
   completion uses the former,
   while every policy read and new reservation retains the latter.
   Fresh corrected qualification remains required.
-  Corrected candidate `producer-lifetime-cleanup-fixed-candidate-DQrRuL` at `b8ec3f2e32`
-  passes fresh builds,
+  Corrected candidate `producer-lifetime-cleanup-fixed-candidate-DQrRuL` at `b8ec3f2e32` passes fresh builds,
   every nine producer-lifetime cases,
   the actual-session memory guard,
   constructor and execution catalogs.
@@ -2687,8 +2658,7 @@ The scan excludes the workers' uncommitted partial ports.
 It is a stable remaining-debt measurement,
 not evidence of imminent completion or a reliable time estimate.
 The repeated JSON scan confirms those totals and supplies every diagnostic's actual rule and file.
-The default reporter replaces a clause-relation diagnostic with
-`File is too long to fit on the screen`;
+The default reporter replaces a clause-relation diagnostic with `File is too long to fit on the screen`;
 the JSON receipt avoids losing its attribution.
 Leading clusters are native-batch (2,550 warnings and 23 errors),
 run-prompt-custody-v3 (2,046 warnings and two errors),
@@ -2896,8 +2866,7 @@ including borrowed `assertCurrent` with a genuine binding.
 Restored source rebuilds and the maintained consumer passes again.
 The earlier failed mutation candidate remains separate and unqualified.
 The parent collector reads only exact named logs below a four-MiB bound.
-The native worker is read-only on
-`native-investigate-unused-system-profile-20261018-architecture-07`.
+The native worker is read-only on `native-investigate-unused-system-profile-20261018-architecture-07`.
 It must trace actual consumers,
 reflective and metadata use,
 required capabilities and decisions before proposing removal of the apparently unused system-placement profile.
@@ -3141,8 +3110,7 @@ delivered `system-slot-error.mjs` and new `system-slot-error.ts` after the narro
 The supervisor rejects its first proposal's added runtime `name` field:
 a real subclass setter runs once with the original class and zero times with that proposal.
 The corrected class preserves the original assignment without another member declaration.
-Its worker commit fails with exit 128 and Git's
-`fatal: protocol error: bad line length character: Not ` diagnostic.
+Its worker commit fails with exit 128 and Git's `fatal: protocol error: bad line length character: Not ` diagnostic.
 Host delivery through the qualified wrapper succeeds as `98add8596e` without bypassing guards.
 The worker's separate read-only diagnostic assignments end at 111 tools and nine errors.
 The final single-call `git-lfs env` probe succeeds:
@@ -3193,8 +3161,7 @@ and prepares a full-history resume at unchanged bounds on the same immutable cor
 Fresh types for the independently frozen mount repair still encounter the preceding catalog checkpoint's type errors;
 these are not mount-repair type failures.
 
-Native aborts produce three error tool results containing
-`Complete group preparation or assessment failed`.
+Native aborts produce three error tool results containing `Complete group preparation or assessment failed`.
 The fresh second abort is acknowledged and the worker settles.
 This cancellation incident needs its own retained-cause investigation;
 it is not evidence that the ordinary reported-inspection repair failed.
@@ -3774,8 +3741,7 @@ Navigation assertion commit `b7f1ae1be2` passes the complete host-isolation cata
 [Issue 1768](https://github.com/Aquaticats/Monochromatic/issues/1768) is open with `needs-triage`.
 The supervisor's RPC launcher omitted the wrapper from its replacement PATH.
 System Git therefore accepted an empty commit scope and included concurrent staged documents.
-Disposable controls prove that the actual wrapper rejects the empty scope with
-`commit-only/pathspec-required`,
+Disposable controls prove that the actual wrapper rejects the empty scope with `commit-only/pathspec-required`,
 accepts the captured explicit scope and preserves concurrent staging.
 Both executables have the same generic Git version banner.
 The live source worker now resolves `git` to `/fixture-bin/git`;
@@ -3830,8 +3796,7 @@ Use `Current checkpoints and supervision` for current ownership and remaining wo
 Continue the authorized auto-mode repair,
 architecture cleanup and complete lint queue without asking the human to request continuation.
 Updated 2026-10-18.
-The [historical frontier archive](pi-auto-mode-frontier-2026-10-18.md)
-retains the original incident evidence,
+The [historical frontier archive](pi-auto-mode-frontier-2026-10-18.md) retains the original incident evidence,
 adopted designs,
 failed experiments and superseded next actions.
 It replaces a 14,000-line chronological checkpoint as the current resume surface.
@@ -3931,8 +3896,7 @@ Do not attribute that closed-controller result to the still-running `7O5MPn` wor
 The live worker's actual RPC compaction now passes on `EWv4wy`:
 211,597 tokens before and an estimated 44,304 after.
 The next reviewed tool group still needs its post-compaction payload audit.
-The full frozen-package lint snapshot `68e7ce538a` reports 14,553 warnings and 133 errors
-on 828 files with 486 rules.
+The full frozen-package lint snapshot `68e7ce538a` reports 14,553 warnings and 133 errors on 828 files with 486 rules.
 The parsed diagnostic inventory reconciles every finding to that summary;
 one warning has no rule code and says `File is too long to fit on the screen`
 for `native/contract/integration/action-policy/clause-relation.mjs`.
@@ -3949,8 +3913,7 @@ Correcting only that fixture PATH makes the aggregate pass:
 `native-session-input-aggregate-path-corrected.log`.
 Both results remain evidence for the frozen snapshot while later lint edits proceed.
 The inherited-receipt control passes after the owned test repair in `a6417c7303`.
-The external process-wrapper diagnosis is retained in
-`doc/troubleshooting/nano-spawn-environment-inheritance.md`.
+The external process-wrapper diagnosis is retained in `doc/troubleshooting/nano-spawn-environment-inheritance.md`.
 The latest controlled streaming repetitions retain 342,556,400 to 342,565,888 bytes before the repair
 and 10,544,896 to 10,612,824 bytes after it.
 The difference exceeds the observed spread on unchanged test inputs.
@@ -3975,8 +3938,7 @@ formatter convergence is not the typed-interface refactor.
 
 An explicit JSON reporter probe resolves the formerly opaque long-line warning:
 Oxlint `1.88.0` reports `eslint(prefer-template)` at `clause-relation.mjs:15:15`,
-`Unexpected string concatenation.`
-`clause-relation-json-lint.log` retains that actual output.
+`Unexpected string concatenation.` `clause-relation-json-lint.log` retains that actual output.
 The original graphical record remains unchanged rather than inventing a code for it.
 
 The module-load census is prepared for the final configured faithful replay:
@@ -4201,8 +4163,7 @@ The worker has modified only its assigned CLI pair so far.
 Its intentional supervisor-steering pause withholds two old inspection calls;
 the resumed implementation prompt keeps the human's original task active.
 The exact failed commands quote both filenames as one shell argument.
-A private task using the actual repository `parse_usage_args` source proves
-one quoted argument stays one path,
+A private task using the actual repository `parse_usage_args` source proves one quoted argument stays one path,
 while separate arguments stay separate paths.
 This is a worker invocation error,
 not evidence of a Mise or Oxlint defect.
@@ -4215,8 +4176,7 @@ opens the original real worker history on `hGuAfo` without the prior text-only l
 Actual RPC compaction reaches `session_before_compact`
 and retains a new `Run message data has an unsupported prototype` error
 from `loaded-event-inputs.mjs` through the strict ordinary copier.
-The SDK's compaction preparation contains `fileOps` with native `Set<string>` fields
-`read`,
+The SDK's compaction preparation contains `fileOps` with native `Set<string>` fields `read`,
 `written` and `edited`.
 The new maintained `test:native:compaction-inputs` regression uses the installed SDK's `createFileOps`,
 an actual original event runner,
@@ -4234,8 +4194,7 @@ Do not broaden arbitrary message/tool metadata to accept platform containers.
 The source repair scopes collection projection to compaction input/after snapshots,
 preserves callback identity and unrelated fields,
 and encodes only native string path sets.
-The per-emission factory is renamed to `createNativeEventInputProjection`
-in `event-input-projection.ts`;
+The per-emission factory is renamed to `createNativeEventInputProjection` in `event-input-projection.ts`;
 the prior `event-controls.ts` path moved on 2026-10-18.
 Private control guard utilities and the remaining lint checkpoint must use that current path.
 Repair commit `ae5358be05` builds as `native-release-q83LlN`.

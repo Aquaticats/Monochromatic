@@ -65,7 +65,7 @@ const BUILD_INFO_GLOBS = [
  Removes all `.tsbuildinfo` files emitted by TypeScript in the current working directory.
  
  `composite: true` implies `incremental: true`, which produces `.tsbuildinfo` caches.
- tsc's `--build` mode has a cache invalidation bug (#2666) where stale `.tsbuildinfo`
+ tsc's `--build` mode has a cache invalidation bug (microsoft/typescript-go#2666) where stale `.tsbuildinfo`
  files cause false negatives after dependency updates. Deleting them before each build
  forces a clean check while preserving all other `composite` benefits
  (rootDir defaulting, include enforcement, declaration defaulting).
@@ -133,7 +133,7 @@ async function main(): Promise<void> {
       : { singleThreadedEnv, }),
   },);
 
-  // tsc #2666: stale .tsbuildinfo causes false negatives; clean before each build
+  // microsoft/typescript-go#2666: stale .tsbuildinfo causes false negatives; clean before each build
   await removeStaleBuildInfo();
 
   try {

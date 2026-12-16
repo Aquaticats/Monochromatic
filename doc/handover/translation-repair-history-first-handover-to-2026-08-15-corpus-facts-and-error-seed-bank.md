@@ -43,8 +43,7 @@ and the stop condition in the index applies.
   because PATH exposes the policy shim
   (`node_modules/.bin/git` rejects bulk staging even in throwaway repos).
   Boundary-verified against the real clone:
-  listing plus two entries parsed
-  cleanly through `parseDocument` with resolved footnote graphs.
+  listing plus two entries parsed cleanly through `parseDocument` with resolved footnote graphs.
 - Pages are MDX:
   upstream `scripts/mdx.ts` compiles with `@mdx-js/mdx`
   (Vue pragma,
@@ -54,16 +53,14 @@ and the stop condition in the index applies.
   emitted repairs must preserve the exact textual footnote convention byte-for-byte.
 - NOT every entry parses as MDX:
   of twelve sampled zh/en pairs,
-  four failed
-  `parseDocument` (`interrgned`,
+  four failed `parseDocument` (`interrgned`,
   `windward0032`,
   `XingZ60`,
   `mikaela_khara`),
   at least one on an HTML comment (`<!--`,
   illegal in MDX) at body start.
   Open question how upstream renders those;
-  the pipeline needs a skip-or-
-  preprocess decision before corpus-wide runs.
+  the pipeline needs a skip-or- preprocess decision before corpus-wide runs.
   Parse-clean large pairs besides Huasheng/DarlinChit:
   `shihai4h`,
   `aiyysk`,
@@ -71,14 +68,11 @@ and the stop condition in the index applies.
   `NIGHT81473140`,
   `Xu_Yushu`,
   `zhangyubaka`.
-- Deletion seeds can break the seeded MDX parse when the deleted sentence
-  holds half of a paired construct (seen live:
-  acorn "Unterminated string
-  constant" after a seed removed the closing half of an `{'...'}` expression).
+- Deletion seeds can break the seeded MDX parse when the deleted sentence holds half of a paired construct (seen live:
+  acorn "Unterminated string constant" after a seed removed the closing half of an `{'...'}` expression).
   `deriveOmissionSeeds` therefore skips delimiter-bearing sentences
   (commit `735e1b34e`),
-  and the driver preflights `parseDocument` over the
-  seeded text before spending quota.
+  and the driver preflights `parseDocument` over the seeded text before spending quota.
 - `page.en.md` files are plausibly Google-Translate seeded
   (`google-translate-api-x` plus a `translate` script upstream) with uneven human editing.
 - Some memorial texts carry footnotes (`[^1]`,

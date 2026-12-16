@@ -219,22 +219,20 @@ function unwrapWrapper(tokens: CommandTokens,): CommandTokensResult {
  ```
  */
 function unwrapCommandTokens(tokens: CommandTokens,): CommandTokens {
-  {
+  /**
+   Current command tokens after each wrapper removal.
+   */
+  let current = tokens;
+  while (WRAPPER_COMMAND_NAMES.has(current.name,)) {
     /**
-     Current command tokens after each wrapper removal.
+     Next wrapped command tokens.
      */
-    let current = tokens;
-    while (WRAPPER_COMMAND_NAMES.has(current.name,)) {
-      /**
-       Next wrapped command tokens.
-       */
-      const next = unwrapWrapper(current,);
-      if (((typeof next) === 'symbol') && (next === COMMAND_TOKENS_MISSING))
-        return current;
-      current = next;
-    }
-    return current;
+    const next = unwrapWrapper(current,);
+    if (((typeof next) === 'symbol') && (next === COMMAND_TOKENS_MISSING))
+      return current;
+    current = next;
   }
+  return current;
 }
 
 //endregion Public wrapper API

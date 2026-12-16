@@ -2,15 +2,17 @@
 //!  after the handle's fence.
 //!
 //! The handle's fence moves only when an open or reload command was queued,
-//!  so for one tick a
-//! reply for the previous text can pass it.
+//!  so for one tick a reply for the previous text can pass it.
 //!  These checks compare against the document the window
 //! actually shows and against the request the window is waiting for.
 
 /// The request the window waits for.
 use super::Pending;
 /// Identities and replies.
-use ide_app::language::{identity::DocumentStamp, reply::LanguageReply};
+use ide_app::language::{
+    identity::DocumentStamp,
+    reply::LanguageReply,
+};
 
 /// What:
 ///  Whether a reply may be applied,
@@ -43,8 +45,7 @@ pub(super) enum Verdict {
 ///  `DocumentStamp` is copied.
 /// Why:
 ///  A late hover must not appear after the next one was asked for,
-///  and a definition must not
-///      move the caret by offsets of a revision the reload already replaced.
+///  and a definition must not move the caret by offsets of a revision the reload already replaced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -11,6 +11,9 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import {
+  fuzzBaseImage,
+} from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
 import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
 import { buildInstrumented } from './fuzz-build.ts';
 import {
@@ -98,6 +101,10 @@ await mkdir(
   { recursive: true },
 );
 /**
+ The CachyOS image this host's CPU runs, on its latest tag, which both images of this campaign start from.
+ */
+const base = await fuzzBaseImage({ imageName: 'monochromatic-lint-fuzz', });
+/**
  The evidence directory of this campaign.
  */
 const evidence = await mkdtemp(join(
@@ -113,6 +120,7 @@ await buildInstrumented({
   evidence,
   compiler,
   compilerVersion,
+  base,
 });
 if (buildOnly) {
   await cp(
@@ -131,6 +139,7 @@ if (buildOnly) {
   await buildRunImage({
     context: context.path,
     source,
+    base,
   });
   console.log(`Fuzz evidence: ${evidence}`);
   await fuzzTargets(evidence);

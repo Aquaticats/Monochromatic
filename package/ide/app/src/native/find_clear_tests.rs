@@ -9,22 +9,34 @@ use super::AppWindow;
 /// Real key events,
 ///  the full production reader,
 ///  and bounded waits shared with the find tests.
-use super::find_tests::{chord, reader, status_for, type_text};
+use super::find_tests::{
+    chord,
+    reader,
+    status_for,
+    type_text,
+};
 /// Pointer helpers that dispatch real window events and then lay the window out again.
-use super::sidebar_tests::{click, resize, settle};
+use super::sidebar_tests::{
+    click,
+    resize,
+    settle,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
 use crate::native::waiting_tests::Waiting;
 /// Toolkit key names,
 ///  window ownership,
 ///  and the model interface that counts match rectangles.
-use slint::{ComponentHandle, Model, platform::Key};
+use slint::{
+    ComponentHandle,
+    Model,
+    platform::Key,
+};
 /// Fixture files are written into a disposable project directory.
 use std::fs;
 
 /// What:
 ///  A record of four `f32` values,
-///  the 32-bit float Slint uses for logical pixels (sibling `f64`
-/// has twice the precision):
+///  the 32-bit float Slint uses for logical pixels (sibling `f64` has twice the precision):
 ///  the clear cell's left edge,
 ///  top edge,
 ///  width,
@@ -109,8 +121,7 @@ pub(super) fn opened() -> (tempfile::TempDir, super::find_tests::Reader) {
 }
 
 /// The cell measures at least 48px by 48px.
-///  A click on each of its corners and on its center clears the
-/// find text,
+///  A click on each of its corners and on its center clears the find text,
 ///  keeps keyboard focus in the box,
 ///  and removes the count and the highlights.
 #[test]
@@ -185,8 +196,7 @@ fn find_clear_cell_is_48px_and_every_part_of_it_clears() {
 }
 
 /// A click one pixel outside each edge of the cell clears nothing.
-///  The control exists only while the box
-/// has keyboard focus and text,
+///  The control exists only while the box has keyboard focus and text,
 ///  which is the toolkit's rule;
 ///  hidden,
 ///  its cell is the 12px trailing padding.

@@ -180,10 +180,8 @@ export function buildCommand({
       : []),
   ];
 
-  /**
-   Info-level because the resolved command is user-facing diagnostic output.
-   */
-  l.info(`final command: ${JSON.stringify(args,)}`,);
+  // The command may contain shell source or credentials. Keep its contents in the child.
+  l.debug(`terminal token count: ${String(args.length,)}`,);
   return args;
 }
 

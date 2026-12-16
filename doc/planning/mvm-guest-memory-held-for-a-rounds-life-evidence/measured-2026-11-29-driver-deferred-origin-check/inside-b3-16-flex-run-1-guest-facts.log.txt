@@ -1,0 +1,11 @@
+== release
+PRETTY_NAME=Ubuntu 24.04.4 LTS
+== kernel
+6.8.0-136-generic
+== memory and processors
+MemTotal 15989964 kB
+4
+model name	: AMD EPYC-Milan Processor
+== OpenZFS
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1

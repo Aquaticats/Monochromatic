@@ -20,15 +20,13 @@ Respond with a veto of a named decision,
 or with evidence that one does not hold.
 
 The work is on the branch `reader-fsmonitor` (worktree `.claude/worktrees/reader-fsmonitor`),
-based on main with
-`merge-trigger-fix` merged in,
+based on main with `merge-trigger-fix` merged in,
 because `read_layout_after_success` is on that branch and not yet on main.
 
 ## The cause and how often it declines
 
 The typed-value proof (`repo_read_config_typed.rs`) accepted only false spellings of `core.fsmonitor`,
-because a control that
-sets the key to a true word starts the monitor daemon.
+because a control that sets the key to a true word starts the monitor daemon.
 `read_layout_in`,
 `read_layout` and `read_layout_with` all apply that proof,
 so one user-level line declines every repository.
@@ -43,8 +41,7 @@ So `core.fsmonitor` is the only value on this machine that the proof refuses.
 ## What a decline costs
 
 A wrapped commit in a fixture whose repository configuration holds `core.fsmonitor = true`,
-counted by `strace` in
-`binary_budget_tests.rs` (Git 2.56.0),
+counted by `strace` in `binary_budget_tests.rs` (Git 2.56.0),
 before and after this branch:
 
 - Before:
@@ -77,8 +74,7 @@ Measured with real Git,
 the commands that read the index (`ls-files`,
 `diff-index`,
 `diff --cached`,
-`diff-tree`) start the daemon
-under the true word,
+`diff-tree`) start the daemon under the true word,
 and `rev-parse`,
 `show`,
 `config`,
@@ -95,8 +91,7 @@ which changes no output.
   `for-each-ref`,
   `symbolic-ref`,
   `remote get-url`) print the same bytes,
-  standard error and exit status with
-  the true word as without it.
+  standard error and exit status with the true word as without it.
   A differential run on 2026-11-02 compared them with real Git;
   with the daemon running and the index extended,
   and the committed control repeats that.
@@ -105,8 +100,7 @@ which changes no output.
   Git also reads the bare name and the numbers other than zero as true;
   they decline here as well,
   which is conservative and not protection against a malformed value.
-- Monitor failures are silent in Git 2.56.0 (finding of the review
-  on daemon contact).
+- Monitor failures are silent in Git 2.56.0 (finding of the review on daemon contact).
   Repro,
   2026-11-02,
   fresh repository with `core.fsmonitor = true` in the user file and no daemon:
@@ -114,8 +108,7 @@ which changes no output.
   a regular file or a dangling link at `.git/fsmonitor--daemon.ipc`,
   `ls-files --stage`,
   `diff-index --cached --raw HEAD`,
-  `diff --cached --name-only HEAD` and `status --short`
-  each printed nothing on standard error and exited 0.
+  `diff --cached --name-only HEAD` and `status --short` each printed nothing on standard error and exited 0.
   `GIT_TRACE2_PERF` showed the failure path was taken (`daemon failed to start`,
   `could not start IPC thread pool`),
   so Git reports it only in the trace.
@@ -132,11 +125,9 @@ which changes no output.
   `compat/fsmonitor/fsm-ipc-unix.c`,
   `builtin/fsmonitor--daemon.c`):
   `fsmonitor.allowRemote` (a boolean,
-  read only for a work tree on a remote file system) and
-  `fsmonitor.socketDir` (a path,
+  read only for a work tree on a remote file system) and `fsmonitor.socketDir` (a path,
   read only for a Git directory on a remote file system,
-  where `~user` of an unknown user dies)
-  are client-side and are now typed in the proof;
+  where `~user` of an unknown user dies) are client-side and are now typed in the proof;
   `core.fsmonitorHookVersion` is read only in hook mode,
   which stays declined;
   `fsmonitor.ipcThreads`,
@@ -165,11 +156,9 @@ which changes no output.
   `landing_location.rs`,
   `candidate_prediction.rs`,
   `repository_facts.rs`,
-  `repo_read_query.rs` and the rest of the callers that run before any Git
-  command:
+  `repo_read_query.rs` and the rest of the callers that run before any Git command:
   they compute paths and listings the value cannot change,
-  and the proof keeps guarding the wording of a failure Git
-  gives for a malformed value.
+  and the proof keeps guarding the wording of a failure Git gives for a malformed value.
   The guard for a malformed value is not weakened:
   `maybe`,
   a path,
@@ -226,8 +215,7 @@ The runner and the mutant list are `~/temp/agent/reader-fsmonitor/run.ts` and `m
 the logs are `m-<mutant>.log` there.
 
 - `proof-true-words-removed` (the proof back to false-only):
-  fails
-  `core_fsmonitor_accepts_the_switch_words_and_nothing_that_names_a_program`,
+  fails `core_fsmonitor_accepts_the_switch_words_and_nothing_that_names_a_program`,
   `a_user_level_fsmonitor_true_keeps_the_layout_reader_answering`,
   `the_query_readers_equal_git_under_a_user_level_fsmonitor_true` and
   `a_user_level_fsmonitor_true_costs_the_layout_questions_no_git_process`.
@@ -248,12 +236,10 @@ the logs are `m-<mutant>.log` there.
 ## Limits
 
 - The daemon runs only in two controls (the query differential and the budget scenario),
-  each stopping it before the fixture
-  goes;
+  each stopping it before the fixture goes;
   the controls report a file system that cannot host it and compare anyway.
 - The commit measurement used a repository-level `core.fsmonitor = true`;
-  the proof reads the repository file and the user
-  file alike,
+  the proof reads the repository file and the user file alike,
   and the unit controls use the user file.
 - The after-success readers read the configuration files again.
   What that guarantees is the structure of the layout at the time of reading (owner,
@@ -267,11 +253,9 @@ the logs are `m-<mutant>.log` there.
 - Gate 47 failed `a_user_level_setting_the_reader_cannot_prove_does_not_stop_the_trigger` in `auto_push_trigger_tests.rs`,
   whose premise was that `core.fsmonitor = true` is refused.
   It now uses `diff.dirstat`,
-  and a second case shows the true word
-  lets the reader answer.
+  and a second case shows the true word lets the reader answer.
 - The 13 starts were measured on Git 2.56.0 in the wrapper's hermetic fixture;
-  a real commit adds starts the budget does not
-  list when it is not a plain explicit-path commit.
+  a real commit adds starts the budget does not list when it is not a plain explicit-path commit.
 - `management.rs`,
   `repo_read_layout.rs` and `repo_read_config_typed.rs` were over the crate's code-line limit before this
   branch and still are;
@@ -287,8 +271,7 @@ the logs are `m-<mutant>.log` there.
   the wrapper leaves it alone.
   The review's remaining monitor finding,
   a listener answering the monitor's socket with a malformed pkt-line reply,
-  is an accepted limit
-  recorded in the planning doc and `SPEC.md`;
+  is an accepted limit recorded in the planning doc and `SPEC.md`;
   no query is declined for it.
 - `git ... cli-git service status` now separates "outside a repository" from "cannot tell which repository".
   The reader resolves `-C` options;
@@ -298,8 +281,7 @@ the logs are `m-<mutant>.log` there.
   (`rev-parse --absolute-git-dir`),
   whose "not a git repository" is the only outside answer;
   a Git that cannot answer,
-  or no
-  real Git,
+  or no real Git,
   ends the command with a message that no service was counted.
   Control:
   `the_status_follows_the_dash_c_options_of_the_invocation` now selects a repository with no service by

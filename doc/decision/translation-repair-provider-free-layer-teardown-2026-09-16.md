@@ -13,6 +13,12 @@ three build entries (`producer-prepare-app`,
 `preparation-input-read`),
 the `rolldown.bootstrap.config.ts` and `rolldown.sealed.config.ts` builds,
 the `runtime:seal` and `bootstrap:seal` tasks and `producer-input-verification.md`.
+Note 2026-12-15T17:48:19-05:00:
+`cbedea357` deletes 192 files:
+143 production modules,
+46 test and fixture files (40 unit-test files and 6 test fixtures),
+the two rolldown configs and `producer-input-verification.md`.
+The tests-and-fixtures count in this section names 47 where the commit deletes 46.
 The families:
 archive naming (`archive-naming-*`,
 `archive-blame`,
@@ -52,6 +58,11 @@ only by `index.ts` and their own tests
 (one of them,
 `fidelity-reference-barrel.ts`,
 stays because the reviewed fidelity references it exports are read by the judge fidelity probe).
+Note 2026-12-15T17:48:19-05:00:
+`fidelity-reference-barrel.ts` was deleted on 2026-10-18 (`4bd1aea8d5`),
+when translation-repair split into 36 packages;
+the other `fidelity-reference-*.ts` files moved to `package/translation-repair/probe/src/`,
+and the barrel file has no replacement.
 No page was produced by any of them.
 The sessions that built them ran no pass after `Mio12` (2026-09-10),
 under a self-imposed "no paid model invocation" constraint that the owner never gave;

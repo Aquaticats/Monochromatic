@@ -19,8 +19,7 @@ Do not ask the user to enumerate omissions or answer the three premature operati
 Retain measured results as narrow evidence;
 they do not establish adequate research breadth or a completed expanded CI evaluation.
 
-The new immutable repository inspection and experiment base is
-`e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
+The new immutable repository inspection and experiment base is `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 Concurrent uncommitted work is excluded without changing it.
 The current research must expose gaps from the full deployed vendor surface,
 the actual repository's consumer and task graph,
@@ -216,8 +215,7 @@ The factual research phase is active again.
 The cited [platform inventory](depot-developer-pool-capabilities-research.md)
 and [repository routing study](depot-developer-pool-routing-research.md) cover selected surfaces;
 they do not establish complete platform discovery or full repository coverage.
-The [cache study](depot-developer-pool-cache-research.md)
-now includes real fresh-job Cargo compiler-cache hits,
+The [cache study](depot-developer-pool-cache-research.md) now includes real fresh-job Cargo compiler-cache hits,
 changed-flag invalidation,
 automatically supplied short-lived credentials and concurrent persistent-disk consumers.
 The parent-owned pnpm experiment completed its repeated cache-disabled,
@@ -299,8 +297,7 @@ The independent review identifies these operating preferences whose factual prer
 
 The recommendation is standing headroom,
 qualified enforcement and bounded automatic recovery.
-The [review](depot-developer-interview-frontier-review.md)
-records each option's benefits,
+The [review](depot-developer-interview-frontier-review.md) records each option's benefits,
 costs and ranking.
 An observation phase precedes qualification;
 actual source failures remain failures.
@@ -335,8 +332,7 @@ The user corrected the vague statement that caching slowed unspecified jobs.
 The exact measured regression is GitHub Actions `actions/cache` for the pnpm store
 in `readonly-semantic-bridge.yml`'s cross-platform semantic-bridge jobs.
 It does not establish a Depot Cache regression or independent measurements of other pnpm workflows.
-The [existing cache decision](../decision/ci-caching.md#pnpm-store-not-cached)
-now records the workload,
+The [existing cache decision](../decision/ci-caching.md#pnpm-store-not-cached) now records the workload,
 backend and measurement boundary explicitly.
 
 A concrete proposed tightening of `AGENTS.md`'s existing `QNB` rule is:

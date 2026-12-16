@@ -21,8 +21,7 @@ the renderer crashes and the contained memory-limit kill.
 
 ## Source boundary
 
-The actual container's `/usr/bin/xvfb-run` was copied read-only for
-inspection.
+The actual container's `/usr/bin/xvfb-run` was copied read-only for inspection.
 Its startup sequence sets a readiness signal handler,
 starts Xvfb and waits before invoking the requested command:
 
@@ -34,8 +33,7 @@ XVFBPID=$!
 wait || :
 ```
 
-Comparable X server source at
-`fc625fe172d9f6a149a594b5214364bedf680239`,
+Comparable X server source at `fc625fe172d9f6a149a594b5214364bedf680239`,
 `os/connection.c:184` to `212`,
 records the parent PID and does not send its readiness signal to PID 1:
 
@@ -56,15 +54,13 @@ if (RunFromSmartParent) {
 That mechanism matches a wrapper waiting as PID 1 with Xvfb as its child.
 The source revision is comparable,
 not a proved build mapping for the container executable.
-The process inspection and paired consumer control are retained separately
-from that source inference.
+The process inspection and paired consumer control are retained separately from that source inference.
 
 ## Verification
 
 The SDK launcher reports Android Emulator `37.2.12.0`,
 build `16428233`.
-The container image is the existing
-`localhost/monochromatic-playwright:latest` runtime,
+The container image is the existing `localhost/monochromatic-playwright:latest` runtime,
 with its own libraries and Xvfb rather than a host `/usr` bind mount.
 The native visit retained 6 GiB/2 CPU caps.
 
@@ -98,8 +94,7 @@ The full native comparison is a separate verification step.
 
 ## Verified consumer configuration and tradeoffs
 
-Use `podman run --init` when this signal-based Xvfb wrapper is the
-container's entry command.
+Use `podman run --init` when this signal-based Xvfb wrapper is the container's entry command.
 Do not rewrite the third-party wrapper or suppress its startup diagnostics.
 The init process changes PID ownership and signal/reaping behavior;
 that is the intended infrastructure difference,
@@ -127,13 +122,11 @@ Nothing is filed or drafted as ready.
   wrapper or launcher changes are possible,
   but the verified consumer configuration avoids an upstream patch.
 - Supported use:
-  Xvfb's parent-notification convention does not establish that PID 1 is a
-  valid notification target.
+  Xvfb's parent-notification convention does not establish that PID 1 is a valid notification target.
 - Contribution policy:
   no matched source/binary contribution path was audited.
 - Likely action:
-  no maintainer decision about this exact container configuration was
-  established.
+  no maintainer decision about this exact container configuration was established.
 - Prototype:
   the consumer-side init configuration is tested;
   no third-party source edit or speculative fix is retained.

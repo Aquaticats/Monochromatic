@@ -25,10 +25,8 @@ and records `tdor` as missing a corpus side.
 The remaining 90 entries yield 272 deterministic parent pairs.
 The existing spread draw selects forty parents across thirty entries.
 They contain 20467 source and 71446 incumbent characters before production subdivision.
-The population digest is
-`17bef29954c1db3e0242b28fbdfe77c3c57e6f53e56e7a29003ed7d2cfdfaaab`;
-the pool digest is
-`235e18fe08d07b39c056e12f134479cdd803756cd4b601c533a289f2fd4404a2`.
+The population digest is `17bef29954c1db3e0242b28fbdfe77c3c57e6f53e56e7a29003ed7d2cfdfaaab`;
+the pool digest is `235e18fe08d07b39c056e12f134479cdd803756cd4b601c533a289f2fd4404a2`.
 
 Only seven primary parents coincide with the original prototype draw.
 The change comes from applying eligibility before the deterministic draw,

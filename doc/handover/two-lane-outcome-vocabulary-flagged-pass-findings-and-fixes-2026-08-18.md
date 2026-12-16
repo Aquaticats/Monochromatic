@@ -34,29 +34,23 @@ n+1 would have the moved passage in view in every case measured.
 THE DAMAGE IS VISIBLE IN A FINISHED DOCUMENT.
 The repair lane's `lintong` output offers the same
 thing twice within four lines and repeats an invitation the paragraphs above already made:
-each of
-the two distinguishing noun phrases occurs twice in the repair document and once in the translate
-one.
+each of the two distinguishing noun phrases occurs twice in the repair document and once in the translate one.
 The repair lane edits the incumbent in place,
 so a one-sentence original against a
 four-sentence incumbent leaves three sentences behind that slice 2 then supplies again.
-The
-translate lane,
+The translate lane,
 which writes each slice from its source,
 is clean here.
 
 LINE STRUCTURE LOSS,
 `doc/audit/line-structure-loss-when-a-replacement-ships.md`.
-Of 64 shipped
-replacements with an incumbent:
+Of 64 shipped replacements with an incumbent:
 33 lose soft wrapping,
 17 flatten to a single line,
-9 lose a
-blank-line paragraph break,
+9 lose a blank-line paragraph break,
 2 are a rewrap and nothing else,
 0 are byte-identical.
-The repository
-already owns the fix:
+The repository already owns the fix:
 `package/cli/markdown-lint`'s `semantic-line-breaks` rule is `fixable: true`
 and ADD-ONLY,
 so it cannot destroy a break the model got right.
@@ -76,50 +70,38 @@ types clean,
 15 new cases.
 
 `src/semantic-wrap.ts` calls `fixSource` with exactly the `semantic-line-breaks` rule.
-`src/repair-wrap.ts` and `src/translate-wrap.ts` apply it at the top of `assembleRepair` and
-`assembleTranslation`,
-the one point per lane where both the replacements and the lane wordings
-read from the same list,
+`src/repair-wrap.ts` and `src/translate-wrap.ts` apply it at the top of `assembleRepair` and `assembleTranslation`,
+the one point per lane where both the replacements and the lane wordings read from the same list,
 because the delivery invariant demands those two agree byte for byte.
 Only text a lane PRODUCED is wrapped;
-`changed` is re-derived so a wrapping-only difference is
-recorded as the retention it is.
+`changed` is re-derived so a wrapping-only difference is recorded as the retention it is.
 
 MEASURED BEFORE WIRING,
 zero quota,
 over all 64 shipped passages:
 findings 326 to 0,
-no passage
-loses a non-newline character,
+no passage loses a non-newline character,
 ten gain continuation prefixes,
 second application changes nothing.
 GFP shown both ways and restored.
 
 STILL OWED:
 re-run `~/temp/agent/wrap-census.mjs` over a pool settled AFTER this landed.
-Needs a
-fresh pass,
+Needs a fresh pass,
 so it rides the next one.
 
 `#447` IS THE TRAP.
 Importing markdown-lint bundles it,
-because the rolldown config always bundles
-`@monochromatic-dev/**` and keeps only DECLARED dependencies external.
-That inlined Sätteri's napi
-loader into `dist/final/node/`,
+because the rolldown config always bundles `@monochromatic-dev/**` and keeps only DECLARED dependencies external.
+That inlined Sätteri's napi loader into `dist/final/node/`,
 where its binding cannot be found,
-so every import of
-translation-repair threw before reaching pipeline code.
-Declaring `satteri: catalog:` in the
-consumer keeps it external.
+so every import of translation-repair threw before reaching pipeline code.
+Declaring `satteri: catalog:` in the consumer keeps it external.
 `packageExtensions` does NOT apply:
-nothing is missing from Sätteri's
-own location,
+nothing is missing from Sätteri's own location,
 the code was copied out of it by the bundler.
-The user asked for the writeup to live
-in the issue rather than in `doc/troubleshooting/`,
-so `de0aa4676` added a doc and `471966830`
-removed it again;
+The user asked for the writeup to live in the issue rather than in `doc/troubleshooting/`,
+so `de0aa4676` added a doc and `471966830` removed it again;
 the evidence is all in `#447`,
 which asks for the doc and then a migration.
 
@@ -134,48 +116,38 @@ The repair lane retained the same passages.
 
 THE RATIO GUARD DOES NOT REACH IT:
 `MAX_INCUMBENT_TO_SOURCE_RATIO` is 16,
-the cases measure
-15.49 and 8.71.
+the cases measure 15.49 and 8.71.
 
 CLASSIFYING TARGET-ONLY CONTENT IS UNSOUND.
-`splitTargetOnlyRun` reaches 2 of the 9 known
-transcripts and fails three ways:
+`splitTargetOnlyRun` reaches 2 of the 9 known transcripts and fails three ways:
 transcript before the shared markup,
-several per document with
-only the last reachable,
+several per document with only the last reachable,
 one merged into a paired block.
 Deeper,
-"has no source counterpart"
-cannot be decided by matching bytes,
+"has no source counterpart" cannot be decided by matching bytes,
 since translation changes bytes by construction;
-a
-corpus-wide exact-match scan returns 234 hits that are almost all ordinary translated quotations.
+a corpus-wide exact-match scan returns 234 hits that are almost all ordinary translated quotations.
 
 DELETION IS DECIDABLE,
 and that is what shipped as `refused-quote-loss`:
-a replacement may not
-leave fewer blockquote BLOCKS than the archive.
+a replacement may not leave fewer blockquote BLOCKS than the archive.
 4 of 64 flagged rows,
 0 of 69 natural rows,
 reproduced through the built artifact.
 Counter-case:
-the repair lane's correct removal of an
-invented paragraph was prose,
+the repair lane's correct removal of an invented paragraph was prose,
 so the guard stays quiet on it.
 
 ONE LANE ALREADY KNEW.
 On `wangzihao980` the repair lane's critics rejected the claim that the
 transcript was an improper addition 5 votes to 1;
-elsewhere it recorded a translator's comment
-`needs-human` rather than acting.
+elsewhere it recorded a translator's comment `needs-human` rather than acting.
 The translate lane deleted both with no flag,
-because a passage
-with no source span is invisible to a stage reading only source spans.
+because a passage with no source span is invisible to a stage reading only source spans.
 
 CRLF BUG FOUND:
 one of 184 corpus markdown files uses CRLF throughout,
-where a `\n\n` splitter
-reads the whole document as one block and counts zero quotes.
+where a `\n\n` splitter reads the whole document as one block and counts zero quotes.
 Shared splitter now folds first.
 
 BOTH FAIL-SHOWN-FIRST CHECKS DONE and restored,
@@ -187,8 +159,7 @@ c03847232,
 7da2825f5,
 6e6bc863a (window on,
 both sides),
-4d041313c (house
-policy:
+4d041313c (house policy:
 name what a passage points at,
 drop dead punctuation),
 79c8120c0 (`readsImages`),
@@ -198,8 +169,7 @@ drop dead punctuation),
 STILL OWED ON `#111` B:
 image path resolution,
 the wire shape for an image part,
-and the stated
-rule for "the OCR does not make sense" written down BEFORE it is implemented.
+and the stated rule for "the OCR does not make sense" written down BEFORE it is implemented.
 
 ## The `#107` join reader is built, validated, and waiting
 
@@ -209,31 +179,24 @@ no build,
 no quota,
 safe while the pass runs.
 
-  node ~/temp/agent/join-107.mjs --archive ~/translation-repair-runs-flagged-20260818/artifacts
+node ~/temp/agent/join-107.mjs --archive ~/translation-repair-runs-flagged-20260818/artifacts
 
 THE INDEX SPACE WAS CHECKED,
 not assumed,
-because `#99` established that `chunkIndex` means three
-different things depending on who stamped it.
-Over all six settled entries the probe's `sliceCount`
-equals the artifact's delivery row count in BOTH lanes,
-and delivery indices run contiguously from
-zero.
+because `#99` established that `chunkIndex` means three different things depending on who stamped it.
+Over all six settled entries the probe's `sliceCount` equals the artifact's delivery row count in BOTH lanes,
+and delivery indices run contiguously from zero.
 The reader re-checks per entry and THROWS on a mismatch rather than joining silently.
 
 VALIDATED against three already-recorded figures:
 translate 37 of 50 at 0.7400,
-repair 32 of 50 at
-0.6400,
+repair 32 of 50 at 0.6400,
 69 shipped pooled.
 POSITIVE CONTROL passes,
 per `QPC`:
-with `--control shipped` it reports
-1.0000 flagged against 0.0000 unflagged,
-so it is shown able to display a difference before being
-trusted to report the absence of one.
-An empty flagged bucket prints `NO SLICES IN THIS BUCKET`
-rather than a rate of zero.
+with `--control shipped` it reports 1.0000 flagged against 0.0000 unflagged,
+so it is shown able to display a difference before being trusted to report the absence of one.
+An empty flagged bucket prints `NO SLICES IN THIS BUCKET` rather than a rate of zero.
 
 Flag lists for the five entries,
 union of every flag kind,

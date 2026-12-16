@@ -42,8 +42,7 @@ All read on 2026-10-20.
   maximum output 393,216,
   0.15 and 0.60 USD per million tokens in and out,
   image input,
-  reasoning on by default)
-  and `glm-5.3-flash`
+  reasoning on by default) and `glm-5.3-flash`
   (context 1,048,560,
   no listed output ceiling,
   0.15 and 0.50 USD,
@@ -68,8 +67,7 @@ All read on 2026-10-20.
 - **Per-request energy is on the stream.**
   `https://docs.neuralwatt.com/energy-methodology.md`:
   before `data: [DONE]` the stream carries a comment line `: energy {"energy_kwh": ...}`
-  (only when measurement is available)
-  and `: cost {"request_cost_usd": ...}`
+  (only when measurement is available) and `: cost {"request_cost_usd": ...}`
   (on every request with cost metadata,
   free ones included,
   where it may be 0).
@@ -167,8 +165,7 @@ it was 2 until the first keyed runs were read.
 - **The measured means.**
   Run `zheermao19`
   (build `5b5dca49a9`,
-  2026-10-20)
-  settled 197 NeuralWatt calls,
+  2026-10-20) settled 197 NeuralWatt calls,
   and nearly all fell in the 4,096 to 16,383 token bucket:
   140 of 143 DeepSeek V4.1 Flash calls for 10.613 Wh,
   48 of 54 GLM-5.3-Flash calls for 17.882 Wh.
@@ -259,8 +256,7 @@ it was 2 until the first keyed runs were read.
   so what is left unspent is less than one hold of the size being sent:
   at a margin of 1,
   from 0.0011 Wh
-  (DeepSeek under 256 tokens)
-  to 1.2239 Wh
+  (DeepSeek under 256 tokens) to 1.2239 Wh
   (GLM from 16,384 to 65,536 tokens,
   0.22 percent of 550 Wh;
   the matrix's largest,
@@ -349,8 +345,7 @@ The key's value is masked in every logged exchange by the same credential maskin
 - **Whether there is any free energy today.**
   The billing page says the daily free energy exists during promotions
   (often weekends,
-  with amounts that can change)
-  and that without a promotion there is none.
+  with amounts that can change) and that without a promotion there is none.
   The pipeline cannot read the promotion calendar,
   and on a day without one its calls would be charged to the plan unseen;
   the owner can set `TRANSLATION_REPAIR_NEURALWATT_DAILY_WH=0` to keep the provider dry from the start.
@@ -384,8 +379,7 @@ so that free energy would not stand idle while prepaid credit was spent.
 
 The energy methodology page
 (`https://docs.neuralwatt.com/energy-methodology.md`,
-read 2026-10-20 at 21:40 UTC)
-defines the field as the "Billed cost for this request in USD"
+read 2026-10-20 at 21:40 UTC) defines the field as the "Billed cost for this request in USD"
 and names "`0` for trial and free requests";
 the daily free energy page says of covered requests "you pay nothing for them until it runs out for the day".
 Neither names the free-energy case in the field's own description,
@@ -419,8 +413,7 @@ The owner,
 `The stop logic should obviously count total free energy used per day. Every neuralwatt day starts at 15:15`.
 Two read-only calls the same minute
 (no inference;
-the raw output was kept outside the repository)
-settled both points.
+the raw output was kept outside the repository) settled both points.
 
 - **The day starts at 19:15 UTC.**
   The owner's zone is America/New_York,
@@ -433,8 +426,7 @@ settled both points.
   so a daylight-saving change does not move it.
 - **The account's whole use is readable.**
   `GET /v1/usage/by-model` with a timestamp window
-  (a date-only window of one day came back empty)
-  returned,
+  (a date-only window of one day came back empty) returned,
   for 00:00 to 23:15 UTC,
   `glm-5.3-flash` 9 requests and 0.002811 kWh
   and `deepseek-v4.1-flash` 8 requests and 0.001284 kWh:

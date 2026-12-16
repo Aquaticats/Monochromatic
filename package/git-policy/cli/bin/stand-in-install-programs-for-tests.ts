@@ -21,7 +21,9 @@ import {
   join,
 } from 'node:path';
 
+import { environmentAFixtureChildMayInherit } from './fixture-git-environment-for-tests.ts';
 import { fixtureGit } from './install-fixture-checkout-reads-for-tests.ts';
+import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -61,7 +63,7 @@ export const installStandInLockUnchangedVariable = 'INSTALL_STAND_IN_LOCK_UNCHAN
  Environment variable that names a release another process writes into the lockfile while the install runs.
 
  The stand-in `git` writes it when it is asked for `--version`, which is the moment between the install of the tools and
- the commit of the lock: a concurrent `toolchain:update` of another tool reaches the lock there.
+ the commit of the lock: a concurrent `chromapm:update` of another tool reaches the lock there.
  */
 export const installStandInConcurrentLockVersionVariable = 'INSTALL_STAND_IN_CONCURRENT_LOCK_VERSION';
 
@@ -72,6 +74,14 @@ export const installStandInConcurrentLockVersionVariable = 'INSTALL_STAND_IN_CON
  record and must not be an error.
  */
 export const installStandInConcurrentCommitVariable = 'INSTALL_STAND_IN_CONCURRENT_COMMIT';
+
+/**
+ The variable that makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone.
+
+ A fixture that leaves this out proves what an install does when the root modes are missing; one that set it and read
+ nothing would prove the check never ran.
+ */
+export const installStandInWithoutRootModesVariable = 'INSTALL_STAND_IN_WITHOUT_ROOT_MODES';
 
 /**
  The commit identity every fixture commit is made with, so a fixture never depends on this machine's Git configuration.
@@ -87,17 +97,16 @@ const fixtureIdentity: readonly string[] = [
  The stand-in `mise`: records the call, moves the lockfile the way the repository's toolchain tasks do, and answers with
  the summary lines the install prints.
  */
-const standInMise = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInMise = `const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.env.${installStandInDirectoryVariable};
 const version = process.env.${installStandInVersionVariable} ?? '';
 const args = process.argv.slice(2);
 fs.appendFileSync(path.join(directory, 'mise.jsonl'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
 const failing = process.env.${installStandInFailStepVariable} ?? '';
-const lock = path.join(process.cwd(), 'toolchain.lock.json');
+const lock = path.join(process.cwd(), 'chromapm.lock.json');
 const record = '{"tools":{"cargo:monochromatic-git-policy-cli":"' + version + '"}}\\n';
-if (args.includes('toolchain:update')) {
+if (args.includes('chromapm:update')) {
   if (failing === 'update') {
     process.stderr.write('error: the registry refused the resolution\\n');
     process.exit(1);
@@ -108,7 +117,7 @@ if (args.includes('toolchain:update')) {
   }
   process.exit(0);
 }
-if (args.includes('toolchain:install')) {
+if (args.includes('chromapm:install')) {
   if (failing === 'install') {
     process.stderr.write('error: the archive could not be fetched\\n');
     process.exit(1);
@@ -127,8 +136,7 @@ process.exit(2);
  Two things another process does to the lockfile are modelled here, at the moment between installing the tools and
  committing the lock: writing another release into it, and committing this release's lock itself.
  */
-const standInGit = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInGit = `const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const directory = process.env.${installStandInDirectoryVariable};
@@ -150,12 +158,20 @@ if (real === undefined) {
 }
 const runReal = (realArgs) => spawnSync(real, realArgs, { stdio: 'inherit' });
 if (args.includes('--version')) {
+  if (args.includes('zfs-root')) {
+    if (process.env.${installStandInWithoutRootModesVariable} === '1') {
+      process.stdout.write('git version 2.56.0\\n');
+      process.exit(0);
+    }
+    process.stdout.write('monochromatic-git-policy-cli zfs-root ' + version + '\\n');
+    process.exit(0);
+  }
   const concurrentLockVersion = process.env.${installStandInConcurrentLockVersionVariable} ?? '';
   if (concurrentLockVersion !== '') {
-    fs.writeFileSync(path.join(process.cwd(), 'toolchain.lock.json'), '{"tools":{"cargo:monochromatic-git-policy-cli":"' + concurrentLockVersion + '"}}\\n');
+    fs.writeFileSync(path.join(process.cwd(), 'chromapm.lock.json'), '{"tools":{"cargo:monochromatic-git-policy-cli":"' + concurrentLockVersion + '"}}\\n');
   }
   if (process.env.${installStandInConcurrentCommitVariable} === '1') {
-    const done = runReal(['commit', '--message=chore(toolchain): monochromatic-git-policy-cli ' + version, '--', 'toolchain.lock.json']);
+    const done = runReal(['commit', '--message=chore(toolchain): monochromatic-git-policy-cli ' + version, '--', 'chromapm.lock.json']);
     if (done.status !== 0) process.exit(done.status === null ? 1 : done.status);
   }
   process.stdout.write('git version 2.56.0\\nmonochromatic-git-policy-cli ' + version + ', shadowing git at /usr/bin/git\\n');
@@ -169,8 +185,7 @@ process.exit(done.status === null ? 1 : done.status);
  The stand-in `journalctl`: records the call and prints one entry, so a test reads the bounds and the identifiers it was
  asked for without reading this machine's journal.
  */
-const standInJournalctl = `#!/usr/bin/env node
-const fs = require('node:fs');
+const standInJournalctl = `const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.env.${installStandInDirectoryVariable};
 fs.appendFileSync(path.join(directory, 'journalctl.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
@@ -220,7 +235,8 @@ export function lockRecordText({ version }: { readonly version: string; }): stri
    install of a release already recorded, `stagedLockVersion` writes that release into the lockfile and stages it before
    the install begins, `concurrentLockVersion` is a release another process writes into the lockfile while the install
    runs, `concurrentCommit` makes another process commit this release's lock first, `failStep` names the step whose
-   stand-in fails, and `timingLine` is one recorded timing line to write beside the common Git directory
+   stand-in fails, `timingLine` is one recorded timing line to write beside the common Git directory, and `withoutRootModes`
+   makes the stand-in `git` answer no root modes, which is a build whose dispatch is gone
 
  @returns the fixture; declare it with `await using`
 
@@ -241,6 +257,7 @@ export async function createInstallFixture({
     readonly concurrentCommit?: boolean;
     readonly failStep?: string;
     readonly timingLine?: string;
+    readonly withoutRootModes?: boolean;
   };
 }): Promise<InstallFixture> {
   await mkdir(
@@ -275,43 +292,21 @@ export async function createInstallFixture({
     repository,
     { recursive: true, },
   );
-  await mkdir(
-    programs,
-    { recursive: true, },
+  await writeStandInNodePrograms({
+    folder: programs,
+    programs: {
+      mise: standInMise,
+      git: standInGit,
+      journalctl: standInJournalctl,
+    },
+  });
+  await writeFile(
+    join(
+      repository,
+      'chromapm.lock.json',
+    ),
+    '{"tools":{"cargo:monochromatic-git-policy-cli":"0.6.1-alpha.9"}}\n',
   );
-  await Promise.all([
-    writeFile(
-      join(
-        programs,
-        'mise',
-      ),
-      standInMise,
-      { mode: ownerOnlyMode, },
-    ),
-    writeFile(
-      join(
-        programs,
-        'git',
-      ),
-      standInGit,
-      { mode: ownerOnlyMode, },
-    ),
-    writeFile(
-      join(
-        programs,
-        'journalctl',
-      ),
-      standInJournalctl,
-      { mode: ownerOnlyMode, },
-    ),
-    writeFile(
-      join(
-        repository,
-        'toolchain.lock.json',
-      ),
-      '{"tools":{"cargo:monochromatic-git-policy-cli":"0.6.1-alpha.9"}}\n',
-    ),
-  ]);
   await fixtureGit({
     directory: repository,
     args: [
@@ -325,7 +320,7 @@ export async function createInstallFixture({
     directory: repository,
     args: [
       'add',
-      'toolchain.lock.json',
+      'chromapm.lock.json',
     ],
   });
   await fixtureGit({
@@ -336,14 +331,14 @@ export async function createInstallFixture({
       '--quiet',
       '-m',
       'first',
-      'toolchain.lock.json',
+      'chromapm.lock.json',
     ],
   });
   if (options.stagedLockVersion !== undefined) {
     await writeFile(
       join(
         repository,
-        'toolchain.lock.json'
+        'chromapm.lock.json'
       ),
       lockRecordText({ version: options.stagedLockVersion, })
     );
@@ -351,7 +346,7 @@ export async function createInstallFixture({
       directory: repository,
       args: [
         'add',
-        'toolchain.lock.json',
+        'chromapm.lock.json',
       ],
     });
   }
@@ -368,7 +363,7 @@ export async function createInstallFixture({
     repository,
     directory,
     environment: {
-      ...process.env,
+      ...environmentAFixtureChildMayInherit(),
       // The stand-ins, the running Node, and the system tools: never this repository's PATH, whose `git` is the wrapper.
       PATH: `${programs}:${dirname(process.execPath)}:/usr/bin:/bin`,
       GIT_CONFIG_NOSYSTEM: '1',
@@ -384,6 +379,7 @@ export async function createInstallFixture({
       ...(options.lockUnchanged === true ? { [installStandInLockUnchangedVariable]: '1' } : {}),
       ...(options.concurrentLockVersion === undefined ? {} : { [installStandInConcurrentLockVersionVariable]: options.concurrentLockVersion }),
       ...(options.concurrentCommit === true ? { [installStandInConcurrentCommitVariable]: '1' } : {}),
+      ...(options.withoutRootModes === true ? { [installStandInWithoutRootModesVariable]: '1' } : {}),
     } as Readonly<Record<string, string>>,
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(

@@ -1,0 +1,41 @@
+--- the files every quotation is checked against
+  kernel-exit-v7.0             kernel/exit.c at v7.0: 2004 lines, sha256 b76cee0df63eca5fd64bfa5ff82db64241415b37366a707ba41986fc1122cf3a
+  kernel-sched-v7.0            include/trace/events/sched.h at v7.0: 902 lines, sha256 74696c2fe55e3bf012eb29f65489d1557d5462e59aa446cb68205896187f0e51
+  kernel-exit-v6.16            kernel/exit.c at v6.16: 1991 lines, sha256 0af79a5bf713512ba7b255c5b21d70a5bd8955c3976e77de4e840948d0785908
+  kernel-sched-v6.16           include/trace/events/sched.h at v6.16: 900 lines, sha256 c136f56cda67766d47fd300905afaf50897e6d86966ac2f60703ee2726c581d6
+  kernel-sched-v6.15           include/trace/events/sched.h at v6.15: 841 lines, sha256 8564f5db89faddb42cf8fb9c92edcb8f393e4ad4654c6955bce1bd6742000656
+  kernel-exit-v6.0             kernel/exit.c at v6.0: 1821 lines, sha256 fd63e274b5a26f5deb23ecafd6c8f757ad0a8ae05d5e2fca165c0a056962b5b3
+  kernel-sched-v6.0            include/trace/events/sched.h at v6.0: 741 lines, sha256 14dfbdabe0cd0e012fe2f2ff63274c2c0d6e19a814e7ea712babe2bbcccebd30
+  opensnitch-procs-master      ebpf_prog/opensnitch-procs.c at a1353848ba1b660320e90cefea782c3fba272c00: 212 lines, sha256 cf21d9e68df84dbbcf7058e5ce863c8ea98f4d81e1f763ec91a9455c7613916f
+  opensnitch-procs-v1.8.0      ebpf_prog/opensnitch-procs.c at b404c4c6316760fa7bc415509d3f8d747f7dc9cc: 219 lines, sha256 566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7
+--- the quotations
+  holds    kernel-exit-v7.0:923 group_dead = atomic_dec_and_test(&tsk->signal->live);
+  holds    kernel-exit-v7.0:947 trace_sched_process_exit(tsk, group_dead);
+  holds    kernel-sched-v7.0:335 TRACE_EVENT(sched_process_exit,
+  holds    kernel-sched-v7.0:337 TP_PROTO(struct task_struct *p, bool group_dead),
+  holds    kernel-sched-v7.0:339 TP_ARGS(p, group_dead),
+  holds    kernel-exit-v6.16:917 group_dead = atomic_dec_and_test(&tsk->signal->live);
+  holds    kernel-exit-v6.16:941 trace_sched_process_exit(tsk, group_dead);
+  holds    kernel-sched-v6.16:335 TRACE_EVENT(sched_process_exit,
+  holds    kernel-sched-v6.16:337 TP_PROTO(struct task_struct *p, bool group_dead),
+  holds    kernel-sched-v6.15:331 DEFINE_EVENT(sched_process_template, sched_process_exit,
+  holds    kernel-sched-v6.15:332 TP_PROTO(struct task_struct *p),
+  holds    kernel-exit-v6.0:757 group_dead = atomic_dec_and_test(&tsk->signal->live);
+  holds    kernel-exit-v6.0:786 trace_sched_process_exit(tsk);
+  holds    kernel-sched-v6.0:333 DEFINE_EVENT(sched_process_template, sched_process_exit,
+  holds    kernel-sched-v6.0:334 TP_PROTO(struct task_struct *p),
+--- the two patches
+  holds    patches/on-master-a1353848.patch: u64 pid_tgid = exec_key();
+  holds    patches/on-master-a1353848.patch: if (!ends_thread_group(ctx)) { return 0; }
+  holds    patches/on-master-a1353848.patch: #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 16, 0)
+  holds    patches/on-master-a1353848.patch: return ((struct trace_sched_process_exit *)ctx)->group_dead;
+  holds    patches/on-master-a1353848.patch: bpf_probe_read(&live, sizeof(live), &signal->live);
+  holds    patches/on-master-a1353848.patch: return live == 0;
+  holds    patches/on-v1.8.0.patch: u64 pid_tgid = exec_key();
+  holds    patches/on-v1.8.0.patch: if (!ends_thread_group(ctx)) { return 0; }
+  holds    patches/on-v1.8.0.patch: #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 16, 0)
+  holds    patches/on-v1.8.0.patch: return ((struct trace_sched_process_exit *)ctx)->group_dead;
+  holds    patches/on-v1.8.0.patch: bpf_probe_read(&live, sizeof(live), &signal->live);
+  holds    patches/on-v1.8.0.patch: return live == 0;
+--- what it comes to
+  15 quotations of another project's files and 12 lines of the two patches checked, 0 failed

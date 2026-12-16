@@ -35,8 +35,10 @@ Machine-readable row is operational authority because attachment request handlin
 while prose example is not versioned to one catalog snapshot.
 
 Repository adds another deliberately static layer.
-The 2026-08-30 source excerpt from
-`package/translation-repair/shared-contract/src/hyper-catalog.ts:155-202`
+The 2026-08-30 source excerpt from `package/translation-repair/shared-contract/src/hyper-catalog.ts:155-202`
+(moved by 2026-12-15:
+in the current file `HYPER_MODELS` is built by `servedRecord` at `hyper-catalog.ts:145`,
+and the quoted literal has no live counterpart),
 records the then-current allowlist and capability facts.
 Its historical `HYPER_ONLY` identifier became `NO_SYNTHETIC_COUNTERPART` on 2026-09-11:
 it identifies absence of a Synthetic counterpart,
@@ -63,7 +65,7 @@ export const HYPER_MODELS: Readonly<Record<HyperServedId, HyperModelInfo>> = {
 
 This file is an owner-controlled active allowlist,
 not generated live mirror.
-`package/translation-repair/provider/src/hyper-client.ts:271-279` refuses labels outside mapping before network
+`package/translation-repair/provider/src/hyper-client.ts:204-215` refuses labels outside mapping before network
 dispatch:
 
 ```ts
@@ -115,8 +117,7 @@ Observed:
   vision false
 
 The 2026-09-01 focused refresh ran at `2026-09-01T03:05:23.716Z`.
-Its private canonical-row artifact is
-`/var/home/user/temp/agent/hyper-glm53-transition-live-20260901.json`,
+Its private canonical-row artifact is `/var/home/user/temp/agent/hyper-glm53-transition-live-20260901.json`,
 SHA-256 `577e3d7e2d668afba04132f86b7815ac1e427ac027037fb4ca2e24f79e996bc4`.
 The file is mode `0600`.
 The refresh command was:
@@ -199,8 +200,7 @@ Reader admission remains separately held pending its live image check.
 A new model is not admitted to judge,
 writer or reader roles merely because both providers serve it.
 The existing reader-only Gemma 4 31B role is preserved.
-See the
-[admission record](../planning/translation-repair-deepseek-v41-flash-2026-09-11.md)
+See the [admission record](../planning/translation-repair-deepseek-v41-flash-2026-09-11.md)
 for the live responses and role-boundary comparison.
 
 ## Verified workarounds

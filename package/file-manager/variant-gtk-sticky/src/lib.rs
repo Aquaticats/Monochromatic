@@ -2,21 +2,11 @@
 //!
 //! Same product model as `package/file-manager/app` (whose public `model`/`fs`/`types`
 //! modules this crate reuses verbatim),
-//!  with the original's 400-plus-line lane engine and
-//! collision solver replaced by the pure `band` module:
+//!  with the original's 400-plus-line lane engine and collision solver replaced by the pure `band` module:
 //!  one stateless clamp per pane,
-//!  the rule
-//! CSS `position: sticky` applies.
-//!  The derivation and behavioral deltas are recorded in
-//! `doc/audit/file-manager-sticky-flow.md`.
+//!  the rule CSS `position: sticky` applies.
+//!  The derivation and behavioral deltas are recorded in `doc/audit/file-manager-sticky-flow.md`.
 
-/// What:
-///  the shared-constants module (application id,
-///  geometry,
-///  env var names).
-/// Why:
-///  one source of truth for magic values used across the shell modules.
-mod constants;
 /// What:
 ///  the pure sticky-band math:
 ///  bands,
@@ -27,6 +17,19 @@ mod constants;
 ///  the whole layout policy,
 ///  public so it unit-tests and the audit doc can cite it.
 pub mod band;
+/// What:
+///  the shared-constants module (application id,
+///  geometry,
+///  env var names).
+/// Why:
+///  one source of truth for magic values used across the shell modules.
+mod constants;
+/// What:
+///  keyboard navigation for the strip.
+/// Why:
+///  Left/Right column focus and Backspace close,
+///  matching the Electron prototype.
+mod keys;
 /// What:
 ///  the stateless GTK layout adapter over the band math.
 /// Why:
@@ -41,21 +44,15 @@ mod layout;
 ///  no DnD).
 mod pane;
 /// What:
-///  the pane-strip controller over the shared model.
-/// Why:
-///  mutates spawn/dedup/close state and delegates GTK placement to `layout`.
-mod strip;
-/// What:
-///  keyboard navigation for the strip.
-/// Why:
-///  Left/Right column focus and Backspace close,
-///  matching the Electron prototype.
-mod keys;
-/// What:
 ///  observed-state output for boundary tests.
 /// Why:
 ///  mirrors the same shallow JSON schema the Electron prototype writes.
 mod state_out;
+/// What:
+///  the pane-strip controller over the shared model.
+/// Why:
+///  mutates spawn/dedup/close state and delegates GTK placement to `layout`.
+mod strip;
 /// What:
 ///  the application stylesheet (black background,
 ///  debug rails).
@@ -89,7 +86,10 @@ use gtk4::prelude::*;
 ///  timers).
 /// Why:
 ///  `run` constructs an `Application` and returns the `glib::ExitCode` GTK yields.
-use gtk4::{Application, glib};
+use gtk4::{
+    Application,
+    glib,
+};
 
 /// What:
 ///  imports the tracing subscriber's env-filter type.
@@ -103,7 +103,10 @@ use tracing_subscriber::EnvFilter;
 /// Why:
 ///  the `Application` is identified by `APP_ID`;
 ///  `FM_STICKY_QUIT_MS` drives unattended runs.
-use crate::constants::{APP_ID, QUIT_MS_ENV};
+use crate::constants::{
+    APP_ID,
+    QUIT_MS_ENV,
+};
 
 /// What:
 ///  install non-blocking tracing,
@@ -112,9 +115,7 @@ use crate::constants::{APP_ID, QUIT_MS_ENV};
 /// Why:
 ///  the `Application` owns the GDK backend;
 ///  `run` blocks until the last window closes.
-///  The
-///      tracing writer guard is held for the whole run so a slow stderr never blocks the UI
-///      thread.
+///  The tracing writer guard is held for the whole run so a slow stderr never blocks the UI thread.
 ///  Returns GTK's process exit code for `main` to propagate.
 pub fn run() -> glib::ExitCode {
     let (writer, _guard) = tracing_appender::non_blocking(std::io::stderr());
@@ -135,10 +136,12 @@ pub fn run() -> glib::ExitCode {
     let controllers = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     app.connect_activate(move |activated| {
         style::install();
-        controllers.borrow_mut().push(window::build_window(activated));
+        controllers
+            .borrow_mut()
+            .push(window::build_window(activated));
         schedule_self_quit(activated);
     });
-    return app.run()
+    return app.run();
 }
 
 /// What:
@@ -147,7 +150,7 @@ pub fn run() -> glib::ExitCode {
 /// Why:
 ///  a named function lets `and_then` take it by path instead of through a closure.
 fn parse_milliseconds(value: &str) -> Option<u64> {
-    return value.parse::<u64>().ok()
+    return value.parse::<u64>().ok();
 }
 
 /// What:

@@ -16,19 +16,33 @@
 use crate::{
     config_error::ConfigError,
     config_lookup::CONFIG_NAME,
-    config_match::{FileConfiguration, PreparedConfiguration},
+    config_match::{
+        FileConfiguration,
+        PreparedConfiguration,
+    },
     configuration_rules::RULE_IDS,
     run_json::strict_json,
-    run_paths::{absolute_normal, display_name, relative_from},
+    run_paths::{
+        absolute_normal,
+        display_name,
+        relative_from,
+    },
     run_plan::ConfigStore,
 };
 /// Import the JSONC value model that carries merged rules into the printed document.
-use monochromatic_jsonc_edit::{JsoncEntry, JsoncKey, JsoncValue};
+use monochromatic_jsonc_edit::{
+    JsoncEntry,
+    JsoncKey,
+    JsoncValue,
+};
 /// Import exclusive file creation and native paths.
 use std::{
     fs::OpenOptions,
     io::Write,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
     sync::Arc,
 };
 
@@ -70,14 +84,17 @@ impl SetupError {
 
 /// Re-export the rule table that `--rules`,
 ///  the directive engine and the fixer share.
-pub use crate::run_modes_rule_table::{RULES, RuleInfo, rule_info};
+pub use crate::run_modes_rule_table::{
+    RULES,
+    RuleInfo,
+    rule_info,
+};
 
 /// What:
 ///  Render the rule listing as JSON Lines.
 /// Why:
 ///  The registry order is kept,
-///  and an identifier the registry accepts but this table lacks is
-/// an error instead of a silently shorter listing.
+///  and an identifier the registry accepts but this table lacks is an error instead of a silently shorter listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,8 +127,7 @@ pub fn rules_listing() -> Result<String, SetupError> {
 ///  The configuration `--init` writes.
 /// Why:
 ///  It selects the syntax-only Rust rules and every Markdown rule for all files,
-///  as a
-/// starting point;
+///  as a starting point;
 ///  `rust/require-explicit-types` is left out because it needs a Cargo workspace.
 ///
 /// In TS you'd write (pseudocode):
@@ -146,6 +162,7 @@ pub const STARTER_CONFIGURATION: &str = r#"// monochromatic-lint.config.jsonc
       "markdown/link-image-style": { "severity": "error" },
       "markdown/no-pipe-tables": { "severity": "error" },
       "markdown/semantic-line-breaks": { "severity": "error" },
+      "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" },
       "markdown/lfs-image-url": { "severity": "error" }
     }
   }
@@ -195,7 +212,10 @@ pub fn init_configuration(cwd: &Path) -> Result<PathBuf, SetupError> {
 /// ```ts
 /// function member(key: string, value: string): JsoncEntry;
 /// ```
-fn member(key: &str, value: &str) -> JsoncEntry {
+fn member(
+    key: &str,
+    value: &str,
+) -> JsoncEntry {
     return JsoncEntry {
         key: JsoncKey::from_text(key),
         value: JsoncValue::text_from_units(value.encode_utf16().collect::<Vec<u16>>()),
@@ -209,12 +229,10 @@ fn member(key: &str, value: &str) -> JsoncEntry {
 ///  The answer distinguishes four states:
 ///  no configuration file,
 ///  ignored,
-///  matched by no
-/// block,
+///  matched by no block,
 ///  and configured with the merged rules shown.
 ///  The document is strict JSON,
-///  so tools that
-/// reject trailing commas and comments can read it.
+///  so tools that reject trailing commas and comments can read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,7 +255,9 @@ pub fn print_configuration(
         match config.resolve(&relative_from(&config.base, &absolute))? {
             FileConfiguration::Ignored => entries.push(member("state", "ignored")),
             FileConfiguration::Unconfigured => entries.push(member("state", "unconfigured")),
-            FileConfiguration::Configured { rules } => {
+            FileConfiguration::Configured {
+                rules,
+            } => {
                 entries.push(member("state", "configured"));
                 entries.push(JsoncEntry {
                     key: JsoncKey::from_text("rules"),

@@ -8,8 +8,7 @@ a raw U+0001 character in "JSON" was replaced with the escape text ``.
 Research date:
 2026-09-16.
 Scope:
-read-only design deep dive for the all-Rust option in
-`doc/planning/monorepo-manager-from-scratch-design.md`,
+read-only design deep dive for the all-Rust option in `doc/planning/monorepo-manager-from-scratch-design.md`,
 section "Single-file shipping and a file-enforcer rewrite":
 the daemon plus a Rust rewrite of `package/file-enforcer/core`,
 with every plausible configuration host designed until disqualifying problems surfaced (rule `YKZ`).
@@ -85,8 +84,7 @@ and nothing was committed.
   `nickel-lang-core`,
   `jrsonnet-evaluator`,
    `browserslist-rs`,
-  `ryu-js`)
-   were evaluated from documentation,
+  `ryu-js`) were evaluated from documentation,
    repository sources fetched with `curl` or `gh api`,
    and release metadata only.
 
@@ -145,8 +143,7 @@ and nothing was committed.
    and `process.cwd` 2.
   `wc --lines` reports 2,329 lines for the file.
   The prior research's counts (68 function declarations,
-  74 `await`) came from a different method and are not
-  comparable.
+  74 `await`) came from a different method and are not comparable.
 
 ### Byte parity
 
@@ -157,8 +154,7 @@ and nothing was committed.
    and four LSP4IJ-like XML documents (well-formed,
   unknown entity `&nbsp;`,
   missing close tag,
-  DOCTYPE with an
-   internal entity).
+  DOCTYPE with an internal entity).
 - `AR/parity/parity-ts.ts` ran today's TypeScript primitives on them by importing repository sources read-only:
    `FE/cargo/apply-plan.ts` `applyCargoPlan`,
    `FE/pipeline/toml.ts` `editTomlKey` and `getTomlProperty`,
@@ -166,8 +162,7 @@ and nothing was committed.
    `FE/pipeline/xml.ts` `listXmlEntries` and `replaceOrInsertXmlEntry`,
    and `FE/io/glob-mirror.ts` `mirrorGlobPath`.
 - `AR/parity/src/main.rs` (compiled under `#![forbid(unsafe_code)]`,
-  offline)
-   applied the same operations with `toml_edit` 0.25.13,
+  offline) applied the same operations with `toml_edit` 0.25.13,
    `serde_json` 1.0.151 with `preserve_order`,
    `quick-xml` 0.41.0,
    and `roxmltree` 0.21.1,
@@ -346,8 +341,7 @@ single `curl` and `gh api` loads are cited where used.
 - `doc/planning/load-bearing-code-languages.md` (a proposal,
   "does not install new rules"):
    "An approved-language wrapper that sends project-specific code to an unapproved interpreter still violates the
-   boundary"
-   and "Keep TypeScript as default for repository automation".
+   boundary" and "Keep TypeScript as default for repository automation".
   If installed,
    Starlark,
   Lua,
@@ -360,8 +354,7 @@ single `curl` and `gh api` loads are cited where used.
   300 code lines per `.rs` file) and `RDC` (`AGENTS.md:1022-1028`,
   rustdoc on every
 - documentable item,
-  private included)
-   apply to every ported module and to any Rust configuration crate (MXR and RDC:
+  private included) apply to every ported module and to any Rust configuration crate (MXR and RDC:
   retired from `AGENTS.md` 2026-09-29;
   `rust/max-lines`,
   `rust/require-rustdoc` and `MXL` now).
@@ -417,8 +410,7 @@ single `curl` and `gh api` loads are cited where used.
     `tomlSet`,
     `tomlHas`,
     `tomlGetValue`,
-    `tomlStringify`) was not
-     measured separately.
+    `tomlStringify`) was not measured separately.
   - `@lezer/xml`'s error-tolerant ranges,
      `dot-prop`,
      `nano-spawn`,
@@ -522,8 +514,7 @@ Maintenance figures are from `AR/crates-meta.json`.
   TOML 1.1) with a ported canonical emitter (parity probe);
    `taplo` 0.14.0 (2025-05-22,
   0 releases in the past year,
-  240 open issues) as the alternative formatter-preserving
-   tree.
+  240 open issues) as the alternative formatter-preserving tree.
 - FE12 XML entries:
    `quick-xml` 0.42.0 (2026-08-22,
   10 releases) or `roxmltree` 0.21.1 (2025-10-12,
@@ -534,8 +525,7 @@ Maintenance figures are from `AR/crates-meta.json`.
   `xml-rs` 1.0.0,
   `xot` 0.31.2 (2025-04-09,
   0 releases),
-  and `xmltree` 0.12.0 do not expose
-   splice ranges as directly (unverified beyond metadata).
+  and `xmltree` 0.12.0 do not expose splice ranges as directly (unverified beyond metadata).
 - FE13 `dedup`:
    one line of repository code (`FE/pipeline/transform.ts:17`).
 - FE14 Cargo manifest plans:
@@ -559,8 +549,7 @@ Maintenance figures are from `AR/crates-meta.json`.
    already a shared dependency (`file-enforcer.config.ts:1520-1522`).
 - Configuration-only dependency:
    `browserslist` 4.28.9 with `caniuse-lite` 1.0.30001810 (`pnpm-lock.yaml:6103`,
-  `:6119`)
-   becomes `browserslist-rs` 0.21.2 (2026-09-16),
+  `:6119`) becomes `browserslist-rs` 0.21.2 (2026-09-16),
    whose data lives in `browserslist-data` 0.3.1 (2026-09-16,
   268,800-byte crate).
   `browserslist-rs`'s repository `package.json` pins `browserslist` `^4.28.9` and `caniuse-lite` `^1.0.30001810` for
@@ -816,8 +805,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
 - Design:
    `rquickjs` 0.13.0 with `futures` and `loader`;
    an `AsyncRuntime` on `tokio`;
-   a module loader that serves built-in modules
-   `@monochromatic-dev/file-enforcer-core/ts`,
+   a module loader that serves built-in modules `@monochromatic-dev/file-enforcer-core/ts`,
    `node:fs/promises`,
    `node:crypto`,
    `node:path`,
@@ -860,8 +848,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
    (inference:
   the optional features read on the crate page are module loading,
   native module loading,
-  and async
-   support,
+  and async support,
    and no file-system module was found there;
   unverified against the crate source).
 - Watch tracking:
@@ -924,8 +911,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
   the crate page lists `intl`,
   `boa_runtime`,
   and `tag_ptr` features and mentions no C build;
-  the
-   dependency tree was not checked).
+  the dependency tree was not checked).
 - Binary size:
    the Boa CLI release asset is 33,804,544 bytes,
    which presumably includes its REPL and default features (unverified);
@@ -1030,8 +1016,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
    (issue `rhaiscript/rhai#215`,
   comments read with `gh issue view`).
   Parallel generators need a host primitive over the `sync` feature's `Send + Sync` engine (features page:
-  "Re-entrant
-  scripting Engine can be made Send + Sync").
+  "Re-entrant scripting Engine can be made Send + Sync").
 - Sandboxing:
    no I/O unless registered;
    limits for "runaway scripts" (features page).
@@ -1143,8 +1128,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
    the single file contains the repository's configuration.
   An edit schedules a `cargo build` of the tool as a task,
    then the daemon restarts on the new binary,
-   either at once (dropping subscriptions and running tasks)
-   or when no task is running.
+   either at once (dropping subscriptions and running tasks) or when no task is running.
 - Expressiveness:
    complete,
    including `tokio` concurrency.
@@ -1258,8 +1242,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
 
 - Design:
    `file-enforcer.toml` (or `.kdl` through `kdl` 6.7.1,
-  which "preserves formatting")
-   lists rules;
+  which "preserves formatting") lists rules;
    generators such as `concat`,
   `mirror`,
   `cargo-manifests`,
@@ -1273,8 +1256,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
    (pnpr selection and name validation,
   skill-mirror ownership pruning,
   SPDX expression mapping,
-  scanner spawning)
-   has no data form,
+  scanner spawning) has no data form,
    so each becomes a repository-specific generator;
    the data file holds constants such as `CARGO_SHARED_DEPENDENCIES` and `PNPR_EXCLUDED_PACKAGES`.
 - Watch tracking:
@@ -1286,8 +1268,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
 - Rules:
    literal `AD2` compliance;
    the approved-language proposal's "Native declarative workflow/task wiring is allowed;
-  custom algorithms belong in
-   approved source".
+  custom algorithms belong in approved source".
 - Disqualifying problems:
    F's toolchain dependency and restart for every logic edit,
    plus a schema invented per generator.
@@ -1327,8 +1308,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
    0 releases in the past year and a total language without host effects (recall).
 - Dynamic Rust plugins through `libloading` 0.9.0 or `abi_stable` 0.11.3 (last release 2023-10-12):
    musl's static `dlopen` is a stub that sets "Dynamic loading not supported" (`src/ldso/dlopen.c`,
-  fetched from
-   `git.musl-libc.org`),
+  fetched from `git.musl-libc.org`),
    so a static single file cannot load them.
 - Koto 0.16.1 (1,331 recent downloads),
    Steel 0.8.3 (a Scheme),
@@ -1364,8 +1344,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
    and emits no link directives,
    so it adds no C library to link and does not break static linking.
   It needs `libclang` (present:
-  `/usr/lib64/libclang.so.22.1.8`) and kernel UAPI headers (present under
-  `/usr/include/linux/`) at build time;
+  `/usr/lib64/libclang.so.22.1.8`) and kernel UAPI headers (present under `/usr/include/linux/`) at build time;
    whether `bindgen` finds them when targeting musl is unverified.
 - Engines and static linking:
    Boa,
@@ -1431,8 +1410,7 @@ From the AST probe and a read of `file-enforcer.config.ts`:
    replace `node:` imports with host modules of the same names or inline equivalents;
    replace `import('browserslist')` with a host function backed by `browserslist-rs`;
    inline `isTypeScriptSourcePath` (an 8-line function,
-  `package/config/pnpr/src/publish-plan.ts:186-193`) instead of
-   loading `config-pnpr`,
+  `package/config/pnpr/src/publish-plan.ts:186-193`) instead of loading `config-pnpr`,
   which imports `yaml`.
   Most of the 2,329 lines stay as they are (inference from the import surface).
 - B,
@@ -1466,8 +1444,7 @@ and `doc`:
    called 14 times (`rg 'exec\('`),
    and `package/vm-builder/cli/package.json:16`.
   These need a TypeScript replacement for `exec` (`nano-spawn` or `node:child_process`) whatever the host.
-- `package/test-fixture/file-enforcer-perf/src/perf.config.ts:21` and `src/perf.bench.test.ts:21`
-   import `cat`,
+- `package/test-fixture/file-enforcer-perf/src/perf.config.ts:21` and `src/perf.bench.test.ts:21` import `cat`,
   `dedup`,
   `getJsonProperty`,
   `overwrite`,
@@ -1487,8 +1464,7 @@ and `doc`:
 - `FE/cargo/apply-plan.ts` as a fixture.
 - Task wiring:
    `mise.no-env.toml:1120-1127` (`sync:files`,
-  `watch:sync:files`) runs
-   `node package/file-enforcer/core/src/cli.ts`;
+  `watch:sync:files`) runs `node package/file-enforcer/core/src/cli.ts`;
    `package/config/pnpr/src/publish-plan.ts:44` and `src/publish-missing-versions.ts:205` tell users to run
    `mise run sync:files`.
 - Documents that describe the TypeScript design:

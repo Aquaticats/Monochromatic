@@ -18,8 +18,7 @@ each attacking one published promise of the crate:
    It also asserts that no comment body is lost by emission,
    and that the parsed tree respects the 512-container bound.
 - `fuzz_reject_and_recover`:
-   one deliberate byte mutation away from a valid document must either parse and satisfy every
-   property above,
+   one deliberate byte mutation away from a valid document must either parse and satisfy every property above,
    or be refused with a non-empty message.
    No panic,
    no hang,
@@ -109,14 +108,12 @@ The house rule for that isolation is in `AGENTS.md` under hazardous commands.
 - `seed/` holds committed starting inputs;
    `corpus/` and `artifacts/` are gitignored scratch that libFuzzer owns.
    Tasks copy seeds into `corpus/<target>` and pass only that one directory,
-   because passing `seed/` as a second corpus directory let libFuzzer write newly discovered
-   units into it,
+   because passing `seed/` as a second corpus directory let libFuzzer write newly discovered units into it,
    polluting tracked files with binary blobs.
 
 ## Relationship to the other suites
 
-The shared contract lives in
-`package/jsonc-edit/core-ts.conformance/fixtures/jsonc-conformance.json`,
+The shared contract lives in `package/jsonc-edit/core-ts.conformance/fixtures/jsonc-conformance.json`,
 which both the TypeScript conformance suite and the crate's own `fixture_tests.rs` read.
 Fuzzing does not duplicate those cases;
 it searches for inputs nobody wrote down,

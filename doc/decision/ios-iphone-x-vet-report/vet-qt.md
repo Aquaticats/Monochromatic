@@ -5,16 +5,13 @@
 > Use `~/temp/agent` for current work.
 
 Verbatim structured output from the 2026-06-12 `ios-framework-desk-audit` fan-out (16 parallel
-source audits against the three iOS platform walls plus the kopia/music-player functional
-requirements),
- with an adversarial cite-check.
- Not lint-conformed.
- On-device gate results,
- where
-run,
- live in `device-gate-results.md`;
- the cross-cutting decision is in
-`../ios-iphone-x-music-player-kopia-stack.md`.
+source audits against the three iOS platform walls plus the kopia/music-player functional requirements),
+with an adversarial cite-check.
+Not lint-conformed.
+On-device gate results,
+where run,
+live in `device-gate-results.md`;
+the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
 
 ## Verdict
 
@@ -61,77 +58,77 @@ run,
 ## Wall 2: JIT / executable memory
 
 Verdict:
- interpreter-fallback
+interpreter-fallback
 
 Qt's V4 JavaScript engine has two backends,
- an interpreter (running bytecode) and a JIT (JavaScriptCore macro assembler).
- On iOS the JIT is disabled because the platform forbids it (wiki.
+an interpreter (running bytecode) and a JIT (JavaScriptCore macro assembler).
+On iOS the JIT is disabled because the platform forbids it (wiki.
 qt.
 io/V4:
- 'Trouble only occurs if the platform itself restricts usage of JIT,
- be it App Store policies as for iOS').
- A bytecode interpreter executes by dispatching over precompiled native opcodes and needs NO writable-executable memory,
- so it is permitted on iOS,
- unlike NativeScript's V8-JIT that tripped DENY_EXECMEM.
- The consequence is performance,
- not viability:
- the V4 runtime emits 'JIT is disabled for QML.
- Property bindings and animations will be very slow.
+'Trouble only occurs if the platform itself restricts usage of JIT,
+be it App Store policies as for iOS').
+A bytecode interpreter executes by dispatching over precompiled native opcodes and needs NO writable-executable memory,
+so it is permitted on iOS,
+unlike NativeScript's V8-JIT that tripped DENY_EXECMEM.
+The consequence is performance,
+not viability:
+the V4 runtime emits 'JIT is disabled for QML.
+Property bindings and animations will be very slow.
 ' Qt Quick Compiler AOT-compiles structure and many bindings to C++ at build time,
- reducing (not eliminating) interpreted bytecode.
- C++ application/core code is pure AOT-native and never touches execmem.
- Net:
- Qt passes wall 2;
- QML-heavy UIs pay an interpreter performance tax that AOT QML compilation and pushing logic into C++ mitigate.
+reducing (not eliminating) interpreted bytecode.
+C++ application/core code is pure AOT-native and never touches execmem.
+Net:
+Qt passes wall 2;
+QML-heavy UIs pay an interpreter performance tax that AOT QML compilation and pushing logic into C++ mitigate.
 
 Source:
  <https://wiki.qt.io/V4> (interpreter vs JIT backends;
- iOS App Store forbids JIT;
- QV4_FORCE_INTERPRETER;
- 'JIT enabled is important to get fluid animations');
+iOS App Store forbids JIT;
+QV4_FORCE_INTERPRETER;
+'JIT enabled is important to get fluid animations');
  <https://doc.qt.io/qt-6/qtqml-qtquick-compiler-tech.html> (pre-built compilation units:
- 'Byte code for all functions and bindings' + 'C++ code for functions and bindings the compiler fully understands',
- else 'interpreted directly from the byte code,
- or compiled to machine code via a JIT');
- /tmp/agent/qt-audit-20260612/src/corelib/global/qsystemdetection.
+'Byte code for all functions and bindings' + 'C++ code for functions and bindings the compiler fully understands',
+else 'interpreted directly from the byte code,
+or compiled to machine code via a JIT');
+/tmp/agent/qt-audit-20260612/src/corelib/global/qsystemdetection.
 h:
 60-71 (Q_OS_IOS via TARGET_OS_IPHONE)
 
 ## Wall 1: link and call a Go/Rust static library
 
 Feasible:
- yes
+yes
 
 Mechanism:
- Qt for iOS is a fully STATIC build:
- 'everything is compiled statically and placed into the application bundle.
- The applications are sandboxed inside their bundles and cannot make use of shared object files',
- so Qt libs and Qt plugins are static-linked via QTPLUGIN/Q_IMPORT_PLUGIN.
- Adding one more static library is the native path:
- compile kopia as a Go gomobile c-archive (.
+Qt for iOS is a fully STATIC build:
+'everything is compiled statically and placed into the application bundle.
+The applications are sandboxed inside their bundles and cannot make use of shared object files',
+so Qt libs and Qt plugins are static-linked via QTPLUGIN/Q_IMPORT_PLUGIN.
+Adding one more static library is the native path:
+compile kopia as a Go gomobile c-archive (.
 a/.
 xcframework) or Rust staticlib exposing a C ABI,
- declare it extern "C" in C++ (or a thin .
+declare it extern "C" in C++ (or a thin .
 mm shim),
- and link it into the qt_add_executable target.
- No FFI bridge layer is needed because the app is already C/C++;
- the Rust/Go .
+and link it into the qt_add_executable target.
+No FFI bridge layer is needed because the app is already C/C++;
+the Rust/Go .
 a is just another object in the static link.
- The qios*.
+The qios*.
 mm files in the clone (Objective-C++ calling UIKit/AVFoundation) prove Qt-on-iOS freely mixes C,
- C++,
- ObjC and native frameworks in one binary,
- which is the same interop used to call a C-ABI staticlib.
+C++,
+ObjC and native frameworks in one binary,
+which is the same interop used to call a C-ABI staticlib.
 
 Source:
  <https://doc.qt.io/qt-6/ios-platform-notes.html> (static-only:
- everything compiled statically,
- sandboxed,
- no shared objects,
- plugins via QTPLUGIN/Q_IMPORT_PLUGIN);
- /tmp/agent/qt-audit-20260612/mkspecs/macx-ios-clang/qmake.
+everything compiled statically,
+sandboxed,
+no shared objects,
+plugins via QTPLUGIN/Q_IMPORT_PLUGIN);
+/tmp/agent/qt-audit-20260612/mkspecs/macx-ios-clang/qmake.
 conf (uikit clang static toolchain);
- /tmp/agent/qt-audit-20260612/src/plugins/platforms/ios/qiosintegration.
+/tmp/agent/qt-audit-20260612/src/plugins/platforms/ios/qiosintegration.
 mm and qiosclipboard.
 mm (.
 mm native C++/ObjC interop demonstrated)
@@ -139,35 +136,35 @@ mm native C++/ObjC interop demonstrated)
 ## Wall 3: background execution
 
 Qt provides NO abstraction over iOS background execution.
- Qt only reports lifecycle:
- UIApplicationDidEnterBackground / NSExtensionHostDidEnterBackground are mapped to Qt:
+Qt only reports lifecycle:
+UIApplicationDidEnterBackground / NSExtensionHostDidEnterBackground are mapped to Qt:
 :
 ApplicationSuspended,
- i.e. once iOS backgrounds the app Qt's event loop is suspended.
- There is no Qt equivalent of background URLSession or BGTaskScheduler.
- To get any background transfer you drop to Objective-C++ (.
+i.e. once iOS backgrounds the app Qt's event loop is suspended.
+There is no Qt equivalent of background URLSession or BGTaskScheduler.
+To get any background transfer you drop to Objective-C++ (.
 mm) and call NSURLSession (background configuration) and BGProcessingTaskRequest/BGTaskScheduler directly,
- using the same C++/ObjC interop the qios*.
+using the same C++/ObjC interop the qios*.
 mm files use.
- A multi-hour kopia snapshot cannot run as a foreground service:
- it must be restructured so kopia streams chunks into a background NSURLSession upload (idle/charging,
- OS-scheduled),
- with the in-app HTTP endpoint and snapshot loop chunked to survive suspension.
- This is identical in spirit to the Android wall-3 restructuring,
- just expressed against URLSession/BGTask instead of a foreground service.
+A multi-hour kopia snapshot cannot run as a foreground service:
+it must be restructured so kopia streams chunks into a background NSURLSession upload (idle/charging,
+OS-scheduled),
+with the in-app HTTP endpoint and snapshot loop chunked to survive suspension.
+This is identical in spirit to the Android wall-3 restructuring,
+just expressed against URLSession/BGTask instead of a foreground service.
 
 Source:
- /tmp/agent/qt-audit-20260612/src/plugins/platforms/ios/qiosapplicationstate.
+/tmp/agent/qt-audit-20260612/src/plugins/platforms/ios/qiosapplicationstate.
 mm:
 33-92 (UIApplicationDidEnterBackgroundNotification -> UIApplicationStateBackground -> Qt:
 :
 ApplicationSuspended);
- Apple URLSession/BGTaskScheduler are native APIs with no Qt binding (Qt docs expose no background-task class)
+Apple URLSession/BGTaskScheduler are native APIs with no Qt binding (Qt docs expose no background-task class)
 
 ## In-app HTTP server (kopia S3 target)
 
 Feasible:
- yes
+yes
 
 Mechanism:
  Use QtNetwork QTcpServer (BSD-socket based,
@@ -183,29 +180,29 @@ Mechanism:
 
 Source:
  <https://doc.qt.io/qt-6/qtcpserver.html> (QTcpServer listen/socket API);
- Qt for iOS static link of QtNetwork per <https://doc.qt.io/qt-6/ios-platform-notes.html>
+Qt for iOS static link of QtNetwork per <https://doc.qt.io/qt-6/ios-platform-notes.html>
 
 ## HTTPS streaming client (pCloud)
 
 Feasible:
- yes
+yes
 
 Mechanism:
- QtNetwork QNetworkAccessManager / QSslSocket provide a streaming HTTPS client for the pCloud target.
- On iOS the TLS backend is Apple SecureTransport (the securetransport TLS plugin is DEFAULT_IF APPLE),
- not bundled OpenSSL,
- so HTTPS works against the system trust store without shipping OpenSSL.
- QNetworkReply streams response/request bodies (readyRead / sequential QIODevice)
-  so large transfers can be streamed rather than buffered.
- For background,
- the streaming must be re-expressed on native NSURLSession (see wall 3);
- in-foreground QNetworkAccessManager suffices.
+QtNetwork QNetworkAccessManager / QSslSocket provide a streaming HTTPS client for the pCloud target.
+On iOS the TLS backend is Apple SecureTransport (the securetransport TLS plugin is DEFAULT_IF APPLE),
+not bundled OpenSSL,
+so HTTPS works against the system trust store without shipping OpenSSL.
+QNetworkReply streams response/request bodies (readyRead / sequential QIODevice)
+so large transfers can be streamed rather than buffered.
+For background,
+the streaming must be re-expressed on native NSURLSession (see wall 3);
+in-foreground QNetworkAccessManager suffices.
 
 Source:
- /tmp/agent/qt-audit-20260612/src/plugins/tls/securetransport/CMakeLists.
+/tmp/agent/qt-audit-20260612/src/plugins/tls/securetransport/CMakeLists.
 txt:
 8 (QSecureTransportBackendPlugin DEFAULT_IF APPLE);
- /tmp/agent/qt-audit-20260612/src/plugins/tls/CMakeLists.
+/tmp/agent/qt-audit-20260612/src/plugins/tls/CMakeLists.
 txt:
 4 (securetransport gated on QT_FEATURE_securetransport);
  <https://doc.qt.io/qt-6/qnetworkaccessmanager.html>
@@ -213,79 +210,79 @@ txt:
 ## Audio (music-player port)
 
 Decode:
- symphonia 0.6 (all features) + libopus stays in the Rust core,
- reused as-is.
- It is pure Rust with no platform audio dependency,
- so it cross-compiles to arm64-apple-ios and is called over the C ABI exactly like wall-1 kopia.
- No re-decode on AVFoundation/AudioToolbox is needed;
- Qt's own codec support is irrelevant because decoding is done in Rust.
+symphonia 0.6 (all features) + libopus stays in the Rust core,
+reused as-is.
+It is pure Rust with no platform audio dependency,
+so it cross-compiles to arm64-apple-ios and is called over the C ABI exactly like wall-1 kopia.
+No re-decode on AVFoundation/AudioToolbox is needed;
+Qt's own codec support is irrelevant because decoding is done in Rust.
 
 Output:
- Two viable native paths,
- neither requiring an AVAudioEngine rewrite.
- (1) Keep cpal 0.18:
- it has an iOS/CoreAudio backend,
- so the existing Rust output path can run unchanged.
- (2) Hand decoded PCM to Qt's QAudioSink,
- whose low-latency callback API is CoreAudio-backed on iOS ('only available on platforms that support the callback API:
- Apple's CoreAudio (macOS,
- iOS,
- etc)');
- the callback runs on a soft-realtime audio thread and must not block/allocate.
- True-peak normalization and the peak cache stay in Rust.
- Note the qtaudio_coreaudio plugin must be Q_IMPORT_PLUGIN'd for low-level audio on iOS.
+Two viable native paths,
+neither requiring an AVAudioEngine rewrite.
+(1) Keep cpal 0.18:
+it has an iOS/CoreAudio backend,
+so the existing Rust output path can run unchanged.
+(2) Hand decoded PCM to Qt's QAudioSink,
+whose low-latency callback API is CoreAudio-backed on iOS ('only available on platforms that support the callback API:
+Apple's CoreAudio (macOS,
+iOS,
+etc)');
+the callback runs on a soft-realtime audio thread and must not block/allocate.
+True-peak normalization and the peak cache stay in Rust.
+Note the qtaudio_coreaudio plugin must be Q_IMPORT_PLUGIN'd for low-level audio on iOS.
 
 Rust core reuse:
- reused-via-ffi:
- symphonia + true-peak + peak-cache + queue/session logic remain Rust behind a C ABI;
- cpal's iOS CoreAudio backend can drive output directly,
- or PCM is bridged into QAudioSink's CoreAudio callback.
- AVAudioEngine rewrite is NOT required.
- Caveat:
- the Slint UI is NOT reusable under Qt and must be rebuilt in Qt Quick (QML) or Qt Widgets;
- only the audio/data core is portable.
+reused-via-ffi:
+symphonia + true-peak + peak-cache + queue/session logic remain Rust behind a C ABI;
+cpal's iOS CoreAudio backend can drive output directly,
+or PCM is bridged into QAudioSink's CoreAudio callback.
+AVAudioEngine rewrite is NOT required.
+Caveat:
+the Slint UI is NOT reusable under Qt and must be rebuilt in Qt Quick (QML) or Qt Widgets;
+only the audio/data core is portable.
 
 Source:
  <https://doc.qt.io/qt-6/qaudiosink.html> (QIODevice pull mode + callback low-latency mode;
- iOS CoreAudio);
+iOS CoreAudio);
  <https://wiki.qt.io/QtMultimedia_iOS> (QTPLUGIN += qtaudio_coreaudio for low-level QAudioOutput/QAudioInput on iOS);
- cpal iOS CoreAudio backend per task brief / cpal docs
+cpal iOS CoreAudio backend per task brief / cpal docs
 
 ## Gate probe and toolchain
 
 Minimal app:
- a Qt Quick (or Qt Widgets) iOS app built with qt_add_executable that (a) shows one QML screen
-  to exercise the V4 interpreter,
- (b) links a tiny Rust C-ABI staticlib and calls one extern \"C\" function from C++ to print a string (proves wall 1),
- and (c) opens a QTcpServer on localhost and round-trips one request (proves in-app HTTP).
- On-device signal:
- the app launches and renders on a physical iPhone;
- the QML screen animates (confirming V4 interpreter runs without an execmem kill,
- even if labeled slow);
- console shows the Rust function's return value;
- the localhost request returns 200.
- DEVICE CONSTRAINT:
- the iPhone X gate device maxes at iOS 16.7.
+a Qt Quick (or Qt Widgets) iOS app built with qt_add_executable that (a) shows one QML screen
+to exercise the V4 interpreter,
+(b) links a tiny Rust C-ABI staticlib and calls one extern \"C\" function from C++ to print a string (proves wall 1),
+and (c) opens a QTcpServer on localhost and round-trips one request (proves in-app HTTP).
+On-device signal:
+the app launches and renders on a physical iPhone;
+the QML screen animates (confirming V4 interpreter runs without an execmem kill,
+even if labeled slow);
+console shows the Rust function's return value;
+the localhost request returns 200.
+DEVICE CONSTRAINT:
+the iPhone X gate device maxes at iOS 16.7.
 x (A11 chip,
- never gets iOS 17),
- but Qt 6.11 sets minimum deployment to iOS 17 and warns lowering it crashes at runtime,
- so a Qt 6.11 binary will NOT install on the iPhone X.
- Resolution:
- either gate on an iOS 17+ device,
- or pin Qt 6.5 LTS (supports iOS 14+) to test on the iPhone X.
- Without that adjustment the gate cannot run on the assigned device.
+never gets iOS 17),
+but Qt 6.11 sets minimum deployment to iOS 17 and warns lowering it crashes at runtime,
+so a Qt 6.11 binary will NOT install on the iPhone X.
+Resolution:
+either gate on an iOS 17+ device,
+or pin Qt 6.5 LTS (supports iOS 14+) to test on the iPhone X.
+Without that adjustment the gate cannot run on the assigned device.
 
 Toolchain:
- macOS with Xcode + iOS SDK and a valid signing identity/provisioning profile.
- Qt for iOS prebuilt static libraries installed via the Qt online installer (qt-unified).
- For the iPhone X gate device pin Qt 6.5 LTS (iOS 14+);
- for current/iOS-17 devices use Qt 6.11 (iOS 17+).
- CMake (qt_add_executable / qt-cmake) or qmake to generate the .
+macOS with Xcode + iOS SDK and a valid signing identity/provisioning profile.
+Qt for iOS prebuilt static libraries installed via the Qt online installer (qt-unified).
+For the iPhone X gate device pin Qt 6.5 LTS (iOS 14+);
+for current/iOS-17 devices use Qt 6.11 (iOS 17+).
+CMake (qt_add_executable / qt-cmake) or qmake to generate the .
 xcodeproj.
- Rust:
- rustup target add aarch64-apple-ios (and x86_64/arm64 sim) to build the kopia/symphonia staticlib;
- or Go with gomobile for a kopia c-archive xcframework.
- cargo-lipo/xcframework tooling to package the Rust lib.
+Rust:
+rustup target add aarch64-apple-ios (and x86_64/arm64 sim) to build the kopia/symphonia staticlib;
+or Go with gomobile for a kopia c-archive xcframework.
+cargo-lipo/xcframework tooling to package the Rust lib.
 
 ## Supporting-stack vets this framework drags in
 

@@ -1,10 +1,8 @@
 //! The per-track measurement record and the JSONL corpus loader.
 //!
 //! Each line of the corpus file is one track measured by the shared meter:
-//!  the full
-//! true peak and the per-second bin peaks.
-//!  The bins let any window policy be simulated
-//! by re-slicing,
+//!  the full true peak and the per-second bin peaks.
+//!  The bins let any window policy be simulated by re-slicing,
 //!  so the parameter search never re-decodes audio.
 
 /// Imports the safe-provenance path set.
@@ -12,7 +10,10 @@ use std::collections::HashSet;
 /// Imports the line-by-line file reader pieces.
 use std::fs::File;
 /// Imports buffered reading so a multi-megabyte corpus streams instead of loading whole.
-use std::io::{BufRead, BufReader};
+use std::io::{
+    BufRead,
+    BufReader,
+};
 /// Imports the borrowed path type for the corpus location.
 use std::path::Path;
 
@@ -25,8 +26,7 @@ use serde::Deserialize;
 ///  identity,
 ///  shape,
 ///  the full true peak,
-///  and the per-second
-/// Catmull-Rom bin peaks (all linear amplitudes from the shared meter).
+///  and the per-second Catmull-Rom bin peaks (all linear amplitudes from the shared meter).
 #[derive(Clone, Debug, Deserialize)]
 pub struct Track {
     /// Absolute path,
@@ -43,8 +43,7 @@ pub struct Track {
     pub full_peak: f32,
     /// Seconds covered by each bin;
     ///  the fine collector emits a tenth,
-    ///  the older corpus a
-    /// whole second,
+    ///  the older corpus a whole second,
     ///  so this defaults to one for corpora that predate the field.
     #[serde(default = "one_second")]
     pub bin_seconds: f64,
@@ -55,7 +54,7 @@ pub struct Track {
 
 /// The default bin resolution for corpora that predate the `bin_seconds` field.
 fn one_second() -> f64 {
-    return 1.0
+    return 1.0;
 }
 
 /// Read a JSONL corpus file into one `Track` per non-empty line.
@@ -65,8 +64,7 @@ fn one_second() -> f64 {
 ///  streams lines,
 ///  and parses each into a `Track`.
 ///  Why:
-///  the search
-/// needs every track in memory once,
+///  the search needs every track in memory once,
 ///  but the file is too large to read as one string.
 pub fn load_tracks(path: &Path) -> Result<Vec<Track>> {
     // Open the corpus file; a missing file is a hard error the caller surfaces.
@@ -82,7 +80,7 @@ pub fn load_tracks(path: &Path) -> Result<Vec<Track>> {
         let track: Track = serde_json::from_str(&text)?;
         tracks.push(track);
     }
-    return Ok(tracks)
+    return Ok(tracks);
 }
 
 /// One provenance metadata row:
@@ -104,11 +102,9 @@ struct MetaRow {
 ///
 /// What:
 ///  a path is "safe" when it is lossless or carries a yt-dlp provenance tag,
-///  since
-/// the corpus never has a violator in either class.
+///  since the corpus never has a violator in either class.
 ///  Why:
-///  the policy can apply a smaller
-/// margin to safe provenance,
+///  the policy can apply a smaller margin to safe provenance,
 ///  lowering the average too-quiet error.
 pub fn load_safe_paths(path: &Path) -> Result<HashSet<String>> {
     // Read each metadata row and keep the safe paths.
@@ -125,5 +121,5 @@ pub fn load_safe_paths(path: &Path) -> Result<HashSet<String>> {
             safe.insert(row.path);
         }
     }
-    return Ok(safe)
+    return Ok(safe);
 }

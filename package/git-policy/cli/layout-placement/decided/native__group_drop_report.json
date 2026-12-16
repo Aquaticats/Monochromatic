@@ -1,0 +1,14 @@
+{
+  "native/group_drop_report/group_drop_probe.rs": {
+    "crate": "cli",
+    "folder": "the_account_companion_of_the_zfs_add",
+    "file": "group_drop_probe",
+    "why": "One probe of this host's account companion group drop, the child that makes the companion's own first two calls, so it joins the folder of the companion whose check it measures."
+  },
+  "native/group_drop_report/group_drop_report_line.rs": {
+    "crate": "cli",
+    "folder": "the_account_companion_of_the_zfs_add",
+    "file": "group_drop_report_line",
+    "why": "The report doctor prints about the account companion's group drop and what a person can do about it, so it joins the folder of the companion whose check it reports."
+  }
+}

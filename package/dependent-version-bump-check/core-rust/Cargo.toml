@@ -1,0 +1,42 @@
+[package]
+name = "monochromatic-dependent-version-bump-check"
+version = "0.1.0"
+authors = ["Aquaticat"]
+categories = ["development-tools"]
+documentation = "https://docs.rs/monochromatic-dependent-version-bump-check"
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/dependent-version-bump-check/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["version", "workspace", "monorepo", "release", "planning"]
+license = "LGPL-3.0-or-later"
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Plans a version bump for every package that depends on a package whose version was raised."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_dependent_version_bump_check"
+path = "src/lib.rs"
+
+[dependencies]
+# Reads a package manifest's exact bytes into a tree that keeps every key and value, which the planner needs to
+# rewrite one version without touching the rest of the file.
+monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3" }
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

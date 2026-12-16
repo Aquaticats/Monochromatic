@@ -173,8 +173,7 @@ Deleting the TypeScript package breaks that invocation regardless of JSON compat
 Simply changing it to a PATH lookup is not demonstrated to work in that sandbox.
 
 Smallest fix:
-add the IDE launcher and `package/ide/app/bin/inspect-language-toolchain.ts`
-to the mandatory cutover consumers.
+add the IDE launcher and `package/ide/app/bin/inspect-language-toolchain.ts` to the mandatory cutover consumers.
 Resolve an available shadow executable,
 preserve the sandbox's read-only behavior,
 and test the actual sandbox invocation.
@@ -211,7 +210,7 @@ The job must fail before any preparation step repairs that output.
 > npm and PyPI tools:
 > `mpm outdated --output-format json`.
 
-`doc/decision/mpm-toolchain-adoption.md` requires:
+`doc/decision/chromapm-adoption.md` requires:
 
 > `toolchain:update` follows the registry's `latest` dist-tag,
 > so a publisher rollback can move a tool down in the update diff
@@ -306,8 +305,7 @@ permission enforcement,
 license selection,
 or pruning of obsolete license outputs.
 Fan-out alone supplies none of those semantics.
-The catalog section similarly assigns “parsing and rendering” without explicitly carrying
-the required adoption,
+The catalog section similarly assigns “parsing and rendering” without explicitly carrying the required adoption,
 pruning,
 internal-version rewriting,
 and conflict behavior.

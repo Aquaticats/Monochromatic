@@ -380,7 +380,7 @@ function isSandboxMiseCacheNoise(line: string,): boolean {
    
    @example
    ```ts
-   maybeSkipBracket(0); // 8 for '[INFO] mise ...'
+   maybeSkipBracket(0); // 7 for '[INFO] mise ...'
    ```
    */
   function maybeSkipBracket(idx: number,): number {

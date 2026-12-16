@@ -81,8 +81,7 @@ so a `METERS` line is printed after a read that finished,
 never from the cache.
 The `METERS` line at line 12568 of the pass log,
 22:20:54.193 UTC,
-follows the line
-`stream quotas: completed, elapsed 232ms ... 420 raw chars` of 22:20:53.109 UTC (line 12561),
+follows the line `stream quotas: completed, elapsed 232ms ... 420 raw chars` of 22:20:53.109 UTC (line 12561),
 a body the old reader parsed,
 and it reads `synthetic=wet syntheticWeekly=34.31539395918367%`.
 No further `METERS` or `stream quotas` line appears before line 12620,
@@ -220,12 +219,10 @@ Bodies that read cleanly:
 - a block carrying `nextRegenPercent` of any type,
   which is ignored,
 - both names present with the same `percentRemaining` and a different `nextRegenAt` (two instants,
-  or an instant and a
-  value that is none):
+  or an instant and a value that is none):
   the window keeps `percentRemaining`,
   carries no `nextRegenAt`,
-  the meter prints
-  `syntheticWeeklyReturn=unreadable` for a spent block,
+  the meter prints `syntheticWeeklyReturn=unreadable` for a spent block,
   and one warning names both blocks and the field
   (`Synthetic /quotas weeklyTokenLimit and planWeeklyLimit agree on percentRemaining and differ in nextRegenAt;
   the return reads unreadable`),
@@ -265,8 +262,7 @@ The reader takes both names (`weeklyWindowFromBody`,
 ```
 
 It carries `nextRegenAt` only as an instant in `weeklyWindowOf` (`synthetic-quota.ts:545`),
-and otherwise warns and
-keeps the window without it:
+and otherwise warns and keeps the window without it:
 
 ```ts
   if (((typeof nextRegenAt) === 'string') && isIsoStampText({ text: nextRegenAt, },))

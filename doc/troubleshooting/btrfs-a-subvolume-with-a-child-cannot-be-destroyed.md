@@ -103,8 +103,7 @@ which is why the renamed directory kept every file.
 
 `rmdir(2)` cannot help either:
 `btrfs_rmdir` returns `ENOTEMPTY` for a directory that still holds entries,
-and hands a subvolume root to
-`btrfs_delete_subvolume`,
+and hands a subvolume root to `btrfs_delete_subvolume`,
 which makes the same check
 ([`fs/btrfs/inode.c:4902-4919`](https://github.com/torvalds/linux/blob/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/fs/btrfs/inode.c#L4902-L4919)):
 
@@ -164,8 +163,8 @@ route already pays (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`).
 
 ### The wrapper's own snapshot ahead inside the registration, 2026-11-11
 
-A registration is emptied after the destroy, so a nested volume inside
-`<admin>` strands the removal in the opposite order:
+A registration is emptied after the destroy,
+so a nested volume inside `<admin>` strands the removal in the opposite order:
 the worktree's files go
 and the registration stays.
 The wrapper's own pool of snapshots ahead lives there
@@ -194,8 +193,7 @@ nested subvolume ...). Run `git worktree prune` for the repository.
 The person finished it with `btrfs subvolume delete` on that member and `git worktree prune`.
 Nothing was lost,
 but a leftover the wrapper made had become a person's job,
-and `git worktree prune`
-reached the member only because this mount allows `rmdir` of an empty subvolume
+and `git worktree prune` reached the member only because this mount allows `rmdir` of an empty subvolume
 (`user_subvol_rm_allowed`):
 without the option the pruned registration would have kept it.
 
@@ -203,16 +201,23 @@ The three rules that came out of it
 (`src/native/worktree/worktree_removal_clears_the_ahead_pool.rs`,
 `src/native/worktree/worktree_remove_reports.rs`):
 
-- Ownership is what the wrapper wrote inside a registration: the pool a fill reads
-  (`<admin>/monochromatic-git-policy-cli/ahead`), and a pool a clear renamed to `removing-<identity>` and a
-  kill left, where the prefix is the clear's own and the body is an identity shape the wrapper makes.
-  Nothing else in that Git directory is taken, so a subvolume somebody else put beside them is not either.
-  The data folder around them stays, because it also holds what a person reads: the push-failure notices,
-  the files a pull kept out of the way, and the service's work queue.
+- Ownership is what the wrapper wrote inside a registration:
+  the pool a fill reads
+  (`<admin>/monochromatic-git-policy-cli/ahead`),
+  and a pool a clear renamed to `removing-<identity>` and a kill left,
+  where the prefix is the clear's own and the body is an identity shape the wrapper makes.
+  Nothing else in that Git directory is taken,
+  so a subvolume somebody else put beside them is not either.
+  The data folder around them stays,
+  because it also holds what a person reads:
+  the push-failure notices,
+  the files a pull kept out of the way,
+  and the service's work queue.
 - A clear renames a pool to that name before it deletes a member,
   so a command killed in the middle of a clear leaves a pool the next removal takes rather than refusing its
   own leftover.
-- The registration is proved before the destroy, with the walk above,
+- The registration is proved before the destroy,
+  with the walk above,
   so a volume the wrapper did not make is named while the worktree and every file of it are still there,
   instead of leaving the files gone and a notice on every later command.
   The one folder this program keeps in a registration is left out of that proof,
@@ -291,14 +296,12 @@ The catalogs:
 
 - `btrfs subvolume list -o <subvolume>` as an unprivileged user:
   `EPERM` before the search starts,
-  for `-o` and for the
-  plain form alike.
+  for `-o` and for the plain form alike.
 - `rmdir` of the parent:
   `ENOTEMPTY`,
   and on a mount without `user_subvol_rm_allowed` it would be `EPERM` at the child.
 - `rm --recursive` of the parent:
-  exits 0 only because this mount lets an unprivileged `rmdir` of an empty subvolume
-  through,
+  exits 0 only because this mount lets an unprivileged `rmdir` of an empty subvolume through,
   and it unlinks the files of the inner subvolume before it gets there.
 - Deciding it from the parent's stat data:
   a subvolume's children are recorded in the root tree,
@@ -323,8 +326,7 @@ the refusal is the kernel's design and this repository's command is the thing th
 3. Does upstream support the use case?
    The use case is a person's nested worktree,
    not a kernel call,
-   and the kernel's own answer (`ENOTEMPTY`) is the correct
-   one for it.
+   and the kernel's own answer (`ENOTEMPTY`) is the correct one for it.
 4. Would upstream welcome a contribution?
    Not applicable,
    because there is nothing to contribute.

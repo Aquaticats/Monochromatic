@@ -241,8 +241,7 @@ so broad reachability would suppress findings on unproved values.
 ### Upstream filing decision
 
 1.  **Is it really upstream's fault?**
-     No. Oxlint and TypeScript do not define this repository's ownership marker or
-    effect semantics.
+     No. Oxlint and TypeScript do not define this repository's ownership marker or effect semantics.
 2.  **Can upstream fix it?**
      Not without adopting project-specific provenance and contract rules.
 3.  **Are they supporting this use case?**
@@ -279,15 +278,13 @@ and foreign-ownership topics found no applicable entry.
 
 ## Traversal-narrowing era changes (2026-07-15)
 
-The rule contract changed with
-[the traversal-narrowing refactor](../planning/prefer-readonly-traversal-narrowing.md):
+The rule contract changed with [the traversal-narrowing refactor](../planning/prefer-readonly-traversal-narrowing.md):
 
 - traversal of statically plain data is no longer a caller-observable effect,
   so hook-class findings on TOML-like and JSON-like values disappear;
 - workspace package calls analyze live repository source;
   the workspace effect catalog and its commit-plus-sha evidence are gone;
-- a boundary function's complete `@mutates` contract absorbs the
-  uncertainty for its callers;
+- a boundary function's complete `@mutates` contract absorbs the uncertainty for its callers;
   transitive callers no longer add their own contracts;
 - a `ForeignBorrowed` marker whose underlying type is already deeply
   readonly is reported as inert with a removal instruction.

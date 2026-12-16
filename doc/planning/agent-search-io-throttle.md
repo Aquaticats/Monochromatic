@@ -65,19 +65,16 @@ A throwaway user unit read a 64 MiB file placed on `/var/home`.
   The cap works for buffered reads,
   the pattern `rg` uses.
 - The same cap on a direct read (`dd iflag=direct`) did not slow the read (154 MB/s),
-  and the unit's `io.stat`
-  charged only about 2 MB to `259:0`.
+  and the unit's `io.stat` charged only about 2 MB to `259:0`.
   One run,
   unexplained;
   direct I/O is not the `rg` access pattern.
 
 Cold reads of many small files (the `rg` pattern) on `/var/home` while other sessions were running builds:
 2,000 files of 4 KiB took 19.31 seconds uncapped (about 100 files per second),
-and a later run of 400 files took
-20.44 seconds (about 20 files per second).
+and a later run of 400 files took 20.44 seconds (about 20 files per second).
 An IOPS cap above that delivered rate shows nothing,
-so the cap value must
-sit below the rate the disk delivers under load;
+so the cap value must sit below the rate the disk delivers under load;
 the capped arm of this probe was never completed.
 
 Kernel documentation says `io.max` limits are enforced by blk-throttle on all devices (docs.kernel.org/admin-guide/cgroup-v2.html),
@@ -108,26 +105,22 @@ two runs per arm:
   heavy took 7.99 seconds.
 
 The weight arms moved in the expected direction (weight 1 below weight 100 in both pairs),
-so the probe has a working
-positive control,
+so the probe has a working positive control,
 but the disk was not saturated:
 the heavy reader finished 600 files in under 2 seconds,
 unlike the 20 to 100 files per second measured earlier under load.
-The test therefore shows `io.weight` is honored under
-BFQ and says nothing yet about relief during a real stall.
+The test therefore shows `io.weight` is honored under BFQ and says nothing yet about relief during a real stall.
 The idle class did not protect the light reader in the one run.
 
 ### Persistence
 
 The user approved persisting BFQ.
-`/etc/udev/rules.d/61-nvme-bfq.rules` sets `queue/scheduler` to `bfq` for `nvme0n1`
-on `add|change`;
+`/etc/udev/rules.d/61-nvme-bfq.rules` sets `queue/scheduler` to `bfq` for `nvme0n1` on `add|change`;
 it sorts after Fedora's `/usr/lib/udev/rules.d/60-schedulers.rules`,
 which sets `kyber` for NVMe.
 Positive control:
 after resetting the scheduler to `kyber`,
-`udevadm trigger --action=change --name-match=/dev/nvme0n1`
-restored `bfq`,
+`udevadm trigger --action=change --name-match=/dev/nvme0n1` restored `bfq`,
 and `sda` stayed on `kyber`.
 The boot-time `add` event was not exercised (no reboot).
 To revert,
@@ -142,8 +135,7 @@ and re-applies the limit on every pass because Claude Code recreates it each boo
 Each running `claude` TUI sits in its own `app.slice/app-ghostty-surface-transient-<n>.scope`,
 so any terminal-launched tool (other agent harnesses under `package/pi-plugin` and `package/dsh-plugin`,
 builds,
-the user's
-own commands) lands in the same kind of scope.
+the user's own commands) lands in the same kind of scope.
 A cgroup name cannot tell an agent from the user's own terminal work.
 Any mechanism must therefore key on something harness-neutral:
 a dedicated slice that launchers opt into,
@@ -159,8 +151,7 @@ so its cgroup placement is unobserved.
   `zzprobe-test.scope` an `io.weight` of 7,
   while the control `zzother-test.scope` kept 100.
   This was verified with `systemd-run --scope`;
-  scopes that Ghostty creates (`app-ghostty-surface-transient-<n>.scope`)
-  were not exercised,
+  scopes that Ghostty creates (`app-ghostty-surface-transient-<n>.scope`) were not exercised,
   so a prefix drop-in for them is untested.
   The drop-in directory was removed afterwards.
 - Shadowing `rg`,
@@ -172,8 +163,7 @@ so its cgroup placement is unobserved.
   so there is precedent.
   The shadow reaches only shells where the mise environment is active.
   In Claude Code shells,
-  `grep` and `find`
-  are shell functions that run Claude's embedded `ugrep` and `bfs` (with `--hidden`),
+  `grep` and `find` are shell functions that run Claude's embedded `ugrep` and `bfs` (with `--hidden`),
   and functions win over `PATH`,
   so a `PATH` shadow never sees them;
   `rg` is not a function,
@@ -207,8 +197,7 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
   libnvme defines it as "the maximum number of commands that the controller processes at one time"
   ([mankier.com/2/nvme_id_ctrl](https://www.mankier.com/2/nvme_id_ctrl)).
   Read literally,
-  the controller works on
-  four commands at once whatever queue depth the host submits;
+  the controller works on four commands at once whatever queue depth the host submits;
   this is not yet measured,
   and an independent review of this chip was not found
   (the roadmap listing at [anandtech.com/show/21441](https://anandtech.com/show/21441) leaves 4K random IOPS blank).
@@ -250,8 +239,7 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
 
 - APST on versus off could not be run.
   The probe's `nvme set-feature` call returned "Permission denied",
-  and the auto-mode
-  classifier refused a direct `set-feature` write ("Modify Shared Resources").
+  and the auto-mode classifier refused a direct `set-feature` write ("Modify Shared Resources").
   The drive's APST table was never changed
   (the restore check compared identical to the original).
 - First-read latency after an idle gap,
@@ -275,13 +263,11 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
   is not the problem.
   That was wrong.
   The probe file had been written seconds before it was read,
-  so those reads were
-  most likely served from the drive's or the host's cache;
+  so those reads were most likely served from the drive's or the host's cache;
   they say nothing about cold data.
 - Cold single 4 KiB direct reads on the raw partition `nvme0n1p6` (881 GiB,
   `sudo dd iflag=direct`,
-  200 reads per
-  category,
+  200 reads per category,
   alternating).
   Two runs under different measured load:
   - Heavy load,
@@ -308,14 +294,11 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
     but the mechanism is not proven;
     other explanations are first-touch reads of cold flash pages.
 - Kernel counters from `/proc/diskstats` in six 5-second windows while load varied:
-  at 3 reads per second `nvme0n1`
-  showed 0.50 ms average read wait;
+  at 3 reads per second `nvme0n1` showed 0.50 ms average read wait;
   at 26 reads per second 1.05 ms;
   at 174 reads per second 1.31 ms,
-  while the LUKS
-  mapping `dm-1` above it showed 0.85 ms,
-  1.82 ms and 3.15 ms. dm-crypt and the layers above add roughly 1.5 to 2 ms
-  at moderate load,
+  while the LUKS mapping `dm-1` above it showed 0.85 ms,
+  1.82 ms and 3.15 ms. dm-crypt and the layers above add roughly 1.5 to 2 ms at moderate load,
   so the encryption layer is a measurable second cost.
 - Why APST cannot be switched with `nvme set-feature`:
   `nvme_admin_cmd_allowed()` in the kernel's
@@ -330,12 +313,10 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
   The driver's own control is `nvme_set_latency_tolerance()` behind the PM QoS file `pm_qos_latency_tolerance_us`;
   that route was not exercised.
   APST also could not matter during agent bursts here,
-  because the other sessions kept
-  the drive busy far below the 100 ms idle that starts a power-state transition.
+  because the other sessions kept the drive busy far below the 100 ms idle that starts a power-state transition.
 
 - APST toggled through the driver's own PM QoS file (`/sys/class/nvme/nvme0/power/pm_qos_latency_tolerance_us`,
-  initial
-  value 100000,
+  initial value 100000,
   equal to the module default).
   Writing `0` made the drive report `APSTE=Disabled` with no idle-timer entries
   (`nvme get-feature` 0x0c);
@@ -351,37 +332,29 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
   medians 0.22 to 0.31 ms in every arm and gap,
   maximum 2.18 ms. The 500 ms gaps were nearly idle (0 to 33 other reads) and showed no 10 ms penalty with APST enabled,
   so the 100 ms transition to the 10 ms-exit state costs nothing measurable here.
-  The 3000 ms gaps were busy (174 to 14,320
-  other reads),
+  The 3000 ms gaps were busy (174 to 14,320 other reads),
   so the 2000 ms transition to the 60 ms-exit state was not exercised and remains untested.
   An earlier run of the same comparison through a file on `/var/home` read 0.02 to 0.04 ms and is discarded:
-  it had no
-  evidence the reads reached the drive and ran about seven times faster than the raw reads,
+  it had no evidence the reads reached the drive and ran about seven times faster than the raw reads,
   so they were likely cache hits.
 - `cryptsetup refresh` on an active mapping updates it without unmounting;
-  flags set without `--persistent` are not stored in
-  the LUKS2 header (`cryptsetup-refresh(8)`),
+  flags set without `--persistent` are not stored in the LUKS2 header (`cryptsetup-refresh(8)`),
   and refreshing with no optional flags restores defaults,
-  so a refresh must repeat
-  `--allow-discards`,
+  so a refresh must repeat `--allow-discards`,
   which the live table currently has,
   or TRIM passthrough would be dropped.
 
 - Baseline for the dm-crypt workqueue trial,
   before any change:
   single cold 4 KiB direct reads,
-  100 spread and 100 in a
-  64 MiB window per device,
+  100 spread and 100 in a 64 MiB window per device,
   raw `nvme0n1p6` and the LUKS mapping `dm-1` interleaved twice,
-  other processes at 35 to 117
-  reads per second.
+  other processes at 35 to 117 reads per second.
   Medians,
   spread then window:
   raw 0.305 / 0.228 ms and 1.173 / 0.231 ms;
-  `dm-1` 1.160 / 0.238 ms and
-  0.936 / 0.253 ms. The raw spread median itself moved from 0.305 to 1.173 ms between runs,
-  so a single-read probe
-  at this load cannot resolve a dm-crypt effect;
+  `dm-1` 1.160 / 0.238 ms and 0.936 / 0.253 ms. The raw spread median itself moved from 0.305 to 1.173 ms between runs,
+  so a single-read probe at this load cannot resolve a dm-crypt effect;
   p99 spikes of 100 to 212 ms hit both devices alike.
   A fair test of the workqueue flags needs concurrent reads,
   which is synthetic load and needs an explicit waiver.
@@ -389,8 +362,7 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
 - dm-crypt workqueue trial,
   user ran `cryptsetup refresh luks-a968fc93-... --allow-discards --perf-no_read_workqueue
   --perf-no_write_workqueue` (no `--persistent`);
-  `dmsetup table` then showed `3 allow_discards no_read_workqueue
-  no_write_workqueue`.
+  `dmsetup table` then showed `3 allow_discards no_read_workqueue no_write_workqueue`.
   Same interleaved probe,
   other processes at 52 to 121 reads per second.
   Medians,
@@ -398,10 +370,8 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
   raw 1.406 / 0.658 ms and 1.145 / 0.232 ms;
   `dm-1` 1.174 / 0.265 ms and 1.152 / 0.245 ms. Against the baseline
   (`dm-1` 1.160 / 0.238 ms and 0.936 / 0.253 ms) there is no change beyond run-to-run spread.
-  This is a null result from
-  a single-read probe that could not resolve a difference to begin with,
-  not evidence that the flags do nothing under
-  concurrent reads.
+  This is a null result from a single-read probe that could not resolve a difference to begin with,
+  not evidence that the flags do nothing under concurrent reads.
 
 - dm-crypt workqueue trial with a real job:
   `mise run //:lint:oxlint` over the whole repository (8,176 files,
@@ -441,20 +411,16 @@ Read-only probe of `/dev/nvme0` on 2026-10-29 (`nvme id-ctrl`,
     12.84 ms.
   - The wall-time ranges overlap fully (78.6 to 108.6 s against 80.6 to 102.5 s);
     means 98.2 s against 93.8 s.
-    The
-    workqueue bypass has no effect this measurement can resolve,
+    The workqueue bypass has no effect this measurement can resolve,
     so the live mapping was returned to its defaults.
   - One whole-repo lint issues about 53,000 to 116,000 reads on `nvme0n1` (1.4 to 4.0 GiB) in 80 to 110 seconds,
-    roughly 800 to
-    1,100 reads per second from a single job,
+    roughly 800 to 1,100 reads per second from a single job,
     which is the load level at which other readers saw 8 ms median cold-read waits.
   - `dm-1` read wait is about twice `nvme0n1`'s in calmer runs in both arms,
-    so the extra wait above the drive is not the
-    dm-crypt workqueue.
+    so the extra wait above the drive is not the dm-crypt workqueue.
 
 Implication for the I/O limit:
-a broad search by an agent produces exactly the spread-out cold-read pattern that is
-slowest on this drive,
+a broad search by an agent produces exactly the spread-out cold-read pattern that is slowest on this drive,
 and concurrent readers multiply the wait for everyone,
 so bounding the agents' read rate
 (the bandwidth cap on `/dev/nvme0n1` is shown to work) addresses the actual bottleneck.
@@ -489,8 +455,7 @@ the cgroup cap would need to cover the commit gate too.
 
 Both halves of layer one are live:
 the Ghostty terminal scopes carry `IOWeight=10`,
-and the watcher sets `claude-code-bash`
-to `io.weight` `default 10` (commit `401b01cbe3`).
+and the watcher sets `claude-code-bash` to `io.weight` `default 10` (commit `401b01cbe3`).
 The end-to-end check ran the real `//:lint:oxlint` job from
 the weight-10 cgroup or from a weight-100 unit while a light reader (60 cold 4 KiB files,
 in a default-weight scope) was timed,
@@ -518,8 +483,7 @@ but the check does not show that it protects a light reader.
 
 `package/search-shadow/cli`,
 crate `monochromatic-search-shadow` (0.1.1 published;
-the source on `main` is the many-tool
-version,
+the source on `main` is the many-tool version,
 not yet released),
 binary `search-shadow` (Rust,
 `clap` builder API).
@@ -540,15 +504,17 @@ Started under one of seventeen names (`rg`;
 `ncdu`,
 `tokei`,
 `cloc`) it lowers its own disk priority with `ioprio_set` (best-effort level 7,
-the only
-`unsafe` code,
+the only `unsafe` code,
 in `src/priority.rs`) and replaces itself with the real tool,
 so it adds no process.
-Started as `search-shadow`
-it offers `link DIRECTORY`,
+A run whose standard output is not a terminal is the exception:
+the shadow stays alive as the real tool's parent and caps that output at 8 MiB,
+which is one extra process and one pipe copy per search,
+and the crate's `README.md` section "The output cap" says what it costs,
+what it rests on and what it does not do.
+Started as `search-shadow` it offers `link DIRECTORY`,
 which links a name only when a real tool of that name is on `PATH`,
-and removes a link whose
-real tool is gone.
+and removes a link whose real tool is gone.
 With exit code 2 and an explanation it refuses:
 
 - for `rg`,
@@ -569,33 +535,41 @@ With exit code 2 and an explanation it refuses:
 
 `SEARCH_SHADOW_ALLOW_WIDE=1` allows one deliberate wide walk (not the `rg -r` ban).
 The other tools are throttle-only,
-and `fd`
-is never refused.
+and `fd` is never refused.
 The owner decided on 2026-10-29 that breaking scripts which rely on plain GNU behavior is acceptable.
+
+Note added 2026-12-15T19:19:26-05:00:
+the `0.1.1 published` and `not yet released` release state in the package description records
+the state when that description was written;
+the many-tool version was released as 0.2.0 on 2026-10-29,
+as `Open` under `The search-shadow package` records,
+and `package/search-shadow/cli/Cargo.toml` now declares version `0.2.3-alpha.15`.
 
 Checks:
 `cargo clippy --deny warnings` clean;
-45 nextest tests pass (unit tests for each policy plus process-level tests in
+203 nextest tests pass on 2026-11-30 (`mise run //package/search-shadow/cli:test`,
+unit tests for each policy plus process-level tests in
 which a fake real tool reports `best-effort: prio 7` under the shadow and does not when run alone,
 grep and find refusals,
+the output cap's byte boundary,
+its terminal exception,
+a failed delivery,
+an early-closed pipe and a carried signal,
 and a non-UTF-8 argument passed through byte for byte).
 `mise run //package/search-shadow/cli:test:container` builds a podman
 image holding the real tools this host lacks and checks each shadow against its real tool;
-see "Where each layer stands" for
-its state.
+see "Where each layer stands" for its state.
 
 Publication:
 the dry run passed (20 files,
 38.5 KiB compressed).
-The first real attempt on 2026-10-29 was rejected with
-`403 Forbidden: authentication failed`,
+The first real attempt on 2026-10-29 was rejected with `403 Forbidden: authentication failed`,
 because the stored token in `~/.cargo/credentials.toml` no longer authorizes publishing
 (the same finding as `doc/runbook/publish-crate-first-time.md`),
 and the registry still answered 404 for the crate.
 After the owner created a new token and ran `cargo login`,
 the publish succeeded:
-the registry reports `max_stable_version`
-0.1.0,
+the registry reports `max_stable_version` 0.1.0,
 license `LGPL-3.0-or-later`,
 39,464 bytes.
 A disposable `cargo install --version 0.1.0` from the registry built and ran
@@ -605,11 +579,9 @@ A GitHub Actions trusted publisher was created through
 `cargo-publish.yml`,
 no environment),
 but with the wrong owner:
-the runbook said `Aquaticat` (id 66041952) and the repository's
-owner is `Aquaticats` (id 343218767).
+the runbook said `Aquaticat` (id 66041952) and the repository's owner is `Aquaticats` (id 343218767).
 The error surfaced when the workflow run URL showed `Aquaticats`;
-the first token had
-meanwhile stopped working (`403` on every call),
+the first token had meanwhile stopped working (`403` on every call),
 so the owner made a second token with only the `trusted-publishing` scope,
 and with it the entry was replaced (deleted config 29471,
 created config 29473 with owner `Aquaticats`).
@@ -622,29 +594,23 @@ CI:
 `.github/workflows/cargo-publish.yml` gained `ss-detect`,
 `ss-publish-crate`,
 `ss-release-state`,
-`ss-build-binary` and
-`ss-create-release` (commit `0a53556811`),
+`ss-build-binary` and `ss-create-release` (commit `0a53556811`),
 modeled on the nested-wayland-session jobs:
-a version bump on `main` publishes through
-Trusted Publishing and,
+a version bump on `main` publishes through Trusted Publishing and,
 once the crate's `Cargo.toml` carries `[package.metadata.binstall]`,
-builds two Linux archives and
-creates one immutable release.
+builds two Linux archives and creates one immutable release.
 Version 0.1.1 (commit `7b3d373a07`) carries the metadata and went out through that route:
 run `40863841089` succeeded in every job,
 crates.io lists 0.1.1,
 the release has both archives and the checksums,
-and
-`cargo binstall --dry-run --disable-strategies compile,quick-install` finds the archive.
-The plan entry (commit
-`b8f5581796`) installs it through `mpm`;
+and `cargo binstall --dry-run --disable-strategies compile,quick-install` finds the archive.
+The plan entry (commit `b8f5581796`) installs it through `mpm`;
 see `Activation, as verified`.
 
 ## Activation, as verified
 
 The toolchain plan entry `cargo:monochromatic-search-shadow` (`route: cargo-binstall`,
-Linux only) generated
-an `mpm` override pinning `binstall --no-confirm --version 0.1.1`,
+Linux only) generated an `mpm` override pinning `binstall --no-confirm --version 0.1.1`,
 one line in `mpm.packages.toml`,
 a lock entry,
 and `.cache/search-shadow-bin` as the first `PATH` entry of the generated `mise.toml`.
@@ -668,8 +634,7 @@ Checked through `mise exec` in the repository root:
 The agent's own Bash tool had inherited its `PATH` before the change,
 so only new shells (or `mise exec`) resolve the shadow.
 The toolchain's `cargo-binstall` provider runs `cargo binstall --no-confirm --version X CRATE` with no compile ban,
-so a
-source-only crate installs by compiling (about 9 seconds measured).
+so a source-only crate installs by compiling (about 9 seconds measured).
 The plan entry currently carries one `postinstall.link`
 for `rg` (the schema allows one link per entry),
 and the link directory precedes `.cache/toolchain-bin` in the generated PATH.
@@ -681,21 +646,17 @@ It is implemented (commit `4dc59d9057`):
 `parsePostinstallRun` in `plan.load.guards.ts`,
 `runPostinstallCommands` in `exposure.ts` (the command starts from the worktree
 root with the exposure directory and the toolchain bin directory first on `PATH`;
-a failure lands in the sync failure
-record),
+a failure lands in the sync failure record),
 and a call in `sync.ts` after the exposure rebuild,
 because `sync.ts` runs postinstall links before `rebuildExposure`
 and `search-shadow link` needs the exposure directory on `PATH` to find the locked `rg`.
-The plan entry is version 0.2.0 with
-`run: { sourceBin: 'search-shadow', args: ['link', '.cache/search-shadow-bin'] }`;
-the lock and manifests were regenerated in
-commit `920e76c1db` by the session that owned the other toolchain edits.
+The plan entry is version 0.2.0 with `run: { sourceBin: 'search-shadow', args: ['link', '.cache/search-shadow-bin'] }`;
+the lock and manifests were regenerated in commit `920e76c1db` by the session that owned the other toolchain edits.
 
 Verified on 2026-10-29 with `mise run toolchain:sync` (3 installed,
 59 unchanged,
 0 failed):
-`.cache/search-shadow-bin` holds
-nine links (`du`,
+`.cache/search-shadow-bin` holds nine links (`du`,
 `egrep`,
 `fd`,
 `fgrep`,
@@ -712,40 +673,33 @@ Through `mise exec` in the repository root,
 `rg -rl foo package`,
 `grep -rn foo` and `find . -name x` exit 2 with their explanations;
 `find . -maxdepth 1 -name package` runs;
-`find --version`
-prints GNU findutils 4.10.0.
+`find --version` prints GNU findutils 4.10.0.
 The two new runner tests in `providers.unit.matrix.test.ts` first could not run,
-because the
-container task `test:container:toolchain` failed on `chmod -R a+rX .../package/module`,
+because the container task `test:container:toolchain` failed on `chmod -R a+rX .../package/module`,
 a path the category rename removed;
 commit `37ea4d8fec` fixed that,
 and the session that owns the toolchain files reported (second hand,
-quoting the result
-lines) that both cells,
+quoting the result lines) that both cells,
 ubuntu root and ubuntu user,
 passed the `postinstall command` suite ("2 cells passed").
 The sync also installed `monochromatic-lint` 0.4.0 and `monochromatic-git-policy-cli` 0.2.13,
-because a third session's
-version bumps were in the working tree when it ran.
+because a third session's version bumps were in the working tree when it ran.
 
 ## Git wrapper UX review
 
 Probed on 2026-10-29 with read-only and dry-run commands;
 the owner is improving the wrapper in another session,
-so these
-are inputs to that work and nothing here was changed.
+so these are inputs to that work and nothing here was changed.
 
 - Latency:
   the wrapper adds about 2 to 6 ms per call over `/usr/bin/git` (`status` of one path 12 to 13 ms against 9 to 15 ms;
   `log` 5 to 7 ms against 3 ms;
   `commit --dry-run` with a pathspec 104 to 106 ms against 102 to 106 ms).
-  A 5.4 s first `status`
-  followed a page-cache drop and is git's own cold cost.
+  A 5.4 s first `status` followed a page-cache drop and is git's own cold cost.
   Real commits took minutes under load:
   the process list showed
   the shadow-repository `git commit` in uninterruptible disk wait with a `git-lfs filter-process` child,
-  one having read
-  340 MB after 16 seconds.
+  one having read 340 MB after 16 seconds.
 - Rejections are one JSON object on stderr (688 bytes for `add -A`,
   450 for a pathspec-less commit).
   The wording is good:
@@ -755,29 +709,24 @@ are inputs to that work and nothing here was changed.
   a hint.
   Problems:
   it is machine format for a human or agent reader,
-  with
-  `schemaVersion`,
+  with `schemaVersion`,
   `sequence`,
   `trigger` and `policyId` ahead of the sentence;
-  the two shapes differ (`type: finding` carries
-  `policyId`,
+  the two shapes differ (`type: finding` carries `policyId`,
   `severity`,
   `hint` and `fix`,
   while `type: core-finding` carries `coreId` and none of those,
-  so the commit-only
-  rejection has no hint);
+  so the commit-only rejection has no hint);
   the exit code is 1,
   the same as git's own generic failure;
-  and the commit-only example
-  `git commit -m <msg> <path>` uses short flags and omits `--`,
+  and the commit-only example `git commit -m <msg> <path>` uses short flags and omits `--`,
   against the repository's long-flag rule.
 - Silence:
   a commit that takes minutes prints nothing,
   which looked like a hang and led to two identical `git commit` processes
   from this session while the first was pending;
   three shadow commits ran at once,
-  and the wrapper gave no notice that
-  an identical commit was already in progress.
+  and the wrapper gave no notice that an identical commit was already in progress.
 - Not measured:
   `git commit --help` took 7.7 s through the wrapper,
   and was not compared with the real binary.
@@ -787,42 +736,35 @@ are inputs to that work and nothing here was changed.
 The earlier ranking of four alternatives is superseded:
 the owner decided the layers are complementary,
 not exclusive,
-and
-required a harness-neutral result.
+and required a harness-neutral result.
 
 Delivered and verified:
 
 - BFQ on `nvme0n1`,
   persistent through `/etc/udev/rules.d/61-nvme-bfq.rules` (the boot-time event is untested).
 - `IOWeight=10` on Ghostty terminal scopes (drop-in) and `io.weight` 10 on `claude-code-bash` (watcher).
-  The end-to-end
-  check did not show that the weight protects a light reader.
+  The end-to-end check did not show that the weight protects a light reader.
 - The `rg` shadow,
   installed through `mpm` and first on `PATH`,
-  running `rg` at best-effort level 7 and refusing `-r` and
-  unbounded hidden walks.
+  running `rg` at best-effort level 7 and refusing `-r` and unbounded hidden walks.
   `AGENTS.md` rules `RT1` and `RGT` now describe it.
 
 Ruled out:
 the dm-crypt workqueue flags (no effect on the whole-repo lint) and APST (no measurable latency effect;
-the
-kernel refuses userspace Set Features on it).
+the kernel refuses userspace Set Features on it).
 
 Open:
 
 - Read caps on `/dev/nvme0n1`:
   the bandwidth cap throttles cold buffered reads,
-  the IOPS cap was never verified at a value
-  below the delivered rate,
+  the IOPS cap was never verified at a value below the delivered rate,
   and nothing applies either to the agents yet.
   A cap on `/dev/dm-1` is silently dropped.
 - The many-tool shadows:
   released as 0.2.0 on 2026-10-29 (crates.io lists it;
-  release `monochromatic-search-shadow-v0.2.0`
-  holds the x86_64 and aarch64 archives and the checksums;
+  release `monochromatic-search-shadow-v0.2.0` holds the x86_64 and aarch64 archives and the checksums;
   CI run 40871385671).
-  `mise run //package/search-shadow/cli:test:container`
-  passes every check against the real ripgrep,
+  `mise run //package/search-shadow/cli:test:container` passes every check against the real ripgrep,
   grep,
   find,
   ugrep,
@@ -836,14 +778,11 @@ Open:
   tokei and cloc in podman
   (121 s on a warm dnf cache;
   the first build took 814 s because the Fedora mirror delivered about 60 KiB/s,
-  so the
-  `Containerfile` disables the unused openh264 repository and keeps the dnf cache between builds).
-  The test found one real
-  defect,
+  so the `Containerfile` disables the unused openh264 repository and keeps the dnf cache between builds).
+  The test found one real defect,
   fixed before the release:
   `find --version` with a wide working directory was refused.
-  The `postinstall.run`
-  step and the plan entry at 0.2.0 are in place and verified (see "Activation,
+  The `postinstall.run` step and the plan entry at 0.2.0 are in place and verified (see "Activation,
   as verified").
   In Claude Code shells `grep`
   and `find` are shell functions running Claude's embedded `ugrep` and `bfs`,
@@ -853,21 +792,18 @@ Open:
   `native-binary-*` directories of about 95 MB and `monochromatic-lint-stub-cargo-*` of 5 MB left by test runs of other
   sessions),
   which made `git commit` fail with `Disk quota exceeded` while writing its signing buffer.
-  Setting
-  `TMPDIR=${HOME}/temp/agent/gittmp` for the commit avoids it;
+  Setting `TMPDIR=${HOME}/temp/agent/gittmp` for the commit avoids it;
   the leaking tests are not fixed.
 - Queued,
   decided by the owner on 2026-10-29:
-  `toolchain:sync` warns when it is about to replace an installed tool with a
-  different version.
+  `toolchain:sync` warns when it is about to replace an installed tool with a different version.
   Background:
   trees share one `~/.cargo/bin`,
   `isAtLockedVersion` in `sync.ts` observes the shared
   `cargo binstall --list` record and needs an exact match with the lock,
   so trees pinning different versions of one cargo tool
   (lint 0.3.0 and 0.4.0 that day) overwrite each other on every sync.
-  The warning goes through the tagged logger and names the
-  entry id,
+  The warning goes through the tagged logger and names the entry id,
   the observed version and the locked version;
   one test accompanies it.
   It waits for the session that owns
@@ -876,8 +812,7 @@ Open:
   The owner declined per-tree cargo installs for now.
 - A Claude Code PreToolUse hook for the commands a `PATH` shadow cannot see (not built).
 - `.github/workflows/forbidden-strings.yml` passes `--signer-workflow Aquaticat/Monochromatic/...`;
-  whether that matches after
-  the move to `Aquaticats` is untested.
+  whether that matches after the move to `Aquaticats` is untested.
 - Commit load:
   each commit runs a whole-worktree shadow `git commit`;
   the owner is improving the git wrapper separately.

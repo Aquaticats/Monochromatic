@@ -1,16 +1,12 @@
 //! Resolve a track to a gain decision by driving a decoded source through the policy.
 //!
 //! This is the shared measurement the platforms call.
-//!  A short track (or one of unknown
-//! length) is scanned in full for an exact peak.
-//!  A long track is probed by the frontier
-//! zoom under its provenance bucket's coverage:
+//!  A short track (or one of unknown length) is scanned in full for an exact peak.
+//!  A long track is probed by the frontier zoom under its provenance bucket's coverage:
 //!  an even pass of tenth-second bins,
-//!  then
-//! repeated measurement beside the loudest bin heard so far (each bin has its own meter
+//!  then repeated measurement beside the loudest bin heard so far (each bin has its own meter
 //! so a seek seam cannot fabricate a spike),
-//!  optionally seeded by lossless frame-size
-//! bones;
+//!  optionally seeded by lossless frame-size bones;
 //!  the loudest sampled bin is inflated by the bucket's margin.
 
 /// What:
@@ -23,7 +19,10 @@
 /// ```ts
 /// import { Decision, DecisionKind } from "./decision";
 /// ```
-use crate::decision::{Decision, DecisionKind};
+use crate::decision::{
+    Decision,
+    DecisionKind,
+};
 
 /// What:
 ///      `use crate::error::TruePeakError;`.
@@ -39,8 +38,7 @@ use crate::error::TruePeakError;
 
 /// What:
 ///      `use crate::gain::{normalization_gain, probe_estimated_peak};`.
-///  The gain from
-///           a peak,
+///  The gain from a peak,
 ///  and the margin inflation.
 /// Why:
 ///       Both branches turn a peak into a gain;
@@ -50,7 +48,10 @@ use crate::error::TruePeakError;
 /// ```ts
 /// import { normalizationGain, probeEstimatedPeak } from "./gain";
 /// ```
-use crate::gain::{normalization_gain, probe_estimated_peak};
+use crate::gain::{
+    normalization_gain,
+    probe_estimated_peak,
+};
 
 /// What:
 ///      `use crate::meter::TruePeakMeter;`.
@@ -81,25 +82,25 @@ use crate::policy::Policy;
 
 /// What:
 ///      `use crate::source::{AudioSpec, TruePeakSource};`.
-///  The stream descriptor and
-///           the decoded-audio contract.
+///  The stream descriptor and the decoded-audio contract.
 /// Why:
 ///       The resolver reads spec,
 ///  chunks,
 ///  and seeks through it;
-///  the exact-decision
-///           helper takes an `AudioSpec` by value (it is `Copy`).
+///  the exact-decision helper takes an `AudioSpec` by value (it is `Copy`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { AudioSpec, TruePeakSource } from "./source";
 /// ```
-use crate::source::{AudioSpec, TruePeakSource};
+use crate::source::{
+    AudioSpec,
+    TruePeakSource,
+};
 
 /// What:
 ///      `use crate::bucketpolicy::TrackProvenance;`.
-///  The zero-cost provenance
-///           signals that pick a long track's bucket.
+///  The zero-cost provenance signals that pick a long track's bucket.
 /// Why:
 ///       `resolve_decision_for` selects coverage and margin from them.
 ///
@@ -111,8 +112,7 @@ use crate::bucketpolicy::TrackProvenance;
 
 /// What:
 ///      `use crate::probe::{ZoomPlan, zoom_probe};`.
-///  The frontier-zoom probe and
-///           its per-track plan.
+///  The frontier-zoom probe and its per-track plan.
 /// Why:
 ///       Long tracks are probed by the zoom,
 ///  not by static even placement.
@@ -121,26 +121,28 @@ use crate::bucketpolicy::TrackProvenance;
 /// ```ts
 /// import { ZoomPlan, zoomProbe } from "./probe";
 /// ```
-use crate::probe::{ZoomPlan, zoom_probe};
+use crate::probe::{
+    ZoomPlan,
+    zoom_probe,
+};
 
 /// What:
-///      `fn full_scan(source: &mut dyn TruePeakSource, channels: usize) -> Result<(f32,
-///           u64), TruePeakError>`.
+///      `fn full_scan(source: &mut dyn TruePeakSource, channels: usize) -> Result<(f32, u64), TruePeakError>`.
 ///  Scan the whole source,
-///  returning the true peak and the
-///           decoded frame count.
-///  `&mut dyn TruePeakSource` is a mutable borrow of the trait
-///           object.
+///  returning the true peak and the decoded frame count.
+///  `&mut dyn TruePeakSource` is a mutable borrow of the trait object.
 /// Why:
 ///       Short and unknown-length tracks are measured exactly,
-///  and the frame count gives
-///           the decoded duration.
+///  and the frame count gives the decoded duration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function fullScan(source: TruePeakSource, channels: number): [number, number] { ... }
 /// ```
-fn full_scan(source: &mut dyn TruePeakSource, channels: usize) -> Result<(f32, u64), TruePeakError> {
+fn full_scan(
+    source: &mut dyn TruePeakSource,
+    channels: usize,
+) -> Result<(f32, u64), TruePeakError> {
     // What:     `let mut meter = TruePeakMeter::new(channels);`. The accumulator.
     // Why:      One meter for the whole track.
     //
@@ -203,18 +205,16 @@ fn full_scan(source: &mut dyn TruePeakSource, channels: usize) -> Result<(f32, u
     // ```ts
     // return [meter.peak(), Math.floor(samples / channels)];
     // ```
-    return Ok((meter.peak(), samples / channels as u64))
+    return Ok((meter.peak(), samples / channels as u64));
 }
 
 /// What:
 ///      `fn silence_decision(spec: AudioSpec) -> Decision`.
-///  The decision for a
-///           malformed zero-channel stream:
+///  The decision for a malformed zero-channel stream:
 ///  unity gain,
 ///  exact,
 ///  zero peak.
-///  `AudioSpec` is
-///           taken by value because it is `Copy`.
+///  `AudioSpec` is taken by value because it is `Copy`.
 /// Why:
 ///       Both entry points (`resolve_decision` and `resolve_full_scan`) treat a
 ///           zero-channel stream as silence identically;
@@ -240,23 +240,19 @@ fn silence_decision(spec: AudioSpec) -> Decision {
         kind: DecisionKind::FullScanExact,
         measured_peak: 0.0,
         duration_secs: spec.duration_secs,
-    }
+    };
 }
 
 /// What:
 ///      `fn exact_decision(policy: &Policy, source: &mut dyn TruePeakSource, spec:
 ///           AudioSpec, channels: usize) -> Result<Decision, TruePeakError>`.
-///  Scan the whole
-///           track and build the exact decision,
-///  tagging `ShortFullScan` for a known-short
-///           track and `FullScanExact` otherwise.
-///  `channels` is passed in so the caller's
-///           zero-channel guard is not repeated here.
+///  Scan the whole track and build the exact decision,
+///  tagging `ShortFullScan` for a known-short track and `FullScanExact` otherwise.
+///  `channels` is passed in so the caller's zero-channel guard is not repeated here.
 /// Why:
 ///       The short branch of `resolve_decision` and the always-exact `resolve_full_scan`
 ///           build the identical exact decision;
-///  sharing it keeps the gain and the kind rule
-///           in one place.
+///  sharing it keeps the gain and the kind rule in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,10 +292,14 @@ fn exact_decision(
     // ```
     return Ok(Decision {
         gain: normalization_gain(peak),
-        kind: if short { DecisionKind::ShortFullScan } else { DecisionKind::FullScanExact },
+        kind: if short {
+            DecisionKind::ShortFullScan
+        } else {
+            DecisionKind::FullScanExact
+        },
         measured_peak: peak,
         duration_secs: frames as f64 / f64::from(spec.rate),
-    })
+    });
 }
 
 /// What:
@@ -310,10 +310,8 @@ fn exact_decision(
 ///  tagging `ShortFullScan` or `FullScanExact` by duration.
 /// Why:
 ///       The warming upgrade path:
-///  a long track that `resolve_decision` would probe is
-///           heard in full here,
-///  so the cache's exact-over-probe precedence can replace a
-///           probe estimate with the exact gain over idle time.
+///  a long track that `resolve_decision` would probe is heard in full here,
+///  so the cache's exact-over-probe precedence can replace a probe estimate with the exact gain over idle time.
 ///  Desktop warming uses this;
 ///           the probe estimate never returns once an exact row lands.
 /// Gotcha:
@@ -363,17 +361,15 @@ pub fn resolve_full_scan(
     // ```ts
     // return exactDecision(policy, source, spec, channels);
     // ```
-    return exact_decision(policy, source, spec, channels)
+    return exact_decision(policy, source, spec, channels);
 }
 
 /// What:
 ///      `pub fn resolve_decision(policy: &Policy, source: &mut dyn TruePeakSource) ->
 ///           Result<Decision, TruePeakError>`.
-///  Turn a track into a gain decision under the
-///           policy.
+///  Turn a track into a gain decision under the policy.
 ///  `&Policy` borrows the parameters;
-///  `&mut dyn TruePeakSource` drives the
-///           decoder.
+///  `&mut dyn TruePeakSource` drives the decoder.
 /// Why:
 ///       This is the one shared measurement both platforms call to get a track's gain.
 ///
@@ -395,17 +391,15 @@ pub fn resolve_decision(
     // ```ts
     // return resolveDecisionFor(policy, source, TrackProvenance.unknown(), null);
     // ```
-    return resolve_decision_for(policy, source, TrackProvenance::unknown(), None)
+    return resolve_decision_for(policy, source, TrackProvenance::unknown(), None);
 }
 
 /// What:
 ///      `pub fn resolve_decision_for(policy: &Policy, source: &mut dyn
 ///           TruePeakSource, provenance: TrackProvenance, bones_hot_bins:
 ///           Option<&[usize]>) -> Result<Decision, TruePeakError>`.
-///  Turn a track into a
-///           gain decision under the policy,
-///  with the track's provenance picking its
-///           bucket and optional bones seeds guiding the probe.
+///  Turn a track into a gain decision under the policy,
+///  with the track's provenance picking its bucket and optional bones seeds guiding the probe.
 /// Why:
 ///       The bucket table is the allocation layer of the shipped policy;
 ///  provenance
@@ -549,13 +543,12 @@ pub fn resolve_decision_for(
         kind: DecisionKind::ProbeEstimate,
         measured_peak: sampled_max,
         duration_secs: spec.duration_secs,
-    })
+    });
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "resolve_tests.rs"] mod tests;`.
-///  Test-only submodule in
-///           the sibling file,
+///  Test-only submodule in the sibling file,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

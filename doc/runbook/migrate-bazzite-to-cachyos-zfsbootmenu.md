@@ -145,13 +145,11 @@ Pinned installation inputs:
   `959f6577f45e25ee9fd8c220fd221b08e4ea79412c7315c0f922dd6d86d5e33c`;
 - CachyOS signing-key fingerprint:
   `882D CFE4 8E20 51D4 8E25 62AB F3B6 0748 8DB3 5A47`;
-- `fnichol/cachyos-zfs-installer` commit
-  `9d587de2d34a35ea33094735002d8599afed7eac`,
+- `fnichol/cachyos-zfs-installer` commit `9d587de2d34a35ea33094735002d8599afed7eac`,
   version 0.5.1;
 - installer archive SHA-256:
   `f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c`;
-- sfwbar AUR commit
-  `46996951521a2b1d721382fa6db7164f25cbcd98`;
+- sfwbar AUR commit `46996951521a2b1d721382fa6db7164f25cbcd98`;
 - sfwbar beta17 source-archive SHA-256:
   `a4915bc7dd0873c45d0d6b01b070e39a91fd16cfadf730d6a9e48db68a8cd09e`.
 
@@ -553,8 +551,7 @@ TODO | DONE
        > /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/system/pcloud-binaries.sha256
      ```
 
-     Expect checksums
-     `7cb76325f9efdd9dc77896f23a12d455fccec2a9af87451998048afb9806f253`
+     Expect checksums `7cb76325f9efdd9dc77896f23a12d455fccec2a9af87451998048afb9806f253`
      and `48a08e70253fde0e4e2a8c6adcfaa98fdf9d76423ee4260f3a3bd53b92e89b45`.
 
 1.  Copy system libvirt state:
@@ -2956,6 +2953,65 @@ do not change the account's login shell.
 
      Expect `Success, no errors or warnings detected` or equivalent zero-error completion.
 
+#### What this machine runs since 2026-11-28T01:50:27-05:00
+
+The owner asked for the old system's unit instead of the manual unlock this section describes:
+"In fact,
+please migrate the old 860 systemd setup on this system."
+The `crypttab` and `fstab` lines of this section were never added on this machine,
+so nothing had to be removed first.
+
+Installed,
+copied from the old Bazzite deployment:
+
+- `/etc/cryptkeys/sda.key`,
+  the drive's key file,
+  readable by root alone.
+  Its only other copy is in the old deployment on the old NVMe,
+  so this copy has to survive before that drive is formatted.
+- `/etc/systemd/system/mount-860.service`,
+  enabled,
+  wanted by `user@1000.service`,
+  so the drive unlocks and mounts at `/var/mnt/encrypted` when the owner logs in
+  (at `/mnt/encrypted` since 2026-12-08T12:16:44-05:00,
+  with `/var/mnt/encrypted` left as a link to it;
+  the reason is in the section "Moved to `/mnt` on 2026-12-08" of
+  [`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](../troubleshooting/strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md)).
+  One line changed:
+  it names the drive by its LUKS UUID and not by a device letter.
+  Since 2026-12-08 its mount line also carries `x-gvfs-show`,
+  so GVfs and the file managers that use it list the drive
+  ([`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](../troubleshooting/strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md)).
+- `/etc/polkit-1/rules.d/50-mount-860.rules`,
+  which lets the owner's account stop and start that unit without `sudo`.
+
+AppArmor's `cryptsetup` profile refused the key folder at first,
+and one rule in its local file cured it
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+the eighteenth batch).
+
+To check it:
+
+```bash
+systemctl is-active mount-860.service
+findmnt /mnt/encrypted
+```
+
+Expect `active` and one Btrfs mount.
+
+To stop and start it as the owner's account:
+
+```bash
+systemctl stop mount-860.service
+systemctl start mount-860.service
+```
+
+Both worked on 2026-11-28,
+at 01:57:08 and 01:57:22.
+While a swap file on the drive is switched on,
+the stop is refused because the mount is busy
+(the nineteenth batch of the same record says when one was made and why).
+
 ### Install and activate the physical labwc session
 
 Fenced command blocks in this section use Bash syntax.
@@ -3605,6 +3661,10 @@ selected.
 
 ### Restore applications and personal state
 
+[tray-path]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#check-the-actual-trays-search-path
+[setup]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#make-the-kde-aware-dispatcher-visible-to-gio
+[probe]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
+
 1.  Unlock the protected SSD after the display-manager-free reboot:
 
     ```bash
@@ -3936,6 +3996,25 @@ selected.
     sfwbar,
     fuzzel,
     and swaync directories under the explicit migration steps rather than bulk-copying `.config`.
+
+1.  If restoring Plasma with OdyTTY and Cachy-Update,
+    check terminal selection in the graphical account.
+    The old Bazzite image supplied `/usr/bin/xdg-terminal-exec`.
+    Restoring home files alone cannot restore that system command.
+    The old AppImage ID `odytty.desktop` differs from the packaged `io.unfinished_works.odytty.desktop`.
+
+    Follow [the tray check][tray-path] and expect paths to the dispatcher,
+    its interpreter and OdyTTY.
+    If the dispatcher is missing,
+    restore the [KDE-aware launcher][setup] before testing.
+
+1.  For that Plasma setup,
+    run [the isolated desktop launch][probe].
+    Expect the test child to change from `odytty -e arch-update` to `konsole -e arch-update`
+    when only the disposable KDE setting changes.
+    Both terminal names and the updater are stand-ins.
+    Never start the live updater as a test.
+    Inspect and remove only the printed probe directory.
 
 1.  Install CachyOS’s gaming dependency set:
 
@@ -5195,8 +5274,7 @@ There is no instantaneous in-place rollback after the SPCC NVMe is erased.
 Returning to Bazzite means reinstalling Bazzite on the NVMe and restoring user data from the migration backup.
 The 4 TB SSD must remain disconnected during that reinstall for the same reason it was disconnected for CachyOS.
 
-1.  Download the current Bazzite desktop AMD image from
-    `https://bazzite.gg/#image-picker` on another working system.
+1.  Download the current Bazzite desktop AMD image from `https://bazzite.gg/#image-picker` on another working system.
     Expect the image picker to identify desktop hardware,
     AMD graphics,
     and KDE if reproducing the former environment.

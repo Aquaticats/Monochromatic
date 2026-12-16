@@ -1,8 +1,7 @@
 # Ending runaway calls on our side of the wire
 
 Decided 2026-08-17 by the user,
-on the observation that the provider does not
-auto-terminate token degeneration.
+on the observation that the provider does not auto-terminate token degeneration.
 
 ## Contents
 
@@ -62,8 +61,7 @@ A token cap only helps if the provider implements it correctly.
 Relying on one would move the failure rather than remove it:
 instead of a call that runs too long,
 we would get a reply truncated at an arbitrary point,
-arriving as a well-formed short answer that nothing downstream can tell
-from a model that simply had little to say.
+arriving as a well-formed short answer that nothing downstream can tell from a model that simply had little to say.
 That is a worse failure than the one it replaces,
 because it is silent.
 
@@ -190,8 +188,7 @@ long varied thinking is not condemned,
 a runaway in the answer channel is refused,
 and keep-alive comments,
 usage-only frames,
-finish-only frames and the done
-marker all pass through without producing text.
+finish-only frames and the done marker all pass through without producing text.
 
 ## Calibration
 
@@ -227,8 +224,7 @@ and what the call had already cost.
 
 THE TEST ASSERTS THE CALL STOPS EARLY,
 not merely that it raises.
-A drain that read every byte and complained afterwards
-would satisfy every assertion about the error
+A drain that read every byte and complained afterwards would satisfy every assertion about the error
 while leaving the socket open for the whole runaway,
 which is the entire cost this exists to avoid,
 so the test counts how much of the body was pulled.
@@ -236,8 +232,7 @@ so the test counts how much of the body was pulled.
 SHOWN TO FAIL BEFORE BEING TRUSTED,
 per `GFP`.
 With the verdict computed but not acted on,
-the suite reports
-`AssertionError: expected 'drained' to equal 'raised'`,
+the suite reports `AssertionError: expected 'drained' to equal 'raised'`,
 and the drain reads the whole runaway,
 logging 3,060,000 characters.
 With the guard restored that line is absent entirely,
@@ -250,8 +245,7 @@ the guard removed only the runaway,
 and left the verbose call alone.
 
 An empty `data:` payload is a keep-alive rather than an unreadable frame,
-so it no longer counts toward the tally that exists to make a changed wire
-format visible.
+so it no longer counts toward the tally that exists to make a changed wire format visible.
 
 ## What the first production traffic showed
 

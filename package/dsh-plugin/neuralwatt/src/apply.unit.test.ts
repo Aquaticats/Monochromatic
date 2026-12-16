@@ -223,8 +223,8 @@ await describe({
         apply(fake.ctx as never,);
         await settleMountRefresh();
         /**
-         The snapshot write landed and the unreachable fetch kept the served
-         snapshot, so one attempt ran and no deferral armed a listener.
+         The recorded write landed and the unreachable fetch kept the served
+         catalog, so one attempt ran and no deferral armed a listener.
          */
         expect(fake.attempts.length,)
           .toBe(1,);

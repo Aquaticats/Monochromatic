@@ -19,8 +19,15 @@ Its published rate limits are 100K tokens per second and 80 requests per second,
 explicitly subject to change.
 These native limits do not establish this gateway account's exact usable boundary.
 
-Our retained full-rule trials rejected 454,012-byte and 315,353-byte requests with
-`max_tokens_exceeded`.
+Note added 2026-12-15T18:17:57-05:00:
+the [current model reference][models] now presents Jev 1.14 as the newest release,
+and maps `jev-latest` and `jev-preview` to `jev-1.14.0`;
+its rate-limit section no longer publishes fixed numbers,
+says limits are set per organization in the developer console,
+and says limits are measured in tokens per second and requests per second,
+with `429 Too Many Requests` over either limit.
+
+Our retained full-rule trials rejected 454,012-byte and 315,353-byte requests with `max_tokens_exceeded`.
 A revised 256,710-byte encoding succeeded once with 205 answers and 62,053 reported input tokens.
 It removed duplicate bookkeeping and relocated shared guidance without dropping rules.
 That is verified acceptance of one representation,
@@ -130,11 +137,18 @@ and abstention are mitigation mechanisms.
 The [fresh locked test](pi-auto-mode-jev-fresh-qualification.md#counts-and-coverage)
 had zero resolved errors at its 95/05 diagnostic band but left 77 of 216 claims unresolved.
 That result neither erases the earlier false positive nor qualifies the later categorical question definitions.
-The [adopted current cutoff](../decision/pi-auto-mode-semantic-admission.md)
-is `0.99`,
+The [adopted current cutoff](../decision/pi-auto-mode-semantic-admission.md) is `0.99`,
 with unresolved meanings blocking execution.
 It is an operating rule,
 not a measured accuracy guarantee.
+
+Note added 2026-12-15T18:17:57-05:00:
+the [semantic-admission decision](../decision/pi-auto-mode-semantic-admission.md),
+which records the operating cutoff as `0.60`.
+On 2026-10-14 the user explicitly lowered it to `0.6`,
+and the decision calls the prior `0.99` choice the agent's conservative heuristic under delegated authority,
+scoped to Jev and not empirically calibrated.
+Its `Historical Jev decision` section keeps `0.99` as the historical native-host rule.
 
 The current Choice warning matters to this implementation:
 `package/pi-plugin/auto-mode/src/clause-lowering.ts` places `permission` first in `CLAUSE_RELATIONS`.
@@ -266,8 +280,7 @@ Each candidate must reconstruct the complete original state and every original q
 No candidate is installed or sent merely because its byte count decreases.
 The provider's documented indirection weakness remains a separate semantic risk.
 
-The offline comparisons at `${HOME}/temp/agent/pi-jev-structure-20261014`
-all reconstruct the original request exactly,
+The offline comparisons at `${HOME}/temp/agent/pi-jev-structure-20261014` all reconstruct the original request exactly,
 including 73 source occurrences and 84 questions:
 
 - Shared ordered field lists:

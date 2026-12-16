@@ -3,8 +3,7 @@
 //! Why:
 //! The vectors file is the contract's executable form:
 //! any consumer in another language reads the same file,
-//! so a case added
-//! there is enforced here without touching Rust.
+//! so a case added there is enforced here without touching Rust.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,15 +30,19 @@
 use serde_json::Value;
 
 /// Imports the functions and types under test through the crate root.
-use super::{FindingKind, SectionKind, check_manifest_bytes, check_manifest_path, is_allowed_specifier};
+use super::{
+    FindingKind,
+    SectionKind,
+    check_manifest_bytes,
+    check_manifest_path,
+    is_allowed_specifier,
+};
 
 /// What:
 /// `fn vectors() -> Value` loads and parses the vectors file.
-/// `include_str!("...")` is a compile-time macro that pastes the
-/// file's text into the program,
+/// `include_str!("...")` is a compile-time macro that pastes the file's text into the program,
 /// with the path relative to this source file.
-/// `.expect("...")` unwraps an `Ok` and panics with
-/// the message on an `Err`.
+/// `.expect("...")` unwraps an `Ok` and panics with the message on an `Err`.
 /// Why:
 /// The fixture ships inside the test binary,
 /// so the test needs no run-time file path.
@@ -53,7 +56,8 @@ use super::{FindingKind, SectionKind, check_manifest_bytes, check_manifest_path,
 /// const vectors = (): unknown => JSON.parse(readFileSync(new URL('../fixtures/vectors.json', import.meta.url), 'utf8'));
 /// ```
 fn vectors() -> Value {
-    return serde_json::from_str(include_str!("../fixtures/vectors.json")).expect("fixtures/vectors.json is valid JSON");
+    return serde_json::from_str(include_str!("../fixtures/vectors.json"))
+        .expect("fixtures/vectors.json is valid JSON");
 }
 
 /// What:
@@ -71,8 +75,14 @@ fn vectors() -> Value {
 /// ```ts
 /// const texts = (vectors: any, group: string, side: string): string[] => vectors[group][side];
 /// ```
-fn texts(vectors: &Value, group: &str, side: &str) -> Vec<String> {
-    let list = vectors[group][side].as_array().expect("the vector list is an array");
+fn texts(
+    vectors: &Value,
+    group: &str,
+    side: &str,
+) -> Vec<String> {
+    let list = vectors[group][side]
+        .as_array()
+        .expect("the vector list is an array");
     let mut collected: Vec<String> = Vec::new();
     for item in list {
         collected.push(item.as_str().expect("each vector is a string").to_string());
@@ -94,10 +104,16 @@ fn texts(vectors: &Value, group: &str, side: &str) -> Vec<String> {
 fn install_specifier_vectors_hold() {
     let all = vectors();
     for accepted in texts(&all, "install_specifiers", "accepted") {
-        assert!(is_allowed_specifier(SectionKind::Install, &accepted), "install refused {accepted:?}");
+        assert!(
+            is_allowed_specifier(SectionKind::Install, &accepted),
+            "install refused {accepted:?}"
+        );
     }
     for rejected in texts(&all, "install_specifiers", "rejected") {
-        assert!(!is_allowed_specifier(SectionKind::Install, &rejected), "install accepted {rejected:?}");
+        assert!(
+            !is_allowed_specifier(SectionKind::Install, &rejected),
+            "install accepted {rejected:?}"
+        );
     }
 }
 
@@ -106,10 +122,16 @@ fn install_specifier_vectors_hold() {
 fn peer_specifier_vectors_hold() {
     let all = vectors();
     for accepted in texts(&all, "peer_specifiers", "accepted") {
-        assert!(is_allowed_specifier(SectionKind::Peer, &accepted), "peer refused {accepted:?}");
+        assert!(
+            is_allowed_specifier(SectionKind::Peer, &accepted),
+            "peer refused {accepted:?}"
+        );
     }
     for rejected in texts(&all, "peer_specifiers", "rejected") {
-        assert!(!is_allowed_specifier(SectionKind::Peer, &rejected), "peer accepted {rejected:?}");
+        assert!(
+            !is_allowed_specifier(SectionKind::Peer, &rejected),
+            "peer accepted {rejected:?}"
+        );
     }
 }
 
@@ -122,7 +144,11 @@ fn path_vectors_hold() {
         let Some(finding) = check_manifest_path(&path) else {
             panic!("{path:?} was not refused");
         };
-        assert_eq!(finding.kind, FindingKind::UnsupportedManifestFormat, "wrong kind for {path:?}");
+        assert_eq!(
+            finding.kind,
+            FindingKind::UnsupportedManifestFormat,
+            "wrong kind for {path:?}"
+        );
     }
     for path in texts(&all, "paths", "supported") {
         assert!(check_manifest_path(&path).is_none(), "{path:?} was refused");

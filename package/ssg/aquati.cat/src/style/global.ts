@@ -96,11 +96,7 @@ export function resetStyles(): string {
       decls: {
         'margin-block': 0,
         'margin-inline': 0,
-        'font-family': cssCommaList([
-          'Inter',
-          'system-ui',
-          'sans-serif',
-        ],),
+        'font-family': cssVar('font-body',),
         'line-height': LINE_HEIGHT,
         color: cssVar('color-fg',),
         'background-color': cssVar('color-bg',),
@@ -141,6 +137,15 @@ export function typographyStyles(): string {
           decls: { color: cssVar('color-link-visited',), },
         },),
       ],
+    },),
+    $({
+      rule: ':where(h1, h2, h3, h4, h5, h6)',
+      decls: {
+        /* A Catalan compound has no break point either; hyphenate where the engine
+           has the language's patterns, and break the word when it does not. */
+        hyphens: 'auto',
+        'overflow-wrap': 'break-word',
+      },
     },),
     $({
       rule: 'code',
@@ -203,6 +208,8 @@ export function interactionStyles(): string {
       decls: {
         'min-inline-size': 'revert',
         'min-block-size': 'revert',
+        /* An address has no break point, so it widened the page rather than wrap. */
+        'overflow-wrap': 'anywhere',
       },
     },),
     $({

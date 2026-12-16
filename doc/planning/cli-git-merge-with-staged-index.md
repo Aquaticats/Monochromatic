@@ -50,8 +50,7 @@ Merge with strategy ort failed.
 The merge touches none of the staged files in the common case,
 so the refusal protects nothing.
 The wrapper classifies `merge` as an index writer (`src/native/index_writer_commands.rs`):
-it serializes the command
-under the landing lock and forwards it,
+it serializes the command under the landing lock and forwards it,
 but it does nothing to isolate the index.
 
 ## Measurements: what native Git refuses
@@ -137,21 +136,18 @@ The check is "the index is not clean",
 not "a staged path is in the merge".
 A fast-forward is different:
 it is a two-way tree update that keeps every entry the move does not write,
-and refuses
-only on overlap.
+and refuses only on overlap.
 
 The same refusal reproduces through the built wrapper (`target/debug/cli-git-native` linked as `git` ahead of
 `/usr/bin` on `PATH`):
-the harness run with `WRAPPED_MERGE` set prints the identical message and exit status 2 for
-cases a1 to a4,
+the harness run with `WRAPPED_MERGE` set prints the identical message and exit status 2 for cases a1 to a4,
 and the clean control succeeds.
 
 ## Decision: Git's own two-way update, not a second landing
 
 The brief recommended computing the merge in isolation,
 creating the commit,
-and landing it with the commit path's
-compare-and-swap and a computed post-index,
+and landing it with the commit path's compare-and-swap and a computed post-index,
 with the worktree and index brought up to date for the merge's paths.
 The measurements decide against building that,
 and the alternative below is implemented.
@@ -169,43 +165,35 @@ Evidence:
   and Git already does it.
 - A merge commit whose first parent is the current commit is exactly such a fast-forward target.
   So the merge commit is made from objects (`merge-tree --write-tree`,
-  `commit-tree`) and the checkout moves with
-  `git merge --ff-only <merge commit>`.
+  `commit-tree`) and the checkout moves with `git merge --ff-only <merge commit>`.
 - The commit path's landing exists because its commit is prepared against a private index and shadow repository
   and must install a computed post-index.
   Reusing it for a merge needs a new journal operation kind,
   a post-index computed for merge-changed paths,
-  and a
-  worktree completion that handles deletions,
+  and a worktree completion that handles deletions,
   mode changes,
   symbolic links and filters;
-  the existing completion
-  models blob replacement of added paths only.
+  the existing completion models blob replacement of added paths only.
   That is a second implementation of what `git merge --ff-only` does,
   with more ways to be inexact.
 - Compare-and-swap is kept:
   Git's fast-forward moves the branch with `update_ref` against the old value it read,
-  so a
-  branch that moved makes it refuse.
+  so a branch that moved makes it refuse.
   The window between Git's worktree and index update and its branch move is Git's own and is the same in native
   `git merge`;
   it is covered by `merge_isolation_journal.rs`,
   described under Implementation.
 
 What is reused from the repository:
-`merge-tree --write-tree` and `commit-tree` as in
-`src/native/auto_push_reconcile.rs` (`commit_merge`),
+`merge-tree --write-tree` and `commit-tree` as in `src/native/auto_push_reconcile.rs` (`commit_merge`),
 signing with `-S` when `commit.gpgSign` is true,
-the
-status-versus-incoming overlap check of `src/native/auto_push_dirty_paths.rs` (`status_paths`,
+the status-versus-incoming overlap check of `src/native/auto_push_dirty_paths.rs` (`status_paths`,
 `diff_paths`,
 `overlapping_paths`,
 `listed`),
 the landing lock and lease of `src/native/index_writer_coordination.rs`,
-the owner
-records and liveness of `src/native/transaction_owner.rs`,
-and the crash-marker phases of
-`src/native/transaction_phase.rs`.
+the owner records and liveness of `src/native/transaction_owner.rs`,
+and the crash-marker phases of `src/native/transaction_phase.rs`.
 Differences from the auto-push merge that the brief's recommendation would have copied wrongly:
 `--allow-unrelated-histories` is passed to `merge-tree` only when the user gave it (native Git refuses unrelated
 histories),
@@ -221,8 +209,7 @@ each with a `_tests.rs` sidecar:
   everything else forwards.
 - `merge_isolation.rs`:
   the sequence,
-  called from `run_coordinated_forward` in `index_writer_forward.rs` once the
-  landing lock is held.
+  called from `run_coordinated_forward` in `index_writer_forward.rs` once the landing lock is held.
 - `merge_isolation_message.rs`:
   `git fmt-merge-msg` input line per kind of name,
   and `git stripspace`.
@@ -238,12 +225,10 @@ and `README.md` the user view.
 
 Recovery is hooked where the commit path already recovers dead landings:
 `recover_commit_transactions` (every invocation,
-one failed directory read when nothing is recorded) and
-`recover_dead_landings` (under the landing lock),
+one failed directory read when nothing is recorded) and `recover_dead_landings` (under the landing lock),
 plus the start of every forwarded `merge`.
 A record whose owner is alive never makes a command take the landing lock,
-because a nested wrapper run by the merge's
-own `post-merge` hook would wait for its ancestor.
+because a nested wrapper run by the merge's own `post-merge` hook would wait for its ancestor.
 
 ## Fallbacks to native Git (not guessed)
 
@@ -262,18 +247,15 @@ and native Git then refuses them with the staged work as before:
 `--autostash`,
 `--verify-signatures`,
 `--abort`/`--continue`/`--quit`,
-any option
-abbreviation,
+any option abbreviation,
 an octopus merge (several commit-ishes),
 a commit-ish written `<name>^`,
 `<name>~<n>`,
-`@{...}` or
-`<rev>:<path>`,
+`@{...}` or `<rev>:<path>`,
 `merge.autostash`,
 `merge.verifySignatures`,
 `branch.<name>.mergeOptions`,
-and a merge that would open an
-editor (a terminal on standard input and output without `--no-edit`;
+and a merge that would open an editor (a terminal on standard input and output without `--no-edit`;
 a notice names `--no-edit`).
 Also forwarded:
 a clean index,
@@ -308,8 +290,7 @@ by design:
   The merge commit is made from objects,
   and "the policies run on the merge as they do for the auto-push merge" means
   none run at commit time (SPEC "Auto-push":
-  "The merge commit skips commit-time hooks and policies because it is made
-  from objects").
+  "The merge commit skips commit-time hooks and policies because it is made from objects").
   The push-time content scan still covers the merge when it is pushed.
   `post-merge` runs once.
 - The branch reflog says `merge <branch>: Fast-forward`,
@@ -324,8 +305,7 @@ by design:
   Measured for `merge.renormalize` (`~/temp/agent/merge-iso/renormalize.ts`):
   a CRLF file renormalized to LF on one
   side and edited on the other conflicts under both `merge-tree` and `git merge` by default,
-  and merges to the identical
-  tree under both with `merge.renormalize=true`.
+  and merges to the identical tree under both with `merge.renormalize=true`.
   Other merge settings (rename detection,
   directory renames) were not compared and are unmeasured.
 
@@ -333,12 +313,10 @@ by design:
 
 Oracle (binary tests,
 the wrapper in a checkout with staged addition,
-modification and deletion against native Git
-on a byte-for-byte copy without them):
+modification and deletion against native Git on a byte-for-byte copy without them):
 the merge commit has the same tree,
 both parents,
-author and committer names and
-message,
+author and committer names and message,
 and the same standard output and standard error,
 for the default message,
 `--no-edit`,
@@ -350,18 +328,15 @@ untidy whitespace in `-m`,
 `--quiet`,
 `--no-stat`,
 a tag,
-a remote-tracking branch and an
-abbreviated commit name.
+a remote-tracking branch and an abbreviated commit name.
 Other sessions' staged entries are identical in `ls-files --stage --debug` (stat data included);
-unstaged edits and
-untracked files are identical byte for byte.
+unstaged edits and untracked files are identical byte for byte.
 Refusals (staged,
 staged deletion,
 staged rename source,
 unstaged edit,
 conflict) leave the branch,
-every byte of the
-index file and the worktree as they were,
+every byte of the index file and the worktree as they were,
 with no `MERGE_HEAD`,
 and `git fsck --strict` passes.
 A paused merge serializes a concurrent commit,
@@ -369,18 +344,14 @@ which then lands on top of it.
 
 Crash controls (phase markers `merge-intent`,
 `merge-applied`,
-and states built by hand for the window inside Git's
-own update):
+and states built by hand for the window inside Git's own update):
 a kill before Git starts is discarded;
 a kill after the branch moved only loses its record;
-a kill after
-Git wrote the worktree and index,
+a kill after Git wrote the worktree and index,
 or only some files,
-is completed by the next command with the other session's staged
-entry byte-identical;
+is completed by the next command with the other session's staged entry byte-identical;
 a path holding someone else's content stops recovery with the record kept;
-an emptied or halved
-record fails closed naming it,
+an emptied or halved record fails closed naming it,
 and a deleted record recovers nothing.
 
 Guards shown failing (the code was broken,
@@ -443,12 +414,10 @@ after the fetch.
 The same mechanism does not apply cleanly.
 Git runs the merge as its own child (`git merge` from its exec path),
 so the wrapper never sees it;
-handling it means
-re-implementing `pull`'s argument grammar,
+handling it means re-implementing `pull`'s argument grammar,
 its fetch,
 its `--rebase` and `pull.ff` settings,
-and the `FETCH_HEAD`
-description lines in the merge message,
+and the `FETCH_HEAD` description lines in the merge message,
 which is a second mechanism.
 It is not done.
 The way around it is `git fetch` followed by `git merge --no-edit origin/<branch>`,

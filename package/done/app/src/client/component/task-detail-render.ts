@@ -68,7 +68,7 @@ type RenderResult = {
  
  @example
  ```ts
- const { elements, refs } = buildTaskDetailTree({ task, isCreate: false, styles: [] });
+ const { elements, refs } = buildTaskDetailTree({ task, isCreate: false, styles: '' });
  shadow.replaceChildren(...elements);
  ```
  */

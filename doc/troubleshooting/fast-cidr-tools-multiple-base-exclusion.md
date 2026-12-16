@@ -32,8 +32,7 @@ The `sort` argument does not affect it.
 
 ## Root cause
 
-The source under test is release commit
-[`d37506e5fcacc7a04760bd9c1b8c924d877bbc39`][release-commit].
+The source under test is release commit [`d37506e5fcacc7a04760bd9c1b8c924d877bbc39`][release-commit].
 The clone used for source inspection was `~/temp/agent/fast-cidr-tools-0.3.4`.
 
 ### A covered base becomes an empty remainder list
@@ -56,7 +55,7 @@ The first call to `excludeNets` therefore changes the first base to an empty rem
 ### Mutation shifts the next base into the current index
 
 `src/exclude.ts:103-124` first merges the base list,
- then mutates it while walking one exclusion:
+then mutates it while walking one exclusion:
 
 ```ts
 const basenets = _basenets.length === 1
@@ -79,7 +78,7 @@ for (let i = 0, len = exclnets.length; i < len; i++) {
 ```
 
 For the first base,
- `splice(0, 1)` removes that base.
+`splice(0, 1)` removes that base.
 The second original base moves from index one to index zero.
 
 ### The unconditional increment skips the shifted base
@@ -91,16 +90,15 @@ index++;
 ```
 
 After the splice,
- `index` becomes one while the unprocessed second base is now at zero.
+`index` becomes one while the unprocessed second base is now at zero.
 The loop ends because the array length is one.
 The second base reaches output unchanged.
 
 An earlier possibility was that opt-in sorting caused the wrong result.
 That reading is false.
 Sorting runs at `src/exclude.ts:130-132`,
- after subtraction,
- and cannot restore an interval that the loop should
-have removed.
+after subtraction,
+and cannot restore an interval that the loop should have removed.
 
 ## Verification
 
@@ -109,13 +107,11 @@ have removed.
 Verified on 2026-07-28 against:
 
 - npm `fast-cidr-tools` 0.3.4;
-- integrity
-  `sha512-WQNW+ynysAsI+O3YX2269Ff1wx6+xTyKrtLPN0TaZOf5ZZfFNPS59J0vmCrJbpno5z3vJ5sX4wUHpJL7avuHLg==`;
+- integrity `sha512-WQNW+ynysAsI+O3YX2269Ff1wx6+xTyKrtLPN0TaZOf5ZZfFNPS59J0vmCrJbpno5z3vJ5sX4wUHpJL7avuHLg==`;
 - release commit `d37506e5fcacc7a04760bd9c1b8c924d877bbc39`;
 - Node 24.18.0 on Linux x86-64 in a network-disabled container.
 
-The complete failing transcript is
-`~/temp/agent/wg-cidr-validation/logs/proc_11-stderr.log`.
+The complete failing transcript is `~/temp/agent/wg-cidr-validation/logs/proc_11-stderr.log`.
 The upstream suite and byte-identical local build passed before the consumer probe.
 
 ### Runnable published-package harness
@@ -148,8 +144,7 @@ The full upstream suite passed these one-base shapes:
 - `exclude(['::/127'], ['::1/128'])` returns `['::/128']`;
 - `exclude(['1.0.0.0/24'], ['1.0.0.0/16'])` returns `[]`.
 
-These are recorded at `test/index.test.ts:47-58` and in
-`~/temp/agent/wg-cidr-validation/logs/proc_15-stdout.log`.
+These are recorded at `test/index.test.ts:47-58` and in `~/temp/agent/wg-cidr-validation/logs/proc_15-stdout.log`.
 
 ### Pattern that fails
 
@@ -167,12 +162,11 @@ The reproduction uses two IPv4 `/30` bases covered by one IPv4 `/28` exclusion.
 
 The minimal prototype moves `index++` into the unchanged branch.
 Changed entries are removed without advancing,
- so the shifted original base is processed next.
+so the shifted original base is processed next.
 The prototype also adds the missing regression vector.
 
 The patch is [`fast-cidr-tools-multiple-base-exclusion.patch`](fast-cidr-tools-multiple-base-exclusion.patch).
-It was applied in a fresh disposable clone at release commit
-`d37506e5fcacc7a04760bd9c1b8c924d877bbc39`.
+It was applied in a fresh disposable clone at release commit `d37506e5fcacc7a04760bd9c1b8c924d877bbc39`.
 
 A first sandbox attempt built successfully but mounted `node_modules` at `/deps`.
 Mocha then failed to resolve `@swc-node/register` from its real package path.
@@ -196,28 +190,25 @@ The transcript is `~/temp/agent/wg-cidr-validation/logs/proc_24-stdout.log`.
 
 The current `wg-allowedips` plan uses `cidr-tools` 12.1.3.
 The same five-vector consumer harness,
- including this reproduction,
- passed against its published artifact.
+including this reproduction,
+passed against its published artifact.
 
 Tradeoff:
- `cidr-tools` has one runtime dependency and deliberately rudimentary parsing,
- so the planned `node:net` address
-check and prefix bounds remain necessary.
+`cidr-tools` has one runtime dependency and deliberately rudimentary parsing,
+so the planned `node:net` address check and prefix bounds remain necessary.
 This workaround avoids project-owned set arithmetic and the defect entirely.
 
 ### Carry the minimal patch in a fork
 
-Apply
-[`fast-cidr-tools-multiple-base-exclusion.patch`](fast-cidr-tools-multiple-base-exclusion.patch)
+Apply [`fast-cidr-tools-multiple-base-exclusion.patch`](fast-cidr-tools-multiple-base-exclusion.patch)
 and consume a forked release.
 The prototype proves the patch against the upstream suite and failing built-artifact assertion.
 
 Tradeoff:
- the project becomes responsible for publishing,
- provenance,
- dependency updates,
- and rebasing until upstream
-ships the fix.
+the project becomes responsible for publishing,
+provenance,
+dependency updates,
+and rebasing until upstream ships the fix.
 The package still has a larger runtime graph and four upstream lint warnings.
 
 ## What does not work
@@ -249,15 +240,15 @@ No matching open or closed issue or pull request was found with these literal re
 - `basenets splice`.
 
 The repository has no `CONTRIBUTING.md`,
- issue template,
- pull request template,
- code of conduct,
- security policy,
+issue template,
+pull request template,
+code of conduct,
+security policy,
 or AI-assistance policy.
 No matching exemption exists under this repository's `.out-of-scope/` directory.
 External pull requests [7][pr-7] and [8][pr-8] received maintainer review,
- were merged,
- and reached release 0.3.4.
+were merged,
+and reached release 0.3.4.
 
 ### Upstream filing decision
 
@@ -271,8 +262,7 @@ External pull requests [7][pr-7] and [8][pr-8] received maintainer review,
 3.  **Are they supporting this use case?
     ** Yes.
     The README advertises `exclude()` at `README.md:21`,
-     and `test/index.test.ts:47-58` treats array subtraction as a
-    supported operation.
+     and `test/index.test.ts:47-58` treats array subtraction as a supported operation.
 4.  **Would the repo welcome our contribution?
     ** Yes.
     No contribution or AI policy bars it,

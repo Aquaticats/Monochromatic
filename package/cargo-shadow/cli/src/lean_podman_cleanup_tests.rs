@@ -9,17 +9,56 @@
 //! an image a container holds is kept rather than reported as a failure,
 //! and the container list asks for external (Buildah working) containers.
 
-use std::{cell::RefCell, collections::{HashMap, HashSet}};
+use std::{
+    cell::RefCell,
+    collections::{
+        HashMap,
+        HashSet,
+    },
+    time::Duration,
+};
 
-use crate::lean_container_references::{collect_references, words_of};
+use crate::lean_container_references::{
+    collect_references,
+    words_of,
+};
 use crate::lean_identity::Deadline;
-use crate::lean_podman_cleanup::{Image, PodmanApi, PodmanOutcome, Volume, clean_podman, judge_images, judge_volumes};
-use crate::lean_podman_real::{CONTAINER_LIST_ARGUMENTS, parse_images, parse_volumes};
-use crate::lean_test_support::{DAY, NOW};
+use crate::lean_podman_cleanup::{
+    Image,
+    PodmanApi,
+    PodmanOutcome,
+    Volume,
+    clean_podman,
+    judge_images,
+    judge_volumes,
+};
+use crate::lean_podman_real::{
+    CONTAINER_LIST_ARGUMENTS,
+    parse_images,
+    parse_volumes,
+};
+use crate::lean_test_support::{
+    DAY,
+    NOW,
+};
 use crate::test_scratch::scratch;
 
 /// The grace period of these tests.
 const GRACE: i64 = 7 * DAY;
+
+/// What:
+/// `fn spare_time() -> Deadline` is a deadline no fixture of these tests comes near.
+/// Why:
+/// Every call of the cleanup takes the run's deadline,
+/// and the cases that are not about it want one the loop never meets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const spareTime = (): Deadline => deadlineAfter(60_000);
+/// ```
+fn spare_time() -> Deadline {
+    return Deadline::after(Duration::from_secs(60));
+}
 
 /// A Podman that holds fixtures and records what it was asked to remove.
 struct Fake {
@@ -31,8 +70,15 @@ struct Fake {
     volumes: Vec<Volume>,
     /// The refusal Podman gives for a removal whose first reference is this key.
     refusals: HashMap<String, String>,
+    /// What each reference names when it is asked again,
+    /// over the rows the listing holds,
+    /// which is how a build moves a tag between the listing and the removal.
+    moved: HashMap<String, Option<String>>,
     /// The references each image removal was given.
     removal_calls: RefCell<Vec<Vec<String>>>,
+    /// The references the second question was asked about,
+    /// in order.
+    inspect_calls: RefCell<Vec<String>>,
     /// Volume names asked for.
     removed_volumes: RefCell<Vec<String>>,
 }
@@ -40,7 +86,16 @@ struct Fake {
 impl Fake {
     /// A Podman with these image rows and no container.
     fn with_images(images: Vec<Image>) -> Fake {
-        return Fake { images, containers: Vec::new(), volumes: Vec::new(), refusals: HashMap::new(), removal_calls: RefCell::new(Vec::new()), removed_volumes: RefCell::new(Vec::new()) };
+        return Fake {
+            images,
+            containers: Vec::new(),
+            volumes: Vec::new(),
+            refusals: HashMap::new(),
+            moved: HashMap::new(),
+            removal_calls: RefCell::new(Vec::new()),
+            inspect_calls: RefCell::new(Vec::new()),
+            removed_volumes: RefCell::new(Vec::new()),
+        };
     }
 }
 
@@ -54,7 +109,37 @@ impl PodmanApi for Fake {
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return Ok(self.volumes.clone());
     }
-    fn remove_image(&self, references: &[String]) -> Result<(), String> {
+    fn image_id_of(
+        &self,
+        reference: &str,
+    ) -> Result<Option<String>, String> {
+        self.inspect_calls.borrow_mut().push(reference.to_string());
+        // What: the id of the first row whose `repository:tag` is this reference, which is what Podman answers for a tag.
+        // Why: the fixture's rows are the only images it has, so a reference of another name names none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const row = this.images.find((one) => `${one.repository}:${one.tag}` === reference);
+        // ```
+        if let Some(moved) = self.moved.get(reference) {
+            return Ok(moved.clone());
+        }
+        for row in &self.images {
+            if format!("{}:{}", row.repository, row.tag) == reference {
+                return Ok(Some(row.id.clone()));
+            }
+        }
+        for row in &self.images {
+            if row.id == reference {
+                return Ok(Some(row.id.clone()));
+            }
+        }
+        return Ok(None);
+    }
+    fn remove_image(
+        &self,
+        references: &[String],
+    ) -> Result<(), String> {
         self.removal_calls.borrow_mut().push(references.to_vec());
         return match references.first() {
             Some(first) => match self.refusals.get(first) {
@@ -64,15 +149,28 @@ impl PodmanApi for Fake {
             None => Ok(()),
         };
     }
-    fn remove_volume(&self, name: &str) -> Result<(), String> {
+    fn remove_volume(
+        &self,
+        name: &str,
+    ) -> Result<(), String> {
         self.removed_volumes.borrow_mut().push(name.to_string());
         return Ok(());
     }
 }
 
 /// An image row.
-fn image(id: &str, repository: &str, tag: &str, idle: i64) -> Image {
-    return Image { id: id.to_string(), repository: repository.to_string(), tag: tag.to_string(), created: NOW - idle };
+fn image(
+    id: &str,
+    repository: &str,
+    tag: &str,
+    idle: i64,
+) -> Image {
+    return Image {
+        id: id.to_string(),
+        repository: repository.to_string(),
+        tag: tag.to_string(),
+        created: NOW - idle,
+    };
 }
 
 /// The words of a piece of source text.
@@ -84,18 +182,43 @@ fn references(text: &str) -> HashSet<String> {
 
 #[test]
 fn an_unused_unnamed_old_image_is_removed_and_the_newest_of_its_repository_stays() {
-    let images: Vec<Image> = vec![image("aaa111", "localhost/gate", "s1", 30 * DAY), image("bbb222", "localhost/gate", "s2", 20 * DAY), image("ccc333", "localhost/gate", "s3", 10 * DAY)];
-    let (remove, keep) = judge_images(&images, &[], &references("localhost/gate:${tag}"), GRACE, NOW);
+    let images: Vec<Image> = vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("bbb222", "localhost/gate", "s2", 20 * DAY),
+        image("ccc333", "localhost/gate", "s3", 10 * DAY),
+    ];
+    let (remove, keep) = judge_images(
+        &images,
+        &[],
+        &references("localhost/gate:${tag}"),
+        GRACE,
+        NOW,
+    );
     assert_eq!(remove, vec![String::from("aaa111"), String::from("bbb222")]);
-    assert!(keep.iter().any(|(id, why)| { return id == "ccc333" && why.contains("newest") }));
+    assert!(
+        keep.iter()
+            .any(|(id, why)| { return id == "ccc333" && why.contains("newest") })
+    );
 }
 
 #[test]
 fn an_image_a_container_uses_in_any_state_is_kept() {
-    let images: Vec<Image> = vec![image("aaa111", "localhost/gate", "s1", 30 * DAY), image("zzz999", "localhost/gate", "s9", 1 * DAY)];
-    let (remove, keep) = judge_images(&images, &[String::from("aaa111ffff")], &HashSet::new(), GRACE, NOW);
+    let images: Vec<Image> = vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("zzz999", "localhost/gate", "s9", 1 * DAY),
+    ];
+    let (remove, keep) = judge_images(
+        &images,
+        &[String::from("aaa111ffff")],
+        &HashSet::new(),
+        GRACE,
+        NOW,
+    );
     assert!(remove.is_empty(), "{remove:?}");
-    assert!(keep.iter().any(|(id, why)| { return id == "aaa111" && why.contains("container") }));
+    assert!(
+        keep.iter()
+            .any(|(id, why)| { return id == "aaa111" && why.contains("container") })
+    );
 }
 
 #[test]
@@ -105,27 +228,249 @@ fn a_tag_the_sources_spell_out_keeps_the_image_and_a_templated_one_does_not() {
         image("bbb222", "localhost/ide", "dev", 50 * DAY),
         image("ccc333", "localhost/ide", "newer", 40 * DAY),
     ];
-    let named: HashSet<String> = references("run: podman build -t localhost/ide:dev .\nbare: localhost/ide\n");
+    let named: HashSet<String> =
+        references("run: podman build -t localhost/ide:dev .\nbare: localhost/ide\n");
     let (remove, keep) = judge_images(&images, &[], &named, GRACE, NOW);
-    assert!(remove.is_empty(), "latest by the bare repository, dev by name, newer as the newest: {remove:?} {keep:?}");
-    let (remove_templated, _) = judge_images(&images, &[], &references("localhost/ide:${tag}"), GRACE, NOW);
-    assert_eq!(remove_templated, vec![String::from("aaa111"), String::from("bbb222")]);
+    assert!(
+        remove.is_empty(),
+        "latest by the bare repository, dev by name, newer as the newest: {remove:?} {keep:?}"
+    );
+    let (remove_templated, _) = judge_images(
+        &images,
+        &[],
+        &references("localhost/ide:${tag}"),
+        GRACE,
+        NOW,
+    );
+    assert_eq!(
+        remove_templated,
+        vec![String::from("aaa111"), String::from("bbb222")]
+    );
 }
 
 #[test]
 fn an_image_within_the_grace_period_and_an_untagged_unused_old_one() {
-    let images: Vec<Image> = vec![image("aaa111", "<none>", "<none>", 2 * DAY), image("bbb222", "<none>", "<none>", 30 * DAY)];
+    let images: Vec<Image> = vec![
+        image("aaa111", "<none>", "<none>", 2 * DAY),
+        image("bbb222", "<none>", "<none>", 30 * DAY),
+    ];
     let (remove, keep) = judge_images(&images, &[], &HashSet::new(), GRACE, NOW);
     assert_eq!(remove, vec![String::from("bbb222")]);
-    assert!(keep.iter().any(|(id, why)| { return id == "aaa111" && why.contains("grace") }));
+    assert!(
+        keep.iter()
+            .any(|(id, why)| { return id == "aaa111" && why.contains("grace") })
+    );
+}
+
+/// What:
+/// `fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read()` runs a cleanup over one old dangling volume
+/// and reads the line it printed.
+/// Why:
+/// A volume's age is its creation and never its last use,
+/// so a data volume an occasional container uses looks dangling between runs,
+/// and the line must say which of the two was read
+/// (Medium 4 of the alpha.20 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a volume line names the creation time', () => { ... });
+/// ```
+#[test]
+fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read() {
+    let mut fake: Fake = Fake::with_images(Vec::new());
+    let created: i64 = NOW - 90 * DAY;
+    fake.volumes = vec![Volume {
+        name: String::from("0123abcd0123abcd"),
+        created,
+    }];
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert_eq!(outcome.volumes, vec![String::from("0123abcd0123abcd")]);
+    let line: &String = log
+        .iter()
+        .find(|one| {
+            return one.contains("volume 0123abcd0123abcd");
+        })
+        .expect("a line about the volume");
+    // The creation time as a person reads it, which is the moment the judgement was made on.
+    let when: String = crate::time_text::format_iso_millis(created * 1_000);
+    assert!(line.contains(&when), "{line}");
+    assert!(line.contains("never when anything last used it"), "{line}");
+}
+
+#[test]
+fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
+    // What: the listing holds `localhost/gate:s1` naming `aaa111`, and the tag names `bbb222` when the removal asks again,
+    // which is what a build moving a tag between the two calls looks like.
+    // Why: `podman rmi localhost/gate:s1` would remove whatever that tag names at the moment it runs, and the fresh image is not
+    // the one judged (Low 9 of the alpha.20 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fake.images = [image('aaa111', 'localhost/gate', 's1', 30 * DAY)];
+    // fake.moved = new Map([['localhost/gate:s1', 'bbb222']]);
+    // ```
+    let mut fake: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    fake.moved = HashMap::from([(
+        String::from("localhost/gate:s1"),
+        Some(String::from("bbb222")),
+    )]);
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(
+        fake.removal_calls.borrow().is_empty(),
+        "nothing was asked to be removed: {:?}",
+        fake.removal_calls.borrow()
+    );
+    assert!(
+        outcome.kept_images.iter().any(|(id, why)| {
+            return id == "aaa111" && why.contains("bbb222");
+        }),
+        "{outcome:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with(
+                "keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222",
+            );
+        }),
+        "{log:?}"
+    );
+    // The control: the same image with its tag where the listing left it is removed, so the guard above is what stopped the
+    // other one.
+    let unchanged: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    let mut second_log: Vec<String> = Vec::new();
+    let removed: PodmanOutcome = clean_podman(
+        &unchanged,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut second_log,
+    );
+    assert_eq!(removed.images, vec![String::from("aaa111")], "{removed:?}");
+    assert_eq!(
+        unchanged.removal_calls.borrow().len(),
+        1,
+        "{:?}",
+        unchanged.removal_calls.borrow()
+    );
+}
+
+#[test]
+fn a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove() {
+    // What: the listing holds `localhost/gate:s1` naming `aaa111`, and the tag names `bbb222` when the question is asked again.
+    // Why: the dry run printed "would remove" without asking, and a real pass printed "removing" before it kept
+    // (Low 7 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // fake.moved = new Map([['localhost/gate:s1', 'bbb222']]); const dry = cleanPodman(fake, new Set(), GRACE, NOW, true, log);
+    // ```
+    let mut fake: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    fake.moved = HashMap::from([(
+        String::from("localhost/gate:s1"),
+        Some(String::from("bbb222")),
+    )]);
+    let mut log: Vec<String> = Vec::new();
+    let dry: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut log,
+    );
+    assert!(dry.images.is_empty(), "{dry:?}");
+    assert!(
+        fake.inspect_calls.borrow().iter().any(|reference| {
+            return reference == "localhost/gate:s1";
+        }),
+        "a dry run asks the tag again: {:?}",
+        fake.inspect_calls.borrow()
+    );
+    assert!(
+        !log.iter().any(|line| {
+            return line.starts_with("would remove image aaa111");
+        }),
+        "{log:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with(
+                "keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222",
+            );
+        }),
+        "{log:?}"
+    );
+    // The control: an image whose tag did not move is named by the dry run as one it would remove, and every line that says so comes
+    // after the question was answered.
+    let unchanged: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    let mut second_log: Vec<String> = Vec::new();
+    let would: PodmanOutcome = clean_podman(
+        &unchanged,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut second_log,
+    );
+    assert_eq!(would.images, vec![String::from("aaa111")], "{would:?}");
+    assert!(
+        second_log.iter().any(|line| {
+            return line.starts_with("would remove image aaa111 (localhost/gate:s1)");
+        }),
+        "{second_log:?}"
+    );
 }
 
 #[test]
 fn volumes_a_task_names_or_that_are_young_are_kept_and_the_rest_go() {
     let volumes: Vec<Volume> = vec![
-        Volume { name: String::from("ide-cargo"), created: NOW - 90 * DAY },
-        Volume { name: String::from("0123abcd0123abcd"), created: NOW - 90 * DAY },
-        Volume { name: String::from("fresh-volume"), created: NOW - DAY },
+        Volume {
+            name: String::from("ide-cargo"),
+            created: NOW - 90 * DAY,
+        },
+        Volume {
+            name: String::from("0123abcd0123abcd"),
+            created: NOW - 90 * DAY,
+        },
+        Volume {
+            name: String::from("fresh-volume"),
+            created: NOW - DAY,
+        },
     ];
     let (remove, keep) = judge_volumes(&volumes, &references("-v ide-cargo:/cargo"), GRACE, NOW);
     assert_eq!(remove, vec![String::from("0123abcd0123abcd")]);
@@ -134,16 +479,40 @@ fn volumes_a_task_names_or_that_are_young_are_kept_and_the_rest_go() {
 
 #[test]
 fn a_cleanup_removes_each_judged_image_logs_each_proof_and_a_dry_run_asks_for_nothing() {
-    let rows: Vec<Image> = (0..60).map(|index| { return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY); }).collect();
+    let rows: Vec<Image> = (0..60)
+        .map(|index| {
+            return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+        })
+        .collect();
     let fake: Fake = Fake::with_images(rows);
     let mut log: Vec<String> = Vec::new();
-    let dry: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, true, &mut log);
+    let dry: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut log,
+    );
     assert_eq!(dry.images.len(), 60);
     assert!(fake.removal_calls.borrow().is_empty());
-    let real: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
+    let real: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
     assert_eq!(real.images.len(), 60);
     assert_eq!(fake.removal_calls.borrow().len(), 60);
-    assert!(log.iter().any(|line| { return line.starts_with("removing image id0000 (id0000): podman listed 60 image rows and 0 containers"); }));
+    assert!(log.iter().any(|line| {
+        return line.starts_with(
+            "removing image id0000 (id0000): podman listed 60 image rows and 0 containers",
+        );
+    }));
 }
 
 #[test]
@@ -158,45 +527,115 @@ fn a_multi_tag_image_is_removed_through_every_tag_and_an_untagged_one_by_its_id(
     ];
     let fake: Fake = Fake::with_images(rows);
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
-    assert_eq!(outcome.images, vec![String::from("aaa111"), String::from("bbb222")]);
-    assert_eq!(*fake.removal_calls.borrow(), vec![vec![String::from("localhost/gate:one"), String::from("localhost/gate:two")], vec![String::from("bbb222")]]);
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert_eq!(
+        outcome.images,
+        vec![String::from("aaa111"), String::from("bbb222")]
+    );
+    assert_eq!(
+        *fake.removal_calls.borrow(),
+        vec![
+            vec![
+                String::from("localhost/gate:one"),
+                String::from("localhost/gate:two")
+            ],
+            vec![String::from("bbb222")]
+        ]
+    );
 }
 
 #[test]
 fn an_image_that_went_with_another_one_counts_as_gone_and_one_a_container_holds_as_kept() {
     // Measured refusals of podman 6.1.3 (2026-11-08), verbatim from the first run's log (`~/temp/agent/lean/first-podman.out`).
-    let rows: Vec<Image> = vec![image("ccc333", "<none>", "<none>", 30 * DAY), image("ddd444", "<none>", "<none>", 30 * DAY), image("eee555", "<none>", "<none>", 30 * DAY)];
+    let rows: Vec<Image> = vec![
+        image("ccc333", "<none>", "<none>", 30 * DAY),
+        image("ddd444", "<none>", "<none>", 30 * DAY),
+        image("eee555", "<none>", "<none>", 30 * DAY),
+    ];
     let mut fake: Fake = Fake::with_images(rows);
-    fake.refusals.insert(String::from("ccc333"), String::from("Error: ccc333: image not known"));
+    fake.refusals.insert(
+        String::from("ccc333"),
+        String::from("Error: ccc333: image not known"),
+    );
     fake.refusals.insert(
         String::from("ddd444"),
         String::from("Error: image used by 1a305ceb3f6f19964bb840be1088592f0686be71c897eca0d77f73b75284a273: image is in use by a container: consider listing external containers and force-removing image"),
     );
-    fake.refusals.insert(String::from("eee555"), String::from("Error: eee555: something this tool has no reading for"));
+    fake.refusals.insert(
+        String::from("eee555"),
+        String::from("Error: eee555: something this tool has no reading for"),
+    );
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
-    assert_eq!(outcome.gone_with_another, vec![String::from("ccc333")], "{} failures", outcome.failures.len());
-    assert!(outcome.kept_images.iter().any(|(id, why)| { return id == "ddd444" && why.contains("container"); }), "{:?}", outcome.kept_images);
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert_eq!(
+        outcome.gone_with_another,
+        vec![String::from("ccc333")],
+        "{} failures",
+        outcome.failures.len()
+    );
+    assert!(
+        outcome.kept_images.iter().any(|(id, why)| {
+            return id == "ddd444" && why.contains("container");
+        }),
+        "{:?}",
+        outcome.kept_images
+    );
     assert_eq!(outcome.failures.len(), 1, "{:?}", outcome.failures);
-    assert!(outcome.failures[0].contains("eee555"), "{:?}", outcome.failures);
+    assert!(
+        outcome.failures[0].contains("eee555"),
+        "{:?}",
+        outcome.failures
+    );
 }
 
 #[test]
 fn the_container_list_asks_podman_for_external_builders() {
     // A Buildah working container holds its image but does not appear in `podman ps --all`; measured 2026-11-08 in a throwaway root
     // (buildah 1.45.1, podman 6.1.3): `ps --external` lists it, `--all --external` lists it beside the ordinary containers.
-    assert!(CONTAINER_LIST_ARGUMENTS.contains(&"--all"), "{CONTAINER_LIST_ARGUMENTS:?}");
-    assert!(CONTAINER_LIST_ARGUMENTS.contains(&"--external"), "{CONTAINER_LIST_ARGUMENTS:?}");
+    assert!(
+        CONTAINER_LIST_ARGUMENTS.contains(&"--all"),
+        "{CONTAINER_LIST_ARGUMENTS:?}"
+    );
+    assert!(
+        CONTAINER_LIST_ARGUMENTS.contains(&"--external"),
+        "{CONTAINER_LIST_ARGUMENTS:?}"
+    );
 }
 
 #[test]
 fn podmans_json_lists_parse_into_rows() {
     let images: &str = r#"[{"Id":"296e28a8520355e813","Created":1794110226,"Names":["localhost/git-policy-native-test:development"]},{"Id":"ec92d69233e49a7fc3","Created":1794110000,"Names":null}]"#;
     let rows: Vec<Image> = parse_images(images).expect("parses");
-    assert_eq!(rows[0], Image { id: String::from("296e28a85203"), repository: String::from("localhost/git-policy-native-test"), tag: String::from("development"), created: 1_794_110_226 });
+    assert_eq!(
+        rows[0],
+        Image {
+            id: String::from("296e28a85203"),
+            repository: String::from("localhost/git-policy-native-test"),
+            tag: String::from("development"),
+            created: 1_794_110_226
+        }
+    );
     assert_eq!(rows[1].repository, "<none>");
-    let volumes: Vec<Volume> = parse_volumes(r#"[{"Name":"ide-cargo","CreatedAt":"2026-07-05T19:36:40.736210785-04:00"}]"#).expect("parses");
+    let volumes: Vec<Volume> = parse_volumes(
+        r#"[{"Name":"ide-cargo","CreatedAt":"2026-07-05T19:36:40.736210785-04:00"}]"#,
+    )
+    .expect("parses");
     assert_eq!(volumes[0].name, "ide-cargo");
     assert_eq!(volumes[0].created, 1_783_294_600);
 }
@@ -207,10 +646,188 @@ fn the_source_scan_reads_build_files_and_skips_dependency_and_documentation_dire
     std::fs::create_dir_all(root.path().join("package").join("x")).expect("package");
     std::fs::create_dir_all(root.path().join("node_modules").join("y")).expect("modules");
     std::fs::create_dir_all(root.path().join("doc")).expect("doc");
-    std::fs::write(root.path().join("package").join("x").join("mise.toml"), "run = \"podman run localhost/x:current -v x-cargo:/cargo\"").expect("mise");
-    std::fs::write(root.path().join("node_modules").join("y").join("a.ts"), "localhost/dependency:old").expect("dependency");
-    std::fs::write(root.path().join("doc").join("note.toml"), "localhost/doc:old").expect("doc file");
-    let words: HashSet<String> = collect_references(root.path(), &Deadline::after(std::time::Duration::from_secs(30))).expect("finished");
+    std::fs::write(
+        root.path().join("package").join("x").join("mise.toml"),
+        "run = \"podman run localhost/x:current -v x-cargo:/cargo\"",
+    )
+    .expect("mise");
+    std::fs::write(
+        root.path().join("node_modules").join("y").join("a.ts"),
+        "localhost/dependency:old",
+    )
+    .expect("dependency");
+    std::fs::write(
+        root.path().join("doc").join("note.toml"),
+        "localhost/doc:old",
+    )
+    .expect("doc file");
+    let words: HashSet<String> = collect_references(
+        root.path(),
+        &Deadline::after(std::time::Duration::from_secs(30)),
+    )
+    .expect("finished");
     assert!(words.contains("localhost/x:current") && words.contains("x-cargo"));
     assert!(!words.contains("localhost/dependency:old") && !words.contains("localhost/doc:old"));
+}
+
+/// A cleanup with no time left removes nothing,
+/// judges nothing and says it was cut:
+/// the run's deadline is what bounds the mechanism,
+/// and one `podman rmi` per image is a call the run never promised to make.
+#[test]
+fn a_cleanup_with_no_time_left_removes_nothing_and_says_it_was_cut() {
+    let rows: Vec<Image> = (0..60)
+        .map(|index| {
+            return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+        })
+        .collect();
+    let fake: Fake = Fake::with_images(rows);
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    assert!(outcome.cut, "{outcome:?}");
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(outcome.volumes.is_empty(), "{outcome:?}");
+    assert!(
+        fake.removal_calls.borrow().is_empty(),
+        "nothing was asked to be removed: {:?}",
+        fake.removal_calls.borrow()
+    );
+    // The control: the same fixture with time to spare removes every one of them and is not cut.
+    let spare: Fake = Fake::with_images(
+        (0..60)
+            .map(|index| {
+                return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+            })
+            .collect(),
+    );
+    let mut second_log: Vec<String> = Vec::new();
+    let finished: PodmanOutcome = clean_podman(
+        &spare,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut second_log,
+    );
+    assert!(!finished.cut, "{finished:?}");
+    assert_eq!(finished.images.len(), 60, "{finished:?}");
+}
+
+/// A dry run with no time left judges nothing and says it was cut:
+/// a promise the real pass could not keep is worse than no promise at all.
+#[test]
+fn a_dry_run_with_no_time_left_judges_nothing_and_says_it_was_cut() {
+    let fake: Fake = Fake::with_images(
+        (0..60)
+            .map(|index| {
+                return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+            })
+            .collect(),
+    );
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    assert!(outcome.cut, "{outcome:?}");
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(outcome.volumes.is_empty(), "{outcome:?}");
+}
+
+/// What:
+/// `struct Slow` is a Podman whose removals take long enough for the run's deadline to pass inside the loop.
+/// Why:
+/// A deadline an `Instant` holds cannot be moved by a test,
+/// so the only way to make the loop meet a passed deadline between two removals is a removal that takes time.
+/// The sleep is the fixture's own two milliseconds and is no load on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Slow extends Fake { removeImage(refs) { sleepSync(2); return super.removeImage(refs); } }
+/// ```
+struct Slow {
+    /// The Podman the removals are recorded by.
+    inner: Fake,
+    /// How long each removal takes.
+    per_removal: Duration,
+}
+
+impl PodmanApi for Slow {
+    fn images(&self) -> Result<Vec<Image>, String> {
+        return self.inner.images();
+    }
+    fn container_image_ids(&self) -> Result<Vec<String>, String> {
+        return self.inner.container_image_ids();
+    }
+    fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
+        return self.inner.dangling_volumes();
+    }
+    fn image_id_of(
+        &self,
+        reference: &str,
+    ) -> Result<Option<String>, String> {
+        return self.inner.image_id_of(reference);
+    }
+    fn remove_image(
+        &self,
+        references: &[String],
+    ) -> Result<(), String> {
+        std::thread::sleep(self.per_removal);
+        return self.inner.remove_image(references);
+    }
+    fn remove_volume(
+        &self,
+        name: &str,
+    ) -> Result<(), String> {
+        return self.inner.remove_volume(name);
+    }
+}
+
+/// A deadline that passes inside the loop stops it at the next removal:
+/// the removals already begun are allowed to finish,
+/// and the run ends near its own bound instead of one removal limit later.
+#[test]
+fn a_deadline_that_passes_inside_the_loop_stops_it_at_the_next_removal() {
+    let images: Vec<Image> = (0..12)
+        .map(|index| {
+            return image(&format!("id{index:04}"), "<none>", "<none>", 30 * DAY);
+        })
+        .collect();
+    let judged: usize = judge_images(&images, &[], &HashSet::new(), GRACE, NOW)
+        .0
+        .len();
+    let slow: Slow = Slow {
+        inner: Fake::with_images(images),
+        per_removal: Duration::from_millis(2),
+    };
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &slow,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &Deadline::after(Duration::from_millis(10)),
+        &mut log,
+    );
+    assert!(outcome.cut, "{outcome:?}");
+    let started: usize = slow.inner.removal_calls.borrow().len();
+    assert!(
+        started > 0 && started < judged,
+        "the loop stopped between two removals: {started} of {judged} started"
+    );
 }

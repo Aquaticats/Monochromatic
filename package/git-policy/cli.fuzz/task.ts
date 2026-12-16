@@ -5,8 +5,10 @@
 
  Only the tasks CI runs live here: `lint:types` is the compile that proves the
  fuzz helper library, every fuzz target and the generator controls still build
- against `package/git-policy/cli`, run by
- `.github/workflows/git-policy-cli-fuzz.yml`.
+ against `package/git-policy/cli`, run by the `git-policy-cli-fuzz` check of
+ `.github/workflows/push-checks.yml`. The check's step was the whole
+ `.github/workflows/git-policy-cli-fuzz.yml` workflow until 2026-12-06, when
+ the one push-checks workflow replaced it.
  */
 
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';

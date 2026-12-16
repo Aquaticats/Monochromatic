@@ -37,8 +37,7 @@ The check's corrections are applied.
 
 Not exercised.
 The fix is the owner's ruling of 2026-10-23:
-a slice with no archive and no backed wording ships its source text under
-"This passage has not been translated yet.
+a slice with no archive and no backed wording ships its source text under "This passage has not been translated yet.
 The original text follows.",
 footnote definitions included.
 
@@ -140,8 +139,7 @@ The figures are the check's where they differ from the first reader's.
 - Lane contest:
   71 slices closed with `1 of 7 seats reachable, below the floor of 2; no round is opened and the slice keeps its incumbent`
   (lines 17107 to 17253;
-  `lane-contest/src/lane-contest-stage.ts:446`)
-  and 30 closed `sole-lane`;
+  `lane-contest/src/lane-contest-stage.ts:446`) and 30 closed `sole-lane`;
   0 rounds and 0.06 s of wall clock,
   against 73 min and 63 rounds in `XingZ6020`.
 - Consolidation slate skip:
@@ -217,8 +215,7 @@ every rollback logged.
   15 `refine-probe-unheard (N of 3 probers heard)` (`repair/src/refine-probe-verdict.ts:148`),
   2 `refine-recheck-unheard` (slices 7 and 17,
   lines 10915 and 11083,
-  `repair/src/refine-recheck.ts:226`)
-  and 1 `refine-rolled-back-by-probe` (slice 57,
+  `repair/src/refine-recheck.ts:226`) and 1 `refine-rolled-back-by-probe` (slice 57,
   line 12207).
   The check's own census of warn shapes agrees (15,
   2 and 1).
@@ -330,8 +327,7 @@ Whether any slice of this run took those shapes was measured on the corpus copie
   which holds no brace expression.
 - So no definition line of this run was in a quote or a list item,
   and one reference sat in a quote.
-  Whether that one reference in a quote meets the form that the re-check found
-  was not checked,
+  Whether that one reference in a quote meets the form that the re-check found was not checked,
   because the form is not described to the filer.
   The path that would put footnote definitions under the source-text note was not reached at all (check 1).
 

@@ -83,13 +83,11 @@ and leaves retry ownership with the existing judgment.
 
 ## Verification
 
-- `mise run //package/pi-plugin/auto-mode:test:assessment-transport`
-  covers bytes,
+- `mise run //package/pi-plugin/auto-mode:test:assessment-transport` covers bytes,
   credential isolation,
   cancellation,
   and failure sanitization.
-- `mise run //package/pi-plugin/auto-mode:test:decision-wire`
-  covers conversion and complete response attribution.
+- `mise run //package/pi-plugin/auto-mode:test:decision-wire` covers conversion and complete response attribution.
 - `mise run //package/pi-plugin/auto-mode:test:assessment-bundles`
   covers provider partitions and shared physical-call accounting.
 - `mise run //package/pi-plugin/auto-mode:test:native:decision-fallback`

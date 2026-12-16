@@ -1,7 +1,6 @@
 //! Redacted cache diagnostics shared by scanner output and cli-git parsing.
 //!
-//! Every value is constructed from fixed ASCII tokens and rendered as one compact
-//! JSON line.
+//! Every value is constructed from fixed ASCII tokens and rendered as one compact JSON line.
 //!  Private token fields make an unsupported reason/recovery pairing
 //! unrepresentable without adding a constructor in this module.
 
@@ -52,7 +51,7 @@ impl CacheWarning {
         return Self {
             reason: reason_token(reason),
             recovery: "compile-from-text",
-        }
+        };
     }
 
     /// Builds only warning recovered by retaining already compiled rules.
@@ -60,7 +59,7 @@ impl CacheWarning {
         return Self {
             reason: "write-failed",
             recovery: "continue-with-compiled-rules",
-        }
+        };
     }
 }
 
@@ -81,19 +80,21 @@ fn reason_token(reason: CacheWarningReason) -> &'static str {
     if reason == CacheWarningReason::Incompatible {
         return "incompatible";
     }
-    return "invalid"
+    return "invalid";
 }
 
 /// Renders compact single-line JSON without accepting arbitrary values.
 impl std::fmt::Display for CacheWarning {
     /// Writes exact schema-version-1 protocol record.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return write!(
             formatter,
             "{{\"type\":\"forbidden-strings/cache-warning\",\"schemaVersion\":1,\"reason\":\"{}\",\"recovery\":\"{}\"}}",
-            self.reason,
-            self.recovery,
-        )
+            self.reason, self.recovery,
+        );
     }
 }
 

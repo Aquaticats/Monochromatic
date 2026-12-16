@@ -1,8 +1,7 @@
 # OpenRouter and the corpus passes: the evidence of zheermao23 on build 8864316eb2 (2026-10-22)
 
 The log line or artifact field behind every figure of
-[the run of zheermao23](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-zheermao23-run.md)
-and
+[the run of zheermao23](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-zheermao23-run.md) and
 [the stages of zheermao23](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-zheermao23-stages.md),
 and the figures no log can settle.
 A second reader recounted every figure from the logs on 2026-10-22 with scripts of its own
@@ -14,8 +13,7 @@ which are the cause of the 326.9 Wh of plan energy
 (settled by the owner afterwards:
 the dsh harness shares the NeuralWatt account),
 the 90,000 ms Mercury window (a card value and no log line),
-the launch time (from the launch unit and not the log)
-and the ledger and class labels (from other records).
+the launch time (from the launch unit and not the log) and the ledger and class labels (from other records).
 
 Part of [Translation repair: OpenRouter as the paid fallback provider](translation-repair-openrouter-2026-09-03.md),
 which lists every file of this record.
@@ -359,8 +357,7 @@ Template line numbers are of the `zheermao22` run record.
   353 to 355 (54.3 Wh,
   about 3.8036 kWh),
   and its Mercury counts at lines 194 to 216;
-  `CuspariaKLSY22` providers file lines 98 and 99 (37.3 Wh)
-  and 286 to 317 (the mercury stalls).
+  `CuspariaKLSY22` providers file lines 98 and 99 (37.3 Wh) and 286 to 317 (the mercury stalls).
 
 ### Figures that could not be sourced
 

@@ -1,0 +1,4 @@
+$ mise run //package/mvm/cli:run -- --backend ovh push yr-b1 <round folder>/logs/outside-standing-run1/container-out/artifacts.tar.gz /home/ubuntu/artifacts.tar.gz
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh push yr-b1 <round folder>/logs/outside-standing-run1/container-out/artifacts.tar.gz /home/ubuntu/artifacts.tar.gz
+pushed <round folder>/logs/outside-standing-run1/container-out/artifacts.tar.gz -> /home/ubuntu/artifacts.tar.gz in VM yr-b1
+--- exit 0

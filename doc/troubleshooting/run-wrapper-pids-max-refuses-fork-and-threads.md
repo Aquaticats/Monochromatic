@@ -4,14 +4,12 @@
 
 During the qwen-token-plan-individual build of 2026-11-11
 (UTC 11:00:48 to 11:16),
-`git` invocations inside the session repeatedly failed while three
-teammate build pipelines ran in the same session.
+`git` invocations inside the session repeatedly failed while three teammate build pipelines ran in the same session.
 Two tool surfaces reported it.
 
 `monochromatic-git-policy-cli` 0.6.1-alpha.9
 (the git shadow wrapper,
-`git --version` prints it)
-retried child starts and warned once per refusal:
+`git --version` prints it) retried child starts and warned once per refusal:
 
 ```text
 [warn] [2026-11-11T11:08:35.239Z] [monochromatic-git-policy-cli] [startRetry] starting git update-index --refresh was refused for lack of processes (operation would block); trying again in 10 ms
@@ -25,8 +23,7 @@ fatal: unable to create threaded lstat: Resource temporarily unavailable
 ```
 
 Three further shapes appeared in the same window,
-all `EAGAIN` (errno 11)
-on task creation:
+all `EAGAIN` (errno 11) on task creation:
 
 ```text
 node[550966]: pthread_create: Resource temporarily unavailable
@@ -34,8 +31,7 @@ bash: fork: retry: Resource temporarily unavailable
 Error: subprocess scope exited before its bootstrap consumed the launch request; the provider probes native containment again before its next command
 ```
 
-The last one is the harness itself failing to start a command scope
-bootstrap,
+The last one is the harness itself failing to start a command scope bootstrap,
 and it clears on the next call.
 
 ## Root cause
@@ -43,16 +39,14 @@ and it clears on the next call.
 ### The mechanism
 
 Every process and every thread is one task,
-and `fork`, `clone` and `pthread_create` fail with `EAGAIN` when a
-`pids.max` in the task's cgroup ancestry is full.
-That mechanism is established with kernel journal evidence in
-[agent-browser-eagain.md](agent-browser-eagain.md)
-(section "The first shape: the per-user task ceiling was reached")
-and again in
+and `fork`,
+`clone` and `pthread_create` fail with `EAGAIN` when a `pids.max` in the task's cgroup ancestry is full.
+That mechanism is established with kernel journal evidence in [agent-browser-eagain.md](agent-browser-eagain.md)
+(section "The first shape:
+the per-user task ceiling was reached") and again in
 [node-26-child-stuck-when-a-full-task-ceiling-refuses-its-threads.md](node-26-child-stuck-when-a-full-task-ceiling-refuses-its-threads.md).
 This entry adds nothing to that mechanism;
-it records a ceiling *above* the leaf command scopes that bound first
-in this session.
+it records a ceiling *above* the leaf command scopes that bound first in this session.
 
 ### An earlier reading was wrong: this was not host process exhaustion
 
@@ -77,8 +71,7 @@ naming per this run),
 and every command scope this session starts is a *descendant* of it.
 Measured on 2026-11-11 at 11:17 UTC,
 read-only,
-for this session's wrapper
-`run-p2476658-i316681074.scope`:
+for this session's wrapper `run-p2476658-i316681074.scope`:
 
 ```text
 pids.max=256        pids.current=181..199        pids.events: max 6466
@@ -89,11 +82,9 @@ cpu.max=100000 100000 (1 CPU)
 
 `pids.events: max 6466` is the direct evidence:
 the wrapper refused 6466 task creations,
-and `memory.events: max 8170134` shows the 1 GiB memory budget pinned
-at its boundary through the whole window
+and `memory.events: max 8170134` shows the 1 GiB memory budget pinned at its boundary through the whole window
 (no OOM kills inside the wrapper;
-the `oom 3143 / oom_kill 87` counters higher up the tree belong to
-other services in `user@1000.service`).
+the `oom 3143 / oom_kill 87` counters higher up the tree belong to other services in `user@1000.service`).
 
 By contrast the leaf command scopes look generous and never bind:
 
@@ -104,12 +95,10 @@ By contrast the leaf command scopes look generous and never bind:
 Because cgroup v2 `pids.max` is hierarchical,
 every descendant task counts against the wrapper's 256,
 so a leaf budget of 75462 is unreachable while the wrapper is full.
-Reading only the leaf scope is what made the first
-"no limit is near" reading misleading.
+Reading only the leaf scope is what made the first "no limit is near" reading misleading.
 
 The wrapper's limits are not stable over a session's life:
-the same wrapper read just before 2026-11-11T06:47:29-05:00
-carried `pids.max=8192`,
+the same wrapper read just before 2026-11-11T06:47:29-05:00 carried `pids.max=8192`,
 `memory.max=25769803776`,
 and `cpu.max=1000000 100000`,
 so the harness resizes it between measurements.
@@ -118,12 +107,13 @@ and re-read the wrapper's cgroup files before diagnosing again.
 
 ### Why the failures cluster in bursts
 
-The wrapper's task count rises and falls with the session's concurrent
-work:
+The wrapper's task count rises and falls with the session's concurrent work:
 this session runs three teammate build pipelines
-(`pnpm install`, `tsc`, `rolldown`, node test runners,
-each spawning dozens of node tasks)
-alongside the lead's own commands.
+(`pnpm install`,
+`tsc`,
+`rolldown`,
+node test runners,
+each spawning dozens of node tasks) alongside the lead's own commands.
 During the failing window those bursts filled the wrapper;
 in a quiet interval the very same `git commit` succeeded on first try
 (11:16:57 UTC,
@@ -146,8 +136,8 @@ The wording "lack of processes" is accurate for the errno
 but does not name which budget refused,
 which is how the first reading drifted to host exhaustion.
 The wrapper's own module doc
-(`package/git-policy/cli/src/native/push/start_retry.rs:5-8`)
-already says "a process limit, a cgroup limit",
+(`package/git-policy/cli/src/native/push/start_retry.rs:5-8`) already says "a process limit,
+a cgroup limit",
 so no code change is warranted;
 the gap is this record.
 
@@ -165,8 +155,7 @@ DeepSeek Harness run wrapper run-p2476658-i316681074.scope (naming per this run)
 
 ### Harness
 
-A probe that prints the running command's own cgroup chain and wrapper
-budgets,
+A probe that prints the running command's own cgroup chain and wrapper budgets,
 then runs the affected command as its child while sampling task counts,
 so a refusal window can be matched against the limit that bound.
 Scratch file in `~/temp/agent/scope-probe.ts` for this run;
@@ -215,15 +204,21 @@ with teammate builds running:
 In the same session at 11:16:57 to 11:17:09 UTC,
 a quiet interval after a teammate build step ended:
 
-- `git commit` as a child of the probe: first try,
+- `git commit` as a child of the probe:
+  first try,
   `[main 68a52155a6] ... 1 file changed`,
   wrapper readings taken in the same call showed headroom
   (probe leaf scope peaked at 30 tasks).
-- `git log`, `git status --short`, `cat` of cgroup files:
+- `git log`,
+  `git status --short`,
+  `cat` of cgroup files:
   clean at every attempt outside the burst windows.
 - Every commit by the teammate pipelines themselves
-  (`7540a24850`, `b0cae19e36`, `8ee0610f2d`, `b4c874f9af`, `1f982cb128`)
-  landed during their own quieter moments.
+  (`7540a24850`,
+  `b0cae19e36`,
+  `8ee0610f2d`,
+  `b4c874f9af`,
+  `1f982cb128`) landed during their own quieter moments.
 
 ## Verified workarounds
 
@@ -233,31 +228,32 @@ a quiet interval after a teammate build step ended:
    `package/git-policy/cli/src/native/push/start_retry.rs:39`);
    a command that outlasts it lands on the next quiet window
    (this is how `68a52155a6` landed).
-   Tradeoff: no bound on the wait,
+   Tradeoff:
+   no bound on the wait,
    and under sustained parallel builds the window may not come.
 
 2. **Thin the session's concurrent task load.**
    Run heavy gates of one pipeline at a time,
    or let a teammate finish its build before starting another's.
-   Tradeoff: wall-clock time in exchange for determinism.
+   Tradeoff:
+   wall-clock time in exchange for determinism.
 
 3. **Raise the wrapper's own limits.**
    The wrapper's `pids.max`,
-   `memory.max` and `cpu.max` are writable at runtime
-   through its cgroup files,
+   `memory.max` and `cpu.max` are writable at runtime through its cgroup files,
    and the raise persists across commands.
    Measured 2026-11-11T06:47:29-05:00 after writing:
    `pids.max=32768` (the user-slice ceiling),
    `memory.max=62901170176` (the user-slice ceiling),
    `cpu.max=2800000 100000` (32 cores minus headroom),
    read back clean in a fresh command.
-   Tradeoff: one session can then consume the host's slice budgets;
+   Tradeoff:
+   one session can then consume the host's slice budgets;
    per-command cgroups still bound individual commands.
 
 3. **For the memory side of the same budget**
    (`memory.max=1 GiB` pinned,
-   which fails `pthread_create` at stack allocation with the same
-   `EAGAIN`),
+   which fails `pthread_create` at stack allocation with the same `EAGAIN`),
    the same relief applies:
    fewer concurrent node processes inside the wrapper.
 
@@ -273,16 +269,15 @@ a quiet interval after a teammate build step ended:
 - **Reading only the leaf `dsh-subprocess-*` scope.**
   Its `pids.max=75462` never binds;
   the wrapper's 256 does.
-  The leaf reading is what produced the first "no limit is near"
-  conclusion.
+  The leaf reading is what produced the first "no limit is near" conclusion.
 
 - **Raising `ulimit -u` or the user-slice `pids.max`.**
   Neither was the refusing budget;
   changing them changes nothing.
 
 - **Treating `git`'s "unable to create threaded lstat" as a git bug.**
-  It is `pthread_create` returning `EAGAIN` from the same cgroup
-  budget; git reports it accurately.
+  It is `pthread_create` returning `EAGAIN` from the same cgroup budget;
+  git reports it accurately.
 
 ## Upstream filing decision
 
@@ -293,10 +288,8 @@ walked on 2026-11-11:
 1. **Is it really upstream's fault?**
    No.
    The sized run wrapper is the harness working as designed
-   (AGENTS.md RXH/RXS describe per-command cgroups
-   "sized to it");
-   the task count grew because this session ran three concurrent build
-   pipelines.
+   (AGENTS.md RXH/RXS describe per-command cgroups "sized to it");
+   the task count grew because this session ran three concurrent build pipelines.
    The nearest "upstream" surfaces are the harness
    (budget sizing is intentional),
    git (message accurate),
@@ -327,7 +320,6 @@ walked on 2026-11-11:
 (checked 2026-11-11;
 `codex-harness.md` covers the Codex CLI and does not match),
 so no exemption applies and the decision rests on the constraints.
-Duplicate search and work-in-progress search are moot
-with no tracker to file to.
+Duplicate search and work-in-progress search are moot with no tracker to file to.
 No filing artifact exists;
 the "nothing to file" note above is the record.

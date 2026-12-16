@@ -276,7 +276,7 @@ export function createThrowingStorage(): Storage {
 
 /**
  Installs `fake` as `globalThis.localStorage` through its property
- descriptor (the real global is an accessor); disposing restores the
+ descriptor, bypassing the real global's accessor; disposing restores the
  original descriptor or removes the property when none existed.
 
  @param fake - Storage stand-in to install.
@@ -296,8 +296,9 @@ export function installFakeLocalStorage({ fake, }: { readonly fake: Storage; },)
 }
 
 /**
- Swaps `globalThis.sessionStorage` for `fake`; disposing restores the real
- backend.
+ Swaps `globalThis.sessionStorage` for `fake` by plain assignment, which is
+ safe because Node exposes the global through an accessor with a setter that
+ accepts a replacement; disposing restores the real backend.
 
  @param fake - Storage stand-in to install.
 

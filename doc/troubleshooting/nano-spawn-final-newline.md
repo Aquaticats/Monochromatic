@@ -21,12 +21,11 @@ This matters for CLIs whose contract includes newline presence or absence.
 ## Root cause
 
 The behavior is documented in the installed public type definition.
-`node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/index.d.ts:123-126` says a final newline is
-automatically stripped from `result.stdout`.
-The same contract applies to `result.stderr`.
+`node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/index.d.ts:90` says a final newline is
+automatically stripped from `result.stdout`,
+and line `:101` says the same of `result.stderr`.
 
-The implementation is
-`node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:72-75`:
+The implementation is `node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:72-75`:
 
 ```javascript
 const getOutput = output => output.at(-1) === '\n'
@@ -70,7 +69,7 @@ const [stdout, stderr] = await Promise.all([
 ```
 
 Tradeoff:
- the caller owns nonzero-exit handling and the rare signal-without-exit-code case.
+the caller owns nonzero-exit handling and the rare signal-without-exit-code case.
 This is the correct boundary when exact output bytes decoded as text are part of the assertion.
 
 ### Keep `nano-spawn` when terminal newlines are irrelevant
@@ -78,7 +77,7 @@ This is the correct boundary when exact output bytes decoded as text are part of
 Use `result.stdout` and `result.stderr` when one final line terminator is intentionally insignificant.
 
 Tradeoff:
- the result cannot distinguish output ending with no newline from output ending with one newline.
+the result cannot distinguish output ending with no newline from output ending with one newline.
 Do not use that result for a final-newline contract.
 
 ## What does not work

@@ -14,8 +14,7 @@ these tasks this document names no longer exist:
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -34,8 +33,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Authority and scope
@@ -43,12 +41,9 @@ the driver `old-format-fixtures` is `old-format-driver`.
 This records a scoped delegation of the Rust cli-git rewrite:
 the native policy engine for every command that needs no commit transaction,
 no worktree copy and no manual-push scanning.
-The accepted approach is
-[`cli-git-rust-implementation.md`](../planning/cli-git-rust-implementation.md);
-the behavior inventory is
-[`cli-git-rust-behavior-ledger.md`](../planning/cli-git-rust-behavior-ledger.md);
-the layers this builds on are recorded in
-[`cli-git-native-foundation.md`](cli-git-native-foundation.md)
+The accepted approach is [`cli-git-rust-implementation.md`](../planning/cli-git-rust-implementation.md);
+the behavior inventory is [`cli-git-rust-behavior-ledger.md`](../planning/cli-git-rust-behavior-ledger.md);
+the layers this builds on are recorded in [`cli-git-native-foundation.md`](cli-git-native-foundation.md)
 and [`cli-git-native-command-parser.md`](cli-git-native-command-parser.md).
 
 Settled before this delegation and not reopened:
@@ -72,8 +67,7 @@ which is the reason for the rewrite,
 is not started.
 
 Candidate content and the forbidden-strings scanner belong to another delegation
-(`candidate_*.rs` and `scanner_*.rs`)
-and are not used by anything recorded here.
+(`candidate_*.rs` and `scanner_*.rs`) and are not used by anything recorded here.
 
 ## Decisions by the human on 2026-10-05
 
@@ -88,15 +82,13 @@ Each of the four policies that used to come from plugins
 (`markdown/autofix`,
 `mono/forbidden-root-context`,
 `mono/dependent-version-bump`,
-`security/forbidden-strings`)
-is off unless `cli-git.config.jsonc` names it,
+`security/forbidden-strings`) is off unless `cli-git.config.jsonc` names it,
 whether or not a file exists.
 An empty object and no file behave identically.
 A policy listed with options but no severity gets its incumbent default severity.
 A repository's translated configuration must therefore name every optional policy it relies on;
 an unlisted one silently stops.
-Commit `329de1b97` implements this and corrects the corresponding passages of
-`cli-git-native-foundation.md`.
+Commit `329de1b97` implements this and corrects the corresponding passages of `cli-git-native-foundation.md`.
 
 ### The repository root is what Git reports
 
@@ -121,8 +113,7 @@ The human accepted that these two kinds are never tried.
 The cause,
 the cargo-mutants source that decides it,
 the measured cost in this package
-(34 of 1,230 mutants at commit `d1c02273a`)
-and the tradeoffs are in
+(34 of 1,230 mutants at commit `d1c02273a`) and the tradeoffs are in
 [`cargo-mutants-timeout-exit-status.md`](../troubleshooting/cargo-mutants-timeout-exit-status.md).
 `replace += with -=` stays active as the check on every counter.
 
@@ -299,8 +290,7 @@ in `wrapped_command.rs`:
     (a query,
     a global option Git refuses,
     a missing value,
-    a bare `git`)
-    is forwarded with its controls removed.
+    a bare `git`) is forwarded with its controls removed.
 2.  A command that `classify_config_loading` skips uses the default settings.
     It reads no configuration,
     checks no lease and no leftover state,
@@ -940,9 +930,7 @@ They are split over scoped campaigns,
 each against a gate image of its own tag so that campaigns can run side by side.
 
 The first attempt at the campaign over the three rewritten loops
-(evidence `native-mutation-u9lW01`)
-ended during the planted controls with
-`podman rm failed ... database is locked`.
+(evidence `native-mutation-u9lW01`) ended during the planted controls with `podman rm failed ... database is locked`.
 Four planted controls had been noticed by then.
 That is a Podman failure under concurrent use,
 not a test result,
@@ -951,8 +939,7 @@ and the campaign was started again.
 Two campaigns started side by side at that load ended at the unmutated baseline,
 one with a baseline test time of 91 seconds against the limit of 90
 (evidence `native-mutation-Pnugm6`),
-the other with four binary-level tests failing on
-"the command hit the 5-second bound"
+the other with four binary-level tests failing on "the command hit the 5-second bound"
 (evidence `native-mutation-xzWpxt`).
 Neither is a result.
 Both were started again when the load had fallen.
@@ -1060,8 +1047,7 @@ Commit `37d362484`.
 
 #### Function variants not compiled on Linux
 
-`cli-git-native-foundation.md` records 8 missed mutants in `#[cfg(not(unix))]` variants of
-`forwarding::outcome_of`,
+`cli-git-native-foundation.md` records 8 missed mutants in `#[cfg(not(unix))]` variants of `forwarding::outcome_of`,
 `forwarding::replace_process_with_real_git`,
 `git_metadata::path_from_git_bytes`,
 `real_git_candidate::is_executable`
@@ -1111,8 +1097,7 @@ and no arithmetic on the limit is left.
 
 #### An offset each rule core computed for itself
 
-`decide_linked_worktree` and `decide_add_explicit` sliced the tokens after the command word
-with `prefix_len + 1`.
+`decide_linked_worktree` and `decide_add_explicit` sliced the tokens after the command word with `prefix_len + 1`.
 The mutant `prefix_len * 1` hands the option table the command word as a leading positional token,
 which changes no decision either rule makes,
 so no test can tell the two apart.
@@ -1154,8 +1139,7 @@ and cargo-mutants finds nothing to change in them.
 The foundation's full campaign had 513 mutants,
 because it ran before the command parser and the rule cores were merged.
 [`cli-git-native-command-parser.md`](cli-git-native-command-parser.md)
-records planted textual mutations for those modules
-under "Planted mutations",
+records planted textual mutations for those modules under "Planted mutations",
 so this was the first run of cargo-mutants over them.
 
 - Part 0
@@ -1193,10 +1177,8 @@ Together:
 5 missed
 and 9 timeouts.
 The second reading set no caught mutant aside in any part.
-The 14 mutants that were not caught are dispositioned under
-"Missed mutants of the first campaign",
-"Mutants that stalled the option scanner"
-and "Timeouts caused by a stalled host".
+The 14 mutants that were not caught are dispositioned under "Missed mutants of the first campaign",
+"Mutants that stalled the option scanner" and "Timeouts caused by a stalled host".
 
 ### Missed mutants of the first campaign
 
@@ -1423,8 +1405,7 @@ as the runner must with a timeout.
 
 No mutant of the first campaign that was missed,
 that stalled the scanner
-or that timed out there
-is among the six:
+or that timed out there is among the six:
 
 - The five mutants of "Timeouts caused by a stalled host" were each caught,
   after 4 to 10 seconds of test time.
@@ -1710,8 +1691,7 @@ Commits that only change this document are not listed.
 [`cli-git-native-foundation.md`](cli-git-native-foundation.md) still says that the executable
 stops every repository-changing command,
 in its sections "Authority and scope",
-"What the executable does today"
-and "Not ported".
+"What the executable does today" and "Not ported".
 Its sections "Survivors left" and "Timeouts" list 10 missed mutants and 17 timeouts;
 "Survivors removed with their code" and "The three rewritten loops" record why none of them exists any more.
 This document supersedes those passages.

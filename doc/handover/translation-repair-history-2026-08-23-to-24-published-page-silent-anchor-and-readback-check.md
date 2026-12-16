@@ -21,11 +21,9 @@ and the stop condition in the index applies.
 ## XIEPT2 lost 4 h 48 m at its last step, and the first diagnosis was wrong (`#194`)
 
 THE `#189` VERIFICATION RUN FINISHED AND DELIVERED NOTHING.
-`~/temp/agent/xiept2-verify-2026-08-23`
-ran 17,295,337 ms with zero error lines,
+`~/temp/agent/xiept2-verify-2026-08-23` ran 17,295,337 ms with zero error lines,
 wrote no artifact and no fixed page,
-and the background
-command reported exit code 0.
+and the background command reported exit code 0.
 The only trace of the failure is the last line of its log:
 
 ```text
@@ -41,12 +39,10 @@ in `spliceSlices`.
 ### The root cause named here first was WRONG, and the wrong one is the natural reading
 
 RECORDED RATHER THAN QUIETLY REPLACED,
-because it took a run log to refute and would be
-re-derived by the next reader of `consolidate-settle.ts`.
+because it took a run log to refute and would be re-derived by the next reader of `consolidate-settle.ts`.
 
 The claim was:
-`settleConsolidation` calls `judgeTranslateSlate` with `incumbentKind: 'present'`
-hardcoded,
+`settleConsolidation` calls `judgeTranslateSlate` with `incumbentKind: 'present'` hardcoded,
 so at an anchor it judges and gates against a standing text that does not exist.
 That line is unreachable with a blank standing text.
 `settleConsolidation` returns `no-standing-text` about ninety lines above it,
@@ -95,8 +91,7 @@ replacementText: (reading.kind === 'wording') ? reading.text : '',
 Its own comment:
 "NEVER REPRESENTED AS AN EMPTY STRING,
 which is the trap this whole shape exists
-to close ... A reading that carries no `text` key at all makes that unrepresentable rather than
-warned against."
+to close ... A reading that carries no `text` key at all makes that unrepresentable rather than warned against."
 Thirty lines later the builder turned the named absence back into the empty string,
 and handed the splice a blank rendering at an anchor.
 
@@ -118,18 +113,15 @@ The rationale was about content spans and the fixture proving it was an anchor.
 ### What shipped
 
 `5dabe9c92`:
-a silent slice contributes no replacement AT AN ANCHOR and keeps `''` at a content
-span,
+a silent slice contributes no replacement AT AN ANCHOR and keeps `''` at a content span,
 branching on `incumbentKind` rather than on an empty incumbent,
 per `translate-absence.ts`:
-testing the text conflates an anchor with a span whose archive wording
-genuinely is blank.
+testing the text conflates an anchor with a span whose archive wording genuinely is blank.
 
 THE SPLICE GUARD IS UNCHANGED AND STILL PROVEN.
 `splice-slices.ts` refuses blank text at an anchor because it "leaves the passage missing while the
 run reports it delivered",
-and it is the only thing that stopped a silent hole reaching a memorial
-page.
+and it is the only thing that stopped a silent hole reaching a memorial page.
 What changed is upstream:
 nothing feeds it a rendering nobody wrote.
 Its case moved into `publish-fixed.unit.test.ts` beside the case that now publishes the gap.
@@ -144,8 +136,7 @@ so the failures are about anchors rather than about silence.
 
 THE POLICY REVERSAL IS DELIBERATE.
 The publisher used to refuse the entry outright,
-on the argument that a half-document is worse than a failed entry because only the failure gets
-retried.
+on the argument that a half-document is worse than a failed entry because only the failure gets retried.
 XIEPT2 settled that:
 the refusal kept neither page nor artifact,
 and a retry meets the same passage and the same judges.
@@ -177,12 +168,10 @@ since a content span whose archive wording is blank reaches them as readily as a
 
 `a86cbb034` and `932e0b280`:
 the silent reading carries `incumbentKind`,
-filled from the comparison
-row at both producers,
+filled from the comparison row at both producers,
 and `pageRelationLabel` reads `gap:<reason>`,
 `emptied:<reason>`,
-or
-`silent:<reason>` for a row written before the field existed.
+or `silent:<reason>` for a row written before the field existed.
 Three words rather than a name split,
 so all three reasons are covered and no name is added.
 
@@ -193,8 +182,7 @@ and the distinction only decides anything where nothing ships.
 
 Nothing of the failed run is recoverable but the log.
 The verification re-run is `~/temp/agent/xiept2-anchorfix-2026-08-24`,
-launched 2026-08-24 04:47
-from the fixed build.
+launched 2026-08-24 04:47 from the fixed build.
 
 ## The published tree is read back now, and the first check that did it was too weak (`#197`)
 
@@ -221,8 +209,7 @@ The check as first built was an ordered occurrence scan:
 every wording the artifact says would ship must appear in the page,
 in slice order,
 without overlapping.
-Its module note claimed
-"a correct page always passes it,
+Its module note claimed "a correct page always passes it,
 and a page that lost or reordered a rendering cannot".
 
 Run against four real run directories it reported everything clean.
@@ -283,8 +270,7 @@ only the arithmetic refutes them.
 ### Where the arithmetic stops being an equality
 
 A FILLED ANCHOR MAKES IT A FLOOR.
-`spliceSlices` composes the separators around an inserted rendering
-rather than carrying them in any row,
+`spliceSlices` composes the separators around an inserted rendering rather than carrying them in any row,
 which `delivery-invariants.ts` states in the same words:
 a concatenation of row texts differs from the document while nothing is wrong.
 Those separators are real characters nobody counted,
@@ -333,10 +319,8 @@ the pass reports the entry failed,
 and the stage caches still hold every answer,
 so a re-run reproduces the contradiction rather than losing it.
 
-The archive handed to the guard is the text actually being spliced
-rather than the copy the artifact stores,
-so the weighing is an equality on every entry
-instead of reporting an older artifact as unweighable.
+The archive handed to the guard is the text actually being spliced rather than the copy the artifact stores,
+so the weighing is an equality on every entry instead of reporting an older artifact as unweighable.
 
 REFUSING AN ENTRY AT ALL IS ONLY DEFENSIBLE BECAUSE BOTH CHECKS ARE ONE-SIDED.
 The scan asks only that each wording occur in order,
@@ -344,8 +328,7 @@ and greedy leftmost matching finds an assignment whenever any exists,
 so it cannot call a correct page wrong.
 The arithmetic is an equality only where no anchor was filled and a floor otherwise.
 A test pins the filled-anchor case,
-because refusing a page longer than the sum
-would stop every entry that fills a gap,
+because refusing a page longer than the sum would stop every entry that fills a gap,
 which is the work this pipeline exists for.
 
 `corpus-barrel.ts` was at 299 code lines against a 300 cap,
@@ -381,8 +364,7 @@ is exactly as long as it should be,
 and is wrong only in order.
 It asserts both that the two pages are the same length
 and that the arithmetic does NOT refute the swapped one,
-so if that premise ever stops holding
-the case fails rather than quietly measuring the other branch.
+so if that premise ever stops holding the case fails rather than quietly measuring the other branch.
 
 Re-run after the repair,
 the wording mutation fails two cases and restores clean.
@@ -398,5 +380,4 @@ so the artifact and the publisher disagree about what the slice covers.
 The wording still ships and still lands in order,
 so only the arithmetic notices.
 It asserts the throw AND that no page exists afterwards,
-since a guard raising after `writeFileAtomic`
-would satisfy the first and still leave the page behind.
+since a guard raising after `writeFileAtomic` would satisfy the first and still leave the page behind.

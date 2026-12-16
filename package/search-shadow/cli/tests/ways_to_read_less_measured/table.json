@@ -1,0 +1,173 @@
+{
+  "what": "What each of the four whole-tree readers printed under the shadow's output cap, and what each option its row in the stop line names took off that answer.",
+  "generator": "package/search-shadow/cli/tests/ways_to_read_less_measured/measure_the_ways_to_read_less.ts",
+  "fixtureBuilder": "package/search-shadow/cli/tests/ways_to_read_less_measured/make_the_deep_forest_fixture.ts",
+  "measuredCommand": "node tests/ways_to_read_less_measured/measure_the_ways_to_read_less.ts <spec.json> <table.json>",
+  "measuredAt": "2026-12-01T09:41:24Z",
+  "placeholderNote": "<forest> is the fixture's folder (`/fixture/forest` inside the container, and the fixture's own folder on this workstation); <shadow-bin> is the folder `search-shadow link` made inside the container; <home> and <temporary folder> are the round's own; `podman exec --env=PATH=<shadow-bin>:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --env=HOME=/home/probe <container>` is the whole of the words before a program inside it, with <container> the container the round started from localhost/monochromatic/search-shadow-test:latest (image id bd3c4f01ed21d09d1fac795894a1ea1bb35abca9eba3b77270b8c8159fc4449e) with the round's `search-shadow` copied in.",
+  "cap": 8388608,
+  "runs": [
+    {
+      "tool": "du",
+      "carrier": "host",
+      "measuredIn": "this workstation's /usr/bin/du, the one tool of the four it has",
+      "program": "/usr/bin/du",
+      "shadowProgram": "<shadow-bin>/du",
+      "versionLine": "du (GNU coreutils) 9.12",
+      "cappedCommand": "du <forest>",
+      "cappedBytes": 8388608,
+      "cappedExitStatus": 124,
+      "wholeAnswerBytes": 13617413,
+      "options": [
+        {
+          "writtenInTheRow": "-d/--max-depth=N",
+          "measuredArguments": [
+            "--max-depth=2",
+            "<forest>"
+          ],
+          "bytes": 3283,
+          "theRowQualifiesIt": null
+        },
+        {
+          "writtenInTheRow": "-s/--summarize",
+          "measuredArguments": [
+            "--summarize",
+            "<forest>"
+          ],
+          "bytes": 153,
+          "theRowQualifiesIt": null
+        }
+      ]
+    },
+    {
+      "tool": "tree",
+      "carrier": "container",
+      "measuredIn": "the container (tree 2.3.2)",
+      "program": "/usr/sbin/tree",
+      "shadowProgram": "<shadow-bin>/tree",
+      "versionLine": "tree v2.3.2 (c) 1996 - 2026 by Steve Baker, Thomas Moore, Francesc Rocher, Florian Sesser, Kyosuke Tokoro",
+      "cappedCommand": "tree <forest>",
+      "cappedBytes": 8388608,
+      "cappedExitStatus": 124,
+      "wholeAnswerBytes": 33046996,
+      "options": [
+        {
+          "writtenInTheRow": "-L LEVEL",
+          "measuredArguments": [
+            "-L",
+            "2",
+            "<forest>"
+          ],
+          "bytes": 221,
+          "theRowQualifiesIt": null
+        },
+        {
+          "writtenInTheRow": "--filelimit N",
+          "measuredArguments": [
+            "--filelimit",
+            "3",
+            "<forest>"
+          ],
+          "bytes": 87,
+          "theRowQualifiesIt": "stops at a folder holding more than N entries"
+        }
+      ]
+    },
+    {
+      "tool": "tokei",
+      "carrier": "container",
+      "measuredIn": "the container (tokei 15.0.0)",
+      "program": "/usr/sbin/tokei",
+      "shadowProgram": "<shadow-bin>/tokei",
+      "versionLine": "tokei 15.0.0 compiled with serialization support: json, cbor, yaml",
+      "cappedCommand": "tokei --output json --files <forest>",
+      "cappedBytes": 8388608,
+      "cappedExitStatus": 124,
+      "wholeAnswerBytes": 26158303,
+      "options": [
+        {
+          "writtenInTheRow": "-e/--exclude PATTERN",
+          "measuredArguments": [
+            "--output",
+            "json",
+            "--files",
+            "--exclude",
+            "vendor",
+            "<forest>"
+          ],
+          "bytes": 6536401,
+          "theRowQualifiesIt": null
+        },
+        {
+          "writtenInTheRow": "-t/--types LANG",
+          "measuredArguments": [
+            "--output",
+            "json",
+            "--files",
+            "--types",
+            "Rust",
+            "<forest>"
+          ],
+          "bytes": 19621997,
+          "theRowQualifiesIt": null
+        },
+        {
+          "writtenInTheRow": "-C/--compact",
+          "measuredArguments": [
+            "--output",
+            "json",
+            "--files",
+            "--compact",
+            "<forest>"
+          ],
+          "bytes": 26158303,
+          "theRowQualifiesIt": "shortens only the table"
+        }
+      ]
+    },
+    {
+      "tool": "cloc",
+      "carrier": "container",
+      "measuredIn": "the container (cloc 2.10)",
+      "program": "/usr/sbin/cloc",
+      "shadowProgram": "<shadow-bin>/cloc",
+      "versionLine": "2.10",
+      "cappedCommand": "cloc --by-file <forest>",
+      "cappedBytes": 8388608,
+      "cappedExitStatus": 124,
+      "wholeAnswerBytes": 13037428,
+      "options": [
+        {
+          "writtenInTheRow": "--exclude-dir=D1,D2",
+          "measuredArguments": [
+            "--by-file",
+            "--exclude-dir=vendor",
+            "<forest>"
+          ],
+          "bytes": 3270515,
+          "theRowQualifiesIt": null
+        },
+        {
+          "writtenInTheRow": "--exclude-ext=EXT",
+          "measuredArguments": [
+            "--by-file",
+            "--exclude-ext=rs",
+            "<forest>"
+          ],
+          "bytes": 3270515,
+          "theRowQualifiesIt": null
+        },
+        {
+          "writtenInTheRow": "--quiet",
+          "measuredArguments": [
+            "--by-file",
+            "--quiet",
+            "<forest>"
+          ],
+          "bytes": 13037428,
+          "theRowQualifiesIt": "only when the output is a terminal"
+        }
+      ]
+    }
+  ]
+}

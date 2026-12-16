@@ -13,21 +13,18 @@ the fourth,
 Git's own wording inside the wrapper's failed-pull report,
 has the reproduction recipe in "The failed pull's recovery command" and no control yet.
 
-The message texts live in
-`package/git-policy/cli/src/native/command/rule_linked_worktree_messages.rs`
+The message texts live in `package/git-policy/cli/src/native/command/rule_linked_worktree_messages.rs`
 (the discarding-command rejections),
 `package/git-policy/cli/src/native/policy/event_hints.rs`
 (the `hint` field of every policy finding),
 `package/git-policy/cli/src/native/worktree/worktree_finish_commands.rs`
 (the finish-or-remove commands of an interrupted add,
 which one owner now holds for both messages that print them),
-and the notice modules under
-`package/git-policy/cli/src/native/worktree/`,
+and the notice modules under `package/git-policy/cli/src/native/worktree/`,
 `package/git-policy/cli/src/native/worktree_copying/`,
 `package/git-policy/cli/src/native/landing/`,
 `package/git-policy/cli/src/native/push/`
-and
-`package/git-policy/cli/src/native/merge/`.
+and `package/git-policy/cli/src/native/merge/`.
 
 ## Why this exists
 
@@ -37,8 +34,7 @@ A message is part of the interface:
 a person who runs what it prints must not be refused by the same program that printed it.
 One was:
 the interrupted add's report printed `git -C <path> reset --hard`,
-and `linked-worktree-only` refused it with
-`this worktree has uncommitted changes to tracked files`,
+and `linked-worktree-only` refused it with `this worktree has uncommitted changes to tracked files`,
 because a worktree whose checkout never ran reads exactly like one holding uncommitted changes
 (`doc/handover/cli-git-rust-implementation.md`,
 section "fix/git-policy-cli-worktree-add-keeps-ignored-files-and-names-interrupted-adds",
@@ -47,15 +43,12 @@ This audit ran every printed command instead of trusting that one report.
 
 ## Method
 
-1. Every string literal in
-   `package/git-policy/cli/src/native`
-   outside `*_tests.rs` and `binary/`
+1. Every string literal in `package/git-policy/cli/src/native` outside `*_tests.rs` and `binary/`
    was extracted with a reader that joins Rust's escaped line breaks,
    and the literals naming a `git` command or telling the reader to run one were listed.
    The reader and its output are not committed:
    the lists in this document are the durable record,
-   and the controls in
-   `package/git-policy/cli/src/native/binary/binary_printed_remedies_tests.rs`
+   and the controls in `package/git-policy/cli/src/native/binary/binary_printed_remedies_tests.rs`
    keep the corrected texts checked.
 2. Each message was put in front of a disposable repository in the state that prints it,
    under a disposable `HOME`,
@@ -77,10 +70,8 @@ This audit ran every printed command instead of trusting that one report.
 
 The report is
 `monochromatic-git-policy-cli: an interrupted git worktree add left <path> registered and possibly incomplete; ...`
-from
-`package/git-policy/cli/src/native/worktree_copying/worktree_copy_interrupted_add_settlement.rs`
-and from
-`package/git-policy/cli/src/native/worktree/worktree_ladder_finish.rs`
+from `package/git-policy/cli/src/native/worktree_copying/worktree_copy_interrupted_add_settlement.rs`
+and from `package/git-policy/cli/src/native/worktree/worktree_ladder_finish.rs`
 for a ladder that could not complete a checkout.
 
 Printed before the correction:
@@ -99,9 +90,7 @@ because it is audited and never refused.
 
 Corrected:
 both messages now print one sentence,
-built by
-`finish_or_remove_sentence` in
-`package/git-policy/cli/src/native/worktree/worktree_finish_commands.rs`:
+built by `finish_or_remove_sentence` in `package/git-policy/cli/src/native/worktree/worktree_finish_commands.rs`:
 
 ```text
 `git -C <path> reset --no-enforce-worktree --hard` completes its checkout, discarding whatever that
@@ -121,8 +110,7 @@ and the sentence says what the reset discards and what removing the worktree tak
 ### The stash drop report's branch command
 
 Printed before the correction,
-from
-`package/git-policy/cli/src/native/command/rule_linked_worktree_messages.rs`
+from `package/git-policy/cli/src/native/command/rule_linked_worktree_messages.rs`
 (the `git stash drop` and `git stash clear` text):
 
 ```text
@@ -172,8 +160,7 @@ main worktree, and in a linked worktree while it holds uncommitted changes or un
 
 ### The failed pull's recovery command
 
-`package/git-policy/cli/src/native/merge/pull_isolation.rs`
-prints,
+`package/git-policy/cli/src/native/merge/pull_isolation.rs` prints,
 when its own fast-forward step fails:
 
 ```text
@@ -187,8 +174,7 @@ to recover.
 
 That text is Git's own,
 copied from `builtin/pull.c` in 2.56.0,
-and `git reset --hard` is refused by `linked-worktree-only` in the dirty worktree that made the
-fast-forward fail.
+and `git reset --hard` is refused by `linked-worktree-only` in the dirty worktree that made the fast-forward fail.
 
 Corrected:
 Git's words are kept,
@@ -248,8 +234,7 @@ then the commands.
   `git clean -nX`,
   `git worktree add <path> HEAD`.
 - `git checkout <branch>`,
-  `git switch --force` and
-  `git switch <branch>`:
+  `git switch --force` and `git switch <branch>`:
   `git worktree add <path> <branch>`.
 - `git read-tree --reset`:
   `git read-tree -m`,
@@ -360,8 +345,7 @@ not because a defect is suspected:
   The states are an interrupted merge record and a merge that had to be saved on a side ref.
 - `package/git-policy/cli/src/native/worktree_copying/`:
   the removal notices,
-  the recovery notices and
-  the stage-claim notices,
+  the recovery notices and the stage-claim notices,
   whose states need a killed copy at a chosen step.
 - `package/git-policy/cli/src/native/subvolume/` and the `migrate-to-subvolume` and
   `convert-worktree-to-subvolume` notices:
@@ -372,8 +356,7 @@ not because a defect is suspected:
   `git config --global core.lockfilePid true` write the person's global configuration,
   so no control runs them;
   both are forwarded unchanged by the wrapper.
-- `package/git-policy/cli/src/native/candidate/` and
-  `package/git-policy/cli/src/native/invocation/`:
+- `package/git-policy/cli/src/native/candidate/` and `package/git-policy/cli/src/native/invocation/`:
   `git cat-file --batch-check`,
   `git fsck`,
   `git ls-files --stage`,
@@ -396,8 +379,7 @@ not because a defect is suspected:
   Every one is either a read,
   a `git add` with explicit paths,
   a management subcommand the wrapper owns,
-  or the `git rm --cached` that
-  `binary_hint_tests::a_root_context_file_carries_an_intent_hint` already runs.
+  or the `git rm --cached` that `binary_hint_tests::a_root_context_file_carries_an_intent_hint` already runs.
 - `git monochromatic-git-policy-cli <command>` everywhere:
   these are the wrapper's own subcommands,
   and the `--help` of each is generated from the parser that enforces it.

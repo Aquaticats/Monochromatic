@@ -9,6 +9,7 @@
  */
 
 import { spawn, } from 'node:child_process';
+import { env, } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { POLL_MILLISECONDS, } from '../dist/final/node/index.mjs';
 import {
@@ -28,9 +29,74 @@ import {
 export const WORK_MILLISECONDS = 1_500;
 
 /**
- Milliseconds the work takes when it outlasts the run, so the run can only end on its own wall clock.
+ Milliseconds the work takes when it outlasts the run, so the run can only end on its own wall clock. A test that sized the run's
+ wall clock from this host names its own figure in `STAND_IN_PI_WORK_MILLISECONDS`, so that the work outlasts whatever clock the
+ host made it size; this is what the work takes when no test names one.
  */
 export const WORK_BEYOND_THE_RUN_MILLISECONDS = 30_000;
+
+/**
+ Milliseconds a planted pause holds the stand-in's turn after it starts its work: twice the life that work ships with, so the
+ driver's single ask, which comes one poll after the turn ends, arrives after the work would have ended.
+
+ The pause stands in for a loaded host. Such a host stretched the interval from the stand-in's start of the work to that single ask
+ past the life the work ships with, the ask then found nothing, and the run ended `idle` with no `waiting` line on its feed, which
+ is the state a sizing run of a wall clock cannot be made from; the package's record of that state carries the run
+ (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`,
+ "A wall clock sized from another run's moment").
+ This pause gives any host that shape without any load, and the play's work life is what a test names so that the work outlasts it.
+ */
+const PLANTED_PAUSE_MILLISECONDS = 2 * WORK_MILLISECONDS;
+
+/**
+ The scenario whose turn the stand-in holds after it starts its work, so the driver's single ask for that work arrives after the
+ life the work ships with would have ended.
+ */
+export const PLANTED_PAUSE_SCENARIO = 'leaves-work-running-behind-a-planted-pause';
+
+/**
+ The variable that names how long the work a play leaves running lives, in milliseconds.
+ */
+const WORK_MILLISECONDS_VARIABLE = 'STAND_IN_PI_WORK_MILLISECONDS';
+
+/**
+ Milliseconds the work a play leaves running lives: the value the starting test named, or the figure the play ships when it named
+ none.
+
+ @param unlessNamed - what the work lives when no test named a value
+
+ @returns the milliseconds that work lives
+
+ @throws Error when the variable names no positive number of milliseconds
+ */
+function millisecondsTheWorkLives({ unlessNamed, }: { readonly unlessNamed: number },): number {
+  /**
+   What the starting test named, if it named anything.
+   */
+  const named = env[WORK_MILLISECONDS_VARIABLE];
+  if (named === undefined) {
+    return unlessNamed;
+  }
+  /**
+   That value, as a number of milliseconds.
+   */
+  const milliseconds = Number(named,);
+  if ((!Number.isFinite(milliseconds,)) || (milliseconds <= 0)) {
+    throw new Error(`${WORK_MILLISECONDS_VARIABLE} must name a positive number of milliseconds; it named "${named}"`,);
+  }
+  return milliseconds;
+}
+
+/**
+ Milliseconds the work of the play that outlasts a run lives, as the starting test named them.
+
+ @returns the milliseconds that work lives
+
+ @throws Error when the variable names no positive number of milliseconds
+ */
+function millisecondsBeyondTheRun(): number {
+  return millisecondsTheWorkLives({ unlessNamed: WORK_BEYOND_THE_RUN_MILLISECONDS, },);
+}
 
 /**
  Milliseconds in a second, which `sleep` takes its argument in.
@@ -74,7 +140,7 @@ const WORK_COMMAND = 'cargo build';
 
  @returns the process number
  */
-async function startWork(milliseconds: number,): Promise<number> {
+async function startWork({ milliseconds, }: { readonly milliseconds: number },): Promise<number> {
   /**
    The work itself, detached so it outlives a stand-in its driver stops, and quiet so it writes nothing to a channel.
    */
@@ -103,31 +169,23 @@ async function startWork(milliseconds: number,): Promise<number> {
 }
 
 /**
- Plays one prompt as a turn that leaves work running, and the message that follows it as the agent reading that work.
-
- @param id - command's identifier
+ Starts the work a play leaves running and reports it the way the `process` tool reports one, so the driver has something real to
+ find in the tool's own records.
 
  @param milliseconds - how long the work lives
+
+ @returns the process number the tool reported
+
+ @example
+ ```ts
+ await startWorkTheToolReports({ milliseconds: WORK_MILLISECONDS },);
+ ```
  */
-async function leaveWorkRunning({
-  id,
-  milliseconds,
-}: {
-  readonly id: unknown;
-  readonly milliseconds: number
-},): Promise<void> {
-  // The message the driver sends once the work ended is the agent going on: it reads what the build said and finishes its task.
-  if (seen.prompts > 1) {
-    answer({ id, },);
-    await wait(WAKE_ANSWER_MILLISECONDS,);
-    finishRun('the build finished and the task goes on',);
-    return;
-  }
-  answer({ id, },);
+export async function startWorkTheToolReports({ milliseconds, }: { readonly milliseconds: number },): Promise<number> {
   /**
    The process the run leaves behind.
    */
-  const pid = await startWork(milliseconds,);
+  const pid = await startWork({ milliseconds, },);
   emit({
     type: 'tool_execution_start',
     toolName: 'process',
@@ -155,6 +213,39 @@ async function leaveWorkRunning({
       },
     },
   },);
+  return pid;
+}
+
+/**
+ Plays one prompt as a turn that leaves work running, and the message that follows it as the agent reading that work.
+
+ @param id - command's identifier
+
+ @param milliseconds - how long the work lives
+ */
+async function leaveWorkRunning({
+  id,
+  milliseconds,
+  pauseMilliseconds = 0,
+}: {
+  readonly id: unknown;
+  readonly milliseconds: number;
+  readonly pauseMilliseconds?: number
+},): Promise<void> {
+  // The message the driver sends once the work ended is the agent going on: it reads what the build said and finishes its task.
+  if (seen.prompts > 1) {
+    answer({ id, },);
+    await wait(WAKE_ANSWER_MILLISECONDS,);
+    finishRun('the build finished and the task goes on',);
+    return;
+  }
+  answer({ id, },);
+  await startWorkTheToolReports({ milliseconds, },);
+  // A play that plants a pause holds its turn after the work started, so the driver's ask comes later than it would have, and the
+  // work may have ended by then: that is the state a loaded host gives, without any load.
+  if (pauseMilliseconds > 0) {
+    await wait(pauseMilliseconds,);
+  }
   finishRun('started the build and ended my turn',);
 }
 
@@ -166,7 +257,7 @@ async function leaveWorkRunning({
 export const workPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
   [
     'leaves-work-running',
-    function leaveWorkThatEnds(id,) {
+    function leaveWorkThatEnds(id,): void {
       void leaveWorkRunning({
         id,
         milliseconds: WORK_MILLISECONDS,
@@ -175,10 +266,20 @@ export const workPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<st
   ],
   [
     'leaves-work-running-past-its-wall-clock',
-    function leaveWorkThatOutlasts(id,) {
+    function leaveWorkThatOutlasts(id,): void {
       void leaveWorkRunning({
         id,
-        milliseconds: WORK_BEYOND_THE_RUN_MILLISECONDS,
+        milliseconds: millisecondsBeyondTheRun(),
+      },);
+    },
+  ],
+  [
+    PLANTED_PAUSE_SCENARIO,
+    function leaveWorkThatEndsBehindAPlantedPause(id,): void {
+      void leaveWorkRunning({
+        id,
+        milliseconds: millisecondsTheWorkLives({ unlessNamed: WORK_MILLISECONDS, },),
+        pauseMilliseconds: PLANTED_PAUSE_MILLISECONDS,
       },);
     },
   ],

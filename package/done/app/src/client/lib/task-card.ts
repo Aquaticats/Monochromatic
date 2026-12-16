@@ -1,7 +1,7 @@
 /**
  `<task-card>` web component and its factory function `createTaskCard()`.
  
- Unlike other web components that live in `components/`, task-card is in `lib/`
+ Unlike other web components that live in `component/`, task-card is in `lib/`
  because it's always created programmatically (never placed in server HTML).
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';

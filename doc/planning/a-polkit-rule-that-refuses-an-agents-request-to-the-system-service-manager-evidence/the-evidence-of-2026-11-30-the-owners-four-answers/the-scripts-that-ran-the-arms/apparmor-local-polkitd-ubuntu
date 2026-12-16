@@ -1,0 +1,5 @@
+# The authority may run one helper, and the shell that reads one process's control group for it.
+# This guest's AppArmor defines no @{sh_path} tunable, so the shell is spelled out:
+# /usr/bin/dash is what /bin/sh is here.
+/usr/local/libexec/an-agent-run-asked-polkit rix,
+/{,usr/}bin/dash rix,

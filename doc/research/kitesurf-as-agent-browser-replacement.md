@@ -115,8 +115,7 @@ it names real Safari the portfolio's "golden browser" and says "Chromium is not 
 so its checks want real browser engines,
 not a stand-in for one.
 
-Cloudflare's own Kitesurf page says it trades away
-"[pixel-perfect rendering][kitesurf-pixel-perfect]",
+Cloudflare's own Kitesurf page says it trades away "[pixel-perfect rendering][kitesurf-pixel-perfect]",
 cannot "[play video or render WebGL][kitesurf-video-webgl]",
 and cannot start a "[long-running, authenticated session][kitesurf-auth-session]" with persistent state.
 Its layout and style engines are not Chromium's,
@@ -264,8 +263,7 @@ That is a hosted benchmark,
 not a measurement on this machine.
 
 No repository record ties an `agent-browser` failure to Chromium's CPU or memory.
-`doc/troubleshooting/agent-browser-eagain.md` records `Resource temporarily unavailable`
-during heavy parallel use,
+`doc/troubleshooting/agent-browser-eagain.md` records `Resource temporarily unavailable` during heavy parallel use,
 but its root cause section names the per-user task ceiling and a read timeout,
 so it is no evidence that a lighter engine would help.
 The `agent-browser` troubleshooting docs cover versions 0.36.0 to 0.41.0,

@@ -36,13 +36,11 @@ Observable properties:
 - `ocr scan` prints the plan-failure line per file and falls back to plan-less,
   then the main task fails the same way.
 - Each HTTP attempt dies instantly;
-  the ~15s total is the initial attempt plus
-  up to five retries with backoff (see "Root cause").
+  the ~15s total is the initial attempt plus up to five retries with backoff (see "Root cause").
 - The symptom reads as "endpoint or model too slow".
   It is not:
   after fixing the value,
-  the same deliberately slow model completed `ocr llm test`
-  including a tool-call round trip in 20s (see "Harness A").
+  the same deliberately slow model completed `ocr llm test` including a tool-call round trip in 20s (see "Harness A").
 
 Any `timeout_sec` in `9223372007..9223372036` triggers this.
 `OCR_LLM_TIMEOUT` in the same range goes through the same validator and arithmetic
@@ -106,8 +104,7 @@ commit `8eb8334`.
     The per-request deadline is `WithRequestTimeout(cfg.Timeout)`
     (`internal/llm/client.go:613`),
     about 292 years out,
-    and `time.Time.Add` degrades to wall-only instead of wrapping when the
-    monotonic addition leaves the range
+    and `time.Time.Add` degrades to wall-only instead of wrapping when the monotonic addition leaves the range
     (Go 1.27.2 `src/time/time.go:1182-1189`):
 
     ```go
@@ -122,10 +119,8 @@ commit `8eb8334`.
     ```
 
     The header timer is therefore the only deadline that can fire,
-    and it is
-    broken.
-    (An unset or zero `timeout_sec` clamps to a 5-minute default at
-    `internal/llm/client.go:595-596`,
+    and it is broken.
+    (An unset or zero `timeout_sec` clamps to a 5-minute default at `internal/llm/client.go:595-596`,
     so the bug needs an explicitly huge value.)
 
 5.  Go's HTTP/2 transport arms the header timer on any nonzero duration,
@@ -156,16 +151,13 @@ commit `8eb8334`.
 
 6.  Retries amplify one instant failure into the observed ~15s.
     The margin's own comment records that a header-timeout win
-    "surfaces as a nil-response transport error that shouldRetry treats as
-    retryable,
-    so the request would be retried up to 5 more times"
-    (`internal/llm/client.go:48-56`).
+    "surfaces as a nil-response transport error that shouldRetry treats as retryable,
+    so the request would be retried up to 5 more times" (`internal/llm/client.go:48-56`).
     Six instant attempts plus exponential backoff matches the measured total.
 
 7.  Blast radius is every protocol client and command.
     The helper is shared by the OpenAI,
-    OpenAI Responses and Anthropic
-    constructors (`internal/llm/client.go:613-614`,
+    OpenAI Responses and Anthropic constructors (`internal/llm/client.go:613-614`,
     `internal/llm/client.go:1191`,
     `internal/llm/responses_client.go:52`),
     and the scan plan phase calls through the same shared client
@@ -175,8 +167,7 @@ commit `8eb8334`.
 ## Verification
 
 Version under test:
-`ocr --version` reports
-`open-code-review v1.13.1 (8eb8334) linux/amd64`,
+`ocr --version` reports `open-code-review v1.13.1 (8eb8334) linux/amd64`,
 installed via npm `@alibaba-group/open-code-review`
 (platform package `@alibaba-group/ocr-linux-x64`,
 native binary `bin/opencodereview`,
@@ -259,8 +250,7 @@ overflow_harness_test.go:29: ResponseHeaderTimeout = -9223372007709551616 ns; wa
 ```
 
 Post-patch output,
-after applying
-[ocr-timeout-sec-margin-overflow.patch](ocr-timeout-sec-margin-overflow.patch),
+after applying [ocr-timeout-sec-margin-overflow.patch](ocr-timeout-sec-margin-overflow.patch),
 run together with the pre-existing header-timeout test
 (`internal/llm/retry_boundary_test.go:735`):
 
@@ -291,8 +281,7 @@ Values that behave cleanly:
 Values that fail:
 
 - `9223372007..9223372036` on an HTTP/2 endpoint:
-  instant
-  `http2: timeout awaiting response headers` per attempt.
+  instant `http2: timeout awaiting response headers` per attempt.
   `9223372036` live-reproduced ("Harness A");
   the range boundary is computed from `MaxInt64`.
 - The same range on an HTTP/1-only endpoint (not live-run;
@@ -327,15 +316,13 @@ Values that fail:
     a genuinely stalled connection is now bounded only by manual interruption
     or a caller context (compare upstream issue [#1717][] about stalled requests),
     and about 68 years is far past any real review run.
-    The ~4.3x headroom under `MaxInt64` also survives any plausible future
-    margin growth in ocr.
+    The ~4.3x headroom under `MaxInt64` also survives any plausible future margin growth in ocr.
 
 2.  `9223372006` (about 292 years),
     the tightest safe value.
     Tradeoff:
     it sits exactly one margin below the wrap boundary,
-    so a future ocr release that enlarges `responseHeaderTimeoutMargin`
-    silently re-breaks the same config.
+    so a future ocr release that enlarges `responseHeaderTimeoutMargin` silently re-breaks the same config.
 
 ## What does not work
 
@@ -343,11 +330,9 @@ Values that fail:
   that is this bug
   (the validator's rejection message names it as `max`).
 - `timeout_sec: 0` or unset as "no timeout":
-  callers clamp to the 5-minute
-  default before the constructor sees the value
+  callers clamp to the 5-minute default before the constructor sees the value
   (`internal/llm/client.go:595-596`),
-  so the helper's documented "no cap" semantics for nonpositive input are
-  unreachable from config.
+  so the helper's documented "no cap" semantics for nonpositive input are unreachable from config.
 - Negative values:
   rejected at set time
   (`internal/llm/resolver.go:234-235`).
@@ -363,18 +348,15 @@ Values that fail:
 ## Upstream filing decision
 
 - Out-of-scope check:
-  `.out-of-scope/` holds no OpenCodeReview or `ocr`
-  exemption (listing checked 2026-10-17).
+  `.out-of-scope/` holds no OpenCodeReview or `ocr` exemption (listing checked 2026-10-17).
 - Duplicate search (`gh search issues --repo alibaba/open-code-review --include-prs`,
   queries `timeout awaiting response headers`,
   `timeout_sec overflow`,
   `ResponseHeaderTimeout`):
   hits are [#1161][] (closed:
-  `timeout_sec` did not override the SDKs' hardcoded
-  10-minute `ResponseHeaderTimeout`;
+  `timeout_sec` did not override the SDKs' hardcoded 10-minute `ResponseHeaderTimeout`;
   fixed by PR [#1162][],
-  which introduced the
-  margin),
+  which introduced the margin),
   [#1179][] (merged:
   `config set` support for `timeout_sec`),
   [#1717][] (open:
@@ -390,20 +372,17 @@ Values that fail:
   not a comment on either.
 - Candidate-fix applicability gate:
   upstream `main`'s `internal/llm/client.go`
-  (fetched 2026-10-17 through the GitHub contents API)
-  still contains the unguarded sum,
+  (fetched 2026-10-17 through the GitHub contents API) still contains the unguarded sum,
   so neither the newest release nor `main` carries a fix.
 - Six-constraint check:
   1.  Really upstream's fault:
       yes.
       Their validator advertises a maximum
-      (`internal/llm/resolver.go:240`)
-      that their own constructor corrupts 30s below.
+      (`internal/llm/resolver.go:240`) that their own constructor corrupts 30s below.
   2.  Can upstream fix it:
       yes.
       Saturating addition,
-      prototyped in
-      [ocr-timeout-sec-margin-overflow.patch](ocr-timeout-sec-margin-overflow.patch).
+      prototyped in [ocr-timeout-sec-margin-overflow.patch](ocr-timeout-sec-margin-overflow.patch).
   3.  Supporting this use case:
       yes.
       [#1161][] exists precisely so `timeout_sec` is honored on slow endpoints,
@@ -411,10 +390,8 @@ Values that fail:
   4.  Would welcome the contribution:
       yes,
       with disclosure.
-      `CONTRIBUTING.md` section "AI-Assisted Development" requires disclosing
-      AI/LLM use and the tools/models used;
-      `.github/ISSUE_TEMPLATE/bug_report.yml` carries an "AI/LLM Disclosure"
-      field;
+      `CONTRIBUTING.md` section "AI-Assisted Development" requires disclosing AI/LLM use and the tools/models used;
+      `.github/ISSUE_TEMPLATE/bug_report.yml` carries an "AI/LLM Disclosure" field;
       bug reports are explicitly invited.
       No ban found in the files checked.
   5.  Likely to fix:

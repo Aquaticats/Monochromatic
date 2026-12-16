@@ -1,13 +1,19 @@
 # Bazel route design
 
+Note 2026-12-15T18:21:57-05:00:
+the WR1,
+WR2,
+and WR3 labels under "Watch daemon" are watch-requirement labels of this record,
+not `AGENTS.md` rule codes;
+`AGENTS.md` rules WR2 and WR3 are prose-style rules.
+
 ## Status
 
 - Status:
    not taken.
   The user chose the from-scratch all-Rust route on 2026-09-16
    ([`doc/decision/monorepo-manager-all-rust.md`](../decision/monorepo-manager-all-rust.md)),
-   whose design is in
-   [`monorepo-manager-from-scratch-design.md`](monorepo-manager-from-scratch-design.md).
+   whose design is in [`monorepo-manager-from-scratch-design.md`](monorepo-manager-from-scratch-design.md).
   This document stays as the evidence for why Bazel was rejected.
 - Route comparison:
    [`monorepo-manager-build-routes.md`](monorepo-manager-build-routes.md).

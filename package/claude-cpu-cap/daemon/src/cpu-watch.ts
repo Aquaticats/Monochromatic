@@ -14,10 +14,16 @@ import {
   ABSENT,
   INTERVAL_MS,
 } from './constants.ts';
+import { desktopNotifier, } from './desktop-notification.ts';
+import {
+  hookRunEnding,
+  resolveHookRunMode,
+} from './hook-run-ending.ts';
 import { discoverSensors, } from './hwmon.ts';
 import {
   resolveLimits,
   resolvePaths,
+  resolveSessionLimits,
   resolveThermalTuning,
 } from './paths.ts';
 import { NO_READING, } from './power.ts';
@@ -167,13 +173,21 @@ export async function main(env: Readonly<NodeJS.ProcessEnv>,): Promise<void> {
    */
   const limits = resolveLimits(env,);
   /**
+   Limits of the session watch and of the host's memory.
+   */
+  const sessionLimits = resolveSessionLimits(env,);
+  /**
+   Whether a hook run that makes no progress is ended or only named as one that would be.
+   */
+  const hookRunMode = resolveHookRunMode(env,);
+  /**
    Ends the watch loop when SIGTERM arrives.
    */
   const controller = new AbortController();
   l.info(
-    `WATCHER-STARTED limits ${JSON.stringify(limits,)} temperature ${
-      sensors.temperatureFile === ABSENT ? 'unavailable' : sensors.temperatureFile
-    }`,
+    `WATCHER-STARTED limits ${JSON.stringify(limits,)} session limits ${JSON.stringify(sessionLimits,)} hook runs ${
+      hookRunMode === 'end' ? 'ENDED when nothing of a run moves across two intervals' : 'REPORTED, never ended'
+    } temperature ${sensors.temperatureFile === ABSENT ? 'unavailable' : sensors.temperatureFile}`,
   );
   await Promise.all([
     stopOnSigterm({
@@ -188,6 +202,12 @@ export async function main(env: Readonly<NodeJS.ProcessEnv>,): Promise<void> {
         ...resolveThermalTuning(env,),
         totalThreads: cpus()
           .length,
+        sessionLimits,
+        ending: hookRunEnding({
+          mode: hookRunMode,
+          l,
+        },),
+        notify: desktopNotifier({ l, },),
         l,
       },
       l,

@@ -4,8 +4,7 @@
 
 Every Pi agent of this machine ran in a user unit,
 and every one of its HTTPS connections left through the WireGuard tunnel.
-Measured on 2026-11-09 with
-`ss --tcp --numeric --processes state established '( dport = :443 )'`:
+Measured on 2026-11-09 with `ss --tcp --numeric --processes state established '( dport = :443 )'`:
 the connections of the processes named `pi` held local address `172.17.170.170`,
 the address of the tunnel `fr-par-fr1`,
 while `helium` and `claude` held direct ones.
@@ -22,12 +21,10 @@ wg-quicker-exempt: POLICY NOT IN FORCE: process watch: update entry points, tool
 The toolchain path rule already reached Pi,
 so the match was never the gap:
 
-- `package/wg/cli-quicker-exempt/src/update_entry_points.rs:classify` tests
-  `is_under_any(exe, install_roots)` first,
+- `package/wg/cli-quicker-exempt/src/update_entry_points.rs:classify` tests `is_under_any(exe, install_roots)` first,
   and returns `MatchReason::ToolchainPath`.
 - A running Pi's `/proc/<pid>/exe` is the toolchain's node:
-  `/var/home/user/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node`
-  on this host,
+  `/var/home/user/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node` on this host,
   which lies below the install root the watcher accepts in both home spellings.
 
 The move is what fails,
@@ -38,8 +35,7 @@ Each agent is a transient user service:
 0::/user.slice/user-1000.slice/user@1000.service/app.slice/pi-commit-scratch-removal-off-the-path.service
 ```
 
-`src/routing_support.rs:adoptable_cgroup` refuses to move a process whose cgroup leaf ends in
-`.service`,
+`src/routing_support.rs:adoptable_cgroup` refuses to move a process whose cgroup leaf ends in `.service`,
 because the service's main process must stay in the service's own cgroup:
 
 ```rust
@@ -119,9 +115,8 @@ not a defect:
 a service's main process belongs to the service's cgroup,
 and this repository's boundary is the decision of what to move and what to mark,
 which is where the fix landed.
-The systemd details this repository relies on are recorded in
-`package/wg/cli-quicker-exempt/README.md`
+The systemd details this repository relies on are recorded in `package/wg/cli-quicker-exempt/README.md`
 (`bus_unit_method_attach_processes`,
- delegation,
- and the empty-cgroup handling);
+delegation,
+and the empty-cgroup handling);
 this doc cites only the code and the measurements made here.

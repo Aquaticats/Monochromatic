@@ -4,8 +4,7 @@
 //!  then every embedded virtual file.
 //! Why:
 //!  Processors are always on.
-//!  Each virtual file is matched against configuration by its own
-//! logical path,
+//!  Each virtual file is matched against configuration by its own logical path,
 //!  and every finding and fix is mapped back to the host before it leaves this module,
 //! so the fix loop and the output only ever see host coordinates.
 //!
@@ -28,17 +27,34 @@ use crate::{
     fix_loop::SourceChecker,
     markdown_dispatch::check_markdown_rules,
     markdown_lfs_context::LfsImageContext,
-    markdown_rule_settings::{MarkdownRuleSettings, markdown_rule_settings},
+    markdown_rule_settings::{
+        MarkdownRuleSettings,
+        markdown_rule_settings,
+    },
+    markdown_semantic_breaks,
     markdown_source::MarkdownSource,
-    processors::{ProcessorLanguage, VirtualSource},
+    processors::{
+        ProcessorLanguage,
+        VirtualSource,
+    },
     run_check_shell::shell_findings,
-    run_failure::{host_span, processing_failure, processor_failure},
+    run_failure::{
+        host_span,
+        processing_failure,
+        processor_failure,
+    },
     run_lfs::LfsRepos,
-    run_paths::{Language, logical_path},
+    run_paths::{
+        Language,
+        logical_path,
+    },
     run_plan::FilePlan,
     rust_dispatch::check_syntax_rules,
     rust_file_engine::RustFileEngine,
-    rust_rule_settings::{RustRuleSettings, rust_rule_settings},
+    rust_rule_settings::{
+        RustRuleSettings,
+        rust_rule_settings,
+    },
     rust_source::RustSource,
 };
 /// Import the JSONC value that carries a virtual file's resolved rules.
@@ -51,8 +67,7 @@ use std::path::PathBuf;
 /// Why:
 ///  The plan is fixed for the file;
 ///  only the source text changes between fix passes,
-///  and
-/// virtual files are re-extracted from each new snapshot.
+///  and virtual files are re-extracted from each new snapshot.
 /// `'run` is a lifetime:
 ///  these borrowed values must outlive the checker,
 ///  which the caller guarantees.
@@ -78,8 +93,7 @@ pub struct HostChecker<'run> {
 ///  Construct the session and run each stage of a check.
 /// Why:
 ///  Every stage appends host-coordinate findings to one list;
-///  a stage that cannot run appends
-/// a processing failure instead of returning early with a clean-looking result.
+///  a stage that cannot run appends a processing failure instead of returning early with a clean-looking result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,8 +119,7 @@ impl<'run> HostChecker<'run> {
     /// Why:
     ///  Syntax rules need no workspace.
     ///  When the semantic rule is selected but cannot run,
-    ///  the
-    /// syntax rules still report and the unavailable coverage becomes a processing failure.
+    ///  the syntax rules still report and the unavailable coverage becomes a processing failure.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -158,8 +171,7 @@ impl<'run> HostChecker<'run> {
     ///  when that rule is selected.
     /// Why:
     ///  A repository whose facts cannot be read is a processing failure for this file;
-    ///  the
-    /// other Markdown rules still run.
+    ///  the other Markdown rules still run.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -245,7 +257,12 @@ impl<'run> HostChecker<'run> {
         source: &str,
         findings: &mut Vec<Diagnostic>,
     ) {
-        // A listing quotes source word for word; its comments are reported and never rewritten.
+        // A listing quotes source word for word: the rule's subject is this document's own prose,
+        //  so a fenced listing reports no finding of it and loses nothing to a fix.
+        if input.is_inside_fence() && finding.code == markdown_semantic_breaks::ID {
+            return;
+        }
+        // A listing quotes source word for word; its other findings are reported and never rewritten.
         if input.is_inside_fence() && finding.fix.is_some() {
             finding.fix = None;
         }
@@ -305,7 +322,8 @@ impl<'run> HostChecker<'run> {
             String::from(input.source()),
             false,
         ) {
-            Ok(parsed) => parsed,
+            // The host's own prefix is part of every line the fix writes, so the rule is told its width.
+            Ok(parsed) => parsed.with_host_prefix_chars(input.host_prefix_chars()),
             Err(error) => {
                 let failure: Diagnostic = processing_failure(
                     input.filename(),
@@ -327,8 +345,7 @@ impl<'run> HostChecker<'run> {
     /// What:
     ///  Check one virtual file under the rules its logical path resolves to.
     /// Why:
-    ///  `**/*.rs` reaches fenced Rust and `**/*.md` reaches rustdoc unless a block's `ignores`
-    /// says otherwise;
+    ///  `**/*.rs` reaches fenced Rust and `**/*.md` reaches rustdoc unless a block's `ignores` says otherwise;
     ///  an unconfigured or ignored virtual path is simply not checked.
     /// `Err` carries the reason the virtual file's rules could not be determined.
     ///
@@ -348,7 +365,9 @@ impl<'run> HostChecker<'run> {
         };
         let logical: PathBuf = logical_path(&self.plan.relative, suffix);
         let rules: JsoncValue = match self.plan.config.resolve(&logical) {
-            Ok(FileConfiguration::Configured { rules }) => rules,
+            Ok(FileConfiguration::Configured {
+                rules,
+            }) => rules,
             Ok(FileConfiguration::Ignored) | Ok(FileConfiguration::Unconfigured) => return Ok(()),
             Err(error) => return Err(error.to_string()),
         };
@@ -424,7 +443,10 @@ mod snapshot;
 /// ```
 impl SourceChecker for HostChecker<'_> {
     /// Wrap the infallible snapshot check in the loop's result type.
-    fn check(&mut self, source: &str) -> Result<Vec<Diagnostic>, FixError> {
+    fn check(
+        &mut self,
+        source: &str,
+    ) -> Result<Vec<Diagnostic>, FixError> {
         let mut findings: Vec<Diagnostic> = self.check_snapshot(source);
         // A fix outside this run's scope is withheld; its finding is still reported.
         for finding in &mut findings {

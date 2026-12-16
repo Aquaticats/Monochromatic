@@ -105,7 +105,6 @@ function resolvedFactsFixture(overrides: {
     ...(overrides.efforts === undefined ? {} : { efforts: overrides.efforts, }),
     compat: {
       thinkingFormat: 'qwen',
-      supportsDeveloperRole: false,
       supportsStore: false,
       supportsStrictMode: true,
       supportsReasoningEffort: overrides.efforts !== undefined,
@@ -234,10 +233,9 @@ async function captureDispatch({
   /**
    Events drained so the request lifecycle finishes before assertions.
    */
-  const drained: AssistantMessageEvent[] = [];
-  for await (const event of events)
-    drained.push(event,);
-  void drained;
+  for await (const _event of events) {
+    // Drain: each event settles one step of the request, and the assertions read only what it left behind.
+  }
   return requests;
 }
 
@@ -358,25 +356,29 @@ await describe({
       },
     },),
     it({
-      name: 'positive control: the same model without the role pin travels as developer',
+      name: 'positive control: a row that pins the developer role travels as developer',
       fn: async () => {
-        const pinned = projectQwenTokenPlanIndividualModel({
+        /**
+         Projected row, whose pins carry no developer-role decision.
+         */
+        const projected = projectQwenTokenPlanIndividualModel({
           facts: resolvedFactsFixture({
             efforts: { high: 'high', },
           },),
         },);
         /**
-         The same model with the role pin lifted, as the control arm.
+         The same model with the developer role pinned on, as the control arm:
+         the projection's own row cannot show a role the pin never asked for.
          */
-        const unpinned: QwenTokenPlanIndividualPiModel = {
-          ...pinned,
+        const developerRolePinned: QwenTokenPlanIndividualPiModel = {
+          ...projected,
           compat: {
-            ...pinned.compat,
+            ...projected.compat,
             supportsDeveloperRole: true,
           },
         };
         const requests = await captureDispatch({
-          model: unpinned,
+          model: developerRolePinned,
           options: { reasoningEffort: 'high', },
         },);
         const roles = rolesOf(payloadOf(requests));
@@ -429,8 +431,9 @@ await describe({
             },
           },
         );
-        for await (const event of events)
-          void event;
+        for await (const _event of events) {
+          // Drain the request lifecycle before the payload assertion reads what it produced.
+        }
         const payload = payloadOf(requests);
         expect(payload.reasoning_effort,).toBe('high');
       },

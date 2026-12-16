@@ -3,8 +3,7 @@
 Note 2026-11-10T14:38:27-05:00:
 the functions this record names left the tree with the TypeScript wrapper.
 `ensureRegistryRoot`,
-`ensurePrivateRegistryDirectory` and the trust storage they created were deleted in
-`642b6d72cb` (refactor(*):
+`ensurePrivateRegistryDirectory` and the trust storage they created were deleted in `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
 bins and trust workflow,

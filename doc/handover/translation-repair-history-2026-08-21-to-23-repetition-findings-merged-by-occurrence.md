@@ -34,13 +34,11 @@ Measured on `Zha_Ke` in `vub171-20260822`:
 one duplicated span of about 877 words arriving as 866 findings.
 That was 866 of the corpus-wide 947,
 so any rate,
-trend or threshold read off `introduced-repetition`
-described one slice of one entry rather than the corpus.
+trend or threshold read off `introduced-repetition` described one slice of one entry rather than the corpus.
 
 ### The rule, and why it is about occurrences rather than adjacency
 
-Two windows are one passage when the second occurs
-in exactly the places the first does,
+Two windows are one passage when the second occurs in exactly the places the first does,
 each advanced by one word.
 Adjacency alone is not evidence:
 two unrelated repeated passages can abut,
@@ -96,8 +94,7 @@ and called the recorded 947 an overcount.
 947 was right for the corpus;
 only its per-directory split was not.
 `readable-20260820` holds 6 rather than 8,
-and the two unaccounted findings are one apiece
-in `win107-adj-20260820` and `win107-panel-20260820`,
+and the two unaccounted findings are one apiece in `win107-adj-20260820` and `win107-panel-20260820`,
 both on `lintong`.
 Rescanned over every directory under the scratch root,
 22 of which hold artifacts,
@@ -112,12 +109,10 @@ which is itself the check that the change is narrow.
 
 63 is the number to carry forward.
 It describes the corpus rather than the reporting shape.
-`readable-20260820` is unchanged because all six of its repeats
-are shorter than the window,
+`readable-20260820` is unchanged because all six of its repeats are shorter than the window,
 so nothing merges;
 `vub-run1-20260821` falls by a fifth,
-which is real merging
-on top of genuinely distinct short repeats.
+which is real merging on top of genuinely distinct short repeats.
 
 ### On exporting internals
 
@@ -127,7 +122,6 @@ The owner overruled that during this work:
 export them and mark `@internal`.
 Done,
 and the new span helpers follow the same rule,
-which is what let the span module get direct tests
-against the built bundle the way everything else here is tested.
+which is what let the span module get direct tests against the built bundle the way everything else here is tested.
 `@internal` is a MODIFIER tag and takes no content;
 the explanation goes in prose above it.

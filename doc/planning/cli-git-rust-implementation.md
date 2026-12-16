@@ -13,8 +13,7 @@ This record keeps the names of its time.
 
 ## Authority and scope
 
-The user confirmed the scope in
-[`cli-git-rust-rewrite.md`](cli-git-rust-rewrite.md)
+The user confirmed the scope in [`cli-git-rust-rewrite.md`](cli-git-rust-rewrite.md)
 and asked to see the implementation approach before code changes.
 The user subsequently assigned this agent ownership of the unified linter as well,
 selected JSONC for that tool,
@@ -27,8 +26,7 @@ the unified linter's already agreed Rust,
 Markdown,
 and MDX replacement is included.
 Implementation authorized by the user's "Do it" on 2026-10-04.
-Execution state is tracked in
-[`cli-git-rust-implementation.md`](../handover/cli-git-rust-implementation.md).
+Execution state is tracked in [`cli-git-rust-implementation.md`](../handover/cli-git-rust-implementation.md).
 
 The Rust wrapper supports the latest stable Git release only.
 Resolve and record that exact release in build and test evidence.
@@ -37,8 +35,7 @@ Normal command execution does not query the network to discover a Git release.
 
 ## Shape
 
-Build a Rust library and a thin `git` executable under the existing
-`package/git-policy/cli` ownership.
+Build a Rust library and a thin `git` executable under the existing `package/git-policy/cli` ownership.
 Use internal modules rather than introducing a crate for every responsibility.
 Keep the TypeScript executable available until the Rust replacement passes the consumer contracts.
 Do not introduce a permanent TypeScript bridge,
@@ -63,8 +60,7 @@ Port Git-specific token classification rather than handing all Git arguments to 
 
 ### Configuration
 
-Read repository-root `cli-git.config.jsonc` through
-`package/jsonc-edit/core-rust`.
+Read repository-root `cli-git.config.jsonc` through `package/jsonc-edit/core-rust`.
 Validate the document into typed settings for the compiled-in policy registry and existing concurrency controls.
 Report unknown keys,
 unknown policy IDs,
@@ -165,9 +161,7 @@ not a quantified speedup claim.
 ### Unified linter and Markdown integration
 
 This agent owns both tools.
-Implement the full accepted
-[`unified-linter.md`](unified-linter.md)
-design in `package/linter/monochromatic-lint`,
+Implement the full accepted [`unified-linter.md`](unified-linter.md) design in `package/linter/monochromatic-lint`,
 including Rust,
 Markdown,
 MDX,

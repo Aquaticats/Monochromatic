@@ -15,8 +15,7 @@ The [latest stable release][stable] predates [PR #53800][pr],
 which merged on 2026-10-13.
 The release catalog still listed `0.162.1` as latest stable when checked on 2026-10-15.
 
-The [official configuration reference][config] documents automatic compaction through
-`model_auto_compact_token_limit`.
+The [official configuration reference][config] documents automatic compaction through `model_auto_compact_token_limit`.
 It lists `features.context_management.experimental_mode` as unavailable.
 The inspected reference did not provide the new background-compaction switch.
 The existing user configuration already contains `context_management = true` under `[features]`.
@@ -28,10 +27,10 @@ The user supplied PR #53800,
 which identified `AsyncCompaction` as the gate.
 
 The published `rust-v0.163.0-alpha.11` source registers the correct key in
-`codex-rs/features/src/lib.rs:2031` ([source][alpha-features]):
+`codex-rs/features/src/lib.rs:2066` ([source][alpha-features]):
 
 ```rust
-//! Feature registry excerpt from codex-rs/features/src/lib.rs:2031.
+//! Feature registry excerpt from codex-rs/features/src/lib.rs:2066.
         id: Feature::AsyncCompaction,
         key: "async_compaction",
         stage: Stage::UnderDevelopment,
@@ -39,10 +38,10 @@ The published `rust-v0.163.0-alpha.11` source registers the correct key in
 ```
 
 The stable implementation ignores unknown feature keys while recording a tracing warning in
-`codex-rs/features/src/lib.rs:688` ([source][stable-features]):
+`codex-rs/features/src/lib.rs:710` ([source][stable-features]):
 
 ```rust
-//! Unknown-key handling excerpt from codex-rs/features/src/lib.rs:688.
+//! Unknown-key handling excerpt from codex-rs/features/src/lib.rs:710.
                 None => {
                     tracing::warn!("unknown feature key in config: {k}");
                 }

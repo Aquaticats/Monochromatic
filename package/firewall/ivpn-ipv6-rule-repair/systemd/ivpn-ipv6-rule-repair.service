@@ -1,0 +1,27 @@
+[Unit]
+Description=Repair IVPN's split-tunnel IPv6 rules when the interface they name is not an interface of this machine
+# No start limit: a pass that cannot read the rules is a fact about the machine at that moment, and the next
+# minute's pass reads them again. The journal carries every line, so a pass that keeps failing is visible
+# there rather than in a unit that has given up.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# `/usr/bin/node` is the machine's own Node (packaged as `nodejs` on this machine), not a toolchain in an
+# account's home: root must be able to run it without that account's tree, and a path under `/home` is not
+# one root should depend on.
+ExecStart=/usr/bin/node /etc/ivpn-ipv6-rule-repair/repair.mjs
+# One pass measured 35 MiB resident and ten threads on this machine, with no ip6tables output in hand at the
+# time; 96 MiB leaves room for a whole-table listing of a busier machine and still cannot compete with the
+# machine it repairs.
+MemoryMax=96M
+# A pass runs at most three rounds of six reads and three edits, each waiting at most five seconds for the
+# xtables lock the client's own script also takes; the program stops itself at thirty seconds, and this bound
+# ends a pass whose own deadline could not fire.
+TimeoutStartSec=40
+# Ten threads measured, plus one ip6tables child at a time.
+TasksMax=32
+# No ProtectSystem, PrivateTmp or ProtectHome here: the program takes the xtables lock at /run/xtables.lock
+# and reads /sys/class/net, so the sandbox this unit carries is the memory and time bound above, not a
+# filesystem it cannot see through.
+NoNewPrivileges=yes

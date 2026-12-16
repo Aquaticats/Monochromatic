@@ -361,8 +361,7 @@ and later,
 having attempted suicide,
 she was sent to the hospital for emergency treatment;
 when word came again,
-she was confirmed to be brain dead"
-for 在劝慰朋友时发生矛盾，双方情绪爆发，醒来后又和其父亲发生争吵，后因尝试自杀送往医院抢救，再次得到消息时已确认脑死亡:
+she was confirmed to be brain dead" for 在劝慰朋友时发生矛盾，双方情绪爆发，醒来后又和其父亲发生争吵，后因尝试自杀送往医院抢救，再次得到消息时已确认脑死亡:
 no medication detail,
 and 双方情绪爆发,
 又,
@@ -397,8 +396,7 @@ then a recovery round that waited 180 s more for nothing,
 with no other chunk in flight.
 Over every log since 2026-09-21,
 GLM-5.3-Flash streamed 74.5 s mean on Synthetic across 892 streams (p50 51.9 s,
-43 empty)
-against 8.6 s on Hyper across 305 (p50 6.5 s,
+43 empty) against 8.6 s on Hyper across 305 (p50 6.5 s,
 none empty).
 Qwen3.8-27B and Kimi-K3 are faster on Synthetic than on Hyper and stay.
 The recovery round stays:
@@ -656,8 +654,7 @@ Class one hundred fifteen,
 found on the slate rather than the page:
 gemma-4-e2b's candidate for slice 3,
 after its repair turn,
-was
-"[^2]:
+was "[^2]:
 Farewell.
 I miss you,
 Yingying.

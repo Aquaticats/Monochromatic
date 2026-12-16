@@ -2,6 +2,19 @@
 
 FOUND 2026-08-17 while adding a reader to `@monochromatic-dev/module-translation-repair`.
 
+**Location note,
+2026-12-15T17:35:00-05:00**:
+`@monochromatic-dev/module-translation-repair` was split on 2026-10-18
+into the packages under `package/translation-repair/` (`package/translation-repair/README.md`).
+`src/corpus-run/rendering-audit-settled-input.ts` is now
+`package/translation-repair/probe/src/corpus-run/rendering-audit-settled-input.ts`,
+and `src/artifact-read.ts` is now `package/translation-repair/artifact/src/artifact-read.ts`.
+`src/corpus-barrel.ts`,
+`src/sheet-barrel.ts`,
+and `src/index.ts` no longer exist;
+`doc/planning/translation-repair-package-split.md` maps every moved file.
+The paths in this document name the pre-split package.
+
 ## What happened
 
 Two new functions were added to `src/corpus-run/rendering-audit-settled-input.ts`
@@ -48,8 +61,7 @@ It is simply absent.
 
 ## TS2308 fires for values too, corrected 2026-08-17
 
-An earlier version of this document said types collide loudly and values collide
-silently,
+An earlier version of this document said types collide loudly and values collide silently,
 on the evidence that `readSettledArtifact` vanished while a type-check passed.
 THAT RULE IS WRONG,
 and a third collision is what prompted checking it:
@@ -145,7 +157,7 @@ a deny-list entry would flag every honest use of it.
 The rejected thing was the DUPLICATE,
 not the name.
 
-## How to check, since a type-check will not
+## How to check what the built package exports
 
 Ask the built package what it actually exports:
 

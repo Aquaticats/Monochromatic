@@ -3,15 +3,22 @@
 //!  so neither it
 //! nor anything it starts can write project files.
 //!  If confinement cannot be set up,
-//!  the server
-//! is refused;
+//!  the server is refused;
 //!  there is no fallback to an unconfined launch.
 
 /// The seam's input and output types,
 ///  and the state-path checks shared with `prepare`.
-use super::launch::{LaunchRequest, ServerLaunch, check_state_directory, resolve_existing};
+use super::launch::{
+    LaunchRequest,
+    ServerLaunch,
+    check_state_directory,
+    resolve_existing,
+};
 /// The shared private cache directory rule and the fixed FNV-1a digest that names per-project state.
-use crate::{app_cache::application_cache, content_digest::fnv1a};
+use crate::{
+    app_cache::application_cache,
+    content_digest::fnv1a,
+};
 /// What:
 ///  `Command` starts a child process and waits for it;
 ///  `OnceLock` holds a value computed once.
@@ -24,7 +31,10 @@ use crate::{app_cache::application_cache, content_digest::fnv1a};
 /// ```
 use std::{
     os::unix::fs::PermissionsExt,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
     process::Command,
     sync::OnceLock,
 };
@@ -101,7 +111,11 @@ fn component(text: &str) -> String {
 /// ```ts
 /// function stateDirectory(stateRoot: string, project: string, server: string): string
 /// ```
-pub fn state_directory(state_root: &Path, project_root: &Path, server: &str) -> PathBuf {
+pub fn state_directory(
+    state_root: &Path,
+    project_root: &Path,
+    server: &str,
+) -> PathBuf {
     // `file_name` is the last path component; `to_string_lossy` renders it as text.
     let name = match project_root.file_name() {
         Some(found) => found.to_string_lossy().into_owned(),
@@ -121,8 +135,7 @@ pub fn state_directory(state_root: &Path, project_root: &Path, server: &str) -> 
 ///  nothing when neither is an absolute path.
 /// Why:
 ///  A private application cache is allowed by the accepted scope;
-///  it lies inside the project
-///      only when the home folder (or a folder above it) is opened.
+///  it lies inside the project only when the home folder (or a folder above it) is opened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,17 +153,19 @@ pub fn default_state_root() -> Option<PathBuf> {
 ///  `what` names the path and `remedy` the fix in the message.
 /// Why:
 ///  No directory a user creates can lie there,
-///  and the sandbox mounts a fresh process file
-///      system;
+///  and the sandbox mounts a fresh process file system;
 ///  every other location works,
-///  because the project and private state are bound
-///      again after the replacements.
+///  because the project and private state are bound again after the replacements.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function checkOutsideProc(path: string, what: string, remedy: string): void // throws to refuse
 /// ```
-fn check_outside_proc(path: &Path, what: &str, remedy: &str) -> Result<(), String> {
+fn check_outside_proc(
+    path: &Path,
+    what: &str,
+    remedy: &str,
+) -> Result<(), String> {
     if path.starts_with(project::PROCESS_FILE_SYSTEM) {
         return Err(format!(
             "{what} {} is below /proc, where no directory a user creates can exist and the language-server sandbox mounts a fresh process file system. {remedy}",
@@ -195,15 +210,17 @@ pub fn private_state(request: &LaunchRequest) -> Result<PathBuf, String> {
 ///  Start bubblewrap once with the server's namespaces around a program that does nothing.
 /// Why:
 ///  A host without user namespaces makes bubblewrap fail;
-///  the probe turns that into a
-///      refusal with the cause,
+///  the probe turns that into a refusal with the cause,
 ///  before any server process exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function probe(bubblewrap: string, pidNamespace: boolean): void // throws with the cause
 /// ```
-fn probe(bubblewrap: &str, pid_namespace: bool) -> Result<(), String> {
+fn probe(
+    bubblewrap: &str,
+    pid_namespace: bool,
+) -> Result<(), String> {
     let mut arguments = recipe::isolation(pid_namespace);
     arguments.push("--".to_string());
     arguments.push(PROBE_PROGRAM.to_string());
@@ -235,7 +252,10 @@ fn probe(bubblewrap: &str, pid_namespace: bool) -> Result<(), String> {
 /// ```ts
 /// function confineWith(request: LaunchRequest, bubblewrap: string): ServerLaunch // throws to refuse
 /// ```
-pub fn confine_with(request: &LaunchRequest, bubblewrap: &str) -> Result<ServerLaunch, String> {
+pub fn confine_with(
+    request: &LaunchRequest,
+    bubblewrap: &str,
+) -> Result<ServerLaunch, String> {
     let reopen = format!(
         "{} is not started. Open the project from a directory outside /proc",
         request.server

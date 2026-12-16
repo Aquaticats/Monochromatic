@@ -24,6 +24,19 @@ export const MS_PER_DAY = 86_400_000;
 export const INTERVAL_MS = 2_000;
 
 /**
+ The watcher's own intervals in a row across which nothing of a hook run may move before the run is ended.
+
+ Two, and not a number of seconds: the test is an equality of two readings of counters the kernel keeps, so no threshold is
+ typed, and the window follows the watcher's own interval instead of a second clock. The count cites the measurement of the
+ progress real hook runs made on this host on 2026-12-04
+ (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`, the section of
+ `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` headed "A hook run
+ makes no progress when nothing of it moved across two of the watcher's own intervals"): with one interval one real run of
+ the 1,011 would have been ended, with two none, and the planted stand-in is ended either way.
+ */
+export const HOOK_RUN_QUIET_INTERVALS = 2;
+
+/**
  CFS bandwidth period in microseconds; the quota written to `cpu.max` is the thread count times this.
  */
 export const PERIOD_USEC = 100_000;
@@ -207,3 +220,64 @@ export const SAMPLE_HEADER: string =
     + 'gpu_edge_c,gpu_w,igpu_edge_c,igpu_w,'
     + 'cpu_fan_rpm,pump_fan_rpm,sys_fan1_rpm,sys_fan2_rpm,sys_fan3_rpm,sys_fan4_rpm,sys_fan5_rpm,sys_fan6_rpm,'
     + 'mb_system_c,mb_vrm_c,mb_pch_c\n';
+
+/**
+ Clock ticks in one second, the unit `<procRoot>/<pid>/stat` counts a process's start time in (the kernel's `USER_HZ`).
+ `getconf CLK_TCK` read 100 on this host at 2026-12-02T23:44:00-05:00; every architecture this package runs on uses 100.
+ */
+export const CLOCK_TICKS_PER_SECOND = 100;
+
+/**
+ KiB in one MiB, for turning `VmRSS` into the summed resident memory a limit is set in.
+ */
+export const KIB_PER_MIB = 1_024;
+
+/**
+ MiB in one GiB, for the room the memory alert line reports.
+ */
+export const MIB_PER_GIB = 1_024;
+
+/**
+ Program name the kernel reports for a Claude Code session process (`comm`), which is how a pass finds the sessions.
+ Measured on this host at 2026-12-02T23:44:57-05:00: four sessions, every one of them `comm` `claude`.
+ */
+export const CLAUDE_PROGRAM_NAME = 'claude';
+
+/**
+ The terminal field of a `<procRoot>/<pid>/stat` line for a process with no controlling terminal, which is the field's value
+ 7 (`tty_nr`) and its value for a process that leads a POSIX session without a terminal, as a command hook's process is.
+ The kernel writes `0` there for every process whose session has no controlling terminal.
+ */
+export const NO_CONTROLLING_TERMINAL = 0;
+
+/**
+ Executable implementing the Freedesktop desktop-notification boundary, the one `package/pi-shared/subagent-driver` and
+ `package/pi-plugin/agent-settled-notification` use.
+ */
+export const NOTIFICATION_COMMAND = 'notify-send';
+
+/**
+ Application name the desktop attributes a watcher notification to, so it is told from Pi's and Claude Code's own.
+ */
+export const NOTIFICATION_APP_NAME = 'Claude Code watch';
+
+/**
+ Milliseconds after which one notification attempt is killed.
+
+ The driver's bound for one `notify-send` (`NAMED_CALL_NOTIFICATION_ATTEMPT_MILLISECONDS` in
+ `package/pi-shared/subagent-driver/src/notification-of-a-named-call.ts`), which it sized from twenty real notifications taking
+ 20 ms to 3 060 ms on this host at load average 81 to 96: about twice the worst of them, and far below the 25 s GLib
+ method-call default such a call would otherwise wait.
+ */
+export const NOTIFICATION_ATTEMPT_MILLISECONDS = 6_000;
+
+/**
+ Bytes of a notification attempt's standard error kept for a diagnostic, the driver's own capture limit: Plasma's refusal is
+ about 200 bytes.
+ */
+export const NOTIFICATION_CAPTURE_LIMIT_BYTES = 4_096;
+
+/**
+ Text appended to a captured standard error that reached its limit, so a reader knows the executable said more than is quoted.
+ */
+export const STDERR_TRUNCATION_MARKER = ' [stderr truncated]';

@@ -6,6 +6,10 @@
  production code must not),
  so a projection that drifts from the builtin row shape fails here even when
  both sides move together.
+ A builtin id the facts table leaves unserved is named in one list beside the
+ owner answer that keeps it out,
+ and the suite fails when any other builtin id goes unserved,
+ so a row pi-ai adds still reaches a person before it reaches a session.
 
  @module
  */
@@ -37,7 +41,6 @@ import {
   projectQwenTokenPlanIndividualModel,
   projectQwenTokenPlanIndividualModels,
   QWEN_TOKEN_PLAN_COST_RATE_ZERO,
-  QWEN_TOKEN_PLAN_INDIVIDUAL_IMAGE_INPUT_LIMITS,
 } from '../dist/final/node/index.mjs';
 
 //region Constants
@@ -88,6 +91,18 @@ const REASONING_WITHOUT_EFFORTS_ID = 'qwen3.7-max';
  */
 const REASONING_WITH_EFFORTS_ID = 'qwen3.8-max';
 
+/**
+ Builtin catalog ids this package's facts table deliberately leaves unserved:
+ none since 2026-12-15, when the owner let `qwen4-max` in
+ (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+ "The review pool runs qwen4-max").
+
+ A builtin id that appears unserved without this list naming it fails the
+ suite below, which is the same tripwire the pinned fixture is: a pi-ai release
+ that adds a row reaches a person here before it reaches a session.
+ */
+const BUILTIN_IDS_THE_FACTS_TABLE_LEAVES_UNSERVED: readonly string[] = [];
+
 //endregion Constants
 
 //region Fixtures
@@ -131,6 +146,26 @@ function resolvedSnapshotFacts(): readonly QwenTokenPlanResolvedModelFacts[] {
   return mapQwenTokenPlanIndividualModels({
     listing: qwenTokenPlanIndividualListingSnapshot.entries,
   },);
+}
+
+/**
+ Builtin catalog rows this package serves, keyed by their catalog row key.
+ A row whose id the facts table leaves unserved is dropped, so only rows with a
+ projected counterpart reach a value-for-value comparison.
+
+ @returns the `openai-completions` rows this package serves
+
+ @example
+ ```typescript
+ const rows = servedBuiltinCatalogRows();
+ ```
+ */
+function servedBuiltinCatalogRows(): [string, Record<string, unknown>][] {
+  return Object.entries(readBuiltinCatalogRows(),)
+    .filter(function serves([, builtinRow,],) {
+      return !BUILTIN_IDS_THE_FACTS_TABLE_LEAVES_UNSERVED
+        .includes((builtinRow as { id: string }).id);
+    },);
 }
 
 /**
@@ -189,7 +224,6 @@ function resolvedFactsFixture(overrides: {
     ...(overrides.efforts === undefined ? {} : { efforts: overrides.efforts, }),
     compat: {
       thinkingFormat: 'qwen',
-      supportsDeveloperRole: false,
       supportsStore: false,
       supportsStrictMode: true,
       supportsReasoningEffort: overrides.efforts !== undefined,
@@ -263,7 +297,31 @@ await describe({
 await describe({
   name: 'golden builtin row equality',
   children: [
-    ...Object.entries(readBuiltinCatalogRows(),)
+    it({
+      name: 'leaves exactly the recorded builtin ids unserved',
+      fn: async () => {
+        /**
+         Builtin ids the served facts carry no row for.
+         */
+        const unservedBuiltinIds = Object.entries(readBuiltinCatalogRows(),)
+          .filter(function unserved([, builtinRow,],) {
+            /**
+             Model id the builtin row carries.
+             */
+            const builtinId = (builtinRow as { id: string }).id;
+            return !resolvedSnapshotFacts()
+              .some(function serves(one,) {
+                return one.id === builtinId;
+              },);
+          },)
+          .map(function rowId([, builtinRow,],) {
+            return (builtinRow as { id: string }).id;
+          },);
+        expect(unservedBuiltinIds,)
+          .toEqual([...BUILTIN_IDS_THE_FACTS_TABLE_LEAVES_UNSERVED,],);
+      },
+    },),
+    ...servedBuiltinCatalogRows()
       .map(function goldenRowTest([rowKey, builtinRow,],) {
         /**
          Model id the builtin row carries.
@@ -286,7 +344,7 @@ await describe({
           },
         },);
       },),
-    ...Object.entries(readBuiltinCatalogRows(),)
+    ...servedBuiltinCatalogRows()
       .map(function imageLimitTest([rowKey, builtinRow,],) {
         /**
          Row fields the image-limit relation reads.
@@ -308,10 +366,13 @@ await describe({
             const projectedRow = projectQwenTokenPlanIndividualModel({
               facts: resolvedFactsFor(row.id,),
             },);
+            // The limits are Pi's own: the projection copies whichever block
+            // the catalog row states, so the row's own block is the expected
+            // value, and a text-only row carries no block at all.
             if (row.input
               .includes('image'))
               expect(projectedRow.inputLimits,)
-                .toEqual(QWEN_TOKEN_PLAN_INDIVIDUAL_IMAGE_INPUT_LIMITS,);
+                .toEqual(row.inputLimits,);
             else
               expect(Object.hasOwn(projectedRow, 'inputLimits',),)
                 .toBe(false);
@@ -439,7 +500,6 @@ await describe({
         expect(row.compat,).toEqual(facts.compat,);
         expect(row.compat,).toEqual({
           thinkingFormat: 'qwen',
-          supportsDeveloperRole: false,
           supportsStore: false,
           supportsStrictMode: true,
           supportsReasoningEffort: true,
@@ -465,7 +525,7 @@ await describe({
         expect(withoutEfforts.compat?.supportsReasoningEffort,).toBe(false);
       },
     },),
-    ...Object.entries(readBuiltinCatalogRows(),)
+    ...servedBuiltinCatalogRows()
       .map(function compatPinsTest([, builtinRow,],) {
         /**
          Builtin row fields the pin relation reads.

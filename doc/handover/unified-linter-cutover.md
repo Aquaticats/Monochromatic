@@ -45,8 +45,7 @@ This record keeps the names of its time.
 
 ## Purpose
 
-Carry out step 7 of the numbered plan in
-[`doc/planning/unified-linter.md`](../planning/unified-linter.md):
+Carry out step 7 of the numbered plan in [`doc/planning/unified-linter.md`](../planning/unified-linter.md):
 publish `monochromatic-lint`,
 install it through mise,
 switch every consumer,
@@ -59,8 +58,7 @@ is not part of this work.
 
 This document is the evidence record,
 updated after each step.
-Work happens on branch `feat/linter-cutover`
-in the linked worktree `.claude/worktrees/linter-cutover`.
+Work happens on branch `feat/linter-cutover` in the linked worktree `.claude/worktrees/linter-cutover`.
 
 ## How to read and respond
 
@@ -81,13 +79,11 @@ Resolved on 2026-10-10.
 The user created a crates.io token with the publish-new,
 publish-update and trusted-publishing scopes and ran `cargo login`.
 `cargo publish --dry-run` (with the verifying build) passed,
-then `cargo publish --no-verify` from the cutover branch
-published `monochromatic-lint` 0.1.0.
+then `cargo publish --no-verify` from the cutover branch published `monochromatic-lint` 0.1.0.
 The trusted publisher (`Aquaticat/Monochromatic`,
 `cargo-publish.yml`,
 no environment,
-id 24613)
-was added through `POST /api/v1/trusted_publishing/github_configs` with that token,
+id 24613) was added through `POST /api/v1/trusted_publishing/github_configs` with that token,
 which the endpoint's source accepts for the trusted-publishing scope
 (`src/controllers/trustpub/github_configs/create.rs`).
 The token is still in `~/.cargo/credentials.toml`;
@@ -99,8 +95,7 @@ revoking the bootstrap token is the user's step.
 
 - Why:
    the repository source differed from the published 0.1.0 in `src/comment_merge.rs`
-   (a comment body carrying a bare CR is emitted in block form)
-   and `src/edit_apply.rs`
+   (a comment body carrying a bare CR is emitted in block form) and `src/edit_apply.rs`
    (replacing a scalar document root is refused),
    measured by diffing the downloaded 0.1.0 `.crate` against the repository.
 - Also in 0.1.1:
@@ -138,8 +133,7 @@ revoking the bootstrap token is the user's step.
    a disposable crate depending on `monochromatic-jsonc-edit = "=0.1.1"`,
    built in `docker.io/library/rust:latest` with network,
    downloaded the crate from crates.io,
-   and its probe exited 0 with
-   `cr-comment-reparses=true` and `scalar-root-refused=true`.
+   and its probe exited 0 with `cr-comment-reparses=true` and `scalar-root-refused=true`.
    The same probe against `=0.1.0` printed `false` for both,
    so the probe can tell the versions apart.
 - Gates before landing:
@@ -259,8 +253,7 @@ The order that avoided a window in which commits failed:
     (`mise run //package/git-policy/cli:build:js:node`).
     The installed wrapper runs the repository's `dist`,
     whose old Markdown policy runs the deleted CLI,
-    so it had to be replaced
-    at the same moment the deletion landed.
+    so it had to be replaced at the same moment the deletion landed.
 2.  Committed two files other sessions had left uncommitted in the main checkout
     (`pnpm-lock.yaml`,
     `package/config/pnpr/config.yaml`),
@@ -324,11 +317,11 @@ because that file is local to the main checkout.
 ## Consumer differential
 
 Both incumbents ran read-only against this worktree,
- without `--fix`,
+without `--fix`,
 on the file set the new linter walks.
 The Markdown incumbent is `package/cli/markdown-lint/src/cli.ts` from the main checkout,
 run with `--format=json --lfs-image-exclude=package/ssg/`,
- the flags of the `lint:markdown` task.
+the flags of the `lint:markdown` task.
 The Rust incumbent is `package/linter/rust`,
 built from `main` source with `cargo build --release --locked --offline` in a scratch directory,
 because the prebuilt binary in the main checkout predates two `main` commits
@@ -365,8 +358,7 @@ The new linter is `monochromatic-lint .` with the worktree configuration.
   the incumbent task `native:lint:rust` (`package/git-policy/cli/mise.toml:43` on `main`) was never reached
   by any aggregate task.
   The handover `doc/handover/cli-git-native-policy-engine.md`,
-   section
-  "The repository's Rust linter is not part of the gate",
+   section "The repository's Rust linter is not part of the gate",
    records that decision.
   The incumbent reports the same 268 findings when run on that path.
 - `package/linter/monochromatic-lint/src`,
@@ -397,15 +389,13 @@ The new linter is `monochromatic-lint .` with the worktree configuration.
    while `e2.md` (the same text with an ASCII character) gets a finding.
   The new linter is correct on these,
    so the incumbent under-reports them.
-- The remaining 123 semantic differences are `///` doc-comment lines inside fenced Rust blocks
-  in 32 Markdown files.
+- The remaining 123 semantic differences are `///` doc-comment lines inside fenced Rust blocks in 32 Markdown files.
   The incumbent treats fenced code as code and reports nothing there;
   the new linter reads the doc comments as prose.
   Reproduction:
    `${HOME}/temp/agent/momoa-probe/fence.md`.
   The new linter is wrong on these,
-   and `monochromatic-lint --rules` lists no options for
-  `markdown/semantic-line-breaks`,
+   and `monochromatic-lint --rules` lists no options for `markdown/semantic-line-breaks`,
    so no configuration key expresses the exception and they stay open.
   Update,
   2026-11-07:
@@ -415,12 +405,30 @@ The new linter is `monochromatic-lint .` with the worktree configuration.
   used by `run_check.rs`),
   so the findings stay open for a hand fix or an exemption the owner chooses,
   and the fixer adds no comment marker to quoted source.
+  Update,
+  2026-11-28:
+  since `monochromatic-lint` `0.5.2-alpha.27` the rule reports nothing inside a fenced listing
+  or inside a documentation example of a Rust file,
+  which the second-pass read of that release checked against the released program,
+  so no such finding stays open.
   The same change stops `--fix` from rewriting pipe tables,
   from wrapping a URL whose link text holds a backtick,
   and from adding `>` to a broken blockquote line;
   the split of whitespace fixes from content fixes is built as described in
   `doc/planning/monochromatic-lint-fix-split-whitespace-and-content.md`:
   plain `--fix` applies only whitespace fixes and `--fix-content` also applies the content fixes.
+  Update,
+  2026-11-28:
+  the entry about a blockquote line is wrong and was wrong when it was written.
+  The fix writes the quote markers of the paragraph's own first line again,
+  so a line broken inside a block quote carries `>`;
+  `continuation_prefix` copied the marker from `3af7894e01`
+  (2026-10-04T20:35:38-04:00) on,
+  and a test names it
+  (`package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`,
+  `a_blockquote_break_keeps_the_marker_at_the_same_depth`).
+  The package README's sentence that said otherwise is corrected,
+  and the reason is in `package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`.
 - Every other per-file,
    per-rule Markdown count is identical between the two linters.
 
@@ -436,13 +444,12 @@ The new linter is `monochromatic-lint .` with the worktree configuration.
    the 314 removed being the 268 git-policy
   and 46 probe findings.
   The 83 `monochromatic-lint` findings stay,
-   because the owner has to decide whether that package
-  is inside the gate (see "Left for step 8").
+   because the owner has to decide whether that package is inside the gate (see "Left for step 8").
 
 ## Deleted paths
 
 The five incumbent packages,
- deleted by commit `5bc05682e` on this branch:
+deleted by commit `5bc05682e` on this branch:
 
 - `package/cli/markdown-lint` (71 files)
 - `package/linter/rust` (23 files)
@@ -450,20 +457,19 @@ The five incumbent packages,
 - `package/rust-module/rust-linter-core` (34 files)
 - `package/rust-module/rust-linter-pattern` (13 files)
 
-The same commit also edited `package/config/pnpr` and `package/dev-script/file-enforcer`
-to drop their registrations.
+The same commit also edited `package/config/pnpr` and `package/dev-script/file-enforcer` to drop their registrations.
 
 The sweep ran `rg --no-config --hidden --line-number --fixed-strings` over the worktree
 for each package path,
- each crate and package name,
+each crate and package name,
 and the names `rust-linter.toml` and `markdown-lint/`,
 excluding `doc/handover/**`,
- `.git`,
- `node_modules`,
- `target` build output,
- and `*.local.*` files.
+`.git`,
+`node_modules`,
+`target` build output,
+and `*.local.*` files.
 The deleted directories are absent,
- so they need no exclusion.
+so they need no exclusion.
 
 The sweep found one live reference:
 

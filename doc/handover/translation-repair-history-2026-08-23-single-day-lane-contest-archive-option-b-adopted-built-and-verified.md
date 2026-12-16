@@ -21,11 +21,9 @@ The ranking B > C > A was already argued from the measurement.
 What was left looked like a preference call between B and C,
 and it is not one.
 
-C accepts that nothing ever evaluates the shipped text
-on about 16 percent of contested slices,
+C accepts that nothing ever evaluates the shipped text on about 16 percent of contested slices,
 on the ground that the archive is the conservative default.
-The standing instruction for this work is that whatever we produce must be good
-even when the originals are not.
+The standing instruction for this work is that whatever we produce must be good even when the originals are not.
 That instruction decides between them directly:
 an unevaluated archive is exactly the case it was given for.
 So B is adopted,
@@ -165,8 +163,7 @@ and those are what the tests cover.
 
 `SETTLED_WITHOUT_A_GATE` (`consolidate-driver.ts:88`) names four terminals
 that never reached a judge.
-Whether `incumbent-only` and `slate-unjudged-standing` also ship unevaluated text
-is the same class of gap as #181.
+Whether `incumbent-only` and `slate-unjudged-standing` also ship unevaluated text is the same class of gap as #181.
 If they do,
 that is a NEW task,
 not #181 scope.
@@ -197,12 +194,10 @@ and both are load-bearing rather than tidy:
 
   - The field is REQUIRED IN THE SCHEMA but OPTIONAL IN THE SHAPE GUARD.
     `isLaneContestWire` refuses a reply missing any field,
-    so requiring it there would trade whole lane ballots for archive answers
-    on models that ignore the schema.
+    so requiring it there would trade whole lane ballots for archive answers on models that ignore the schema.
   - An unjudged archive OMITS THE KEY rather than recording `unjudged`.
     `requireExactKeys` rejects only extra keys,
-    so an omitted field means every artifact settled before today
-    derives the same token it recorded,
+    so an omitted field means every artifact settled before today derives the same token it recorded,
     with no exception in the comparator.
 
 ### Measured, not asserted
@@ -252,8 +247,7 @@ Shipped bytes change nowhere,
 so what remains is live behaviour rather than output:
 
   - contest-stage voice loss measured before and after on live slices,
-    because a new required schema field can raise schema-mismatch loss
-    on weak models,
+    because a new required schema field can raise schema-mismatch loss on weak models,
     and GLM-4.7-Flash already leads that table.
   - the wangzihao980 slice 3 against slice 4 control,
     where the field is consumed on one and ignored on the other.
@@ -286,8 +280,7 @@ with source rebuilt from the corpus at the artifact's own commit.
     27 of 30 usable,
     three lost.
 
-The concern was that a new required schema field would raise schema-mismatch loss
-on the weaker models,
+The concern was that a new required schema field would raise schema-mismatch loss on the weaker models,
 GLM-4.7-Flash above all.
 It did not:
 the arm carrying the field sat at the ceiling and lost nothing,
@@ -322,8 +315,7 @@ and is not evidence that the field perturbs the choice.
 29 of 30 archive answers said `flawed`;
 one said `publishable`.
 All five slices settle `declined`.
-The roster judges the published rendering of this entry unfit as it stands
-at every slice it was asked about,
+The roster judges the published rendering of this entry unfit as it stands at every slice it was asked about,
 including the three where a candidate beat it.
 
 This is the outcome the design anticipated:
@@ -377,12 +369,10 @@ Unobserved is a reason to guard it,
 not a reason to assume it away.
 
 GFP:
-removing the strip fails the DROPS case
-with `expected 'declined' to equal 'unjudged'`,
+removing the strip fails the DROPS case with `expected 'declined' to equal 'unjudged'`,
 node exits 1,
 while the KEEPS positive control beside it still passes,
-which is what shows the assertion is specific to the strip
-rather than to the archive machinery in general.
+which is what shows the assertion is specific to the strip rather than to the archive machinery in general.
 
 FINAL GATE:
 suite 540 PASS / 0 FAIL / exit 0,

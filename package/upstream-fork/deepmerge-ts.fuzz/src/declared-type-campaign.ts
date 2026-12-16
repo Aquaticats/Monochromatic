@@ -4,8 +4,8 @@
  `campaign <seed> <size>` draws cases, type-checks them under
  `dist/declared-type/<seed>/`, and writes `report.json` there: every failing
  case's source and diagnostics, plus counts per diagnostic code and entry
- point. Run large campaigns inside the podman caps (see the package README's
- heavy-run rule).
+ point. Run large campaigns inside the podman caps through the
+ `fuzz:declared-types` mise task.
 
  `corpus` draws the fixed-seed corpus, drops the cases that fail (each
  failure belongs to a pinned class in `./type-known-defect.unit.test.ts` or

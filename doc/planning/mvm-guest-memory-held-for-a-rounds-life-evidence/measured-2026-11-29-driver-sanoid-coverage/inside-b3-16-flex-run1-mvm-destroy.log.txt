@@ -1,0 +1,4 @@
+[info] [2026-11-30T07:29:09.283Z] [mvm] [ovhDestroy] destroying yk-l1 (id <uuid>)
+[info] [2026-11-30T07:29:09.503Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yk-l1; waiting for the project's listing to let it go
+[info] [2026-11-30T07:29:14.011Z] [mvm] [waitUntilDeleted] instance yk-l1 is DELETING
+[info] [2026-11-30T07:29:28.577Z] [mvm] [ovhDestroy] VM yk-l1 destroyed and gone from the project's listing

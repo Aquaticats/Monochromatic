@@ -3,14 +3,13 @@
 ## Symptom
 
 The Dock icons on a MacBook Air (`MacBookAir10,1`,
- Apple M1,
- macOS 27.0 build `26A428`)
-jumped sideways and snapped back about every 2.2 seconds.
+Apple M1,
+macOS 27.0 build `26A428`) jumped sideways and snapped back about every 2.2 seconds.
 The user filmed it on a phone and asked why the Mac was "dancing".
 
 Frame analysis of that 4K 29.99 fps video
 (OpenCV optical flow on every frame,
- scaled to 1280 px wide):
+scaled to 1280 px wide):
 
 - The Mac body and the terminal text moved only with the handheld camera.
   Screen content relative to the keyboard had a high-pass standard deviation of 0.25 px (x) and 0.33 px (y),
@@ -22,8 +21,7 @@ Frame analysis of that 4K 29.99 fps video
    and 249 to 256:
   one event every 65 frames (2.17 s),
    each lasting about 10 frames.
-- Zoomed frames show a narrow new slot with a running-app dot opening to the right of
-  the last running app,
+- Zoomed frames show a narrow new slot with a running-app dot opening to the right of the last running app,
    then closing.
 
 The unified log on the Mac showed the cadence exactly.
@@ -39,7 +37,7 @@ Each `utmctl` process checked in with LaunchServices and exited 2.15 s after the
 ```
 
 In the same window,
- the Dock inserted a tile 9 ms after each check-in
+the Dock inserted a tile 9 ms after each check-in
 and removed it about 0.62 s later:
 
 ```text
@@ -66,7 +64,7 @@ until [ -n "$($U file pull Windows "C:\\Windows\\Temp\\g$id.done" 2>/dev/null)" 
 
 The 2.15 s period is one `utmctl` run plus `sleep 2`.
 An outer wrapper reran that script every 60 s,
- so the shuffling came back in bursts.
+so the shuffling came back in bursts.
 
 Which invocations trigger it:
 
@@ -127,7 +125,7 @@ For a help request the parser substitutes its own help command
 ```
 
 So `utmctl --help` never creates an `SBApplication`,
- which is why it never registers.
+which is why it never registers.
 
 ### Step 2: the tool embeds an `Info.plist` with no agent or background-only key
 
@@ -142,9 +140,8 @@ PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_PREFIX:default=com.utmapp).utmctl"
 
 `utmctl/Info.plist:4-27` has neither `LSUIElement` nor `LSBackgroundOnly`.
 The shipped binary matches.
-`launchctl plist __TEXT,__info_plist /Applications/UTM.app/Contents/MacOS/utmctl`
-prints 21 keys,
- including `CFBundleIdentifier = "com.utmapp.utmctl"`,
+`launchctl plist __TEXT,__info_plist /Applications/UTM.app/Contents/MacOS/utmctl` prints 21 keys,
+including `CFBundleIdentifier = "com.utmapp.utmctl"`,
 and no `LS*` key other than `LSMinimumSystemVersion`.
 
 ### Step 3: run from inside `UTM.app`, the process is classified as a foreground app
@@ -165,7 +162,7 @@ With no agent key it becomes a regular foreground app.
 
 RunningBoard logs the matching role assertion
 (`"foregroundApp:19685"`,
- `name:"RoleUserInteractiveNonFocal"`).
+`name:"RoleUserInteractiveNonFocal"`).
 The Dock adds a tile for every foreground launch notification and removes it when the process exits.
 Apple documents that the missing key is what keeps an app out of the Dock:
 [`LSUIElement`][lsuielement] is "a Boolean value indicating whether the app is an agent app
@@ -173,7 +170,7 @@ that runs in the background and doesn't appear in the Dock".
 
 LaunchServices and the Dock are closed source,
 so step 3 rests on the behavior matrix in "Verification",
- not on a source trace.
+not on a source trace.
 
 ### Readings that were wrong
 
@@ -197,23 +194,23 @@ so step 3 rests on the behavior matrix in "Verification",
 
 Versions under test:
 UTM 5.0.5 (release tag `v5.0.5`,
- commit `b6f7475be54f9cb542c46b131319454b83489ced`),
+commit `b6f7475be54f9cb542c46b131319454b83489ced`),
 Developer ID signed by `WDNLXAD4W8`;
 macOS 27.0 (`26A428`) on Apple M1.
 `lsappinfo list` polling misses short runs,
 so the reliable signals are unified-log lines:
 the `launchservicesd` `CHECKIN` line,
 the RunningBoard assertion label (`foregroundApp:<pid>`,
- `uielement:<pid>`,
- or `backgroundApp:<pid>`),
+`uielement:<pid>`,
+or `backgroundApp:<pid>`),
 and the Dock's `Inserting tile` line.
 
 ### Harness 1: shipped `utmctl`, in-bundle path vs symlink
 
 This harness runs on the Mac.
 From SSH,
- every event fails with `-1743`,
- but registration still happens,
+every event fails with `-1743`,
+but registration still happens,
 so the Dock effect shows up without Automation permission.
 
 ```python
@@ -246,8 +243,8 @@ for l in log.splitlines():
 
 Recorded output with no other `utmctl` caller active
 (pid,
- role,
- Dock tile inserted within 100 ms of the check-in):
+role,
+Dock tile inserted within 100 ms of the check-in):
 
 ```text
 22264 foregroundApp True
@@ -327,9 +324,8 @@ outside bundle fg plain BackgroundOnly
 
 ### Harness 3: UTM's own `utmctl` sources rebuilt with the stock and patched plist
 
-This harness builds `utmctl/UTMCtl.swift` and `Scripting/UTMScripting.swift` from tag `v5.0.5`
-outside Xcode,
- as a SwiftPM executable,
+This harness builds `utmctl/UTMCtl.swift` and `Scripting/UTMScripting.swift` from tag `v5.0.5` outside Xcode,
+as a SwiftPM executable,
 with swift-argument-parser 1.2.3 (the version pinned in UTM's `Package.resolved`).
 It embeds the plist into `__TEXT,__info_plist`,
 the section Xcode's `CREATE_INFOPLIST_SECTION_IN_BINARY` fills.
@@ -365,9 +361,9 @@ let package = Package(
 The test binaries must sit directly in some app's `Contents/MacOS/` (Harness 2),
 but `utmAppUrl` (`utmctl/UTMCtl.swift:95-103`) targets whichever `.app` encloses the executable.
 Unedited,
- the rebuilt tool targets the host bundle,
+the rebuilt tool targets the host bundle,
 aborts with `failed to get scripting definition`,
- and never sends an event.
+and never sends an event.
 The script therefore applies a harness-only edit so the lookup falls back to `/Applications/UTM.app`.
 That edit is not part of the proposed fix.
 
@@ -468,8 +464,7 @@ patched 23209 uielement ['no foreground type']
    no `CHECKIN` at all.
 - Rebuilt `utmctl` with `LSUIElement` in the host bundle:
   `"uielement:<pid>"` / `RoleUserInteractive`;
-   the Dock logs
-  `Launch notification lack value for foreground type key` and inserts nothing (3 of 3 runs).
+   the Dock logs `Launch notification lack value for foreground type key` and inserts nothing (3 of 3 runs).
 - Probe in the bundle with `LSUIElement`:
    `type="UIElement"`.
 - Probe in the bundle with `LSBackgroundOnly`:
@@ -517,12 +512,12 @@ Tradeoffs:
 
 Each API invocation by the in-bundle path produces exactly one Dock insert and removal
 (Harness 1 and the incident log),
- so the shuffle rate equals the invocation rate.
+so the shuffle rate equals the invocation rate.
 Changing the polling interval from `sleep 2` to `sleep 15` cuts it by the same factor.
 
 Tradeoffs:
 the Dock still shuffles,
- and completion is detected up to one interval later.
+and completion is detected up to one interval later.
 
 ## What does not work
 
@@ -537,8 +532,7 @@ It does not change how the `utmctl` process itself registers.
 `cp /Applications/UTM.app/Contents/MacOS/utmctl <dir>/utmctl` followed by `<dir>/utmctl list`
 exited with status 133 (`SIGTRAP`) before any `CHECKIN` for its pid.
 The cause was not traced,
- because the symlink already avoids the bundle association
-without duplicating a signed vendor binary.
+because the symlink already avoids the bundle association without duplicating a signed vendor binary.
 
 ### Replacing the poll loop with one blocking `utmctl exec` (untested)
 
@@ -561,42 +555,41 @@ Whether a long guest command survives ScriptingBridge's event timeout was not te
 
 Hiding the Dock would hide the tile churn while the Dock is hidden.
 It changes the user's Dock for every app,
- and it was not applied,
- because verification must not
-mutate the user's real settings.
+and it was not applied,
+because verification must not mutate the user's real settings.
 
 ## Upstream filing artifact
 
 ### Upstream filing decision
 
 `.out-of-scope/` has no entry for UTM,
- `utmctl`,
- or macOS Dock behavior
+`utmctl`,
+or macOS Dock behavior
 (files checked:
- `bun-install.md`,
- `cargo-workspace.md`,
- `claude-code-upstream-bugs.md`,
- `codex-harness.md`,
+`bun-install.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
+`codex-harness.md`,
 `jsr.md`,
- `lightningcss.md`,
- `low-impact-typescript-formatting.md`,
- `module-es-monolith.md`,
+`lightningcss.md`,
+`low-impact-typescript-formatting.md`,
+`module-es-monolith.md`,
 `pi-gpt55-long-context.md`,
- `terminal-title-fork-parity-tests.md`,
- `typescript-project-references.md`).
+`terminal-title-fork-parity-tests.md`,
+`typescript-project-references.md`).
 
 Duplicate search on `utmapp/UTM`,
- open and closed:
+open and closed:
 `gh search issues "utmctl"` (every title read),
 `gh search issues "dock icon"`,
 `gh search issues "utmctl flicker OR bounce OR \"appears in dock\""`,
 `gh search prs "LSUIElement"`.
 No match.
 Nearest neighbors,
- both distinct:
+both distinct:
 [#7848][issue-7848] (the main UTM app's "Show dock icon" setting ignored when launched via `open`)
 and [#7014][issue-7014] (Dock stops accepting icons after an upgrade;
- maintainer could not reproduce).
+maintainer could not reproduce).
 
 1.  **Is it really upstream's fault?**
     Yes.
@@ -661,7 +654,7 @@ and [#7014][issue-7014] (Dock stops accepting icons after an upgrade;
     Neither key was tested against the first-run Automation consent prompt.
 
 All six hold,
- so the draft is fileable.
+so the draft is fileable.
 Filing is an external publication and waits for the user's go-ahead.
 
 ### Draft issue

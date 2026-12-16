@@ -2,12 +2,10 @@
 
 STATUS ON 2026-08-26:
 EVERY QUESTION IS ANSWERED,
-and this document is kept for the evidence behind the
-answers (register item A-4).
+and this document is kept for the evidence behind the answers (register item A-4).
 Questions 11 and 12,
 opened and decided the same day at the end of this file,
-are
-recorded in `doc/decision/translation-repair-calibration-overlap.md`.
+are recorded in `doc/decision/translation-repair-calibration-overlap.md`.
 The records for 1 to 10 are:
 
 -   Question 1,
@@ -16,22 +14,19 @@ The records for 1 to 10 are:
     ("Producing roster width:
     keep three,
     widen on evidence"),
-    and the "RULED 2026-08-23" section under the
-    question here.
+    and the "RULED 2026-08-23" section under the question here.
 -   Question 2,
     the transcribed-image class:
     the same record ("Transcribed images:
     send the image,
-    fall back to
-    protecting the block"),
+    fall back to protecting the block"),
     and the "RULED,
     AND HALF-REFUSED ON MEASUREMENT" section here.
 -   Question 3,
     whether the critic stage survives:
     the same record ("Critics:
     keep them as evidence,
-    remove
-    every early return").
+    remove every early return").
 -   Question 4,
     a self-certifying checker's verdict:
     the same record ("Self-certifying checkers:
@@ -40,13 +35,11 @@ The records for 1 to 10 are:
 -   Question 5,
     the replacement rate:
     the same record ("Replacement rate:
-    widen the judged window and re-read
-    it").
+    widen the judged window and re-read it").
 -   Question 6,
     a thin roster's verdict and the cache:
     the same record ("Thin-roster slices:
-    cache anything
-    examined at all").
+    cache anything examined at all").
 -   Question 7,
     the non-translation denominator:
     the same record ("Non-translation denominator:
@@ -55,8 +48,7 @@ The records for 1 to 10 are:
     where the rendering audit runs:
     "ANSWERED 2026-08-16:
     option B,
-    standalone over EVERY settled
-    artifact",
+    standalone over EVERY settled artifact",
     under the question here.
 -   Question 9,
     the straggler grace's one-model tax:
@@ -169,34 +161,27 @@ Written overnight on 2026-08-14 to 15,
 while the translate lane was built out.
 Each question in the `Contents` list is one I could not answer from the code,
 the corpus,
-or a
-measurement I could take without spending your quota on a decision you may
-reverse.
+or a measurement I could take without spending your quota on a decision you may reverse.
 Every one of them names what it blocks,
-so you can skip the ones that block
-nothing you care about today.
+so you can skip the ones that block nothing you care about today.
 
 The last section lists decisions I took WITHOUT you,
 with the reasoning,
-so you
-can veto any of them cheaply.
+so you can veto any of them cheaply.
 
 READ QUESTION 5 FIRST if you read only one.
 It was not on the list last night;
 the bench put it there.
-The lane replaces the archive's English on most of the
-slices it was benched over,
+The lane replaces the archive's English on most of the slices it was benched over,
 and that is a decision about what this project is,
 not a tuning question.
 It is also the one that blocks wiring the corpus pass,
 because report-only and shipping are different wirings.
 
 QUESTION 6 arrived from a defect rather than a bench:
-both drivers were caching
-slices an aborted run never bought.
+both drivers were caching slices an aborted run never bought.
 That is fixed;
-what remains is a narrower
-judgement about thin rosters,
+what remains is a narrower judgement about thin rosters,
 and it blocks nothing.
 
 QUESTION 7 ARRIVED LAST,
@@ -204,10 +189,8 @@ from a free measurement over the pinned corpus rather
 than from either.
 One entry in it produces no slices at all and settles as a
 clean unchanged document on the strength of having examined nothing.
-The
-question is what the one whole-document refusal should count against,
-and my
-own answer is in it,
+The question is what the one whole-document refusal should count against,
+and my own answer is in it,
 so delegating is cheap.
 
 ## Decisions I took without you, veto cheaply

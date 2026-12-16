@@ -1,14 +1,13 @@
 # Pi auto-mode 0.0.1 read events emit repeated missing-Git PATH probe logs
 
 Status:
- resolved.
+resolved.
 
 Note 2026-11-09T16:49:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.ts` left the tree on 2026-10-17 in `a3955898f1`.
 `package/git-policy/cli/src/resolve-git.ts` left the tree on 2026-08-28 in `2aef2d409a`.
-`package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.unit.test.ts` left the tree on 2026-10-17 in
-`a3955898f1`.
+`package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.unit.test.ts` left the tree on 2026-10-17 in `a3955898f1`.
 
 ## Resolution
 
@@ -25,8 +24,7 @@ Expected absent candidates no longer emit one diagnostic each.
 Auto-mode deleted its duplicate resolver but keeps `git worktree list` and `rev-parse` metadata queries fresh for every
 read event.
 A same-process test creates another linked worktree after initial discovery and verifies
-that the next discovery includes
-it.
+that the next discovery includes it.
 
 The post-change verbose unit harness recorded one `/usr/bin/git` resolver success across seven linked-worktree metadata
 collections and no `git not executable at` records.
@@ -386,8 +384,7 @@ rg --count 'resolving real git|resolved real git at|skipping cli-git wrapper shi
 ```
 
 That harness no longer runs:
-`a3955898f1` (2026-10-17) removed
-`package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.unit.test.ts`
+`a3955898f1` (2026-10-17) removed `package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.unit.test.ts`
 with the source it tested,
 so the counts below describe the deleted suite.
 
@@ -431,7 +428,7 @@ No functional failure variant reproduced.
 The diagnostic wording looks like a failed Git operation,
 but the emitting operation is an executable-candidate `access()` check.
 
-## Historical workaround
+## Verified workarounds
 
 Leaving `MONOCHROMATIC_VERBOSE` unset suppresses these debug records from the console sink.
 The non-verbose harness passed and omitted the candidate records from console output.

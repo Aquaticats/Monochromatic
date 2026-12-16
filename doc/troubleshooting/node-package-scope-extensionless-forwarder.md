@@ -4,7 +4,7 @@
 
 A research executable used a Node shebang and CommonJS `require()` calls,
 but had no filename extension.
-Under the frozen repository's `package.json` with `"type": "module"`,
+Under the frozen repository's root `package.json` line `"type": "module"`,
 Node `26.12.0` rejected the actual compositor version probe:
 
 ```text
@@ -14,8 +14,7 @@ ReferenceError: require is not defined in ES module scope
 Depot CI run `vg66k9ck9k`,
 job `t3zwj3whn8`,
 attempt `gzxpn8416k`,
-at research harness `9d39515de6cdf01261746637626ab263c1d6a287`
-preserves the failure.
+at research harness `9d39515de6cdf01261746637626ab263c1d6a287` preserves the failure.
 The producer archive and both executable hashes had already been verified,
 but no desktop GUI body ran in that consumer.
 
@@ -32,6 +31,18 @@ Its explicit `.cjs` positive control forwards the real version output unchanged
 and adds `--headless` for an ordinary compositor launch.
 The filename is the format boundary;
 the shebang alone did not select CommonJS in the observed package scope.
+
+Note 2026-12-15T17:59:04-05:00:
+the corrected local fixture and its controls were scratch runs;
+no repository path,
+invocation or captured output for them survives.
+The cloud forwarder is generated at `.research-desktop/compositor-headless.cjs`
+under the repository root by `.depot/workflows/coverage-current-desktop.yml`
+in harness `8070a3c83ec41a63ae8614ffe93dfcdbcd3ae435`,
+whose version positive control runs `forwarder --version`;
+its nearest manifest is the root `package.json`.
+`.depot` left the tree on 2026-11-01 in `5ebb947a9d`,
+and the workflow file is read at that harness commit.
 
 Harness `8070a3c83ec41a63ae8614ffe93dfcdbcd3ae435` uses `compositor-headless.cjs`.
 Its real cloud version control passed,

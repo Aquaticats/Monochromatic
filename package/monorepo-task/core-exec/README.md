@@ -1,16 +1,58 @@
 # @monochromatic-dev/monorepo-task-core-exec
 
 CLI utilities for mise task orchestration:
- a command executor with `allowFailure` support,
+a command executor with `allowFailure` support,
 a file append helper,
- a make-style dependency checker,
+a make-style dependency checker,
 a `tsc` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
+a `pnpm` wrapper that filters known-benign workspace cycle warnings,
 the pull-or-build step for the Playwright container image,
-the runner of the lock's `mpm-shadow`,
+the runner of the lock's `chromapm`,
 and the daily update of every lock,
-which checks every package before and after it and opens a fix-forward issue for
-each package it breaks.
+which checks every package before and after it and opens a fix-forward issue for each package it breaks.
+
+## Fetching locked Rust dependencies together
+
+`mise run fetch:rust-dependencies` overlaps up to four directories on the same Cargo home.
+Every directory still gets one `cargo fetch --locked`.
+An explicit directory list replaces discovery.
+With no list the task finds every tracked `Cargo.lock`.
+Only `--host-only` adds `--target host-tuple`.
+The lint task needs the default because it inspects dependencies of other targets too.
+
+A busy package cache can still make Cargo wait.
+The task keeps Cargo's own cache locking and does not copy the cache or start a new download for a retry.
+A process that cannot start counts as a failed directory.
+The remaining directories still run.
+The final error names all failed directories in input order,
+even when they finished in a different order.
+
+### Measurements at 2026-12-13T13:33:33+00:00
+
+Codex checked the old task at `f14d60ab5f` and the task merged in `34cabe73ab`.
+Both ran against the same disposable copy of the four tool packages and their path dependencies.
+Both used the same warm Cargo home with the network disabled.
+A separate system call trace confirmed that both tasks passed the target and lock flags to Cargo
+and used the same package cache lock.
+Every measured call checked that the four lockfiles kept their original digests.
+
+The elapsed time ratios include `mise` startup and the installed Cargo wrapper.
+Six interleaved comparisons for each mode used each ordering of the original task,
+a repeat of the original task and the changed task.
+
+- For all targets the changed task took a median 0.747 times the original time
+  (0.713 to 0.761).
+  Repeating the original took 0.990 times the original (0.962 to 1.009).
+- For the host only the changed task took a median 0.716 times the original time
+  (0.704 to 0.728).
+  Repeating the original took 1.002 times the original (0.912 to 1.030).
+
+The initial measurement isolated the Cargo fetches from the task runner.
+With four fetches at once and a shared cache the median ratios across seven comparisons were
+0.519 for all targets (0.425 to 0.551) and 0.437 for the host only (0.424 to 0.462).
+This was the widest overlap measured on those four packages.
+Neither measurement predicts a cold download or an update of the entire repository.
 
 ## Orchestration regression tests
 
@@ -20,8 +62,7 @@ It checks that tests still run after build failure,
 that either phase failing makes the aggregate fail,
 and that explicitly tolerant tasks remain tolerant.
 
-`src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a
-disposable repository.
+`src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
 It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
 that root unit discovery leaves that package's `*.unit.test.ts` files to that package,
 that it keeps the files of a package that declares no `test` task,
@@ -42,8 +83,7 @@ mise run buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit
 
 Wraps command execution to work around task runner limitations where tasks with
 `allowFailure: true` can't be dependencies.
- Controls exit codes while preserving
-all output and errors.
+Controls exit codes while preserving all output and errors.
 
 ```sh
 # Exit with the command's exit code
@@ -70,8 +110,7 @@ The `--` separator is required to distinguish script flags from command argument
 ### task-append
 
 Appends text lines to a file.
- Validates that the target file exists and has write
-permissions before appending.
+Validates that the target file exists and has write permissions before appending.
 
 ```sh
 # Append a single line
@@ -88,18 +127,19 @@ task-append "new line" -t output.md
 
 Make-style dependency checker that replaces mise's built-in `depends`.
 Runs the command only when dependencies are stale,
- and collapses command output
+and collapses command output
 (hidden on success,
- shown on failure).
+shown on failure).
 
 Both `-s` and `-o` accept file globs or `sh:` prefixed shell commands.
 `sh:` commands must output a parseable timestamp on stdout
 (`Infinity`,
- `-Infinity`,
- unix epoch,
- or ISO 8601).
+`-Infinity`,
+unix epoch,
+or a date `Date.parse` accepts,
+including ISO 8601 and legacy forms such as `March 1, 2024`).
 Non-zero exit codes are errors,
- not silent staleness signals.
+not silent staleness signals.
 
 Nothing waits forever.
 Every `sh:` item and `sh:` time strategy is ended after `--query-timeout-seconds` (default 60),
@@ -107,7 +147,7 @@ and the command after `--` is ended after `--command-timeout-seconds` (default 3
 a provisional value).
 Both accept fractions of a second.
 An ended child is a failure with exit code 1,
- and the message names the bound and the option that changes it.
+and the message names the bound and the option that changes it.
 The child runs in its own process group and the whole group is killed,
 so a pipeline leaves no member behind.
 The glob reads of `-s` and `-o` run inside task-depends itself and have no bound of their own.
@@ -141,31 +181,28 @@ Wrapper for `tsc` that cleans stale incremental caches and
 filters out diagnostics originating from `node_modules/` paths.
 
 **Incremental cache cleanup.
-**
-The shared tsconfig sets `composite: true`,
- which implies `incremental: true`.
+** The shared tsconfig sets `composite: true`,
+which implies `incremental: true`.
 This is intentional;
- `composite` provides valuable constraints
+`composite` provides valuable constraints
 (rootDir defaults to the tsconfig directory,
- all source files must be matched by `include`,
+all source files must be matched by `include`,
 and `declaration` defaults to true).
 However,
- tsc's `--build` mode has a cache invalidation bug
-([#2666](https://github.com/nicolo-ribaudo/tc39-proposal-structs/issues/2666))
+tsc's `--build` mode has a cache invalidation bug
+([#2666](https://github.com/microsoft/typescript-go/issues/2666))
 where stale `.tsbuildinfo` files cause false negatives after dependency updates.
 To work around this,
- `task-tsc` deletes all `dist/**/*.tsbuildinfo` files
+`task-tsc` deletes all `dist/**/*.tsbuildinfo` files
 before each invocation,
- forcing a clean check every time.
+forcing a clean check every time.
 
 **`node_modules` diagnostic filtering.
-**
-JSR packages ship `.ts` source files instead of `.d.ts` declarations.
+** JSR packages ship `.ts` source files instead of `.d.ts` declarations.
 TypeScript's resolver prefers `.ts` siblings over `.js` exports,
 and `skipLibCheck` only covers `.d.ts` files.
-This causes `tsc --build` to type-check JSR package source
-under the consumer's tsconfig,
- producing false positives
+This causes `tsc --build` to type-check JSR package source under the consumer's tsconfig,
+producing false positives
 (e.g. `noUncheckedIndexedAccess` violations in `@jsr/zod__zod`).
 The wrapper drops diagnostic lines whose file path contains `/node_modules/`
 along with their continuation lines (indented context lines),
@@ -196,16 +233,13 @@ task-tsc
 When set to a truthy value,
 the wrapper injects `--singleThreaded` unless the caller already passed it.
 The root `mise run lint` fanout sets this env var beside `OXLINT_THREADS`,
-so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top
-of mise's package-level parallelism.
+so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of mise's package-level parallelism.
 Values `0`,
 `false`,
 `no`,
 and `off` opt out.
 
-See `TROUBLESHOOTING.typescript.md` section
-"JSR packages ship `.ts` source files that `skipLibCheck` cannot skip"
-for the full root cause analysis.
+See `TROUBLESHOOTING.typescript.md` section "JSR packages ship `.ts` source files that `skipLibCheck` cannot skip" for the full root cause analysis.
 
 ### task-playwright-image
 
@@ -242,105 +276,269 @@ changes the tag.
 task-playwright-image
 ```
 
-### task-mpm-shadow
+### task-chromapm
 
-Runs `mpm-shadow` at least at the version `toolchain.lock.json` names;
-it is what the root `toolchain:*` tasks run.
-The command finds the repository root (the folder with the lock,
-searched upward from the current directory)
-and runs the newest installed copy of this repository's `mpm-shadow` whose `--version` is at or above the lock's version
-for the `mpm-shadow` tool,
-looking at `.cache/toolchain-bin/mpm-shadow` and at every finished version folder of
-`<data home>/monochromatic-dev/toolchain/mpm-shadow/` and `<data home>/monochromatic-dev/toolchain-global/mpm-shadow/`
-(a folder with the `.mpm-shadow-installed` marker and the program;
-this repository's tools are one set across both roots,
-and the newest copy wins wherever it is),
-and saying `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update mpm-shadow` on standard
-error when that copy is newer,
-`<lock file>` being the lock it compared,
-so a reader in a repository of worktrees can tell which worktree is behind.
-A copy older than the lock never runs.
-Only when no copy is at or above the lock's version does it download the lock's archive for the platform,
-check the SHA-256 recorded beside it,
-unpack it into a hidden staging folder,
-require a program that prints the locked version,
-write the marker last,
-rename the folder to `<version>`,
-point `current` at the newest finished version and remove the older version folders,
-which is how `mpm-shadow install` lays out an archive-route tool that this repository publishes
-(a folder at the version's name that is not finished,
-or whose program prints another version,
-is replaced,
-and one that another task finished meanwhile is used;
-staging folders and downloads that a killed task left are removed once their process is gone and they are ten minutes old:
-a process id unknown here can belong to a live task in another process id namespace that shares the data home,
-so the age is checked as well).
-It then runs that copy with the arguments given and exits with its status;
-the `mpm-shadow` on `PATH` is never run,
-except on a platform for which the lock has no archive row and no installed copy,
-where it is asked for its version first and runs only when that is at or above the lock's
-(a note on standard error says so,
-and an older one is refused in one line).
-Versions are ordered by numeric core,
-then a release above its pre-release,
-then pre-releases by SemVer 2.0.0 precedence
-(`rc.2` below `rc.10`).
-A failure the command reports itself (an unreadable lock,
-a failed download or checksum,
-a copy that does not run)
-prints one line and exits 1,
-and asking a copy for its version gives up after 10 seconds.
-The command needs Node 24 or newer
-(`import.meta.main` and `Error.isError`;
-type stripping must be on by default,
-which it is from Node 22.18 and 24.3);
-`fetch` in Node ignores `HTTP_PROXY` and `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set
-(measured with Node 26.13.0),
-so a machine behind a proxy sets that variable for the task.
-Notes go to standard error so that standard output stays the program's (`bin --json` is read by other programs).
-The modules behind it import only `node:` modules,
-so the command runs from source on a checkout without `node_modules`;
-`.github/actions/repo-tools-setup/action.yml` does the same for CI by running `src/repo-tools-setup.ts` from source.
+The root `chromapm:*` tasks use the Node entry in `src/chromapm.ts`.
+It walks up to the nearest `chromapm.lock.json` and reads the `chromapm` row.
+The entry and its helpers use Node built-ins so they work before the workspace dependencies are installed.
+
+The bootstrap checks `.cache/toolchain-bin/chromapm` and the complete version folders
+below the project and account install roots.
+A completed version has a regular `.chromapm-installed` marker.
+The newest version at or above the lock wins.
+When a newer version runs,
+the diagnostic names the lock and the command that updates it.
+
+If no installed copy qualifies,
+the task fetches the locked archive for this platform,
+checks the SHA-256 and publishes a complete installation.
+A platform without an archive row can use a sufficiently recent executable from PATH.
+A failed checksum stops the command before it starts the downloaded program.
+
+The task passes the arguments and exit status through.
+Its own diagnostics go to standard error,
+so consumers of `bin --json` can read standard output directly.
 
 ```sh
-# Repository root
-task-mpm-shadow install --lockfile-only --frozen-lockfile
+task-chromapm install --lockfile-only --frozen-lockfile --offline
 ```
+
+See [the package manager reference](../../chromapm/cli/README.md) for command and layout details.
 
 ### task-daily-update
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
-`mise run toolchain:update:daily` runs it once;
-the systemd user timer installed by `mise run toolchain:timer:install` runs it every day.
+`mise run chromapm:update:daily` runs it once;
+the systemd user timer installed by `mise run chromapm:timer:install` runs it every day.
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
+
+A machine with no machine-global toolchain is not a failed update:
+when the machine-global plan is not beside its lock,
+the machine-global group runs no step and writes one journal line naming the missing plan,
+and the run goes on to the dependency group.
+A throw anywhere in a group is that group's failure and nothing else:
+nothing from the group lands,
+its files go back to the state read before it began (a file that was not there is removed again),
+the notification names the group,
+the groups after it run,
+and the exit status is the failed-group status.
+
+The repository toolchain group writes two files from rows of `chromapm.lock.json` in the commit that lands the lock,
+because neither of them can read the lock where it is used:
+the Dylint library's `rust-toolchain.toml` (`src/rust-toolchain-file.ts`)
+and `playwright.Dockerfile`'s bun pin (`src/playwright-dockerfile-bun-pin.ts`).
+The Playwright image file sits at the repository root,
+so a Docker build of it has no `COPY` step that could read the lock,
+and its `ARG BUN_VERSION`,
+`ARG BUN_SHA256_LINUX_X64` and `ARG BUN_SHA256_LINUX_ARM64` restate the lock's `bun` row:
+a night that moves bun rewrites those three lines and nothing else of the file,
+and a night bun stands still leaves the file byte for byte.
+The owner chose that the update writes them on 2026-12-07
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The owner's answers on `playwright.Dockerfile`"),
+with the cost that option names:
+a merge of such a commit publishes a new image tag,
+because `playwright-image.yml` tags the image by the file's own digest.
+The `FROM` line's Playwright version is not a row of the toolchain lock,
+so it stays a round's own edit when the Playwright lock moves.
+A file whose line for one of the three arguments is absent or present more than once is refused with a sentence naming
+the file and the line,
+and that night writes nothing of it rather than half of it;
+`src/playwright-dockerfile-bun-pin.unit.test.ts` checks all of this,
+and `src/root-build-file-toolchain.unit.test.ts` is the check that fails when the file's values stop matching the lock.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-07,
+no review by another vendor has read it.
+
+A run that ends before its second pass leaves its comparison undone,
+and the next run's baseline already holds the toolchain it moved,
+so what that move broke is reported by no run;
+the smallest design that closes this is a proposal in
+`doc/planning/toolchain-always-latest.md` ("An unfinished run's baseline").
+
+The dependency group answers one conflict that must not cost the night:
+when a pnpm command fails with `ERR_PNPM_PEER_DEP_ISSUES`,
+the update reads pnpm's block,
+puts the package it names as standing at a version back to the version the lock's own `catalogs.default` record holds,
+retries that command once,
+and writes the declared value back,
+so the packages that can move land and the lock keeps the family where it was.
+Since 2026-12-06 a step whose retried command went through is reported as a step that went through,
+and the hold's sentence is the night's only word about it.
+The hold is a retry and never a landed pin:
+the next night's update tries the move again with nothing to delete.
+What it held is said once in the journal,
+in the notification and in the commit body,
+with the packages,
+what each of them needs,
+and what would end the hold;
+`.cache/toolchain-daily-update-holds.json` keeps the night a hold started,
+and a night that held nothing deletes it.
+A conflict that names no package the lock records a catalog version for,
+or no catalog entry to put back,
+fails the command that met it and says why,
+and the group then does what its remaining steps decide.
+Since the update installs again from the lock a failed step put back
+(`src/daily-update-run-steps.ts`),
+the tail of such a night reads the version that lock names rather than the one the failed resolution left installed,
+so the night can land where it once failed whole.
+`src/daily-update-peer-hold.unit.test.ts` runs the night the 2026-11-30 journal captured,
+over a scripted pnpm that answers the way pnpm 12 does;
+the record of the conflict itself is `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`.
+
+The toolchain group answers a lookup that failed for one tool while the rest of the plan moves:
+a plain `chromapm update` keeps the row the lock already holds for each tool it cannot look up,
+moves every other tool,
+writes the lock and ends `3`
+(`package/chromapm/cli/README.md`,
+"A tool whose lookup fails is held",
+and "Exit codes").
+The step reads that status and the `held` lines and nothing else,
+so the night's report is read from the command's standard output,
+which is where `chromapm` writes it (`notices::report` in `package/chromapm/cli/src/notices.rs`),
+and never from its two streams together:
+`mise` writes what it says about the task around it on standard error,
+the echo of the command it runs and its sentence that the task failed,
+so those are no lines of the report and a night run through `mise` is read whole.
+A night that held a tool lands the lock it wrote as a whole success does,
+the install and the rest of the step run,
+the checks after the update run,
+and the night is not counted failed.
+The owner reads each held tool's id and the reason the command printed,
+once,
+in the notification and the issue the night opens,
+while the journal carries the night whole every time.
+The first night a tool is held opens one issue,
+titled `toolchain update held <tool id>`,
+labeled `needs-triage`,
+whose body carries the hidden line `<!-- toolchain-daily-update held=<tool id> -->`,
+and a night that meets the same hold comments on that issue instead of opening another:
+the tracker keeps the first night,
+no file of the run does,
+and a tool held in both the repository's lock and the machine-global one has one issue.
+A held tool the lock has no row for leaves the plan ahead of the lock,
+and `chromapm install` refuses exactly that and names `chromapm update <id>` for it;
+the refusal is the hold's echo,
+so the update says so and the lock still lands,
+and every tool that moved is installed on the next night whose lookup of the held tool succeeds.
+A night whose lookups all failed is not a hold of each tool:
+with no network the command keeps every entry whose request names one exact version without a lookup and holds every
+other tool,
+so every tool line says `held` or `pinned`,
+and the update tells that night as the step's failure,
+once,
+with no tool named as held and no issue opened,
+because naming two hundred tools would say less than naming the one event.
+A line of a `held` report that the update cannot read is named to the owner whole,
+and the night is counted as one whose report it read only in part,
+never as a clean night.
+That holds for every line that reached the command's standard output,
+so a task runner that printed its own words there would be named rather than dropped in silence;
+only standard error is left out of the reading.
+A status `1` still lands nothing from the group and tells the owner as before,
+and a status the update does not know is a failure.
+
+The controls are `src/daily-update-toolchain-hold.unit.test.ts`,
+which feeds the group captured output adapted to the current names
+(`src/daily-update-toolchain-hold-fixture.ts`),
+and `src/daily-update-update-report.unit.test.ts`,
+whose status control reads `package/chromapm/cli/src/constants.rs` and its README and fails when either disagrees with
+the number the TypeScript side carries.
 
 After the groups commit,
 the update tells the owner what the update broke:
 
 - Before anything is updated,
   every package is checked through its own `mise` task:
-  `lint:clippy` for a Rust crate,
-  `lint:types` for a TypeScript package.
+  `lint:clippy`,
+  `lint:types`,
+  or both where a package carries both.
+  A check's kind comes from what its task runs,
+  never from the task's name:
+  a command that names the Rust toolchain anywhere,
+  including in a task it runs through `mise run`,
+  is a Rust check with the thirty-minute bound,
+  and a command that names only `tsc` is a TypeScript check with the ten-minute one.
   A package with neither task is not checked.
+  The journal names the split:
+  `checking 266 package checks before the update: 47 rust and 219 typescript`.
+- A TypeScript check whose package reads a file only a build writes,
+  runs its package's own `buildAndLint:types` task,
+  once per pass,
+  inside the check's own bound,
+  and its verdict is what that one command says:
+  a `dist/` file that is old or absent then reads as a build,
+  never as a type error
+  (`src/daily-update-package-built-file.ts`).
+  Which packages those are is read from what a package declares,
+  never from a list of names:
+  a file of the package imports a path under `dist/`,
+  or imports the package by a name its own `exports` answer with a built file.
+  A package publishing only source answers no such name,
+  and its check reads source (`AGENTS.md` rule `ST3`).
+  What runs first is the package's own declaration too:
+  when its task listing holds `//<package>:buildAndLint:types`,
+  the update runs `mise run //<package>:buildAndLint:types`,
+  so a first step that builds another package,
+  as two `qwen-token-plan-individual` plugins declare,
+  is the build the type check reads.
+  A package whose listing holds no such task keeps two commands:
+  the first build task its `test` task runs,
+  and otherwise its `build`,
+  and then `mise run //<package>:lint:types`;
+  a package with neither build task still runs its check alone.
+  A Rust check is untouched:
+  it compiles its own crate.
+  **Unapproved and non-final:**
+  one command cannot say which of its two steps failed,
+  so a check that ran the combined task and exited nonzero has the status `failed`,
+  never `build-failed`,
+  and the journal names that one command and its first error,
+  and the issue names it under "Reproduce";
+  only the two-command fallback can still report `build-failed`,
+  which names the build's command and its own first error and says the build is what broke.
+  One limit:
+  a package that declares no combined task gets a build of its own package only,
+  so a check that reads another package's stale built file stays red on that file,
+  and that other package's own check is where its build runs.
+  What this cost,
+  measured on 2026-12-04,
+  is in `doc/planning/toolchain-always-latest.md`,
+  section "Checking every package after the update".
 - After the groups commit,
   every package is checked again,
   when the update moved anything.
   The commits are never waited on and never undone by this.
+  When a Rust check's `Cargo.lock` was committed by this update,
+  `src/daily-update-fetch-changed-cargo-locks.ts` calls `mise run fetch:rust-dependencies`
+  once for the affected packages before their offline checks.
+  An empty set skips the task.
+  TypeScript checks start alongside the download.
+  If the fetch fails or times out,
+  the notification names the affected packages and the checks use the available cache.
+  This consumes time within the ordinary check deadline.
+  To retry for one package,
+  run `mise run fetch:rust-dependencies -- package/git-policy/cli` with its own directory.
 - A check that passed before and fails after is newly red;
   one that failed before is already red and is never reported;
-  one that timed out or never ran is unknown,
+  a check stopped at its time bound after printing an error counts as a failure,
+  and its journal line carries that error's code;
+  one that timed out without printing an error,
+  or never ran,
+  is unknown,
   and is named in the notification and never gets an issue.
 - Each newly red package gets one GitHub issue through `gh` in this repository,
   labeled `needs-triage`
   (`doc/agent/triage-labels.md`).
   It names the update commits,
   what moved in the package's lock and in the toolchain locks,
-  the first error with its
-  code,
+  the first error with its code,
+  which for a check stopped at its time bound is the error it printed before the stop,
   and the command that reproduces it.
   An open issue with the same package,
   check and cause gets a comment instead.
@@ -353,20 +551,67 @@ the update tells the owner what the update broke:
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
-and `src/daily-update-whole-path.unit.test.ts` runs the real entry point over a disposable repository with a recording
-stand-in for `gh` and the real `notify-send` on a private session bus,
-behind a guard (`assertPrivateBus`) that refuses any other bus.
+`src/daily-update-check-build.unit.test.ts` stands in for the commands a check runs,
+so a build and the check behind it are shown in order with no build run and no wait,
+and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
+recording stand-in for `gh` and the real `notify-send` on a private session bus,
+behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.
+The whole-path suite is opt-in,
+so a plain `test:unit` skips it;
+it needs the recorder binary of `package/nested-wayland-session/cli`
+(`mise run //package/nested-wayland-session/cli:build:debug`).
 
 ```sh
 # Repository root
-mise run toolchain:update:daily
-mise run //package/monorepo-task/core-exec:test:unit -- package/monorepo-task/core-exec/src/daily-update-whole-path.unit.test.ts
+mise run chromapm:update:daily
+mise run //package/monorepo-task/core-exec:test:unit -- package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts
 ```
+
+### task-daily-update-status
+
+The daily update's own state as a sentence a session or a person meets,
+because a timer left off or a toolchain lock nobody moved is otherwise silent.
+`mise run chromapm:update:daily:status` prints it,
+and the Claude Code `SessionStart` hook
+(`package/claude-code-plugin/session-start-housekeeping`) runs the same entry from source,
+so a session starting in this repository reads it without asking.
+
+It is silent when both of its states hold:
+the service manager reports the timer enabled and active,
+and a daily update commit moved `chromapm.lock.json`
+inside the period the timer's own `OnCalendar` and `RandomizedDelaySec` allow.
+Otherwise it says which state is broken,
+how old the lock is,
+and the one command that restores it:
+
+```text
+The daily update is not landing: the timer is enabled and active, but the toolchain lock last moved 2 days 4 hours ago (commit 8b6e9c6a33, 2026-11-16T17:05:09.000Z), longer than the timer's own 1 day 2 hours allows.
+Restore it with: `systemctl --user start toolchain-daily-update.service`
+```
+
+Every read is the program that owns the answer,
+and each unread answer is said rather than guessed:
+
+- The timer's state,
+  its `TimersCalendar` and its `RandomizedDelayUSec` come from `systemctl --user show toolchain-daily-update.timer`,
+  a read-only call.
+- The delay is converted to microseconds by `systemd-analyze timespan`,
+  so no time span is parsed here.
+- The period is the calendar spec systemd normalized plus that delay;
+  a schedule this check cannot read as one period is said,
+  never approximated.
+- The lock's age is read from the repository's history,
+  the last commit whose subject is `chore(toolchain): daily update of the repository toolchain lock`,
+  because the lock file carries no timestamp.
+  A daily run that moved nothing commits nothing,
+  so a stale reading can also mean a run that resolved nothing.
+- A machine with no user service manager,
+  or one where the units were never installed,
+  is told what could not be read and is not called faulty.
 
 ### task-oxlint
 
-Wrapper for `oxlint` that augments diagnostics with extra guidance
-from `oxlint-augment.ts`.
+Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
 The repository runs lint through this wrapper,
 so the mise `lint:oxlint` task is the consumer boundary that matters.
 The wrapper never removes diagnostics or converts Oxlint failures to success.
@@ -383,12 +628,11 @@ task-oxlint src/
 ```
 
 Several behaviors differ from invoking `oxlint` directly.
- They are intentional;
+They are intentional;
 this list exists so they are not mistaken for bugs.
 
 **`--fix` loops until the tree reaches a fixpoint instead of running one pass.
-**
-Oxlint applies at most one fix per overlapping byte region per pass
+** Oxlint applies at most one fix per overlapping byte region per pass
 and does not re-lint the file it just rewrote,
 so a fix that uncovers a fresh fixable violation would wait for the next invocation.
 `--fix` therefore repeats the pass:
@@ -422,9 +666,7 @@ because the oracle is not verified to track suggestion-applied changes
 and behavior-changing fixes should not be iterated on their own.
 
 **Forces `--format=default`.
-**
-The wrapper prepends `--format=default` unless the caller passes an explicit
-`--format` or `-f`.
+** The wrapper prepends `--format=default` unless the caller passes an explicit `--format` or `-f`.
 Oxlint's piped default reporter is not stable across versions.
 The guidance injector needs graphical diagnostic boundaries to place notes beside their matching findings.
 Consequently,
@@ -436,15 +678,12 @@ but their diagnostics and exit status still pass through unchanged.
 **`OXLINT_THREADS` overrides thread count.
 **
 When set,
- the wrapper injects `--threads <value>`.
- oxlint ignores
-`RAYON_NUM_THREADS`,
- so this env var is the only way to pin threads without
-editing every call site.
+the wrapper injects `--threads <value>`.
+oxlint ignores `RAYON_NUM_THREADS`,
+so this env var is the only way to pin threads without editing every call site.
 
 **A crashed analysis child fails the run.
-**
-Oxlint's type-aware pass runs helper programs beside itself:
+** Oxlint's type-aware pass runs helper programs beside itself:
 `tsgolint`
 for the `typescript/*` rules,
 and the TypeScript API server a JavaScript plugin reaches through `typescript/sync`.
@@ -455,13 +694,34 @@ A run like that looks clean and is not.
 The wrapper reads the crash report the dying child writes to the inherited standard error
 and throws instead of reporting success,
 so the task fails with a message saying the run's findings are incomplete.
-Recognition needs the crash header together with the Go runtime's goroutine dump or signal
-line,
+Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
 so output that merely mentions a panic is not treated as a crash.
 Every pass forwards Oxlint's own output first,
 so the findings that did survive are still shown.
 A `--fix` run is judged by its final convergence pass:
 a crash in an earlier pass that the final pass does not repeat goes unreported.
+
+### task-pnpm
+
+Wrapper for `pnpm` that filters known-benign workspace cycle warnings.
+Runs `pnpm` with all provided arguments,
+captures stdout and stderr,
+and removes the cyclic workspace dependencies warning only when every package
+it names belongs to the allowlist in `src/pnpm-output-filter.ts`.
+The allowlist holds the intentional cycle packages
+(`package/config/tsdown`,
+`package/async-time/core`,
+`package/numeric-format/core`,
+`package/or-throw/core`,
+and `package/test-harness/core`).
+A cycle warning naming any other package passes through,
+and all other output and the command's exit status are unchanged.
+
+```sh
+# Any pnpm arguments are forwarded
+task-pnpm install
+task-pnpm install --frozen-lockfile
+```
 
 ## Why task-depends over mise native `depends`
 
@@ -469,34 +729,32 @@ Mise's built-in `depends` has three problems that make it unsuitable for
 environment prerequisites like container image builds.
 
 **`depends` always re-runs.
-**
-Mise's `depends` field unconditionally re-executes every listed task on every invocation.
+** Mise's `depends` field unconditionally re-executes every listed task on every invocation.
 A `podman build` that takes 30 seconds runs before every test,
- even when the image already exists.
+even when the image already exists.
 Mise does offer `sources`/`outputs` for staleness checking,
- but these only work with files;
+but these only work with files;
 they cannot check whether a container image,
- a system package,
- or a running service exists.
+a system package,
+or a running service exists.
 
 **`sources`/`outputs` is file-only.
-**
-Mise's staleness detection compares file modification times and metadata hashes.
+** Mise's staleness detection compares file modification times and metadata hashes.
 This works for source-to-artifact builds but cannot express conditions like
 "does this container image exist" (`podman image exists`) or
 "is this service healthy" (`curl --fail http://localhost:8080/health`).
 `task-depends` accepts `sh:` prefixed shell commands in both `-s` and `-o`.
 Commands must output a parseable timestamp (`Infinity`,
- `-Infinity`,
+`-Infinity`,
 unix epoch seconds/ms,
- or ISO 8601).
- Non-zero exit codes are treated as errors,
+or a date `Date.parse` accepts).
+Non-zero exit codes are treated as errors,
 preventing silent misinterpretation when commands fail unexpectedly.
 
 **`depends` output is noisy.
 **
 When a depended-on task runs,
- its full stdout/stderr streams into the parent task's output.
+its full stdout/stderr streams into the parent task's output.
 For long-running builds this drowns out the actual task output.
 `task-depends` captures the command's output and only shows it when the command fails,
 keeping the happy path clean.
@@ -504,25 +762,26 @@ keeping the happy path clean.
 ### Staleness model
 
 Everything resolves to timestamps.
- Stale when `strategy(sources) > strategy(outputs)`.
+Stale when `strategy(sources) > strategy(outputs)`.
 
 **File globs** resolve to file modification times.
 Empty globs contribute no timestamps;
- the aggregation strategy returns `-Infinity`
+the aggregation strategy returns `-Infinity`
 ("no information"),
- which means empty sources never trigger and empty outputs always trigger.
+which means empty sources never trigger and empty outputs always trigger.
 
 **`sh:` commands** must output a parseable timestamp on stdout:
 
 - `Infinity` or `-Infinity` (gate pattern:
    exists/missing)
 - Unix epoch seconds or milliseconds
-- ISO 8601 date string
+- A date string `Date.parse` accepts,
+  including ISO 8601 and legacy forms such as `March 1, 2024`
 
 Non-zero exit codes throw an error.
- To handle command failures gracefully,
+To handle command failures gracefully,
 use the shell gate pattern:
- `sh:command && echo Infinity || echo -Infinity`.
+`sh:command && echo Infinity || echo -Infinity`.
 
 **Aggregation strategies** reduce multiple timestamps per side to one value:
 
@@ -600,16 +859,16 @@ js `child_process` with `shell: true`).
    log staleness decision details to stderr
 
 Strategies:
- `newest`,
- `oldest`,
- `mean`,
- `median`,
- or `sh:command`.
+`newest`,
+`oldest`,
+`mean`,
+`median`,
+or `sh:command`.
 
 ### task-tsc
 
 No flags of its own.
- All arguments are forwarded directly to `tsc`.
+All arguments are forwarded directly to `tsc`.
 Defaults to `--build` when no arguments are provided.
 
 ### task-playwright-image
@@ -617,15 +876,731 @@ Defaults to `--build` when no arguments are provided.
 No flags and no arguments;
 it reads `playwright.Dockerfile` in the current directory and needs `podman` on `PATH`.
 
-### task-mpm-shadow
+### task-chromapm
 
 No flags of its own;
-every argument is passed to `mpm-shadow`.
+every argument is passed to `chromapm`.
 
 ### task-oxlint
 
 No flags of its own;
- all arguments are forwarded to `oxlint`.
- The wrapper
-prepends `--format=default` unless an explicit `--format`/`-f` is present,
+all arguments are forwarded to `oxlint`.
+The wrapper prepends `--format=default` unless an explicit `--format`/`-f` is present,
 and reads the `OXLINT_THREADS` env var to inject `--threads <value>`.
+
+### task-pnpm
+
+No flags of its own;
+all arguments are forwarded to `pnpm`.
+The wrapper removes only allowed workspace cycle warnings from both output streams.
+
+## The push-checks plan
+
+Status:
+unapproved and non-final,
+written by the round that built it on 2026-12-06,
+no review by another vendor has read it.
+
+`src/ci-push-checks.ts` decides,
+for one run of the push-checks workflow,
+which checks the run needs,
+where each check's range starts,
+and what each check's record step must do.
+The workflow runs it right after the one checkout,
+on the runner's own Node and with no dependency installed,
+so the checked-in TypeScript is the artifact that ships and every module it loads is a Node builtin.
+
+It reads three things:
+GitHub's own event variables,
+the checkout's history through `git`,
+and the Actions API through `gh api` with `actions: read`.
+It writes only `GITHUB_OUTPUT`.
+Nothing in it writes to GitHub,
+a status,
+or a tag.
+
+The work it does comes from the plan `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
+whose owner answers of 2026-12-06 are:
+one workflow with a quick job and heavy jobs,
+`catalog-specifiers` on its inputs plus once a day,
+builds and tests chosen among the eleven fast-subset tasks,
+and other operating systems only where relevant.
+
+### The workflow
+
+`.github/workflows/push-checks.yml` is the one workflow every push check runs.
+It replaced the nine per-push workflows on 2026-12-06.
+Its steps are the programs beside this README.
+Status:
+unapproved and non-final,
+written by the round that wired it,
+no reviewer from another vendor has read it.
+
+- `quick`:
+  one checkout of `main`'s history alone,
+  a partial clone filtered to `blob:none` and one commit deep,
+  then one `git fetch` of `main`,
+  then the plan (`ci-push-checks.ts`),
+  which deepens that one-commit history as far as the oldest run it may read
+  (see "The history the plan deepens"),
+  then the scan,
+  then the lint of the changed static files,
+  the four drift checks,
+  `catalog-specifiers` when the plan selects it,
+  and the container-limit ledger test,
+  which reads every tracked file.
+  Its checks never fail the job:
+  each step carries `continue-on-error`,
+  and each starts on the plan's own answer alone
+  (`!cancelled() && check-<id>-runs == 'true'`),
+  never on an earlier setup step's success,
+  so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
+  Each check is followed by its own `record <id> <marker>` step,
+  guarded by `steps.<id>.outcome == 'success'`.
+  The scanner install is one check's own prerequisite:
+  it carries the token `gh attestation verify` reads
+  and `continue-on-error`,
+  so its failure reaches the scan and the last job names that one check red.
+  A heavy check the push did not need is recorded here too,
+  under `check-<id>-record == 'always'`,
+  so an unselected check never ages out of the window the plan reads.
+- every heavy job starts under an `if` that reads only `needs.quick.outputs.check-<id>-runs`
+  and `!cancelled()`,
+  so a red quick check never skips one.
+  `heavy-linux` runs the selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
+  as one loop,
+  which bills one minute where a matrix bills one per leg,
+  and the loop publishes one `<check id>-outcome` answer per task;
+  the job's `outputs:` block,
+  the task's own record step,
+  and the last job's comparison all read that one name.
+  Then the frozen-lockfile check
+  and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
+  The other jobs are `env-local-json-host`,
+  `env-local-json-container`,
+  and one per operating system the two host-evidence checks use.
+- `pkg-config`,
+  the Rust toolchain with `rust-src` and `clippy`
+  (the linter's semantic rule reads the standard library source,
+  and the wrapper fuzz sidecar's type check is a Clippy run),
+  and the Rust trust cache are installed in the heavy Linux job alone,
+  and the trust cache is saved only from `main`.
+- the wrapper fuzz sidecar's build folder is restored before its compile and saved after it,
+  from `main` alone and only when the restored entry was no exact hit.
+  The entry is 253 MiB compressed and the restore saves about 135 to 145 s of a step that runs 230 s uncached;
+  [the caching policy](../../../doc/decision/ci-caching.md),
+  "Amended on 2026-12-06:
+  the wrapper fuzz sidecar's build folder is cached",
+  holds the measurements and the key.
+- `status` needs every other job and runs with `if: always()`.
+  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
+  and with the quick job's own conclusion,
+  which is the one part of that job no check's outcome carries,
+  and gives the one status the commit gets.
+- the quick job takes no concurrency.
+  Each heavy job keeps one run and one waiting under `cancel-in-progress: false`,
+  and its group carries `github.event_name`,
+  so a scheduled or dispatched run takes a group a push never replaces.
+- every step is one command,
+  because a new workflow file gets the repository shell rules' default budget:
+  two code lines and no pipe,
+  chain,
+  substitution or separator.
+  `ci-push-checks-lint-changed.ts` holds the changed-file selection the replaced `advisory-core.yml` wrote in shell,
+  `ci-push-checks-drift-check.ts` holds the four drift checks and the sentence that repairs each,
+  and `forbidden-strings-cli-install.ts` holds the scanner's release download and provenance check.
+- `src/push-checks-workflow.unit.test.ts` pins the file:
+  the triggers,
+  the concurrency rule,
+  one record step per check guarded by that check's own outcome,
+  every quick check's own `if`,
+  the scanner install's token,
+  the toolchain's components,
+  that every `outputs:` entry reads a step the job declares,
+  that every value naming a runner value is an expression,
+  each heavy job's `if`,
+  the status job's own inputs,
+  the job names the annotation read matches a cancelled job by,
+  and each job's concurrency group,
+  word for word as the status program composes it.
+- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
+  on one set of outputs,
+  resolving the job's `outputs:` block the way the runner does,
+  so a name one program writes and another reads is checked before a push.
+
+### The history the plan deepens
+
+Status:
+unapproved and non-final.
+
+The quick job's checkout is a partial clone filtered to `blob:none` and one commit deep,
+and the `git fetch` after it refreshes `origin/main` without deepening anything:
+measured on 2026-12-06,
+the clone stayed one commit deep after it.
+`git merge-base --is-ancestor` answers a commit behind that boundary with the same quiet "no"
+it answers a commit on another line,
+so every earlier run was skipped without a word,
+every push ran all 30 checks,
+and every run before 2026-12-06 printed "0 run(s) read" even when its record steps fired
+(run 47677233709 fired all fourteen heavy ones).
+
+`src/ci-push-checks-history.ts` deepens the one ref the store reads,
+and no further:
+
+- the record store reads the run list first,
+  as the record contract says,
+  and hands the moment of the oldest run it may read to `deepenHistoryTo`;
+- that function runs one
+  `git fetch --no-tags --prune --shallow-since=<the oldest run less a day> origin +refs/heads/main:refs/remotes/origin/main`,
+  and only when `git rev-parse --is-shallow-repository` says the checkout holds less than the whole history.
+  A checkout that already holds it is left alone,
+  and a fetch Git refuses leaves the checkout as it was and says so in the run's log.
+- the margin is a day because a run's `created_at` is GitHub's moment and a commit's date is Git's:
+  measured over the twenty newest push-checks runs on 2026-12-06,
+  each head commit was 4 to 8 seconds older than the run that pushed it,
+  so a day is three orders of magnitude more slack than an ordinary push needs.
+- a recorded commit is then one of three things to this head:
+  `ancestor` (Git reaches it),
+  `elsewhere` (this checkout holds it and this head does not descend from it,
+  which a replaced or reverted push leaves behind),
+  or `missing` (its own date is older than the cut the deepening used,
+  or this checkout cannot read it at all on a shallow clone).
+  A `missing` run is counted,
+  and the line the run's log carries says "`<n>` run(s) skipped:
+  head not in the fetched history",
+  so the run is named instead of vanishing.
+- the daily run deepens to its own day before it looks for the commit the day starts at.
+  A depth-one clone holds no commit older than its head,
+  so that lookup answered nothing and the daily run read every macOS and Windows check whole;
+  with the day's history it starts such a job only where something it reads changed.
+- a pull request and a merge group read no record and compare against the base the workflow gives them,
+  so they deepen nothing,
+  and a manual dispatch runs every check and deepens nothing either.
+
+What it costs,
+measured at 2026-12-06T17:52Z against GitHub's copy of `main`
+(twenty runs of this workflow,
+oldest created at 2026-12-06T15:43:42Z,
+so the proposed cut is 2026-12-05T15:43:42Z,
+and every arm is its own depth-one,
+blobless,
+no-checkout clone with one fetch,
+two rounds interleaved):
+
+- the step's own fetch as it stands now:
+  204 ms and 209 ms,
+  one commit,
+  1,323,580 bytes of `.git`;
+- the deepening this plan does:
+  738 ms and 745 ms,
+  618 commits,
+  2,539,265 bytes of `.git`;
+- a two-day margin instead of one:
+  1,020 ms,
+  1,574 commits,
+  4,137,806 bytes (one round);
+- the `--shallow-since='3 days ago'` the plan measured before:
+  1,157 ms and 1,243 ms,
+  2,283 commits,
+  5,189,721 bytes;
+- `--unshallow`,
+  the arm that costs:
+  12,514 ms and 17,693 ms,
+  61,884 commits,
+  79,254,695 bytes.
+
+So the deepening adds about half a second and 1.2 MiB to a step that already takes 0.2 s,
+and the whole history costs 17 to 24 times as long and 31 times the bytes.
+Two days would cost 0.3 s and 1.6 MiB more than the day the measurements justify.
+
+`src/ci-push-checks-history.unit.test.ts` guards it on a real shallow fixture:
+a source repository with dated commits,
+`git clone --depth=1 --filter=blob:none` over `file://`,
+the workflow's own fetch step read out of `.github/workflows/push-checks.yml` and run as written,
+and then the plan run as the workflow runs it.
+Its three cases are the record behind the depth (found,
+and the check not rerun),
+the run the deepened history cannot reach (named as skipped,
+and the check reading its whole tree),
+and the daily run (the day's commit found,
+one macOS job started and one left alone).
+Each Git command there runs in the fixture's own `HOME` and `XDG_RUNTIME_DIR`.
+
+### How the lint step reaches the linter
+
+`ci-push-checks-lint-changed.ts` starts `monochromatic-lint` by name,
+as the drift checks start `file-enforcer`,
+and never through `task-run`.
+A task runner joins the paths it is given into one string before the child starts,
+and the kernel refuses one argument longer than its own limit:
+with no record the plan hands this check the whole tree,
+which on 2026-12-06 was 11,914 paths and 814,151 bytes,
+and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
+(`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
+So the step has three arms,
+and the log says which one ran:
+
+- `whole-tree` passes the linter **no path at all**,
+  so it walks the checkout and applies its own configuration's ignore sources.
+  Two lines say what that covers:
+  the number of tracked files the check's pathspecs name,
+  and how many of them an ignore source matches,
+  or how many static files are untracked and not ignored,
+  which a walk reads and a pathspec list does not.
+  Measured 2026-12-06 on this checkout:
+  the pathspecs name 11,914 tracked static files,
+  the linter's walk selects 11,847 of them,
+  and the 67 it leaves out are all in trees the repository's own linter configuration ignores
+  (`package-paused/`,
+  `package-deprecated/`,
+  `.out-of-scope/` and the fuzz seed folder),
+  which is what `mise run lint` skips too.
+  Every `.github` workflow and composite action is selected,
+  which the walk answered itself.
+- a commit range passes each changed file as an argument of its own.
+- a range whose whole argument list the kernel refuses (`E2BIG`) lints the whole tree instead,
+  which covers every file the range names,
+  and the log says the kernel refused the list and how long it was.
+  The limit is never written down in the program:
+  the refusal is the owner's own answer,
+  so a runner with other limits needs no change here.
+
+One thing the step still needs from the job,
+recorded here because it is a red the check cannot mend by itself:
+the linter's closure rule `rust/avoidable-closure` runs `cargo dylint`,
+which needs the compiler `chromapm.lock.json` names in `RUSTUP_TOOLCHAIN`,
+plus the `rust-src` component.
+`advisory-core.yml` gave both,
+through `./.github/actions/rust-toolchain-setup` with `components: rust-src`,
+and the `quick` job of `push-checks.yml` installs neither.
+Measured 2026-12-06 on this checkout with the locked toolchain unset,
+on one Rust file and on the whole tree:
+`rust/avoidable-closure could not check this package: cargo dylint exited with 1`,
+`core/processing-failure` at error severity,
+and the linter ends with status 2,
+so a range holding a `.rs` file is red for the missing toolchain and not for its own change.
+A range of Markdown and workflow files alone never loads the Rust rules and passes.
+The two ways to close it:
+give the `quick` job that setup step,
+which the plan's "setup only where heavy jobs need it" line then has to be amended for,
+or run this check where the toolchain already is.
+The first of those two families is exempted below.
+What the paragraph above measured holds on a machine that has `cargo-dylint`,
+such as the workstation it was measured on.
+A runner has none,
+because no job installs it,
+and there the linter skips the rule with a warning,
+"rust/avoidable-closure skipped … because cargo-dylint is not installed",
+and ends with status 0 when nothing else is wrong
+(measured 2026-12-06 on `package/chromapm/cli/src/toolchain/error.rs` with `cargo-dylint` absent:
+`EXIT=0`).
+Status 3 is the linter's `DRIVER_GAP_STATUS`,
+a rule left out because its Dylint driver is missing where `cargo-dylint` exists
+(`package/linter/monochromatic-lint/src/run_output.rs`),
+and the step treats it as a run it cannot judge.
+
+### The two families this check stops counting
+
+Status:
+unapproved and non-final,
+written by the round that built it on 2026-12-06,
+no review by another vendor has read it.
+
+The owner's decision of 2026-12-06T18:54Z,
+"Exempt the two (Recommended)",
+after the lint round measured that the check cannot pass as it stands:
+the step stops counting exactly two families of findings,
+each with the record that decides it and the event that removes it,
+and every error finding outside them must be zero.
+`ci-push-checks-lint-exemptions.ts` holds the two as data,
+one record each,
+and `ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status that judgement
+decides.
+The linter's own status no longer decides the step.
+
+- `core/processing-failure` whose message starts `rust/avoidable-closure could not check this package:`,
+  while `dylint_linting` 6.4.0 does not compile on the nightly `chromapm.lock.json` pins.
+  Record:
+  `package/linter/monochromatic-lint-closure/README.md`
+  and `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`.
+  Removed when an upstream `cargo-dylint` release compiles on that nightly.
+  A processing failure that names any other rule is never exempted,
+  and neither is the linter's status 3,
+  which means the rule never ran.
+- `rust/folder-uses-links` and `rust/max-lines` findings whose file is under `package/git-policy/cli/`,
+  until the crate split.
+  Record:
+  `package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`,
+  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+  the owner's "Merge red,
+  untangle later" of 2026-11-28,
+  and `doc/planning/cli-git-source-layout-target-tree.md`.
+  Removed when the crate split lands.
+  The same two rules in any other package are never exempted.
+
+A run whose findings the step cannot read fails with its reason:
+a line that is not JSON,
+a line without a finding's `code`,
+a `severity` the linter never prints,
+a `filename` or a `message`,
+a linter that ended in any way that is no completed lint,
+a run that ended with status 1 and printed no finding,
+and a run that reported a processing failure without printing one.
+So a crash is never read as a pass with nothing to report,
+and neither is a refused start.
+
+Every run prints each family's absorbed count,
+the condition it matches,
+its records and what removes it,
+and a family that absorbed no finding says that it may be due for removal,
+which is not a failure:
+a small range need only carry neither family.
+Measured 2026-12-06 on this checkout,
+whole tree,
+in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md` under its own heading:
+the linter printed 946 error findings and 134,433 warnings,
+the two families absorbed 80 of those errors
+(28 processing failures from the closure rule,
+38 `rust/folder-uses-links`,
+14 `rust/max-lines`),
+and 866 error findings are outside them and fail the check.
+
+### A replaced waiting job
+
+Status:
+unapproved and non-final,
+written by the round that built it on 2026-12-06,
+no review by another vendor has read it.
+
+The owner's decision of 2026-12-06T17:28Z,
+"Not red (Recommended)":
+a commit whose heavy job GitHub replaced while it waited reads green,
+because the next run of the same workflow covers that job's range,
+and the checks of the replaced job say they moved there.
+It gives up a green commit whose heavy checks never ran at exactly that commit;
+a failure shows on the later run.
+
+Two things end a job `cancelled`:
+a higher-priority waiting request taking it off the queue,
+and a timeout or a person ending it.
+The result alone can never tell them apart,
+and a replaced job ran no step,
+so it publishes no `outputs` at all.
+So the last job reads the annotation GitHub wrote on each cancelled job's check run,
+and calls a job replaced only when one of those messages is exactly
+
+```text
+Canceling since a higher priority waiting request for <the job's own concurrency group> exists
+```
+
+where the group is `GITHUB_WORKFLOW-<job>-GITHUB_EVENT_NAME-GITHUB_REF`,
+the expression the workflow's own `concurrency.group` holds.
+A job whose annotation says anything else,
+a job with no annotation,
+and a job whose annotation read failed all stay red,
+and the line that job gets prints the reason.
+
+The decision covers every job of the workflow that carries a concurrency group:
+the heavy Linux job,
+the two `env-local-json` jobs,
+the three semantic bridge host-evidence jobs
+and the three filesystem identity ones.
+The quick job takes no group,
+so no waiting request can replace it and a cancelled quick job stays red.
+
+A replaced job's planned checks print as `moved`,
+with the job and the reason,
+and the summary line counts them:
+`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`.
+They are still counted as planned,
+because the plan did say the run had to prove them.
+The line says "a later run" and not a commit:
+an annotation names no run,
+so naming the run that covers the range would be a guess.
+
+The reads go through `ci-push-checks-status-annotations.ts` in this package:
+this run's own jobs once,
+which gives each job its check run id matched by the `name:` that `ci-push-checks-job-names.ts` holds,
+and one check run's annotations per cancelled job.
+A read that fails is retried before it is refused,
+and a read that is still refused leaves its job `unread`,
+which keeps the run red.
+A run with nothing cancelled asks GitHub nothing.
+
+What was measured for it,
+run 47677572586 (2026-12-06T17:11Z):
+its heavy Linux job was replaced while it waited,
+its check run 146172162060 answers exactly the message above,
+and the status program of that day named all 14 heavy checks failed.
+With this decision the same plan and the same job results answer
+`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`
+and exit 0 against the real API.
+The same annotation read under a ref that makes a different group exits 1,
+and so does a run id the API refuses.
+
+### What the step is given
+
+The step that runs the program sets these,
+from GitHub's own variables unless it says otherwise:
+
+- `GITHUB_EVENT_NAME`:
+  the event the run was started by.
+  The program has a rule for `push`,
+  `pull_request`,
+  `merge_group`,
+  `schedule` and `workflow_dispatch`,
+  and refuses any other name without writing a line.
+- `GITHUB_SHA`:
+  the commit this run validates,
+  which the checkout must hold.
+- `GITHUB_REF`:
+  the ref the run was started for.
+  Only `refs/heads/main` writes records.
+- `GITHUB_REPOSITORY` and `GITHUB_RUN_ID`:
+  the repository the API is read from,
+  and this run's own identifier,
+  which is never read as a record of itself.
+- `GITHUB_WORKFLOW_REF`:
+  GitHub's own reference for the run,
+  whose file name the program takes as the workflow whose past runs it lists.
+- `GITHUB_OUTPUT`:
+  where the answers are appended,
+  once,
+  after every check has one.
+  A refusal writes nothing there.
+- `GITHUB_TOKEN` in `GH_TOKEN`,
+  with `actions: read`,
+  which `gh` reads and the program never prints.
+
+Four overrides exist for a replay and for a test:
+`CI_PUSH_CHECKS_EVENT`,
+`CI_PUSH_CHECKS_REF`,
+`CI_PUSH_CHECKS_HEAD`,
+`CI_PUSH_CHECKS_BASE`,
+`CI_PUSH_CHECKS_RUN_ID`,
+`CI_PUSH_CHECKS_NOW`,
+`CI_PUSH_CHECKS_RUNS` and `CI_PUSH_CHECKS_WORKFLOW_FILE`.
+Each replaces the variable named before it,
+and none is meant to be set by a workflow.
+
+### What the step writes
+
+One line per answer,
+in `name=value` form,
+so a workflow reads them with `steps.plan.outputs.<name>`:
+
+- `event`,
+  `head`,
+  `records`:
+  the event,
+  the commit,
+  and one line saying how many runs of the record store were read,
+  how many checks they settled,
+  what deepening the checkout's history did,
+  how many runs the fetched history could not reach,
+  and what a read could not look for.
+- `checks-run`,
+  `checks-failed`:
+  the checks to run and the checks reported as failed without running,
+  one space-separated list each.
+- `check-<id>-runs`:
+  `true` or `false`,
+  whether the workflow must run the check.
+- `check-<id>-since`:
+  the commit the check's range starts at,
+  or `whole-tree` when its range is the whole tree.
+- `check-<id>-record`:
+  `on-success`,
+  `always`,
+  or `never`,
+  what the check's record step must do at this head.
+- `check-<id>-fail`:
+  `true` only for a heavy check whose record could not be read,
+  which must be reported as failed rather than run.
+- `check-<id>-reason`:
+  one sentence,
+  in words a person reads,
+  saying why.
+
+A reason line and every other value hold no newline,
+so the step appends plain lines rather than a heredoc.
+
+### The record contract
+
+Each check keeps its own last passing commit,
+and the store is the workflow's own past runs,
+read with `actions: read`.
+A commit status could forge a required check and a tag could rewrite a branch,
+which is why the watermark decision rejects both (`doc/decision/forbidden-strings-ci-scan-watermark.md`,
+"Rejected alternatives").
+
+The contract is five rules,
+and the wiring round must keep all five:
+
+1. A check's record step is named `record <id> <marker>`,
+   spelled exactly as `node src/ci-push-checks.ts --print-record-steps` prints it,
+   and it is a step of its own,
+   never the step that runs the check.
+   The program reads a run's jobs and steps and takes,
+   for each check,
+   the newest run of this workflow on `main` whose head is an ancestor of this head and whose job holds a step of that exact name with conclusion `success`.
+   A skipped twin of the same name never counts.
+1. Only a push to `main` writes a record.
+   Pull requests and merge groups never establish one,
+   because a pull-request head can sit in `main`'s ancestry after a merge while having been validated for its own diff alone.
+1. A record is written after the result is known,
+   never from the selection:
+   `on-success` asks the step to write it only when the check passed.
+1. A check the push did not need is recorded as passing at that head (`always`),
+   because nothing it reads changed since its last pass,
+   so an unselected check never ages out of the window the store is read from.
+   A check that FAILED writes nothing,
+   so it stays selected until it passes.
+1. A check on macOS or Windows writes nothing when something it reads changed (`never`),
+   so the daily run still finds the older anchor and starts it.
+
+The check's own step conclusion is not a usable record.
+In `advisory-core.yml` run 47659907688 the step `pnpr config drift` carries `continue-on-error: true`,
+its outcome was `failure`,
+and the step that enforces the profile printed `The PNPR_CONFIG_DRIFT step failed`,
+while `gh run view --json jobs` reported that same step's conclusion as `success`
+(measured by the coordinating session on 2026-12-06T14:31Z).
+A step that continues on error ends the job green,
+so the jobs API cannot tell a failed check from a passed one.
+What the store reads is therefore a step that exists only to write the record:
+it carries no `continue-on-error`,
+and its own `if:` tests the check's outcome
+(`success() && steps.<id>.outcome == 'success'`,
+or the outcome of the loop that ran the heavy job's tasks),
+so a run of a check that failed writes nothing at all.
+
+The store also needs the checkout's history,
+and the depth-one clone the workflow checks out does not hold it:
+the oldest run the store may read sets how far back one `git fetch --shallow-since` reaches,
+and a run whose head is still behind that boundary is counted and named in the line the run's log carries
+(see "The history the plan deepens").
+
+A read that fails is retried three times and told apart from an empty read:
+
+- With no record at all,
+  a quick or Linux heavy check reads the whole tree,
+  because "nothing on record" is the coverage-safe answer.
+- With a record read that failed every attempt,
+  a quick check reads the whole tree and a heavy check is reported as failed without running (`check-<id>-fail=true`),
+  because running blind on billed minutes is the one thing the plan refuses.
+- Checks that were already settled by an earlier run keep their record:
+  a partial read is still evidence.
+
+### The semantics markers
+
+A marker is the handshake a record must carry.
+It is bumped in the same commit as any change to what the check covers:
+its `reads` patterns,
+its `wholeTree` flag,
+or what its own steps run.
+A record written under an older marker never satisfies a newer one,
+so a bump makes the check read the whole tree once and then record again.
+
+Every marker starts with `ci-push-checks-`,
+which names the catalogue that wrote it.
+Checks that read the same thing on purpose share a marker,
+and the id in the step's name is what tells their records apart:
+
+- `ci-push-checks-changed-tree-v1`:
+  `forbidden-strings`,
+  the whole tree.
+- `ci-push-checks-static-changed-v2`:
+  `lint`,
+  the changed Markdown,
+  Rust and workflow files,
+  or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
+  `v2` is the bump that route and that whole-tree coverage took:
+  a `v1` record was written by a step that handed a task runner the paths.
+  The two exempted families below change what a pass means,
+  so the marker that records that pass is due a bump to `v3`;
+  it is not bumped here,
+  because the workflow's own record step names `v2` in its `name:`
+  and this round may not edit the workflow file.
+  Nothing depends on the old marker today:
+  the check has never passed,
+  so no `v2` record exists.
+- `ci-push-checks-committed-outputs-v1`:
+  `committed-file-drift`.
+- `ci-push-checks-plan-lock-v1`:
+  `toolchain-lock-drift`.
+- `ci-push-checks-local-outputs-v1`:
+  `local-file-drift`.
+- `ci-push-checks-pnpr-config-v1`:
+  `pnpr-config-drift`.
+- `ci-push-checks-manifests-v1`:
+  `catalog-specifiers`.
+- `ci-push-checks-task-v1`:
+  the eleven fast-subset tasks,
+  `build-` and `unit-` by id.
+- `ci-push-checks-cargo-and-catalog-v1`:
+  `rust-frozen-lockfile`.
+- `ci-push-checks-logger-fuzz-v1`:
+  `logger-fuzz`.
+- `ci-push-checks-toml-edit-fuzz-v1`:
+  `toml-edit-fuzz`.
+- `ci-push-checks-git-policy-fuzz-v1`:
+  `git-policy-cli-fuzz`.
+- `ci-push-checks-semantic-bridge-v1`:
+  the three `semantic-bridge-<platform>` checks.
+- `ci-push-checks-fs-id-v1`:
+  the three `fs-id-<platform>` checks.
+- `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
+  the two `env-local-json` jobs.
+
+### What selects a check
+
+A check runs when anything it reads changed in its range.
+What it reads is the union of three things:
+
+- Its `reads` patterns.
+  A pattern ending in a folder separator reads every path under that folder;
+  a star pair crosses folders and a single star stops at one.
+- The dependency graph:
+  every package and crate folder its named folders declare through `workspace:*` entries in `package.json` files and `path =` entries in the dependency tables of `Cargo. toml` files,
+  closed over the whole graph.
+  The graph is read from the commit's own tree,
+  so a generated file no commit tracked can never add an edge.
+- The shared inputs,
+  which select every check:
+  the `.github/workflows/` and `.github/actions/` folders,
+  `package/monorepo-task/`,
+  and the repository's root configuration and lock files.
+
+Every replaced workflow's own `paths:` list is kept path by path,
+and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.
+
+`unit-container-limit-core` runs on every push,
+because the ledger it tests reads every tracked file.
+
+### How each event decides
+
+- A push to `main` reads the record store and gives each check the range from its own record to this head.
+- A push to any other branch runs the same selection as `main` and records nothing,
+  because only `main`'s pushes write records;
+  the workflow does not start on such a branch today.
+- A pull request and a merge group compare cumulatively against their base,
+  with the merge base as the range's start,
+  and record nothing.
+- The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
+  and starts a macOS or Windows job only when something it reads changed in the range its own record anchors.
+- A manual dispatch starts every check over the whole tree,
+  which is what makes it the qualification run the plan's step zero asks for.
+
+### Limits
+
+- The store is read from the newest runs of this workflow on `main`,
+  at most twenty of them,
+  which `CI_PUSH_CHECKS_RUNS` lowers for a test.
+  Each read lists one page of a hundred jobs.
+- The checkout must hold the commits the store names,
+  which is why the plan's own step needs `fetch-depth: 0` on the one checkout.
+  A commit the checkout does not hold is never treated as "not an ancestor".
+- `gh` must be on `PATH` with a token that carries `actions: read`.
+- The program reads the tree of the commit under test,
+  not the working tree,
+  so a dirty checkout changes nothing it decides.

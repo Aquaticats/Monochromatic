@@ -3,43 +3,50 @@
 Minimal STORE-only ZIP archive writer.
 Zero runtime dependencies.
 Write-only by design (no parser,
- no decompressor,
- no streaming reader).
+no decompressor,
+no streaming reader).
 Runs anywhere a modern JavaScript runtime exists:
- browsers,
- Node,
- Bun,
- Deno,
- Cloudflare Workers.
+browsers,
+Node,
+Bun,
+Deno,
+Cloudflare Workers.
 
 ## Why
 
 The PKZIP format has a small useful core (local file header,
- central directory,
- end-of-central-directory) and a large historical periphery (Zip64,
- deflate,
- encryption,
- multi-volume,
- data descriptors,
- ZipCrypto,
- AES,
- EOS marker,
- manifold extra fields).
- For workloads that just need to bundle a handful of files with predictable content,
- the periphery is dead weight that drags in transitive dependencies (deflate libraries,
- polyfills) and parser attack surface (zip-slip,
- decompression bombs,
- malformed-header crashes).
+central directory,
+end-of-central-directory) and a large historical periphery (Zip64,
+deflate,
+encryption,
+multi-volume,
+data descriptors,
+ZipCrypto,
+AES,
+EOS marker,
+manifold extra fields).
+For workloads that just need to bundle a handful of files with predictable content,
+the periphery is dead weight that drags in transitive dependencies (deflate libraries,
+polyfills) and parser attack surface (zip-slip,
+decompression bombs,
+malformed-header crashes).
 
 This package implements only the core.
 What you give it goes out as bytes;
- nothing reads bytes back in.
-The result is verified as a valid ZIP by the system `unzip` and `7z` tools.
+nothing reads bytes back in.
+The result is verified as a valid ZIP by the system `unzip` tool.
 
 ## Install
 
-```sh
-pnpm add @monochromatic-dev/zip-writer-core
+The package is private to this workspace and is not published to a registry.
+Workspace consumers declare:
+
+```json
+{
+  "dependencies": {
+    "@monochromatic-dev/zip-writer-core": "workspace:*"
+  }
+}
 ```
 
 ## Usage
@@ -55,7 +62,7 @@ const bytes = zip.build();
 ```
 
 For reproducible output (deterministic byte-for-byte,
- useful in builds):
+useful in builds):
 
 ```ts
 const zip = new ZipWriter({ modifiedAt: new Date('2024-01-01T00:00:00Z',), },);
@@ -75,7 +82,7 @@ import {
 - Storing files uncompressed (compression method 0)
 - UTF-8 filenames (general purpose bit 11)
 - DOS modification timestamps (1980 epoch,
-   second granularity,
+   two-second granularity,
    clamped to the 1980-01-01 through 2107-12-31 range DOS can represent)
 - Path validation (no NUL,
    no backslash,
@@ -105,9 +112,9 @@ import {
    extra fields beyond the basics
 
 If you need any of the above,
- use [JSZip](https://stuk.github.io/jszip/),
- [fflate](https://github.com/101arrowz/fflate),
- or [client-zip](https://github.com/Touffy/client-zip).
+use [JSZip](https://stuk.github.io/jszip/),
+[fflate](https://github.com/101arrowz/fflate),
+or [client-zip](https://github.com/Touffy/client-zip).
 
 ## Format reference
 

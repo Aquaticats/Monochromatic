@@ -201,7 +201,8 @@ export function toolInputSchema(
       `Tool "${toolName}" declares arguments of type "${String(rootType,)}", but MCP requires an object root`,
     );
   }
-  // An absent root type means a union. Restoring `object` over branches that are not all
+  // An absent root type means a union, or a schema that accepts anything, which has no
+  // branches either. Restoring `object` over branches that are not all
   // objects would advertise a schema nothing can satisfy: the value would have to be an
   // object and also a string. Rejecting here beats shipping an uncallable tool.
   if (rootType === undefined) {
@@ -210,13 +211,16 @@ export function toolInputSchema(
      */
     const branches = converted.anyOf ?? [];
     /**
-     Refusal shared by both ways a union can fail to admit an object root.
+     Refusal shared by both ways a union branch can fail to admit an object root.
      */
     const notAllObjects = new ToolSchemaError(
       `Tool "${toolName}" declares a union whose branches are not all objects, which no object-rooted argument schema can satisfy`,
     );
-    if (branches.length === 0)
-      throw notAllObjects;
+    if (branches.length === 0) {
+      throw new ToolSchemaError(
+        `Tool "${toolName}" declares arguments whose schema has neither an object root nor union branches, but MCP requires an object root`,
+      );
+    }
     // Element binding rather than a callback parameter: provenance from the converter's
     // own types does not survive a callback parameter, the gap tracked as #427.
     for (const branch of branches) {

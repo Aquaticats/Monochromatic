@@ -1,0 +1,14 @@
+===== PRECHECK grant at=2026-12-01T01:43:42+00:00
+local file: # The authority may run one helper, and the shell that reads one process's control group for it.|# This guest's AppArmor defines no @{sh_path} tunable, so the shell is spelled out:|# /usr/bin/dash is what /bin/sh is here.|/usr/local/libexec/an-agent-run-asked-polkit rix,|/{,usr/}bin/dash rix,|
+aa-exec -p polkitd -- helper 1:
+leave
+exit=0
+aa-exec -p polkitd -- helper $$: leave exit=0
+denials:
+===== PRECHECK no-grant at=2026-12-01T01:43:54+00:00
+local file: # no grant for the helper in this arm|
+aa-exec -p polkitd -- helper 1:
+/bin/sh: 0: cannot open /usr/local/libexec/an-agent-run-asked-polkit: Permission denied
+exit=2
+aa-exec -p polkitd -- helper $$: /bin/sh: 0: cannot open /usr/local/libexec/an-agent-run-asked-polkit: Permission denied exit=2
+denials:

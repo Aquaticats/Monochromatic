@@ -1,0 +1,44 @@
+the control of the walk, run against the tree that carries the walk from before the mend,
+and then against the branch's own tree,
+in one call on the round's rented machine at 2026-12-01T12:20Z.
+The first run is the red and the second is the green.
+Both runs carry the counters of the measurement build,
+so the same line that reports what one landing read is printed beside the assertion.
+
+=== the walk from before the mend ===
+Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (11937 tests skipped)
+        FAIL [   0.255s] (1/1) monochromatic-git-policy-cli index::index_reset_file::tests::one_landing_of_a_directorys_paths_reads_that_directorys_tree_once
+  stdout ───
+
+    running 1 test
+    test index::index_reset_file::tests::one_landing_of_a_directorys_paths_reads_that_directorys_tree_once ... FAILED
+
+    failures:
+
+    failures:
+        index::index_reset_file::tests::one_landing_of_a_directorys_paths_reads_that_directorys_tree_once
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11937 filtered out; finished in 0.23s
+
+  stderr ───
+    monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796126462666
+    SCRATCH-MEASURE names=34 tree_entries=32 walk_ms=9 tree_reads=68 tree_parsed_entries=782 tree_names=34
+
+    thread 'index::index_reset_file::tests::one_landing_of_a_directorys_paths_reads_that_directorys_tree_once' (45037) panicked at src/native/index/index_reset_file_tests.rs:1493:5:
+    assertion `left == right` failed: the walk read 68 trees for 34 names
+      left: 68
+     right: 3
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  Cancelling due to test failure
+────────────
+     Summary [   0.275s] 1 test run: 0 passed, 1 failed, 11937 skipped
+        FAIL [   0.255s] (1/1) monochromatic-git-policy-cli index::index_reset_file::tests::one_landing_of_a_directorys_paths_reads_that_directorys_tree_once
+
+=== the mend ===
+Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (11937 tests skipped)
+        PASS [   0.223s] (1/1) monochromatic-git-policy-cli index::index_reset_file::tests::one_landing_of_a_directorys_paths_reads_that_directorys_tree_once
+────────────
+     Summary

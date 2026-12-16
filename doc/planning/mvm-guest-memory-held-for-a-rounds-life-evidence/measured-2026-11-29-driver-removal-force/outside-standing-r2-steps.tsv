@@ -1,0 +1,12 @@
+arm	run	size	jobs	step	start	end	seconds	read-from
+outside-standing	2	b3-8-flex	4	create	2026-11-30T02:36:35-05:00	2026-11-30T02:37:33-05:00	57.1	host-clock
+outside-standing	2	b3-8-flex	4	prepare	2026-11-30T02:38:10-05:00	2026-11-30T02:48:56-05:00	645.2	host-clock
+outside-standing	2	b3-8-flex	4	facts	2026-11-30T02:48:56-05:00	2026-11-30T02:49:12-05:00	17.0	host-clock
+outside-standing	2	b3-8-flex	4	source-push	2026-11-30T02:49:12-05:00	2026-11-30T02:49:21-05:00	9.0	host-clock
+outside-standing	2	b3-8-flex	4	wait-for-slot	2026-11-29T23:49:12-05:00	2026-11-30T00:02:53-05:00	821.0	host-clock
+outside-standing	2	b3-8-flex	4	container-build	2026-11-29T23:58:52-05:00	2026-11-30T00:02:53-05:00	241.0	host-clock
+outside-standing	2	b3-8-flex	4	artifacts-push	2026-11-30T02:49:21-05:00	2026-11-30T02:49:36-05:00	14.9	host-clock
+outside-standing	2	b3-8-flex	4	place	2026-11-30T02:49:36-05:00	2026-11-30T02:49:46-05:00	10.1	host-clock
+outside-standing	2	b3-8-flex	4	arms	2026-11-30T02:49:46-05:00	2026-11-30T02:50:49-05:00	63.0	host-clock
+outside-standing	2	b3-8-flex	4	arms	2026-11-30T07:50:10+00:00	2026-11-30T07:50:29+00:00	19	guest-log
+outside-standing	2	b3-8-flex	4	destroy	2026-11-30T02:51:34-05:00	2026-11-30T02:51:53-05:00	19.0	host-clock

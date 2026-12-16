@@ -31,7 +31,7 @@ and `opencode-go/kimi-k3.1-pro` through `pi`.
 All three are running with this file,
 the four `doc/research/file-enforcer-rust-rewrite-*.md` reports,
 `doc/decision/monorepo-manager-all-rust.md`,
-and `doc/decision/mpm-toolchain-adoption.md` attached;
+and `doc/decision/chromapm-adoption.md` attached;
 output goes to `${HOME}/temp/agent/fe-rust/review-{sol,astra,kimi}.md`.
 When they return,
 each finding is checked against the repo,
@@ -106,11 +106,9 @@ The decisions in this file are then re-checked against those root answers.
 ### Outside review findings, checked against the repository (2026-10-29)
 
 Reviews:
-[`doc/research/file-enforcer-rust-rewrite-review-sol.md`](../research/file-enforcer-rust-rewrite-review-sol.md)
-and
+[`doc/research/file-enforcer-rust-rewrite-review-sol.md`](../research/file-enforcer-rust-rewrite-review-sol.md) and
 [`doc/research/file-enforcer-rust-rewrite-review-astra.md`](../research/file-enforcer-rust-rewrite-review-astra.md);
-and
-[`doc/research/file-enforcer-rust-rewrite-review-kimi.md`](../research/file-enforcer-rust-rewrite-review-kimi.md)
+and [`doc/research/file-enforcer-rust-rewrite-review-kimi.md`](../research/file-enforcer-rust-rewrite-review-kimi.md)
 (second run).
 All three worked from the attached text only.
 
@@ -190,7 +188,7 @@ and watch rediscovering new packages and matched paths.
 
 The user accepted the record ("Accept");
 it is [`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md),
-and the amendments to `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/mpm-toolchain-adoption.md` are applied.
+and the amendments to `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/chromapm-adoption.md` are applied.
 Next:
 the gates before implementation,
 then one task per area,
@@ -271,7 +269,7 @@ Probes finished 2026-10-29
 - Side finding,
   not investigated:
   tag `v8.2.0` resolves to `99eb596b`,
-  while `doc/decision/mpm-toolchain-adoption.md` cites `f095931a`.
+  while `doc/decision/chromapm-adoption.md` cites `f095931a`.
 
 The user chose "Let it finish":
 reboot is called safe only after all three probes finish,
@@ -301,10 +299,14 @@ with one addition adopted under the user's open veto:
 mpm-shadow writes a digest of the lock's contents,
 and `lock --check` recomputes it,
 so a hand edit of a resolved version fails the gate.
-The decision record draft is
-[`file-enforcer-rust-rewrite-decision.md`](file-enforcer-rust-rewrite-decision.md);
+The decision record draft is [`file-enforcer-rust-rewrite-decision.md`](file-enforcer-rust-rewrite-decision.md);
 it moves to `doc/decision/` only on the user's explicit acceptance (`DRR` in `AGENTS.md`).
 No code before acceptance.
+
+Note 2026-12-15T18:20:52-05:00:
+the draft was added at that relative path in `0441c33cdd`.
+On acceptance in `c5c3288efb` (2026-10-29) it moved to this record:
+[`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md).
 
 ## Superseded next action (2026-10-29, second review round)
 
@@ -469,8 +471,7 @@ No need to preserve anything."
 
 Asked 2026-10-29 how the rewrite relates to meow,
 whose accepted decision (`doc/decision/monorepo-manager-all-rust.md`,
-2026-09-16)
-puts file enforcement inside the single meow binary with an HCL config and daemon-owned watch mode.
+2026-09-16) puts file enforcement inside the single meow binary with an HCL config and daemon-owned watch mode.
 The user chose "Standalone,
 meow can embed".
 
@@ -536,8 +537,7 @@ the user chose "In-repo jsonc-edit" over `jsonc-parser` (dprint) and the `config
 ### Config model: rule kinds with structured values
 
 Asked 2026-10-29 how much logic the JSONC config carries;
-the user chose "Rule kinds + structured values"
-over string expressions and over named Rust rules with JSONC toggles.
+the user chose "Rule kinds + structured values" over string expressions and over named Rust rules with JSONC toggles.
 
 - Rust implements a fixed set of rule kinds
   (concatenate,
@@ -624,8 +624,7 @@ the user chose "JSONC plan + JSON lock" over making the lock the only file.
   route,
   bins,
   os,
-  options)
-  with rationale comments.
+  options) with rationale comments.
 - `toolchain.lock.json` stays strict JSON for its `jq` readers
   (`Dockerfile:24-45`,
   `.github/actions/task-cli-setup/action.yml:42-46`,
@@ -704,7 +703,7 @@ the user chose "Ask mpm where it can" over porting every lookup (my recommendati
   a full sync or more retries would be a broader reading.
 - Retracted from the first asking:
   my con that mpm "drops versions" described mpm's restore (install) behavior
-  (`doc/decision/mpm-toolchain-adoption.md:389-399`),
+  (`doc/decision/chromapm-adoption.md:389-399`),
   not version lookup.
 
 ### browserslist through browserslist-rs
@@ -795,8 +794,7 @@ path works."
   but skips empty ones:
   asked 2026-10-29,
   the user chose "Skip empty .bin" after the measurement found 18 of the 55 empty.
-- The mechanism and counts are recorded in
-  `doc/troubleshooting/pnpm-undeclared-workspace-links-survive-install.md`,
+- The mechanism and counts are recorded in `doc/troubleshooting/pnpm-undeclared-workspace-links-survive-install.md`,
   "When a package gets node_modules/.bin",
   where the user chose to keep them instead of an `AGENTS.md` rule.
 - Retracted:
@@ -1256,8 +1254,7 @@ and the advisor's corrections are folded in here.
 
 Asked how the comma-separated list marks the file that may be missing;
 the user chose "Trailing '?'
-marks optional"
-over treating `.local.` names as optional (recommended after the advisor's note).
+marks optional" over treating `.local.` names as optional (recommended after the advisor's note).
 An entry ending in `?` may be absent,
 every other entry must exist,
 and any read error other than absence fails;
@@ -1295,7 +1292,7 @@ mpm-shadow checks".
   and `mpm-shadow lock --check` is the toolchain drift gate in CI beside `file-enforcer check`.
 - file-enforcer has no toolchain role;
   the earlier "lock's plan fields equal the plan" check moves to `mpm-shadow lock --check`.
-- `doc/decision/mpm-toolchain-adoption.md` (the restore manifest generated from the plan,
+- `doc/decision/chromapm-adoption.md` (the restore manifest generated from the plan,
   `:92-112`,
   `:201-223`) is amended at acceptance.
 - Follow-up recorded,
@@ -1350,7 +1347,7 @@ the user asked for an outside review before confirming.
   `schemars`,
   and an XML editor for the JetBrains rule.
 - At acceptance,
-  amend `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/mpm-toolchain-adoption.md`.
+  amend `doc/decision/monorepo-manager-all-rust.md` and `doc/decision/chromapm-adoption.md`.
 
 ### Adopted from the request and repository rules
 
@@ -1373,8 +1370,7 @@ the user asked for an outside review before confirming.
   matching meow's accepted "Emit every line as a json,
   error or warning or not."
   (user,
-  2026-09-17)
-  and the live cli-git event stream (`package/git-policy/cli/src/native/diagnostics.rs:223`).
+  2026-09-17) and the live cli-git event stream (`package/git-policy/cli/src/native/diagnostics.rs:223`).
   Adopted because the library is meant for meow to embed,
   then confirmed 2026-10-29 when the user chose "JSON lines always" over a TTY-dependent text renderer
   and a text default with a `--json` flag.
@@ -1405,8 +1401,7 @@ the user asked for an outside review before confirming.
   as already designed in `doc/decision/monorepo-manager-all-rust.md` ("Consequences").
 - The root `mise.toml` stays generated from `mise.no-env.toml` until Mise is removed,
   as `doc/decision/monorepo-manager-all-rust.md` already decides.
-  Superseded by the re-asked decision in the section
-  "mise.toml:
+  Superseded by the re-asked decision in the section "mise.toml:
   committed conf.d files",
   where the user chose the conf.d layout:
   `mise.no-env.toml` becomes the hand-written `mise.toml`.

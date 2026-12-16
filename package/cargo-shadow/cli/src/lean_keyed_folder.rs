@@ -12,8 +12,7 @@
 //! and retiring a toolchain is removing a directory.
 //! The environment variable is used verbatim by Cargo,
 //! so the workspace key is computed here (SHA-256 of the canonical workspace root,
-//! the same shard and hash shape as
-//! `{workspace-path-hash}`).
+//! the same shard and hash shape as `{workspace-path-hash}`).
 //! The base is the part of the user's `build.build-dir` before `{workspace-path-hash}` in `$CARGO_HOME/config.toml`;
 //! with no such setting,
 //! with an explicit `CARGO_BUILD_BUILD_DIR`,
@@ -28,15 +27,30 @@
 
 /// Arguments,
 /// files and paths.
-use std::{ffi::OsString, fs, os::unix::ffi::OsStrExt, path::{Path, PathBuf}, process::Command};
+use std::{
+    ffi::OsString,
+    fs,
+    os::unix::ffi::OsStrExt,
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::Command,
+};
 
+/// Named reads of paths and text:
+/// a ledger and the person's Cargo configuration are read the way every other name here is.
+use crate::lean_text::{
+    read_regular_text,
+    read_small_text,
+};
 /// The digest that keys a workspace.
-use sha2::{Digest, Sha256};
+use sha2::{
+    Digest,
+    Sha256,
+};
 /// The reader of `config.toml`.
 use toml_edit::DocumentMut;
-/// Named reads of paths and text:
-/// a ledger is read the way every other name here is.
-use crate::lean_text::read_small_text;
 
 /// The Cargo variable the shadow sets for the child only.
 pub const BUILD_DIR_VARIABLE: &str = "CARGO_BUILD_BUILD_DIR";
@@ -92,6 +106,8 @@ pub fn base_of_template(template: &str) -> Option<PathBuf> {
 /// and returns its base.
 /// Why:
 /// The base is where the user already keeps build folders.
+/// The configuration is a file a person writes and a tool may have left a pipe at,
+/// so it is opened by the rule that never waits and a name that cannot be read that way is no base at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +115,12 @@ pub fn base_of_template(template: &str) -> Option<PathBuf> {
 /// ```
 pub fn configured_base(cargo_home: &Path) -> Option<PathBuf> {
     for name in ["config.toml", "config"] {
-        let Ok(text) = fs::read_to_string(cargo_home.join(name)) else { continue };
-        let Ok(document) = text.parse::<DocumentMut>() else { return None };
+        let Ok(text) = read_regular_text(&cargo_home.join(name)) else {
+            continue;
+        };
+        let Ok(document) = text.parse::<DocumentMut>() else {
+            return None;
+        };
         let template: &str = document.get("build")?.get("build-dir")?.as_str()?;
         return base_of_template(template);
     }
@@ -118,7 +138,10 @@ pub fn configured_base(cargo_home: &Path) -> Option<PathBuf> {
 /// ```ts
 /// export function toolchainOf(args: string[], variable?: string): string | undefined
 /// ```
-pub fn toolchain_of(arguments: &[OsString], variable: Option<&str>) -> Option<String> {
+pub fn toolchain_of(
+    arguments: &[OsString],
+    variable: Option<&str>,
+) -> Option<String> {
     let mut chosen: Option<String> = variable.map(str::to_string);
     let first: Option<&str> = match arguments.first() {
         Some(word) => word.to_str(),
@@ -150,11 +173,11 @@ pub fn toolchain_of(arguments: &[OsString], variable: Option<&str>) -> Option<St
 /// ```
 pub fn workspace_key(root: &Path) -> (String, String) {
     let digest = Sha256::digest(root.as_os_str().as_bytes());
-    let mut hex: String = String::new();
-    for byte in digest.iter().take((SHARD_LENGTH + KEY_LENGTH) / 2) {
-        hex.push_str(&format!("{byte:02x}"));
-    }
-    return (hex[..SHARD_LENGTH].to_string(), hex[SHARD_LENGTH..SHARD_LENGTH + KEY_LENGTH].to_string());
+    let hex = crate::verify::hex(&digest[..(SHARD_LENGTH + KEY_LENGTH) / 2]);
+    return (
+        hex[..SHARD_LENGTH].to_string(),
+        hex[SHARD_LENGTH..SHARD_LENGTH + KEY_LENGTH].to_string(),
+    );
 }
 
 /// What:
@@ -166,30 +189,193 @@ pub fn workspace_key(root: &Path) -> (String, String) {
 /// ```ts
 /// export const keyedBuildDir = (base: string, toolchain: string, root: string): string => join(base, 'toolchain', toolchain, ...workspaceKey(root));
 /// ```
-pub fn keyed_build_dir(base: &Path, toolchain: &str, root: &Path) -> PathBuf {
+pub fn keyed_build_dir(
+    base: &Path,
+    toolchain: &str,
+    root: &Path,
+) -> PathBuf {
     let (shard, key) = workspace_key(root);
-    return base.join(KEYED_DIRECTORY).join(toolchain).join(shard).join(key);
+    return base
+        .join(KEYED_DIRECTORY)
+        .join(toolchain)
+        .join(shard)
+        .join(key);
 }
 
 /// What:
-/// `pub fn leave_ledger(folder: &Path, root: &Path)` writes the ledger file of a keyed folder when it has none.
+/// `pub fn leave_ledger(folder: &Path, root: &Path)` writes the ledger file of a keyed folder unless it already names this
+/// workspace.
+/// The root is written as it is,
+/// a space at either end of its name included,
+/// because the ledger is read back as it was written.
 /// Why:
-/// Mechanism C removes a folder only when the workspace it names is gone.
-/// The write is skipped when the file exists,
-/// so a cargo run costs one `stat`.
+/// Mechanism C removes a folder only when the workspace it names is gone,
+/// and the ledger is the only record of it.
+/// Any deletion inside the build folder can take the ledger,
+/// the one the owner allowed and suspended on 2026-11-28 among others,
+/// so a ledger that is gone,
+/// empty,
+/// or left by a workspace other than the one this folder is keyed for is written again by the next cargo run through the
+/// shadow,
+/// and a folder whose ledger already names this workspace keeps it (Medium A of the alpha.20 read).
+/// The write is skipped when the record is right,
+/// so a cargo run costs one small read where it used to cost one `stat`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function leaveLedger(folder: string, root: string): void
+/// export function leaveLedger(folder: string, root: string): void {
+///   if (readLedger(folder) === root) return;
+///   if (mkdtempSync) writeFileSync(join(folder, LEDGER_FILE), `${root}\n`);
+/// }
 /// ```
-pub fn leave_ledger(folder: &Path, root: &Path) {
+pub fn leave_ledger(
+    folder: &Path,
+    root: &Path,
+) {
     let ledger: PathBuf = folder.join(LEDGER_FILE);
-    if ledger.exists() {
+    // What: `read_ledger(folder).as_deref() == Some(root)` asks whether the record already names this workspace.
+    // Why: only that answer may skip the write, because every other value is evidence Mechanism C cannot use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readLedger(folder) === root) return;
+    // ```
+    if read_ledger(folder).as_deref() == Some(root) {
         return;
     }
     if fs::create_dir_all(folder).is_ok() {
         let _ = fs::write(&ledger, format!("{}\n", root.display()));
     }
+}
+
+/// What one read of a keyed folder's ledger found.
+/// Why:
+/// The ledger is the only record of which workspace a keyed folder was made for,
+/// so a ledger that is there and cannot be read is no record either:
+/// read as a folder that was made before the shadow wrote one,
+/// it fell to the bars meant for a tree nothing identifies
+/// (Medium 4 of the alpha.23 read).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Ledger {
+    /// There is no ledger at the folder's name.
+    Absent,
+    /// The ledger names a workspace root.
+    Named(
+        /// The root it names.
+        PathBuf,
+    ),
+    /// The ledger is there and the pass could not read it as the record it is.
+    Unread {
+        /// The ledger file.
+        file: PathBuf,
+        /// Why it could not be read.
+        why: String,
+    },
+}
+
+/// What:
+/// `pub fn read_ledger_answer(folder: &Path) -> Ledger` is what a keyed folder's ledger says:
+/// the workspace root it names,
+/// that there is none,
+/// or that one is there and could not be read.
+/// Why:
+/// The idle-tree collection has to tell a folder that never had a record from one whose record it could not read,
+/// because the first falls to the leads and the second is a tree the pass could not judge.
+/// The read waits on nothing,
+/// takes a regular file only,
+/// and stops at the length no ledger exceeds,
+/// as `read_ledger` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const readLedgerAnswer = (folder: string): Ledger => { try { const text = readSmallText(join(folder, LEDGER_FILE), LEDGER_BYTES); const line = text.split('\n')[0]; if (line.trim() === '') return { unread: { file: join(folder, LEDGER_FILE), why: 'it holds no line naming a workspace' } }; return { named: line }; } catch (error) { if (error.code !== 'ENOENT') return { unread: { file: join(folder, LEDGER_FILE), why: String(error) } }; const entry = lstatSync(join(folder, LEDGER_FILE), { throwIfNoEntry: false }); return entry === undefined ? { absent: true } : { unread: { file: join(folder, LEDGER_FILE), why: 'no file is there at the name, and an entry is' } }; } };
+/// ```
+pub fn read_ledger_answer(folder: &Path) -> Ledger {
+    let path: PathBuf = folder.join(LEDGER_FILE);
+    let text: String = match read_small_text(&path, LEDGER_BYTES) {
+        Ok(found) => found,
+        // What: `io::ErrorKind::NotFound` from the read is asked again with `fs::symlink_metadata`, which follows no link.
+        // Why: the read follows a link, so a link that names nothing answers as a name that is not there; the record is there, and
+        // a ledger nothing could read is no evidence that the workspace is gone
+        // (Medium 3 of the second-pass read of `0.1.5-alpha.24`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.kind === 'NotFound') return symlinkMetadataMissing(path) ? { absent: true } : { unread: { file: path, why: 'it is a link that names nothing' } };
+        // ```
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return match fs::symlink_metadata(&path) {
+                Err(also_missing) if also_missing.kind() == std::io::ErrorKind::NotFound => {
+                    Ledger::Absent
+                }
+                Ok(entry) => Ledger::Unread {
+                    // What: `entry.file_type().is_symlink()` says whether the entry at the name is a link rather than a file.
+                    // Why: the sentence a person reads says which state the name is in, and a link that names nothing and a file
+                    // that vanished between two calls are both a record that is there and could not be read.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // why: entry.isSymbolicLink() ? 'it is a symbolic link that names nothing' : 'no file was read at it',
+                    // ```
+                    file: path,
+                    why: if entry.file_type().is_symlink() {
+                        String::from("it is a symbolic link that names nothing")
+                    } else {
+                        String::from("no file was read at it, and an entry is there")
+                    },
+                },
+                Err(denied) => Ledger::Unread {
+                    file: path,
+                    why: denied.to_string(),
+                },
+            };
+        }
+        Err(error) => {
+            return Ledger::Unread {
+                file: path,
+                why: error.to_string(),
+            };
+        }
+    };
+    // What: `text.lines().next()?` is the line as it is written, and `str::lines` takes off a line ending and nothing else.
+    // Why: this tool writes the root and one newline, so whitespace inside the line is part of the root:
+    // trimming it turned the ledger of a workspace whose name ends in a space into a record of a name that is not there, and the tree
+    // was removed though its workspace exists (Low 12 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = text.split('\n')[0].replace(/\r$/, '');
+    // ```
+    let Some(line) = text.lines().next() else {
+        return Ledger::Unread {
+            file: path,
+            why: String::from("it holds no line naming a workspace"),
+        };
+    };
+    if line.trim().is_empty() {
+        return Ledger::Unread {
+            file: path,
+            why: String::from("its line names no workspace"),
+        };
+    }
+    let exact: PathBuf = PathBuf::from(line);
+    if !line.starts_with(char::is_whitespace) && !line.ends_with(char::is_whitespace) {
+        return Ledger::Named(exact);
+    }
+    // What: a line with whitespace at either end is read both ways, and the reading that names a directory on disk wins.
+    // Why: a person or another tool may have written the root with spaces around it, and such a ledger still names its workspace;
+    // the exact reading wins when it names one, which is the case a workspace name really holds the space.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trimmed = line.trim();
+    // return existsSync(trimmed) && !existsSync(line) ? { named: trimmed } : { named: line };
+    // ```
+    let trimmed: PathBuf = PathBuf::from(line.trim());
+    if trimmed.exists() && !exact.exists() {
+        return Ledger::Named(trimmed);
+    }
+    return Ledger::Named(exact);
 }
 
 /// What:
@@ -202,15 +388,21 @@ pub fn leave_ledger(folder: &Path, root: &Path) {
 /// so the read waits on nothing,
 /// takes a regular file only,
 /// and stops at the length no ledger exceeds.
+/// A ledger that is there and could not be read answers nothing here;
+/// `read_ledger_answer` is the reading that tells that apart from a folder with no ledger at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const readLedger = (folder: string): string | undefined => readSmallText(join(folder, LEDGER_FILE), LEDGER_BYTES);
+/// export const readLedger = (folder: string): string | undefined => { const found = readLedgerAnswer(folder); return 'named' in found ? found.named : undefined; };
 /// ```
 pub fn read_ledger(folder: &Path) -> Option<PathBuf> {
-    let text: String = read_small_text(&folder.join(LEDGER_FILE), LEDGER_BYTES).ok()?;
-    let line: &str = text.lines().next()?.trim();
-    return if line.is_empty() { None } else { Some(PathBuf::from(line)) };
+    return match read_ledger_answer(folder) {
+        Ledger::Named(root) => Some(root),
+        Ledger::Absent
+        | Ledger::Unread {
+            ..
+        } => None,
+    };
 }
 
 /// What:
@@ -224,7 +416,11 @@ pub fn read_ledger(folder: &Path) -> Option<PathBuf> {
 /// ```ts
 /// export function applyKeyedBuildDir(command: Command, args: string[], cwd: string): void
 /// ```
-pub fn apply_keyed_build_dir(command: &mut Command, arguments: &[OsString], working_directory: &Path) {
+pub fn apply_keyed_build_dir(
+    command: &mut Command,
+    arguments: &[OsString],
+    working_directory: &Path,
+) {
     if std::env::var_os(BUILD_DIR_VARIABLE).is_some() {
         return;
     }
@@ -235,13 +431,28 @@ pub fn apply_keyed_build_dir(command: &mut Command, arguments: &[OsString], work
             None => return,
         },
     };
-    let Some(base) = configured_base(&cargo_home) else { return };
+    let Some(base) = configured_base(&cargo_home) else {
+        return;
+    };
     let variable: Option<String> = std::env::var("RUSTUP_TOOLCHAIN").ok();
-    let Some(toolchain) = toolchain_of(arguments, variable.as_deref()) else { return };
+    let Some(toolchain) = toolchain_of(arguments, variable.as_deref()) else {
+        return;
+    };
     let start: PathBuf = crate::shadow_step::start_dir(arguments, working_directory);
-    let Some(found) = crate::workspace::find_cargo_root(&start) else { return };
-    let Ok(root) = fs::canonicalize(found) else { return };
+    let Some(found) = crate::workspace::find_cargo_root(&start) else {
+        return;
+    };
+    let Ok(root) = fs::canonicalize(found) else {
+        return;
+    };
     let folder: PathBuf = keyed_build_dir(&base, &toolchain, &root);
     leave_ledger(&folder, &root);
     command.env(BUILD_DIR_VARIABLE, &folder);
 }
+
+/// The tests of the toolchain-keyed build folder.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_keyed_folder_tests.rs"]
+mod lean_keyed_folder_tests;

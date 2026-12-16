@@ -73,8 +73,7 @@ so it is not excluded for that run.
 - Viewport units re-laid out under `captureBeyondViewport`:
   a fixture with a `height: 50vh` box holding an SVG with
   `object-fit: contain` rendered the box at 600 by 475 in both modes,
-  and the top 950 rows of the full-page PNG were
-  pixel-identical to the viewport PNG (0 differing pixels,
+  and the top 950 rows of the full-page PNG were pixel-identical to the viewport PNG (0 differing pixels,
   threshold 8 of 255).
 - The page's own `100dvh` rule (`styles.css:186`) shrinking the art:
   the top screen of the real page was identical in both modes
@@ -110,8 +109,7 @@ scale factor 1.
 Comparison harness:
 take `screenshot --full`,
 then for each offset scroll,
-read back `window.scrollY` (the last offset is clamped to
-4847,
+read back `window.scrollY` (the last offset is clamped to 4847,
 so the crop must use the real value),
 take a viewport `screenshot`,
 and compare it with the same rows of the full image.
@@ -210,10 +208,8 @@ missing images,
 blank full-page output and `captureBeyondViewport` found related but different reports:
 [issue 2064][issue-2064] and [PR 2125][pr-2125] (scale factor 2,
 wrong clip size),
-[issue 1964][issue-1964] and
-[PR 2126][pr-2126] (selector screenshots blank below the first viewport),
-and [issue 1282][issue-1282]
-(`--full` misses internal scroll containers).
+[issue 1964][issue-1964] and [PR 2126][pr-2126] (selector screenshots blank below the first viewport),
+and [issue 1282][issue-1282] (`--full` misses internal scroll containers).
 None describes missing or smaller `<picture>` previews.
 
 No issue is drafted.

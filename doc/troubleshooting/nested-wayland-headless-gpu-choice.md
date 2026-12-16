@@ -100,7 +100,7 @@ Versions:
 Mesa 26.2.4,
 Smithay 0.7.0 from crates.io,
 `slint-viewer` 1.18.1 with `SLINT_BACKEND=winit-femtovg`,
-and the repository's `monochromatic-nested-wayland-session` on branch `feat/nws-headless-gpu`.
+and the repository's `monochromatic-nested-wayland-session` on branch `feat/nws-headless-gpu` at commit `83123dd74a`.
 
 Works:
 

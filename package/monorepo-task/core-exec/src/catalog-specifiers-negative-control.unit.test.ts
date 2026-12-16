@@ -1,6 +1,7 @@
 /**
  Exercises the deployed `catalog-specifiers-negative-control.ts` step through a subprocess, as
- `.github/workflows/catalog-specifiers.yml` starts it.
+ `.github/workflows/push-checks.yml` starts it, the workflow that has run the step since 2026-12-06, when it replaced
+ `.github/workflows/catalog-specifiers.yml`.
 
  The source file is run, not a built copy: the workflow runs it right after checkout with the runner's Node and no installed
  dependencies, so the checked-in TypeScript is the artifact that ships. The policy CLI is a stand-in; `git` is the real

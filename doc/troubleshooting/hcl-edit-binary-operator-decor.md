@@ -14,8 +14,7 @@ but every comment and every newline that sits next to a binary operator
 `>`,
 `>=`,
 `&&`,
-`||`)
-is replaced by a single space when the parsed document is printed again.
+`||`) is replaced by a single space when the parsed document is printed again.
 Nothing is reported:
 the output still parses and still evaluates to the same value,
 only the author's comment is gone and the line is joined.
@@ -25,8 +24,7 @@ Found while designing meow's HCL front end
 "Declarative configuration"),
 where the earlier research had already recorded the joined `&&` condition
 (`doc/planning/monorepo-manager-route-research/stack-declarative-config.md`,
-"HCL in Rust")
-without a cause.
+"HCL in Rust") without a cause.
 
 Status 2026-09-17:
 unchanged at upstream `HEAD` `f7b17594f8d738343508f87dc9a24018e7fbeb8d` (2026-09-06),
@@ -163,8 +161,7 @@ comments included,
 is replaced by `" "`.
 Sibling nodes do not have the bug:
 `Traversal::despan` walks its operators
-(`hcl-edit-0.9.7/src/expr/traversal.rs:33-39`)
-and `ObjectItem::despan` walks its key and value
+(`hcl-edit-0.9.7/src/expr/traversal.rs:33-39`) and `ObjectItem::despan` walks its key and value
 (`src/expr/object.rs:174-181`).
 
 An earlier reading,
@@ -299,8 +296,7 @@ the meow configuration draft written for this research hits it on two of its exp
 ## What does not work
 
 - Setting the decor by hand after parsing
-   (`op.operator.decor_mut().set_prefix(...)`)
-   does not recover the lost text:
+   (`op.operator.decor_mut().set_prefix(...)`) does not recover the lost text:
    by then the `Spanned` range is still there,
    but the caller has no supported way to read the source slice,
    since `RawString::span` is `pub(crate)`
@@ -310,8 +306,7 @@ the meow configuration draft written for this research hits it on two of its exp
    and `parse_body` already calls it
    (`hcl-edit-0.9.7/src/parser/mod.rs:37-41`).
 - Avoiding the parser's `to_string` by serializing through `hcl-rs`
-   (`hcl::format::to_string`)
-   loses every comment in the document,
+   (`hcl::format::to_string`) loses every comment in the document,
   not only those beside operators,
    so it is strictly worse.
 
@@ -321,8 +316,7 @@ the meow configuration draft written for this research hits it on two of its exp
 
 1.  Is it really upstream's fault?
      Yes.
-    The crate's stated purpose is "Parse and modify HCL while preserving comments and whitespace"
-     (`hcl-edit` README,
+    The crate's stated purpose is "Parse and modify HCL while preserving comments and whitespace" (`hcl-edit` README,
     first line),
      and the maintainer states the crate follows the HCL specifications
      (`martinohmann/hcl-rs` issue #304,
@@ -364,8 +358,7 @@ open and closed,
 on 2026-09-17
 (`gh search issues` and `gh search prs`,
 `--limit 100`,
-recorded in
-`data/dup-search.jsonl` in the research scratchpad):
+recorded in `data/dup-search.jsonl` in the research scratchpad):
 `operator comment`,
 `operator whitespace`,
 `operator newline`,
@@ -415,8 +408,7 @@ Verification,
 both runs in the bounded container:
 
 - Without the source change and with the new test inputs:
-   `cargo test --offline --locked -p hcl-edit --lib` printed
-   `test parser::tests::roundtrip_expr ... FAILED`
+   `cargo test --offline --locked -p hcl-edit --lib` printed `test parser::tests::roundtrip_expr ... FAILED`
    and `test result: FAILED. 13 passed; 1 failed`.
 - With the source change:
    `cargo test --offline --locked --workspace` printed `ok` for all 23 test binaries,

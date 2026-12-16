@@ -30,8 +30,7 @@ the build and what the passes of this rotation share are in
 
 The first reader read the log `temp/agent/corpus-pass-XingZ6018.log`
 (16,238 lines by `wc --lines`,
-5,651,226 bytes)
-and the run directory,
+5,651,226 bytes) and the run directory,
 and quoted source from the run's tip `8864316eb29b9848d95ceeaf4c039671c0c430e8`
 (`git show <tip>:<path>`;
 the files cited agree with the main checkout except where stated).
@@ -76,14 +75,12 @@ test,
 and nothing outside the scratch directory was written.
 
 A second reader checked the read against the log and the source as built
-(`git show 8864316eb2:package/translation-repair/<path>`)
-with the scripts `counts.ts`,
+(`git show 8864316eb2:package/translation-repair/<path>`) with the scripts `counts.ts`,
 `odd.ts`,
 `streams.ts`,
 `postmark.ts`,
 `misc.ts`,
-`mer.ts` and `slice85.ts`
-under `temp/agent/tr-fan/w287-xingz18/check/`.
+`mer.ts` and `slice85.ts` under `temp/agent/tr-fan/w287-xingz18/check/`.
 This record is the read as corrected by that check:
 where the two disagree,
 the check's confirmed reading is the one filed,
@@ -192,8 +189,7 @@ Every time is UTC on 2026-10-22.
 - 13:56:21 to 14:46:58 UTC (50.6 min),
   the repair lane's chunk pass:
   118 `SLICE-START lane=repair` and 118 `SLICE-COST lane=repair` lines (`pace.ts`),
-  the first close at line 1482 (13:59:16 UTC)
-  and the last at line 14557 (14:46:58.587 UTC).
+  the first close at line 1482 (13:59:16 UTC) and the last at line 14557 (14:46:58.587 UTC).
   Up to 34 slices were in flight at once (`pace.ts`).
   Closes per five minutes from the lane start were 2,
   7,
@@ -208,8 +204,7 @@ Every time is UTC on 2026-10-22.
   of which 30 are the no-translation tail closing together at 14:45:44.377 UTC (lines 14296 to 14384),
   right after the dry mark.
   The slowest slices were slice 4 at 574,641 ms (line 3368),
-  slice 3 at 423,506 ms (line 2217)
-  and slice 23 at 415,860 ms (line 5865).
+  slice 3 at 423,506 ms (line 2217) and slice 23 at 415,860 ms (line 5865).
   The median computed slice took 103,951 ms.
 - Outcomes (`quality.ts`,
   `rg --count`):
@@ -224,8 +219,7 @@ Every time is UTC on 2026-10-22.
   and four chunks left one or more open:
   slice 13 at 3 of 5 (line 3903),
   slice 43 at 6 of 7 (line 8805),
-  slice 57 at 1 of 2 (line 10682)
-  and slice 80 at 3 of 4 (line 13978).
+  slice 57 at 1 of 2 (line 10682) and slice 80 at 3 of 4 (line 13978).
   The cluster verdict lines count accepted 193 (2 critical,
   88 major,
   103 minor),
@@ -271,15 +265,13 @@ Every time is UTC on 2026-10-22.
   58 refine records,
   26 pairing records,
   2 page-title records,
-  2 section-pair records and
-  2 picture records,
+  2 section-pair records and 2 picture records,
   plus seven `*-generation.txt` stamps,
   each equal to the `START` pipeline digest.
 - Not cached were repair slices 82,
   83,
   84,
-  86 and 87 (none has a record)
-  and the refinement of the 60 slices in the refine pass.
+  86 and 87 (none has a record) and the refinement of the 60 slices in the refine pass.
   The 30 tail slices need the translate lane,
   which produced nothing.
 - Also on disk were 2,476 stored payloads (`payloads.ts`) and 147 ledger files (`rundir.ts`).
@@ -301,12 +293,10 @@ Every time is UTC on 2026-10-22.
   so the figure is 4.0 Wh per min.
 - The series of the plan figure in the rotation,
   from the earlier reads,
-  is
-  37.3 (`CuspariaKLSY22`),
+  is 37.3 (`CuspariaKLSY22`),
   54.3 (`XingZ6017`),
   326.9 (`zheermao23`),
-  255.7 (`CuspariaKLSY23`)
-  and 250.6 Wh (this run).
+  255.7 (`CuspariaKLSY23`) and 250.6 Wh (this run).
   The `CuspariaKLSY23` end baseline was computed there as about 6.2181 kWh,
   so about 103 Wh was charged between that run's last line (13:39:30 UTC) and this run's baseline (13:45:01 UTC),
   5.5 min (computed;

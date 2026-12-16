@@ -216,6 +216,9 @@ export async function importImage(
     l,
   },);
 
+  if (name !== undefined)
+    validateName(name,);
+
   /**
    Resolved absolute path to the source image.
    */

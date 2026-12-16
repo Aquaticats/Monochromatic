@@ -1,8 +1,7 @@
 # Qualified archive naming revisions
 
 Engineering decision under the owner's delegation to make the best preventive changes.
-The [archive evidence design][design]
-records the measurements and rejected alternatives.
+The [archive evidence design][design] records the measurements and rejected alternatives.
 This selects an implementation;
 it does not declare the pipeline ready.
 
@@ -16,8 +15,7 @@ occurrence-scoped naming revision only when both facts are established:
 - Pinned same-path history records an unambiguous replacement whose changed current span
   exactly equals that complete reference-name occurrence.
 
-The conjunction permits the renderer's derived phrase
-“records a local English naming choice.”
+The conjunction permits the renderer's derived phrase “records a local English naming choice.”
 This is an operational term,
 not a statement about editor intent:
 

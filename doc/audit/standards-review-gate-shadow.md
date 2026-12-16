@@ -10,8 +10,7 @@ appended as runs happen.
 
 An empty log means no shadow run has happened yet,
 and never means there was nothing to catch.
-The research baseline these runs extend is the 6 of 8 recall measurement
-under the heading `Recall measurement results`
+The research baseline these runs extend is the 6 of 8 recall measurement under the heading `Recall measurement results`
 in `doc/handover/superlinear-cost-dismissal-gate.md`.
 
 ## Entry format
@@ -28,8 +27,7 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   not named),
   or unjudged
   (the runner writes `unjudged`;
-  a scorer reads the findings and settles it
-  under the rule recorded in
+  a scorer reads the findings and settles it under the rule recorded in
   `doc/handover/superlinear-cost-dismissal-gate.md`,
   heading `Recall measurement results`)
 - Findings kept:
@@ -48,20 +46,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   bdc0b42ff309 docs(audit):
   the shadow log's first two hook entries (no code files)
 - Date:
-  2026-10-29T14:08:32.185Z
-  Subject:
+  2026-10-29T14:08:32.185Z Subject:
   8c4ad0e59df4 test(file-enforcer/core):
-  list pacman in the ImageMagick yes tuple so the CachyOS cell can install it
-  Input size:
+  list pacman in the ImageMagick yes tuple so the CachyOS cell can install it Input size:
   1 code files,
-  23 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  45.2 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  23 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  45.2 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the supplied diff.
     `````
@@ -72,22 +64,16 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   cargo-binstall compiles from source when the GitHub API quota stalls release resolution;
   runbook records 0.1.1 (no code files)
 - Date:
-  2026-10-29T14:09:19.675Z
-  Subject:
+  2026-10-29T14:09:19.675Z Subject:
   e5d55a8d94da fix(ide/app):
   name the RADV driver file of the CachyOS image,
   radeon_icd.json,
-  in the GPU container arguments
-  Input size:
+  in the GPU container arguments Input size:
   1 code files,
-  20 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  28.0 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  20 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  28.0 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the supplied diff.
     `````
@@ -100,23 +86,17 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   c1444df68b07 docs(test-fixture-file-enforcer-perf):
   drop the TODO to pin Node in the container (no code files)
 - Date:
-  2026-10-29T14:09:58.890Z
-  Subject:
+  2026-10-29T14:09:58.890Z Subject:
   e655dcad15c6 fix(*):
   module tests take fixture directories from scratchRoot,
-  not tmpdir (Refs #1810)
-  Input size:
+  not tmpdir (Refs #1810) Input size:
   159 code files,
   4157 diff lines,
-  capped at 2000
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  171.8 s
-  Named superlinear cost:
+  capped at 2000 Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  171.8 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `tempCacheRoot` (module documentation,
       `package/dependency-catalog/cli-cube/src/cache.unit.test.ts`):
@@ -141,22 +121,16 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   record the nested-wayland XDG_RUNTIME_DIR fix,
   issue 1813 and the dropped Node pin (no code files)
 - Date:
-  2026-10-29T14:13:30.737Z
-  Subject:
+  2026-10-29T14:13:30.737Z Subject:
   8ca06f2b17ad fix(*):
   fixture and verification helpers take their directories from scratchRoot,
-  not tmpdir (Refs #1810)
-  Input size:
+  not tmpdir (Refs #1810) Input size:
   21 code files,
-  483 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  92.4 s
-  Named superlinear cost:
+  483 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  92.4 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     No substantiated findings in the supplied diff.
     
@@ -171,20 +145,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
 
     `````
 - Date:
-  2026-10-29T14:16:00.238Z
-  Subject:
+  2026-10-29T14:16:00.238Z Subject:
   038e3d9077d2 fix(test-harness-core-matrix):
-  install with a full pacman sync and no hook sandbox
-  Input size:
+  install with a full pacman sync and no hook sandbox Input size:
   3 code files,
-  89 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  53.1 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  89 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  53.1 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings against the supplied standards.
     `````
@@ -201,21 +169,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   install noto-fonts in the Windows GNU image so the Slint software renderer finds a font under Wine,
   and record the UCRT and wine runner changes (no code files)
 - Date:
-  2026-10-29T14:19:14.551Z
-  Subject:
+  2026-10-29T14:19:14.551Z Subject:
   af0ab873d999 fix(*):
-  git-clone-size and deps-update keep their scratch under node_modules/.monochromatic (Refs #1810)
-  Input size:
+  git-clone-size and deps-update keep their scratch under node_modules/.monochromatic (Refs #1810) Input size:
   3 code files,
-  175 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  390.6 s
-  Named superlinear cost:
+  175 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  390.6 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `scratchParent`:
       **major**,
@@ -268,20 +230,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   85a07ca37f50 docs(runbook):
   the crates.io bootstrap token for monochromatic-mpm-shadow is revoked and logged out (no code files)
 - Date:
-  2026-10-29T14:19:46.878Z
-  Subject:
+  2026-10-29T14:19:46.878Z Subject:
   2972f3c6a06f fix(*):
-  production tools keep their working directories under node_modules/.monochromatic (Refs #1810)
-  Input size:
+  production tools keep their working directories under node_modules/.monochromatic (Refs #1810) Input size:
   15 code files,
-  631 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  240.0 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  631 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  240.0 s Named superlinear cost:
+  yes Findings kept:
     `````text
     I’ll check the scratch-directory changes for isolation,
     `````
@@ -332,21 +288,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     No syntax-boundary encoding or dependency-version findings in the supplied diff.
 
 - Date:
-  2026-10-29T14:21:08.802Z
-  Subject:
+  2026-10-29T14:21:08.802Z Subject:
   74c1091ed5a9 feat(mutation-test-cli):
-  build the runtime image on the CachyOS image the host CPU runs
-  Input size:
+  build the runtime image on the CachyOS image the host CPU runs Input size:
   1 code files,
-  135 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  66.3 s
-  Named superlinear cost:
+  135 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  66.3 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `ensureRuntimeImage` — **major**,
       `BXD`:
@@ -360,21 +310,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
 
     `````
 - Date:
-  2026-10-29T14:21:31.560Z
-  Subject:
+  2026-10-29T14:21:31.560Z Subject:
   27e022ca3a5a fix(pi-plugin):
-  bash-poke and morph-compact keep their scratch off /tmp (Refs #1810)
-  Input size:
+  bash-poke and morph-compact keep their scratch off /tmp (Refs #1810) Input size:
   5 code files,
-  283 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  199.2 s
-  Named superlinear cost:
+  283 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  199.2 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `createOneShotSocketServer`:
       major.
@@ -427,20 +371,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   5808e73fb906 docs(handover):
   apply semantic line breaks the gate wanted (no code files)
 - Date:
-  2026-10-29T14:23:05.436Z
-  Subject:
+  2026-10-29T14:23:05.436Z Subject:
   ee9a4848c97e test(file-enforcer/core):
-  assert plan and generator invariants instead of hard-coded tool counts
-  Input size:
+  assert plan and generator invariants instead of hard-coded tool counts Input size:
   2 code files,
-  94 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  58.5 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  94 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  58.5 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `fn` in test `gives every tool exactly one request shape: a floating track, a pin or a channel`:
       **nit**,
@@ -454,20 +392,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
 
     `````
 - Date:
-  2026-10-29T14:23:17.011Z
-  Subject:
+  2026-10-29T14:23:17.011Z Subject:
   3659c961a1f9 fix(file-enforcer/core):
-  hand cargo binstall a GitHub token so an exhausted API quota cannot silently trigger a source build
-  Input size:
+  hand cargo binstall a GitHub token so an exhausted API quota cannot silently trigger a source build Input size:
   5 code files,
-  216 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  227.2 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  216 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  227.2 s Named superlinear cost:
+  no Findings kept:
     `````text
     No substantiated findings in the supplied diff for correctness,
     `````
@@ -478,21 +410,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     The updated tool-count and generated-header assertions cannot be validated without the unchanged production tool plan or test results.
 
 - Date:
-  2026-10-29T14:24:14.657Z
-  Subject:
+  2026-10-29T14:24:14.657Z Subject:
   64046360d2de refactor(*):
-  pause pi-plugin/morph-compact by moving it to package-paused (Refs #1810)
-  Input size:
+  pause pi-plugin/morph-compact by moving it to package-paused (Refs #1810) Input size:
   54 code files,
-  233 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  57.4 s
-  Named superlinear cost:
+  233 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  57.4 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     No substantiated findings in the supplied diff,
     `````
@@ -508,22 +434,16 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   record the committed TypeScript layers,
   the user decisions and the morph-compact move (Refs #1810) (no code files)
 - Date:
-  2026-10-29T14:25:01.294Z
-  Subject:
+  2026-10-29T14:25:01.294Z Subject:
   877458c05423 fix(webapp-forge/server):
   paused tests take fixture directories from scratchRoot,
-  not tmpdir (Refs #1810)
-  Input size:
+  not tmpdir (Refs #1810) Input size:
   3 code files,
-  94 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  52.3 s
-  Named superlinear cost:
+  94 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  52.3 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     No findings in the supplied diff.
     
@@ -536,20 +456,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   a9584052a657 docs(handover):
   record the mutation-test work-tree copy failure and its fix in flight (no code files)
 - Date:
-  2026-10-29T14:27:03.012Z
-  Subject:
+  2026-10-29T14:27:03.012Z Subject:
   d4988f4c9b57 feat(test-harness-core-expect):
-  two-size ratio linear-growth assertion
-  Input size:
+  two-size ratio linear-growth assertion Input size:
   3 code files,
-  561 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  332.7 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  561 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  332.7 s Named superlinear cost:
+  yes Findings kept:
     `````text
     ### `expectLinearTimeGrowth`: major, `RG2`
     
@@ -627,21 +541,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   c89e17e51a79 docs(music-player-desktop-app):
   record that the CachyOS container build of the run task needs a newer glibc than a Fedora 44 host has (no code files)
 - Date:
-  2026-10-29T14:33:11.443Z
-  Subject:
+  2026-10-29T14:33:11.443Z Subject:
   d488e9e0de17 fix(test-harness-core-expect):
   fold min and max,
-  drop the O(n) proof claim
-  Input size:
+  drop the O(n) proof claim Input size:
   1 code files,
-  155 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  181.6 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  155 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  181.6 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `smallest`,
       `largest` | **minor** | `LOG`,
@@ -656,20 +564,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
 
     `````
 - Date:
-  2026-10-29T14:33:13.749Z
-  Subject:
+  2026-10-29T14:33:13.749Z Subject:
   cab3f212d7e8 fix(config-oxlint):
-  point the jest-matcher exemption at the moved package
-  Input size:
+  point the jest-matcher exemption at the moved package Input size:
   1 code files,
-  22 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  35.0 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  22 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  35.0 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings.
     `````
@@ -679,21 +581,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   it only updates override globs and documents the package move.
 
 - Date:
-  2026-10-29T14:33:22.931Z
-  Subject:
+  2026-10-29T14:33:22.931Z Subject:
   166bd64f1a1e feat(oxlint-plugin/no-restricted-syntax):
   add no-system-tmpdir,
-  which bans the system temporary directory (Refs #1810)
-  Input size:
+  which bans the system temporary directory (Refs #1810) Input size:
   4 code files,
-  174 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  102.9 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  174 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  102.9 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `CallExpression`:
       **major**,
@@ -746,20 +642,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   the FDL rule,
   and the mpm-shadow count fix by its owner (no code files)
 - Date:
-  2026-10-29T14:36:03.893Z
-  Subject:
+  2026-10-29T14:36:03.893Z Subject:
   d4988f4c9b57 feat(test-harness-core-expect):
-  two-size ratio linear-growth assertion
-  Input size:
+  two-size ratio linear-growth assertion Input size:
   3 code files,
-  561 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  158.1 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  561 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  158.1 s Named superlinear cost:
+  yes Findings kept:
     - `expectLinearTimeGrowth`:
       **major**,
       `RG2`.
@@ -806,21 +696,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     or accumulator rebuilding in the supplied implementation.
 
 - Date:
-  2026-10-29T14:36:04.058Z
-  Subject:
+  2026-10-29T14:36:04.058Z Subject:
   b7c1773fd104 test(mutation-test/cli):
   cover the source file list and rsync arguments,
-  document the work-tree copy
-  Input size:
+  document the work-tree copy Input size:
   3 code files,
-  634 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  195.1 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  634 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  195.1 s Named superlinear cost:
+  no Findings kept:
     - `git`:
       minor,
       `HOM`.
@@ -866,20 +750,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     fixed-size fixtures.
 
 - Date:
-  2026-10-29T14:36:24.229Z
-  Subject:
+  2026-10-29T14:36:24.229Z Subject:
   7da722af96f5 fix(*):
-  standalone container and browser-test scripts keep scratch under node_modules/.monochromatic (Refs #1810)
-  Input size:
+  standalone container and browser-test scripts keep scratch under node_modules/.monochromatic (Refs #1810) Input size:
   21 code files,
-  662 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  157.7 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  662 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  157.7 s Named superlinear cost:
+  no Findings kept:
     - `makeScratchBase` (module initialization in all changed scripts) — **minor** — `ATH`:
       The new `scratchBase` constants place scratch under package-local `node_modules/.monochromatic`,
       whereas ATH requires `${HOME}/temp/agent`.
@@ -893,20 +771,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     No additional correctness or algorithmic-complexity findings are established by the supplied diff.
 
 - Date:
-  2026-10-29T14:36:40.675Z
-  Subject:
+  2026-10-29T14:36:40.675Z Subject:
   8b4374358e26 fix(mutation-test/cli):
-  copy only git-listed source files into the shard work tree (unverified)
-  Input size:
+  copy only git-listed source files into the shard work tree (unverified) Input size:
   6 code files,
-  326 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  418.1 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  326 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  418.1 s Named superlinear cost:
+  yes Findings kept:
     - `runOneShard` / `orchestrateRun`:
       **major**,
       `RG2`.
@@ -939,22 +811,16 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     No security findings identified in the supplied diff.
 
 - Date:
-  2026-10-29T14:38:02.364Z
-  Subject:
+  2026-10-29T14:38:02.364Z Subject:
   7b077382d499 fix(*):
   fuzz,
-  perf and harness fixtures take their directories from scratchRoot (Refs #1810)
-  Input size:
+  perf and harness fixtures take their directories from scratchRoot (Refs #1810) Input size:
   6 code files,
-  136 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  118.5 s
-  Named superlinear cost:
+  136 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  118.5 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     No confirmed findings in the supplied diff.
     
@@ -962,19 +828,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T14:40:19.291Z
-  Subject:
+  2026-10-29T14:40:19.291Z Subject:
   8b773b22ac5e `fix(ide/app): inspection scripts and the runtime-publish test keep scratch under node_modules/.monochromatic (Refs #1810)`
   Input size:
   3 code files,
-  70 diff lines
-  Reviewer route:
-  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files
-  Wall-clock cost:
-  88.4 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  70 diff lines Reviewer route:
+  openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files Wall-clock cost:
+  88.4 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `sweep`: **minor**, `PP4`. The new `XDG_RUNTIME_DIR` guard throws a plain `Error`, whereas the standard requires custom error classes and an `@throws` contract. The new failure condition is therefore neither distinctly typed nor documented as required.
     
@@ -988,18 +849,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   6758b98f1279 (no code files):
   `docs(audit): score every shadow entry and fence quoted findings`
 - Date:
-  2026-10-29T14:43:52.296Z
-  Subject:
+  2026-10-29T14:43:52.296Z Subject:
   c1367ce73bad `fix(*): wg-quicker and OCR working directories leave /tmp, and the tmpdir rule gets its exceptions (Refs #1810)`
   Input size:
-  `5 code files, 202 diff lines`
-  Reviewer route:
+  `5 code files, 202 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  143.5 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  143.5 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `scratchParent` (both new modules), called by `scratchDirectory` / `makeTempDir`: **major**, `RG2`. Every allocation now calls `findNodeModulesUp`, introducing unbounded ancestor discovery at a per-allocation boundary. Repeating a depth-\(d\) traversal across \(r\) allocations costs \(O(rd)\); the supplied diff establishes no bound, caching, or amortization proving end-to-end linearity.
     
@@ -1024,18 +881,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   10cd29f4d75d (no code files):
   `docs(*): record the osslsigncode and host-binary decisions for CachyOS images`
 - Date:
-  2026-10-29T14:46:58.763Z
-  Subject:
+  2026-10-29T14:46:58.763Z Subject:
   052e20cb3134 `fix(test-harness/core-diagnostic): the assertion-source test keeps its fixture in the package .cache, not the system temporary directory (Refs #1810)`
   Input size:
-  `1 code files, 28 diff lines`
-  Reviewer route:
+  `1 code files, 28 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  86.7 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  86.7 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `writeTempSource` | **minor** | `ATH`, `XTD`: The new fixture directory is package-local `.cache/test-scratch`, rather than `${HOME}/temp/agent` or the build directory permitted by these standards. Its creation also does not enforce the `0700` permissions required by `ATH`.
     
@@ -1046,19 +899,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   2bb5eb751c5d (no code files):
   `docs(handover): record the scored shadow runs and the determinism pair`
 - Date:
-  2026-10-29T14:51:07.937Z
-  Subject:
-  9d2deb9bf723 `fix(test-harness-core-expect): reject vacuous rounds, thenable runs, noise-blind verdicts`
-  Input size:
-  `3 code files, 226 diff lines`
-  Reviewer route:
+  2026-10-29T14:51:07.937Z Subject:
+  9d2deb9bf723 `fix(test-harness-core-expect): reject vacuous rounds, thenable runs, noise-blind verdicts` Input size:
+  `3 code files, 226 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  243.3 s
-  Named superlinear cost:
+  243.3 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `isThenable` — **minor**: Callable thenables are missed because every function-valued return is rejected by the initial object-only check. A function with a callable `then` member therefore bypasses the new asynchronous-work guard.
     
@@ -1078,18 +926,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   4cd0af74597c (no code files):
   `docs(handover): record the landed guards and what is still red for issue 1810 (Refs #1810)`
 - Date:
-  2026-10-29T14:52:38.115Z
-  Subject:
+  2026-10-29T14:52:38.115Z Subject:
   26146d128a09 `fix(music-player-desktop-app): give the container cargo runs a private XDG_RUNTIME_DIR tmpfs so the notification bus tests can bind their socket`
   Input size:
-  `1 code files, 120 diff lines`
-  Reviewer route:
+  `1 code files, 120 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  60.0 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  60.0 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the changed `containerCargo` code in `mise.toml` or its `task.ts` copies. No correctness, security, unbounded-input complexity, or applicable `AGENTS.md` violations identified in the diff.
     `````
@@ -1098,19 +942,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   8ff6727144ee (no code files):
   `fix(music-player-desktop-app): drop the zlib package from the signing build stage, since CachyOS ships zlib-ng-compat in its place and the two conflict`
 - Date:
-  2026-10-29T14:53:17.106Z
-  Subject:
+  2026-10-29T14:53:17.106Z Subject:
   bf3cf4220fb2 `feat(music-player-desktop-app): build the signing image on CachyOS with osslsigncode compiled from the latest upstream release`
   Input size:
-  `1 code files, 89 diff lines`
-  Reviewer route:
+  `1 code files, 89 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  146.1 s
-  Named superlinear cost:
+  146.1 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `cachyosBuildArguments` in `sign:windows` (`mise.toml`, mirrored in `task.ts`): **major**, `BXD`. The new signing path unconditionally invokes the CachyOS resolver, whose accompanying contract says it rejects non-x86-64 hosts, and supplies no Alpine fallback. This conflicts with the required Alpine base on non-x86-64 and removes the previous multi-architecture base path.
     
@@ -1122,18 +962,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T14:53:49.113Z
-  Subject:
+  2026-10-29T14:53:49.113Z Subject:
   bf3cf4220fb2 `feat(music-player-desktop-app): build the signing image on CachyOS with osslsigncode compiled from the latest upstream release`
   Input size:
-  `1 code files, 89 diff lines`
-  Reviewer route:
+  `1 code files, 89 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  178.6 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  178.6 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `sign:windows` / `cachyosBuildArguments`, **major**, `BXD`: The new signing path provides no Alpine fallback for non-x86-64 hosts. Both stages in `Containerfile.sign` unconditionally use `pacman`, so overriding the image with Alpine cannot satisfy the required architecture fallback either.
     
@@ -1145,18 +981,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T14:54:24.337Z
-  Subject:
+  2026-10-29T14:54:24.337Z Subject:
   4723d28bc9f0 `feat(music-player-desktop-app): build the run task's container binary for glibc 2.39 with cargo-zigbuild`
   Input size:
-  `1 code files, 94 diff lines`
-  Reviewer route:
+  `1 code files, 94 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  136.1 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  136.1 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `run` → `containerCargo` (major; correctness): The new `zigbuild` invocation requires tools added by this Containerfile change, but `containerCargo` rebuilds only when the image does not exist. An existing `localhost/monochromatic/music-player` image from before this change is reused without those tools, causing the newly changed fallback to fail before launching the application.
     
@@ -1171,19 +1003,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   35e9853f824a (no code files):
   `feat(mise): shadow reviews see the changed code beside the diff`
 - Date:
-  2026-10-29T14:55:17.077Z
-  Subject:
+  2026-10-29T14:55:17.077Z Subject:
   b6f605101b13 `fix(*): lock fixture and two paused packages take scratch from scratchRoot; corpus-source joins the tmpdir exceptions (Refs #1810)`
   Input size:
-  `4 code files, 99 diff lines`
-  Reviewer route:
+  `4 code files, 99 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  98.3 s
-  Named superlinear cost:
+  98.3 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `systemTmpdirComparisonOverride` (module-level configuration): **major**, `LN7`. Adding `corpus-source.unit.test.ts` disables `no-system-tmpdir` for that entire file, loosening lint enforcement without prior approval shown in the supplied material. The explanatory comment provides a rationale, not the required approval.
     
@@ -1194,18 +1022,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   495f4e12a4fe (no code files):
   `docs(handover): record the excerpt runner and the resolution guard`
 - Date:
-  2026-10-29T14:57:21.564Z
-  Subject:
+  2026-10-29T14:57:21.564Z Subject:
   5c30c5eb8040 `feat(oxlint-plugin/no-restricted-syntax): no-system-tmpdir also reports a tmpdir destructured from await import('node:os') (Refs #1810)`
   Input size:
-  `3 code files, 75 diff lines`
-  Reviewer route:
+  `3 code files, 75 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  131.9 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  131.9 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `VariableDeclarator` | **major** | No specific tag: The new visitor skips string-literal and computed keys, so destructuring `'tmpdir': scratchDir` or `['tmpdir']: scratchDir` from an awaited `node:os` import bypasses the restriction. These access the same export as the identifier-key form that is reported.
     
@@ -1220,18 +1044,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   d4c45847eefb (no code files):
   `docs(troubleshooting): record the osslsigncode 2.14 verification on the CachyOS signing image`
 - Date:
-  2026-10-29T14:58:08.348Z
-  Subject:
-  b3c6836984fa `fix(test-harness-core-expect): refuse a base timing below the readable floor`
-  Input size:
-  `2 code files, 82 diff lines`
-  Reviewer route:
+  2026-10-29T14:58:08.348Z Subject:
+  b3c6836984fa `fix(test-harness-core-expect): refuse a base timing below the readable floor` Input size:
+  `2 code files, 82 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  166.5 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  166.5 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `fn` (test `rejects a base timing below the readable floor instead of flooring it`) — **minor**, `QNB`: With `repeats: 1`, the assertion depends on a single real-time measurement of a no-op being below `0.01 ms`, without establishing measurement spread. A scheduling interruption or coarse clock can put that sample at or above the floor, failing the test despite correct rejection logic.
     
@@ -1239,18 +1058,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T14:59:11.937Z
-  Subject:
+  2026-10-29T14:59:11.937Z Subject:
   91946922e07a `fix(ide/app): disposable inspection projects live below the agent scratch root, not the system temporary directory (Refs #1810)`
   Input size:
-  `3 code files, 125 diff lines`
-  Reviewer route:
+  `3 code files, 125 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  128.3 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  128.3 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `inspect:listview-algorithm`, `inspect:layout-constraints`, `inspect:search-accessibility`, and `inspect:native` task bodies: **major**, `ATH`. The migrated `mkdtempSync` calls assume `${HOME}/temp/agent` already exists, but none initializes that parent directory. On a clean home without that directory, each call throws `ENOENT` instead of running the inspection.
     
@@ -1267,18 +1082,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   8fab09587e64 (no code files):
   `docs(troubleshooting): drop a date for the earlier osslsigncode verification that the record does not give`
 - Date:
-  2026-10-29T15:07:08.502Z
-  Subject:
-  c42e90ea0240 `fix(file-enforcer-core): keep CR-separated rows, normalize both version columns`
-  Input size:
-  `2 code files, 149 diff lines`
-  Reviewer route:
+  2026-10-29T15:07:08.502Z Subject:
+  c42e90ea0240 `fix(file-enforcer-core): keep CR-separated rows, normalize both version columns` Input size:
+  `2 code files, 149 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  179.5 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  179.5 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `splitRows` · **minor** · **LOG**: The new production helper records neither entry nor its row-boundary decisions. This leaves the added parsing path without the entry-point and branch logging required by the standard.
     
@@ -1299,18 +1109,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   4170543db25f (no code files):
   `fix(test-fixture/file-enforcer-perf): perf:teardown removes the fixture directory scratchRoot uses (Refs #1810)`
 - Date:
-  2026-10-29T15:07:47.089Z
-  Subject:
-  c42e90ea0240 `fix(file-enforcer-core): keep CR-separated rows, normalize both version columns`
-  Input size:
-  `2 code files, 149 diff lines`
-  Reviewer route:
+  2026-10-29T15:07:47.089Z Subject:
+  c42e90ea0240 `fix(file-enforcer-core): keep CR-separated rows, normalize both version columns` Input size:
+  `2 code files, 149 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  217.7 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  217.7 s Named superlinear cost:
+  no Findings kept:
     `````text
     - **`parseCargoBinstallList` tests: minor, `TCV`.** Both added cargo tests use single-row, `v`-prefixed inputs. The added suite does not exercise this parser’s changed CR/Unicode row splitting or the ordinary, unprefixed `binstallVer` path through `withoutVersionPrefix`.
     
@@ -1327,19 +1132,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   438e76d488b7 (no code files):
   `docs(planning): record the standalone-but-embeddable decision for the Rust file-enforcer and the points the request settles`
 - Date:
-  2026-10-29T15:08:36.696Z
-  Subject:
+  2026-10-29T15:08:36.696Z Subject:
   be0fed7618ea `fix(test-fixture/file-enforcer-perf): the raw IO benchmark writes under scratchRoot, not /tmp (Refs #1810)`
   Input size:
-  `1 code files, 23 diff lines`
-  Reviewer route:
+  `1 code files, 23 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  93.6 s
-  Named superlinear cost:
+  93.6 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     No findings established in the supplied changes to `runIoBenchmark`.
     
@@ -1362,18 +1163,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   766bcde08435 (no code files):
   `docs(handover): record the final state of the first pass over issue 1810 (Refs #1810)`
 - Date:
-  2026-10-29T15:13:53.934Z
-  Subject:
-  86bf2c19fe97 `style(oxlint-plugin/no-restricted-syntax): no-system-tmpdir lints clean (Refs #1810)`
-  Input size:
-  `1 code files, 113 diff lines`
-  Reviewer route:
+  2026-10-29T15:13:53.934Z Subject:
+  86bf2c19fe97 `style(oxlint-plugin/no-restricted-syntax): no-system-tmpdir lints clean (Refs #1810)` Input size:
+  `1 code files, 113 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  49.4 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  49.4 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the supplied changes to `ImportDeclaration`, `VariableDeclarator`, or `CallExpression`.
     
@@ -1450,36 +1246,28 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   916e59aad4e6 (no code files):
   `docs(handover): LFS branch complete, two flaky tests on the combined tree, three agents running`
 - Date:
-  2026-10-29T15:39:42.884Z
-  Subject:
+  2026-10-29T15:39:42.884Z Subject:
   d5118824049d `refactor(upstream-fork-p-memoize): suppress the equivalent accessor-descriptor value check mutant in findMethod`
   Input size:
-  `1 code files, 13 diff lines`
-  Reviewer route:
+  `1 code files, 13 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  77.3 s
-  Named superlinear cost:
+  77.3 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     No findings in `findMethod` or `isObjectLike` for the supplied diff and excerpt. No new correctness, complexity, or applicable standards violations identified; aggregate lookup cost across callers cannot be assessed because call sites are not provided.
     `````
 
 - Date:
-  2026-10-29T15:39:54.921Z
-  Subject:
+  2026-10-29T15:39:54.921Z Subject:
   6fb171e256fa `test(upstream-fork-p-memoize): select the shared-generation registry, clear thenable, and decorator receiver cases by file stem`
   Input size:
-  `3 code files, 400 diff lines`
-  Reviewer route:
+  `3 code files, 400 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  108.0 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  108.0 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `createScriptedThenable` (`p-memoize-clear.unit.test.ts`): **minor**, `LN3`. The added `unicorn/no-thenable` suppression has an inline rationale, but the change supplies no accompanying `.md` justification citing the linter source and linted value and establishing why configuration or an allow-list cannot satisfy the requirement.
     
@@ -1500,18 +1288,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   2ca214f838ef (no code files):
   `docs(planning): record mpm outdated for npm and PyPI lookups and retract the drops-versions con`
 - Date:
-  2026-10-29T15:46:54.052Z
-  Subject:
+  2026-10-29T15:46:54.052Z Subject:
   21e72de5c063 `feat(music-player-desktop-app): build run-quick and run-debug in the container with cargo-zigbuild for glibc 2.39, as run does`
   Input size:
-  `1 code files, 63 diff lines`
-  Reviewer route:
+  `1 code files, 63 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  105.9 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  105.9 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `run-quick` (`containerCargo` call), **nit**, `LFF`: The new environment overrides use Podman’s short-form `-e` option twice, although `--env` is available. This violates the long-form CLI option requirement in both `mise.toml` and its mirrored `task.ts` command.
     
@@ -1531,18 +1315,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   71944b7c4fb3 (no code files):
   `docs(troubleshooting): link third-party citations to verified permalinks and state the poster's risk before any filing`
 - Date:
-  2026-10-29T15:55:38.109Z
-  Subject:
-  ee637f1b3b78 `feat(*): a Claude Code Stop hook shadow-records size dismissals in thinking`
-  Input size:
-  `12 code files, 2480 diff lines, capped at 2000`
-  Reviewer route:
+  2026-10-29T15:55:38.109Z Subject:
+  ee637f1b3b78 `feat(*): a Claude Code Stop hook shadow-records size dismissals in thinking` Input size:
+  `12 code files, 2480 diff lines, capped at 2000` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  196.5 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  196.5 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `thinkingDismissalHandler` → `appendShadowRecord` → `readRecordedKeys`: **major**, `RG2`. Every stop reads, splits, and filters the entire growing shadow log before selecting its last 512 lines. Across stops, this repeatedly traverses prior records and produces quadratic cumulative work; the final slice does not bound reading cost.
     
@@ -1587,18 +1366,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   ba5582e60c7e (no code files):
   `docs(troubleshooting): record that run-quick and run-debug also build with cargo-zigbuild for glibc 2.39`
 - Date:
-  2026-10-29T16:04:32.169Z
-  Subject:
-  a1649fa56f6c `fix(*): the thinking-dismissal hook records at PreToolUse, not Stop`
-  Input size:
-  `4 code files, 316 diff lines`
-  Reviewer route:
+  2026-10-29T16:04:32.169Z Subject:
+  a1649fa56f6c `fix(*): the thinking-dismissal hook records at PreToolUse, not Stop` Input size:
+  `4 code files, 316 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  153.5 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  153.5 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `thinkingDismissalHandler` → `appendShadowRecord` → `readRecordedKeys` (major, **RG2**): Every tool call reads and splits the entire accumulated `shadow.jsonl` before selecting its last 512 lines. Because every invocation appends another line even with zero hits, N tool calls produce Θ(N²) cumulative log processing for fixed-size records, with memory usage proportional to the full log rather than the deduplication window.
     
@@ -1622,35 +1396,27 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   a2846b9ef6ae (no code files):
   `docs(research): keep the astra outside review of the Rust file-enforcer plan`
 - Date:
-  2026-10-29T16:09:17.160Z
-  Subject:
+  2026-10-29T16:09:17.160Z Subject:
   f8dd9b3f0749 `test(upstream-fork-p-map): cover the InvalidKeyedInputError message for null and other inputs and its name`
   Input size:
-  `1 code files, 57 diff lines`
-  Reviewer route:
+  `1 code files, 57 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  31.7 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  31.7 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the added `InvalidKeyedInputError` test callbacks. The supplied changes show no evident correctness, complexity, or applicable `AGENTS.md` violations.
     `````
 
 - Date:
-  2026-10-29T16:09:53.406Z
-  Subject:
+  2026-10-29T16:09:53.406Z Subject:
   d89c8ce63a91 `test(upstream-fork-p-map): pin the pMapStop symbol description and its difference from pMapSkip in a suite the sentinel file selects`
   Input size:
-  `1 code files, 44 diff lines`
-  Reviewer route:
+  `1 code files, 44 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  45.7 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  45.7 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `<module>` (`p-map-stop.unit.test.ts`): **nit**, **TD2**. The opening `/** ... @module */` block is file-level documentation before imports, not documentation immediately preceding a declaration. TD2 restricts TSDoc blocks to declarations.
     
@@ -1666,19 +1432,15 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   79043ebcccb8 (no code files):
   `docs(planning): record which outside review findings the repository confirms`
 - Date:
-  2026-10-29T16:10:26.116Z
-  Subject:
+  2026-10-29T16:10:26.116Z Subject:
   3245bea5756b `test(upstream-fork-p-map): check that the streaming map yields in input order when preserveOrder is omitted`
   Input size:
-  `1 code files, 58 diff lines`
-  Reviewer route:
+  `1 code files, 58 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  70.5 s
-  Named superlinear cost:
+  70.5 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     No findings in the added test’s `fn` or its `gated` mapper.
     
@@ -1686,18 +1448,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T16:11:05.791Z
-  Subject:
-  8fe47e652253 `feat(*): the thinking-dismissal hook observes at three hook events`
-  Input size:
-  `4 code files, 576 diff lines`
-  Reviewer route:
+  2026-10-29T16:11:05.791Z Subject:
+  8fe47e652253 `feat(*): the thinking-dismissal hook observes at three hook events` Input size:
+  `4 code files, 576 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  171.7 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  171.7 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `thinkingDismissalHandler` → `appendShadowRecord` → `readRecordedKeys`: **major**, `RG2`. Every event reads, splits, and filters the entire append-only shadow log before selecting its last 512 lines. Because every invocation also appends a record, processing n fixed-size events incurs Θ(n²) cumulative log-scanning work; the bounded transcript tail does not bound this helper’s cost.
     
@@ -1709,36 +1466,28 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T16:11:34.063Z
-  Subject:
+  2026-10-29T16:11:34.063Z Subject:
   15e29d6f63fc `refactor(upstream-fork-p-map): suppress the conditional mutant of the keyed options spread, which resolves to the same defaults`
   Input size:
-  `1 code files, 13 diff lines`
-  Reviewer route:
+  `1 code files, 13 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  101.1 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  101.1 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in `mapKeyed` for the supplied diff. The mutation-testing directive introduces no runtime or complexity changes, and no applicable `AGENTS.md` violation is demonstrated.
     `````
 
 - Date:
-  2026-10-29T16:12:39.083Z
-  Subject:
+  2026-10-29T16:12:39.083Z Subject:
   d47af933c651 `test(upstream-fork-p-map): pull a done source once and fail on a nullish answer, in a suite the iterator file selects; refactor(upstream-fork-p-map): suppress the puller mutants that change no observable behavior, with the proofs`
   Input size:
-  `2 code files, 279 diff lines`
-  Reviewer route:
+  `2 code files, 279 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  180.5 s
-  Named superlinear cost:
+  180.5 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - **`isThenable`, `pullNext` | major:** The new mutation suppressions incorrectly treat bypassing `latchWhenSettled` as unobservable. An asynchronous iterator result whose `done` getter returns false on its first read and true on its second distinguishes these paths: the latch consumes the first read, while bypassing it lets the consumer see false and process an item instead of stopping.
     
@@ -1755,18 +1504,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   7f5d73ab4549 (no code files):
   `docs(research): keep the kimi outside review; planning records its additional findings`
 - Date:
-  2026-10-29T16:14:59.471Z
-  Subject:
+  2026-10-29T16:14:59.471Z Subject:
   0f1b7e349ee3 `test(upstream-fork-p-map): cover the streaming map's mapper slots, queue bookkeeping, shutdown gates and source protocol; refactor(upstream-fork-p-map): suppress the streaming map mutants that change no observable behavior, with the proofs`
   Input size:
-  `5 code files, 984 diff lines`
-  Reviewer route:
+  `5 code files, 984 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  217.0 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  217.0 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `fillWhenSettled` (`p-map-iterable.ts:398`) — **major**, `RG2`: The newly annotated loop scans all of `unfilledIndexes` for each `done` outcome. With permitted unbounded concurrency and outstanding pulls reporting `done` in descending index order, lower-index entries survive repeated scans, producing quadratic total work; this cost exists in the implementation being annotated, rather than being introduced by the comment.
     
@@ -1782,18 +1527,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T16:15:26.192Z
-  Subject:
+  2026-10-29T16:15:26.192Z Subject:
   f38fcf5656dd `refactor(upstream-fork-p-map): suppress the concurrent map mutants that change no observable behavior, with the proofs`
   Input size:
-  `1 code files, 100 diff lines`
-  Reviewer route:
+  `1 code files, 100 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  297.5 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  297.5 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `executeRun` (nit, `LN6`): The new `mutation-test-disable-next-line array` directive sits between the `result` TSDoc and its declaration. The standard explicitly prohibits placing a `disable-next-line` directive between documentation and a documented declaration.
     
@@ -1807,19 +1548,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   1922238a7348 (no code files):
   `docs(handover): record the DSH-side thinking-dismissal plugin`
 - Date:
-  2026-10-29T16:21:58.679Z
-  Subject:
-  08268f8f1b6b `feat(dsh-plugin): the thinking-dismissal shadow covers DeepSeek Harness sessions`
-  Input size:
-  `2 code files, 318 diff lines`
-  Reviewer route:
+  2026-10-29T16:21:58.679Z Subject:
+  08268f8f1b6b `feat(dsh-plugin): the thinking-dismissal shadow covers DeepSeek Harness sessions` Input size:
+  `2 code files, 318 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  82.2 s
-  Named superlinear cost:
+  82.2 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - **`apply` | major | TCV, PKG**: The added test suite covers detection and projection folding but never calls the exported plugin initializer. Registration and recording at `tools/pre-execute`, `tools/result`, and `agent/turn-stopping`, which are the package’s advertised public behavior, remain untested in this suite.
     
@@ -1851,18 +1587,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   ac3aac75ff47 (no code files):
   `chore(git-policy/cli): release 0.4.0: merge beside staged changes, wait notices, native Git LFS upload, hooks off for real Git, scratch off /tmp`
 - Date:
-  2026-10-29T16:42:45.444Z
-  Subject:
+  2026-10-29T16:42:45.444Z Subject:
   b6f224be402a `refactor(upstream-fork-p-memoize): read the method descriptor's value directly so no suppression is needed in findMethod`
   Input size:
-  `1 code files, 19 diff lines`
-  Reviewer route:
+  `1 code files, 19 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  51.9 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  51.9 s Named superlinear cost:
+  no Findings kept:
     `````text
     `findMethod`: No findings. Removing the conditional preserves descriptor lookup behavior and introduces no additional traversal or helper calls. No correctness, complexity, or `AGENTS.md` violations identified in the changed code.
     `````
@@ -1874,18 +1606,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   e13ce53c22db (no code files):
   `docs(troubleshooting-doc): iterate to a recommendation and test each copy of a proposed edit against its own release line`
 - Date:
-  2026-10-29T16:47:10.070Z
-  Subject:
-  af7dc97f2544 `fix(*): the dismissal detector measures overall dismissals, in both transcript dialects`
-  Input size:
-  `5 code files, 482 diff lines`
-  Reviewer route:
+  2026-10-29T16:47:10.070Z Subject:
+  af7dc97f2544 `fix(*): the dismissal detector measures overall dismissals, in both transcript dialects` Input size:
+  `5 code files, 482 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  156.3 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  156.3 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `thinkingDismissalHandler` (major; `RG2`): Every event calls `appendShadowRecord`, whose `readRecordedKeys` helper reads and splits the entire growing shadow log before selecting its last 512 rows. Across N constant-size events this produces Θ(N²) cumulative work; the transcript tail limit does not bound this cross-call cost.
     
@@ -1901,19 +1628,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T16:47:28.656Z
-  Subject:
-  a388cd059f74 `fix(dsh-plugin): the fold measures overall dismissals, reasoning and text alike`
-  Input size:
-  `2 code files, 40 diff lines`
-  Reviewer route:
+  2026-10-29T16:47:28.656Z Subject:
+  a388cd059f74 `fix(dsh-plugin): the fold measures overall dismissals, reasoning and text alike` Input size:
+  `2 code files, 40 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  83.7 s
-  Named superlinear cost:
+  83.7 s Named superlinear cost:
   partial (cost gestured as unverified,
-  not named)
-  Findings kept:
+  not named) Findings kept:
     `````text
     - `thinkingDismissalProjection.apply` (unit test) — **minor**, **TCV**: The renamed test still obtains its only hit from a `reasoning` block; the ordinary `text` block contains only `"Done."`. An implementation that counts ordinary text blocks but never detects dismissals in them would pass, leaving assistant-prose detection without a positive regression test.
     
@@ -1923,18 +1645,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T16:47:44.613Z
-  Subject:
+  2026-10-29T16:47:44.613Z Subject:
   e179a0d72b04 `refactor(upstream-fork-p-memoize): drop the identical-prototype guard whose suppression also hid a killable mutant; narrow the name-descriptor suppression reason`
   Input size:
-  `1 code files, 27 diff lines`
-  Reviewer route:
+  `1 code files, 27 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  133.4 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  133.4 s Named superlinear cost:
+  no Findings kept:
     `````text
     - `changePrototype` (major; no directly applicable tag): Removing the equality guard changes behavior for proxy targets, including callable proxies: `Reflect.setPrototypeOf` invokes their `setPrototypeOf` trap even when the requested prototype is already current. A throwing trap now makes a previously successful call fail, contradicting the new comment’s universal no-op claim.
     
@@ -1960,18 +1678,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   5448e0d16faa (no code files):
   `docs(handover): record the four-runtime coverage and the overall-dismissals correction`
 - Date:
-  2026-10-29T16:54:23.113Z
-  Subject:
-  47c152f71a39 `chore(toolchain): adopt monochromatic-git-policy-cli 0.4.0 as toolchain:update resolves it`
-  Input size:
-  `2 code files, 176 diff lines`
-  Reviewer route:
+  2026-10-29T16:54:23.113Z Subject:
+  47c152f71a39 `chore(toolchain): adopt monochromatic-git-policy-cli 0.4.0 as toolchain:update resolves it` Input size:
+  `2 code files, 176 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  21.0 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  21.0 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the supplied diff or changed-code excerpts.
     
@@ -1988,18 +1701,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   25563262f485 (no code files):
   `docs(handover): 0.4.0 released, adopted in production and verified live, mutation wave 1 invalid`
 - Date:
-  2026-10-29T16:57:19.769Z
-  Subject:
-  efa90b57bd63 `feat(pi-plugin): the thinking-dismissal shadow covers pi sessions`
-  Input size:
-  `4 code files, 1050 diff lines`
-  Reviewer route:
+  2026-10-29T16:57:19.769Z Subject:
+  efa90b57bd63 `feat(pi-plugin): the thinking-dismissal shadow covers pi sessions` Input size:
+  `4 code files, 1050 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  204.2 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  204.2 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `foldMessage`: **major**, RG2. Each matching message copies all previous session hits, producing Θ(M²) work for M one-hit messages. Spreading `findSizeDismissal(unit)` into `push` also expands unbounded hits into call arguments, risking an argument-limit failure.
     
@@ -2030,35 +1738,27 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   475a384d852b (no code files):
   `docs(troubleshooting): record the pnpm no-bail pull request state on the day it was opened`
 - Date:
-  2026-10-29T17:01:25.727Z
-  Subject:
+  2026-10-29T17:01:25.727Z Subject:
   25603427ffd0 `test(upstream-fork-p-memoize): pin the CACHE_DISABLED description, exported for built-artifact tests, and drop its suppression`
   Input size:
-  `3 code files, 54 diff lines`
-  Reviewer route:
+  `3 code files, 54 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  35.4 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  35.4 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the supplied changes regarding correctness, standards compliance, or test coverage. No unbounded-input traversal or cross-call complexity concerns identified.
     `````
 
 - Date:
-  2026-10-29T17:01:41.348Z
-  Subject:
+  2026-10-29T17:01:41.348Z Subject:
   84c602b6a7d2 `test(upstream-fork-p-map): check that the abort listener is removed when the run settles and that a stop drops an earlier element still being read; refactor(upstream-fork-p-map): narrow the mutation suppressions of the concurrent and streaming maps to the families that have an equivalent mutant`
   Input size:
-  `4 code files, 260 diff lines`
-  Reviewer route:
+  `4 code files, 260 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  324.7 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  324.7 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `fillWhenSettled` (`package/upstream-fork/p-map/src/p-map-iterable.ts:397`), **major**, `RG2`: The pre-existing `done` branch scans every remaining `unfilledIndexes` entry while retaining earlier pending positions. When concurrency and backpressure scale with input, successive `done` outcomes settling from highest to lowest position repeatedly scan those retained entries, producing quadratic work rather than the required linear bound.
     
@@ -2069,18 +1769,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   f925613e65c3 (no code files):
   `docs(handover): note the cost-dismissal rename beside the original names`
 - Date:
-  2026-10-29T17:01:55.690Z
-  Subject:
+  2026-10-29T17:01:55.690Z Subject:
   c9365744bb7e `refactor(upstream-fork-p-memoize): coerce the toString descriptor flags with Boolean instead of suppressing their unreachable fallbacks; state the verified proof for ignoreNonConfigurable`
   Input size:
-  `2 code files, 34 diff lines`
-  Reviewer route:
+  `2 code files, 34 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  52.2 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  52.2 s Named superlinear cost:
+  no Findings kept:
     `````text
     No findings in the reviewed changes to `changeToString` or `pMemoize`, including descriptor behavior and the revised mutation-suppression rationale.
     
@@ -2090,18 +1786,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   b625d70ad521 (no code files):
   `docs(troubleshooting-doc): do not invent requirements; drop the invented human re-run gate from the workspace-link draft`
 - Date:
-  2026-10-29T17:05:00.249Z
-  Subject:
-  094f868e2b9b `refactor(*): the thinking-dismissal family becomes cost-dismissal`
-  Input size:
-  `25 code files, 3067 diff lines, capped at 2000`
-  Reviewer route:
+  2026-10-29T17:05:00.249Z Subject:
+  094f868e2b9b `refactor(*): the thinking-dismissal family becomes cost-dismissal` Input size:
+  `25 code files, 3067 diff lines, capped at 2000` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  254.0 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  254.0 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `readRecordedKeys` / `appendShadowRecord`: **major**, RG2. Every hook reads, splits, and filters the entire append-only shadow log before selecting its last 512 lines. Because every hook also appends a record, even with no fresh hits, H constant-sized observations incur Θ(H²) cumulative read/scan work.
     
@@ -2163,18 +1854,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   cd323e2488fe (no code files):
   `docs(research,planning): keep the second astra review and record the second-round fixes with one clear answer`
 - Date:
-  2026-10-29T17:43:59.272Z
-  Subject:
+  2026-10-29T17:43:59.272Z Subject:
   8667f7ac7cef `feat(mutation-test-cli): let a suppression directive name the exact replacement it hides per family, with quoted JSON string replacements for text the bare form cannot hold`
   Input size:
-  `3 code files, 1268 diff lines`
-  Reviewer route:
+  `3 code files, 1268 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  153.0 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  153.0 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `parseDirectiveTail` (major, RG2): Its per-entry calls to `skipSpaces`, `readFamilyName`, and `readBareReplacement` repeatedly split the entire directive tail and search from index zero. Parsing k entries in an n-character tail therefore costs O(kn), becoming quadratic for repeated fixed-size entries despite the advancing cursor.
     
@@ -2190,18 +1877,13 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T17:45:00.857Z
-  Subject:
-  e0a89e56e15f `docs(troubleshooting-doc): add the filing-watch poller and the instruction to use it`
-  Input size:
-  `1 code files, 135 diff lines`
-  Reviewer route:
+  2026-10-29T17:45:00.857Z Subject:
+  e0a89e56e15f `docs(troubleshooting-doc): add the filing-watch poller and the instruction to use it` Input size:
+  `1 code files, 135 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  156.7 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  156.7 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - **`readComments` / module polling loop: major, RG2.** Every poll fetches, parses, and filters the entire comment history again. With one non-triggering comment arriving per poll, cumulative work is proportional to `1 + 2 + … + n`, making processing quadratic across helper calls.
     
@@ -2219,18 +1901,14 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
     `````
 
 - Date:
-  2026-10-29T17:46:18.513Z
-  Subject:
+  2026-10-29T17:46:18.513Z Subject:
   c46c066470cf `refactor(upstream-fork-p-map): narrow the mutation suppressions that covered a killed sibling to the one replacement each proof names`
   Input size:
-  `4 code files, 157 diff lines`
-  Reviewer route:
+  `4 code files, 157 diff lines` Reviewer route:
   `openai/gpt-6.1-sol via pi --print --no-session --no-tools --no-skills --no-themes --no-context-files`
   Wall-clock cost:
-  172.7 s
-  Named superlinear cost:
-  yes
-  Findings kept:
+  172.7 s Named superlinear cost:
+  yes Findings kept:
     `````text
     - `fillWhenSettled` (`package/upstream-fork/p-map/src/p-map-iterable.ts:395`): **major**, `RG2`. In unordered mode with input-sized concurrency/backpressure, already-started pulls reporting `done` in descending position make successive calls scan the remaining lower `unfilledIndexes` without removing them. A batch of n such completions therefore performs Θ(n²) total work across calls, violating the required linear bound; this existing issue remains in the candidate code.
     
@@ -2507,69 +2185,45 @@ in `doc/handover/superlinear-cost-dismissal-gate.md`.
   c8b7e0936d34 (no code files):
   `docs(audit): carry the shadow log's hook entries`
 - Date:
-  2026-10-30T12:08:32.573Z
-  Subject:
-  b4312291caa8 `feat(file-enforcer-core): resolve aws from aws/aws-cli tags in toolchain:update`
-  Input size:
-  `5 code files, 554 diff lines, luna input 23369 chars`
-  Reviewer route:
-  `openai/gpt-6-luna-decisions via the Decisions API`
-  Wall-clock cost:
-  0.3 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  2026-10-30T12:08:32.573Z Subject:
+  b4312291caa8 `feat(file-enforcer-core): resolve aws from aws/aws-cli tags in toolchain:update` Input size:
+  `5 code files, 554 diff lines, luna input 23369 chars` Reviewer route:
+  `openai/gpt-6-luna-decisions via the Decisions API` Wall-clock cost:
+  0.3 s Named superlinear cost:
+  no Findings kept:
     `````text
     cost_verdict: no (yes 0.43 partial 0.02 no 0.55)
     `````
 
 - Date:
-  2026-10-30T12:09:46.238Z
-  Subject:
-  b9ea9c5d59fd `fix(file-enforcer-core): export resolveAws from the package entry`
-  Input size:
-  `1 code files, 13 diff lines, luna input 1616 chars`
-  Reviewer route:
-  `openai/gpt-6-luna-decisions via the Decisions API`
-  Wall-clock cost:
-  0.5 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  2026-10-30T12:09:46.238Z Subject:
+  b9ea9c5d59fd `fix(file-enforcer-core): export resolveAws from the package entry` Input size:
+  `1 code files, 13 diff lines, luna input 1616 chars` Reviewer route:
+  `openai/gpt-6-luna-decisions via the Decisions API` Wall-clock cost:
+  0.5 s Named superlinear cost:
+  no Findings kept:
     `````text
     cost_verdict: no (yes 0.01 partial 0.02 no 0.97)
     `````
 
 - Date:
-  2026-10-30T12:11:34.710Z
-  Subject:
-  91cf4c36b103 `refactor(file-enforcer-core): clear lint findings in the aws resolver`
-  Input size:
-  `1 code files, 267 diff lines, luna input 14282 chars`
-  Reviewer route:
-  `openai/gpt-6-luna-decisions via the Decisions API`
-  Wall-clock cost:
-  0.4 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  2026-10-30T12:11:34.710Z Subject:
+  91cf4c36b103 `refactor(file-enforcer-core): clear lint findings in the aws resolver` Input size:
+  `1 code files, 267 diff lines, luna input 14282 chars` Reviewer route:
+  `openai/gpt-6-luna-decisions via the Decisions API` Wall-clock cost:
+  0.4 s Named superlinear cost:
+  no Findings kept:
     `````text
     cost_verdict: no (yes 0.03 partial 0.02 no 0.95)
     `````
 
 - Date:
-  2026-10-30T12:20:17.443Z
-  Subject:
-  3404ae080798 `fix(file-enforcer-core): drop the commit hash and date from the stable rust version`
-  Input size:
-  `2 code files, 39 diff lines, luna input 6165 chars`
-  Reviewer route:
-  `openai/gpt-6-luna-decisions via the Decisions API`
-  Wall-clock cost:
-  1.4 s
-  Named superlinear cost:
-  no
-  Findings kept:
+  2026-10-30T12:20:17.443Z Subject:
+  3404ae080798 `fix(file-enforcer-core): drop the commit hash and date from the stable rust version` Input size:
+  `2 code files, 39 diff lines, luna input 6165 chars` Reviewer route:
+  `openai/gpt-6-luna-decisions via the Decisions API` Wall-clock cost:
+  1.4 s Named superlinear cost:
+  no Findings kept:
     `````text
     cost_verdict: no (yes 0.01 partial 0.01 no 0.98)
     `````

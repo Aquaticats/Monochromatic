@@ -11,12 +11,17 @@
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import type { ExecResult, } from '../../exec.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
+import type { RunOutcome, } from '../types.ts';
 import { getMvmServerByName, } from './api-resources.ts';
 import { validateHetznerName, } from './config.ts';
+import { hetznerDestroy, } from './destroy-and-list.ts';
 import {
   hetznerClone,
   hetznerCreate,
-  hetznerDestroy,
 } from './lifecycle.ts';
 import {
   scpPull,
@@ -66,29 +71,35 @@ async function resolveIp(name: string,): Promise<string> {
 /**
  Runs a command inside a Hetzner VM over SSH.
  
- @param command - command to run in the remote login shell
- 
  @param name - VM name without the mvm- prefix
+
+ @param standardInput - `end` to give the command an input already at its end,
+ or `forward` to hand it this process's own standard input
+
+ @param words - words the caller gave, which become the line the remote shell reads
  
  @returns captured stdout, stderr, and exit code
  
  @example
  ```ts
- const result = await hetznerExec({ command: 'uname -a', name: 'dev-01' });
+ const result = await hetznerExec({ name: 'dev-01', words: ['uname -a'] });
  ```
  */
 export async function hetznerExec(
   {
-    command,
     name,
+    standardInput,
+    words,
   }: {
-    readonly command: string;
     readonly name: string;
+    readonly standardInput?: 'end' | 'forward';
+    readonly words: readonly string[];
   },
 ): Promise<ExecResult> {
   return sshExec({
-    command,
     ip: await resolveIp(name,),
+    ...(standardInput === undefined ? {} : { standardInput, }),
+    words,
   },);
 }
 
@@ -172,34 +183,63 @@ export async function hetznerPull(
 /**
  Creates an ephemeral Hetzner VM, runs a command, then destroys it.
  
- @param command - command to run in the remote login shell
- 
  @param from - source VM to clone from (fresh VM when omitted)
+ 
+ @param memoryGiB - least memory the fresh machine may have, in gibibytes; a
+ clone keeps the source's size, so a floor beside `from` is refused
+ 
+ @param vcpus - fewest virtual CPUs the fresh machine may have; a clone keeps
+ the source's size, so a floor beside `from` is refused
+ 
+ @param network - whether the guest gets a network device; a Hetzner server is an
+ instance the provider starts with a network interface, so `none` is refused here
+
+ @param words - words the caller gave, which become the line the remote shell reads
  
  @returns captured stdout, stderr, and exit code
  
+ @throws Error when a floor is asked beside a source machine to clone, or when a
+ guest with no network device is asked for, which a Hetzner server cannot be
+ 
  @example
  ```ts
- const result = await hetznerRun({ command: 'uname -a' });
+ const result = await hetznerRun({ words: ['uname -a'] });
+ const sized = await hetznerRun({ words: ['nproc'], memoryGiB: 4, vcpus: 2 });
  ```
  */
 export function hetznerRun(
   {
-    command,
     from,
+    memoryGiB,
+    network,
+    vcpus,
+    words,
   }: {
-    readonly command: string;
     readonly from?: string;
+    readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
+    readonly vcpus?: number;
+    readonly words: readonly string[];
   },
-): Promise<ExecResult> {
+): Promise<RunOutcome> {
+  // Refused before an ephemeral machine is made, so a call that cannot be honoured
+  // starts nothing that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'hetzner',
+    ...(network === undefined ? {} : { network, }),
+  },);
   return ephemeralRun({
-    command,
     ...(from !== undefined ? { from, } : {}),
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...(network === undefined ? {} : { network, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
+    words,
     ops: {
       clone: hetznerClone,
       create: hetznerCreate,
       destroy: hetznerDestroy,
       exec: hetznerExec,
+      kind: 'hetzner',
     },
   },);
 }

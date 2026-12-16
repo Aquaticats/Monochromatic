@@ -3,8 +3,7 @@
 /// What:
 ///      A grouped `use` of the private portal handle,
 ///  its value and outcome types,
-///  and
-///           the wire response.
+///  and the wire response.
 ///  The braces avoid repeating the common `crate::` prefix
 ///           (`crate` is this package's own root).
 /// Why:
@@ -16,7 +15,11 @@
 /// import { type Response } from "./protocol";
 /// ```
 use crate::{
-    appearance_portal::{AppearancePortal, ColorSchemePreference, SwitchOutcome},
+    appearance_portal::{
+        AppearancePortal,
+        ColorSchemePreference,
+        SwitchOutcome,
+    },
     protocol::Response,
 };
 
@@ -24,21 +27,16 @@ use crate::{
 ///  or explain why no private portal exists.
 ///
 /// What:
-///      `pub fn switch(portal: Option<&AppearancePortal>, preference:
-///           ColorSchemePreference) -> Response`.
-///  `Option<&AppearancePortal>` is either a
-///           borrowed portal handle or nothing;
+///      `pub fn switch(portal: Option<&AppearancePortal>, preference: ColorSchemePreference) -> Response`.
+///  `Option<&AppearancePortal>` is either a borrowed portal handle or nothing;
 ///  Rust has no `null`.
-///  Taking the handle as a
-///           parameter,
+///  Taking the handle as a parameter,
 ///  instead of the whole compositor,
 ///  lets tests call this without a display.
 /// Why:
 ///       A session started without `--color-scheme` has no private bus.
-///  The only other
-///           bus this process could reach is the host session bus,
-///  so the request is refused
-///           rather than redirected there.
+///  The only other bus this process could reach is the host session bus,
+///  so the request is refused rather than redirected there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,7 +49,10 @@ use crate::{
 /// switchColorScheme(portal, "light"); // => { ok: true, data: "unchanged" }
 /// switchColorScheme(undefined, "light"); // => { ok: false, error: "color-scheme needs ..." }
 /// ```
-pub fn switch(portal: Option<&AppearancePortal>, preference: ColorSchemePreference) -> Response {
+pub fn switch(
+    portal: Option<&AppearancePortal>,
+    preference: ColorSchemePreference,
+) -> Response {
     // What:     `let Some(active) = portal else { ... }` binds the present handle, or runs the
     //           `else` block, which must leave the function. `Response::Err(...)` builds the
     //           failure response; `.to_string()` copies the literal into an owned `String`.

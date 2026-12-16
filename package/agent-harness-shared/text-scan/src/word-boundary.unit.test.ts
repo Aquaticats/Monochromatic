@@ -7,7 +7,7 @@ import {
   containsAnyOfWordBounded,
   containsWordBoundedPhrase,
   PHRASE_NOT_FOUND,
-} from './index.ts';
+} from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: 'text-scan word-boundary phrase lookup',

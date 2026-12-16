@@ -17,7 +17,11 @@ use crate::{
     layout_finding::LayoutFinding,
     layout_folder_links::check_folder_links,
     layout_module_uses::collect_uses,
-    layout_test_support::{link, package_with, tree_of},
+    layout_test_support::{
+        link,
+        package_with,
+        tree_of,
+    },
 };
 use std::path::Path;
 
@@ -27,7 +31,7 @@ fn findings_of(root: &Path) -> Vec<String> {
     let tree = tree_of(root);
     assert!(tree.problems.is_empty(), "{:?}", tree.problems);
     let uses = collect_uses(&tree);
-    let found: Vec<LayoutFinding> = check_folder_links(&tree, uses.as_slice(), root);
+    let found: Vec<LayoutFinding> = check_folder_links(&tree, uses.as_slice(), root, None);
     let prefix: String = format!("{}/", root.display());
     return found
         .iter()
@@ -173,6 +177,35 @@ fn layout_a_code_file_in_a_group_is_reported() {
             "src/g/helper.rs:0 src/g holds the file helper.rs, but a group folder holds only its child folders and its mod.rs."
         )),
         "{found:#?}"
+    );
+}
+
+/// A code file of a group whose name holds a space is reported by its own key,
+///  which names the file,
+///  so a line written for it never tolerates another file of that group.
+#[test]
+fn layout_a_code_file_of_a_group_whose_name_holds_a_space_is_reported() {
+    let mut files = two_groups();
+    // A `#[path]` attribute is the one way a module file can carry a space in its name.
+    files[1].1 = "//! The group g.\nmod a;\nmod b;\n#[path = \"own file.rs\"] mod own_file;\n";
+    files.push(("src/g/own file.rs", "pub fn go() {}\n"));
+    let fixture = package_with(&files);
+    link_child_to_a(&fixture.path);
+    link_group_h_to_g(&fixture.path);
+    let tree = tree_of(&fixture.path);
+    assert!(tree.problems.is_empty(), "{:?}", tree.problems);
+    let uses = collect_uses(&tree);
+    let found: Vec<LayoutFinding> = check_folder_links(&tree, uses.as_slice(), &fixture.path, None);
+    let spaced: Vec<&LayoutFinding> = found
+        .iter()
+        .filter(|item| return item.key.starts_with("group-file src/g "))
+        .collect::<Vec<&LayoutFinding>>();
+    assert_eq!(spaced.len(), 1, "{found:#?}");
+    assert_eq!(spaced[0].key, "group-file src/g own file.rs");
+    assert!(
+        spaced[0].message.contains("own file.rs"),
+        "{}",
+        spaced[0].message
     );
 }
 

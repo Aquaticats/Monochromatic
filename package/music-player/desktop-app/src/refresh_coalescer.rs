@@ -8,8 +8,7 @@
 //! either some files or the whole queue.
 //! Why:
 //! D113 starts a refresh for every settled burst of watcher events.
-//! Sweeps that overlap would stat the same files
-//! twice and contend for the idle-priority workers,
+//! Sweeps that overlap would stat the same files twice and contend for the idle-priority workers,
 //! so a request that arrives while a sweep runs joins one pending
 //! follow-up that covers the union of everything asked meanwhile.
 //!
@@ -21,8 +20,7 @@
 /// What:
 /// `use std::collections::HashSet;` imports the hash set type from the standard library (`std`).
 /// Siblings:
-/// `Vec`
-/// keeps duplicates and order,
+/// `Vec` keeps duplicates and order,
 /// and `BTreeSet` keeps its members sorted.
 /// Why:
 /// a file named twice must be looked at once,
@@ -54,8 +52,7 @@ use std::path::PathBuf;
 
 /// What:
 /// `use crate::change_set::MAX_DIRTY_PATHS;` imports the cap constant from `src/change_set.rs`.
-/// `crate::` means
-/// "from the root of this crate".
+/// `crate::` means "from the root of this crate".
 /// Why:
 /// a pending file set uses the same cap as a change set,
 /// so the two agree on when a set becomes "everything".
@@ -68,25 +65,20 @@ use crate::change_set::MAX_DIRTY_PATHS;
 
 /// What:
 /// `pub(crate) struct Files { check, announce }` is a record of two sets of paths.
-/// `pub(crate)` makes the type and
-/// its fields visible inside this crate only (siblings:
+/// `pub(crate)` makes the type and its fields visible inside this crate only (siblings:
 /// plain `pub` reaches other crates;
-/// no keyword is private to the
-/// file).
+/// no keyword is private to the file).
 /// `#[derive(Clone, Debug, Default, PartialEq, Eq)]` asks the compiler to write five standard abilities:
 /// `Clone`
 /// (an explicit `.clone()`),
 /// `Debug` (printing with `{:?}`),
 /// `Default` (an empty value from `Files::default()`),
-/// and
-/// `PartialEq` and `Eq` (comparing with `==`).
+/// and `PartialEq` and `Eq` (comparing with `==`).
 /// Why:
 /// a file that was replaced only needs its fingerprint checked and its peak measured;
-/// a file that was added also
-/// needs its row announced by a peek at its header,
+/// a file that was added also needs its row announced by a peek at its header,
 /// so the row has a length at once.
-/// Announcing a replaced file would
-/// blank its old peak until the decode ends.
+/// Announcing a replaced file would blank its old peak until the decode ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +88,7 @@ use crate::change_set::MAX_DIRTY_PATHS;
 pub(crate) struct Files {
     /// What:
     /// `pub(crate) check: HashSet<PathBuf>,` is the set of every file whose fingerprint is checked.
-    /// `HashSet<T>` is an
-    /// owned set (siblings:
+    /// `HashSet<T>` is an owned set (siblings:
     /// `Vec<T>` allows duplicates,
     /// `BTreeSet<T>` is sorted),
     /// and `PathBuf` is an owned path.
@@ -125,11 +116,9 @@ pub(crate) struct Files {
 
 /// What:
 /// `pub(crate) enum Work { Files(Files), Everything }` is a tagged union of two cases:
-/// `Files` carries a `Files`
-/// record and `Everything` carries nothing.
+/// `Files` carries a `Files` record and `Everything` carries nothing.
 /// `#[derive(Clone, Debug, PartialEq, Eq)]` writes the copy,
-/// print and `==`
-/// abilities (there is no `Default`,
+/// print and `==` abilities (there is no `Default`,
 /// because the enum has no obvious first case).
 /// Why:
 /// a refresh after a few events looks at a few files;
@@ -180,8 +169,7 @@ pub(crate) enum Work {
 impl Work {
     /// What:
     /// `pub(crate) fn is_empty(&self) -> bool` is true for a file set with no file.
-    /// `&self` is a read-only borrow of
-    /// the value the method is called on.
+    /// `&self` is a read-only borrow of the value the method is called on.
     /// Why:
     /// nothing to look at means no sweep.
     ///
@@ -206,13 +194,11 @@ impl Work {
     /// What:
     /// `fn merge(self, other: Work) -> Work` is the union:
     /// "everything" absorbs files,
-    /// and a file set past the cap
-    /// becomes "everything".
+    /// and a file set past the cap becomes "everything".
     /// There is no `pub`,
     /// so it is private to this file.
     /// `self` and `other` are taken by value,
-    /// so
-    /// the call uses both up and answers a new value.
+    /// so the call uses both up and answers a new value.
     /// Why:
     /// the pending work of a long sweep must stay bounded however many events arrive.
     /// Gotcha:
@@ -223,7 +209,10 @@ impl Work {
     /// ```ts
     /// private merge(other: Work): Work { /* either everything -> everything; else union of both sets, then capped */ }
     /// ```
-    fn merge(self, other: Work) -> Work {
+    fn merge(
+        self,
+        other: Work,
+    ) -> Work {
         // What:     `return match (self, other) { ... };` matches the pair of both values at once, as a tuple. The first arm,
         //           `(Work::Everything, _) | (_, Work::Everything)`, matches when either side is `Everything` (`|` is "or"
         //           between patterns, `_` ignores that side). The second arm names the two file sets `left` (changeable,
@@ -302,8 +291,7 @@ impl Work {
 
 /// What:
 /// `pub(crate) struct Launch { id, work }` is a record that tells the caller a sweep to start now.
-/// `#[derive(Debug,
-/// PartialEq, Eq)]` writes printing and `==` (there is no `Clone`,
+/// `#[derive(Debug, PartialEq, Eq)]` writes printing and `==` (there is no `Clone`,
 /// so a `Launch` is handed over,
 /// never copied).
 /// Why:
@@ -319,8 +307,7 @@ pub(crate) struct Launch {
     /// What:
     /// `pub(crate) id: u64,` is the number of the sweep.
     /// `u64` is an unsigned 64-bit integer (siblings:
-    /// `u32` is
-    /// smaller,
+    /// `u32` is smaller,
     /// `i64` can be negative,
     /// `usize` follows the pointer width).
     /// Why:
@@ -348,10 +335,8 @@ pub(crate) struct Launch {
 /// What:
 /// `pub(crate) struct RefreshCoalescer { running, pending, next_id }` is the state of the coalescer:
 /// idle,
-/// or running
-/// one sweep with at most one follow-up pending.
-/// `#[derive(Debug, Default)]` writes printing and a ready-made starting value
-/// from `RefreshCoalescer::default()`:
+/// or running one sweep with at most one follow-up pending.
+/// `#[derive(Debug, Default)]` writes printing and a ready-made starting value from `RefreshCoalescer::default()`:
 /// `None`,
 /// `None` and `0`.
 /// Why:
@@ -372,8 +357,7 @@ pub(crate) struct RefreshCoalescer {
     /// `running: Option<u64>,` is the number of the sweep that runs,
     /// if any.
     /// `Option<T>` is Rust's `T | null`,
-    /// with
-    /// the cases `Some(value)` and `None`.
+    /// with the cases `Some(value)` and `None`.
     /// Why:
     /// `None` means idle,
     /// and the number lets the end of a stale sweep be told apart from the end of the current one.
@@ -422,8 +406,7 @@ pub(crate) struct RefreshCoalescer {
 impl RefreshCoalescer {
     /// What:
     /// `fn start(&mut self, work: Work) -> Launch` marks a new sweep as running and answers the launch.
-    /// `&mut self` is an
-    /// exclusive borrow:
+    /// `&mut self` is an exclusive borrow:
     /// the method may change the coalescer and no one else may touch it meanwhile.
     /// Why:
     /// both `submit` and `finished` start sweeps the same way.
@@ -432,7 +415,10 @@ impl RefreshCoalescer {
     /// ```ts
     /// private start(work: Work): Launch { this.nextId += 1; this.running = this.nextId; return { id: this.nextId, work }; }
     /// ```
-    fn start(&mut self, work: Work) -> Launch {
+    fn start(
+        &mut self,
+        work: Work,
+    ) -> Launch {
         // What:     `self.next_id += 1;` adds one to the counter. `+=` is the same compound assignment as in TypeScript.
         // Why:      The new sweep needs a number nobody used before.
         // Gotcha:   Integer overflow panics in a debug build and wraps in a release build, unlike TypeScript's `number`; a
@@ -461,17 +447,18 @@ impl RefreshCoalescer {
         // ```ts
         // return { id: this.nextId, work };
         // ```
-        return Launch { id: self.next_id, work };
+        return Launch {
+            id: self.next_id,
+            work,
+        };
     }
 
     /// What:
     /// `pub(crate) fn submit(&mut self, requested: Work) -> Option<Launch>` asks for a refresh:
-    /// it answers a sweep to start
-    /// now when idle,
+    /// it answers a sweep to start now when idle,
     /// else `None`,
     /// and the work joins the pending follow-up.
-    /// The answer type `Option<Launch>` is Rust's
-    /// `Launch | null`.
+    /// The answer type `Option<Launch>` is Rust's `Launch | null`.
     /// Why:
     /// this is the coalescing.
     ///
@@ -479,7 +466,10 @@ impl RefreshCoalescer {
     /// ```ts
     /// submit(requested: Work): Launch | null { /* start now if idle, else merge into pending and return null */ }
     /// ```
-    pub(crate) fn submit(&mut self, requested: Work) -> Option<Launch> {
+    pub(crate) fn submit(
+        &mut self,
+        requested: Work,
+    ) -> Option<Launch> {
         // What:     `let work: Work = requested.capped();` applies the cap to the request. `capped` takes its value by move, so
         //           `requested` is used up and `work` is the result.
         // Why:      A request that is itself past the cap is already "everything".
@@ -517,7 +507,10 @@ impl RefreshCoalescer {
             // ```ts
             // logger.debug({ id: this.nextId + 1 }, "refresh starts at once; none is running");
             // ```
-            tracing::debug!(id = self.next_id + 1, "refresh starts at once; none is running");
+            tracing::debug!(
+                id = self.next_id + 1,
+                "refresh starts at once; none is running"
+            );
             // What:     `return Some(self.start(work));` starts the sweep and wraps its launch in `Some`, the present case of
             //           `Option`, so the caller sees "start this one now".
             // Why:      The caller is told which sweep to run.
@@ -563,8 +556,7 @@ impl RefreshCoalescer {
 
     /// What:
     /// `pub(crate) fn finished(&mut self, id: u64) -> Option<Launch>` says that the sweep `id` ended:
-    /// it answers the
-    /// follow-up to start now,
+    /// it answers the follow-up to start now,
     /// or `None` and idle.
     /// Another number is ignored.
     /// Why:
@@ -574,7 +566,10 @@ impl RefreshCoalescer {
     /// ```ts
     /// finished(id: number): Launch | null { /* ignore a stale id; else start the pending follow-up if any */ }
     /// ```
-    pub(crate) fn finished(&mut self, id: u64) -> Option<Launch> {
+    pub(crate) fn finished(
+        &mut self,
+        id: u64,
+    ) -> Option<Launch> {
         // What:     `if self.running != Some(id) { ... }` compares the running slot with `Some(id)`, an `Option` built from the
         //           ended sweep's number; two `Option`s compare equal only when both are `Some` of equal numbers or both
         //           `None`. `!=` is TypeScript's `!==`.
@@ -630,8 +625,7 @@ impl RefreshCoalescer {
     /// What:
     /// `pub(crate) fn reset(&mut self)` forgets the running sweep and the pending work.
     /// It returns nothing (`()`,
-    /// close
-    /// to `void`).
+    /// close to `void`).
     /// Why:
     /// a newly opened folder starts its own sweep,
     /// and the paths asked before it belong to the old folder.
@@ -671,8 +665,7 @@ impl RefreshCoalescer {
 
     /// What:
     /// `pub(crate) fn is_idle(&self) -> bool` says whether no sweep runs.
-    /// The attribute `#[cfg(test)]` compiles the
-    /// method only when building tests.
+    /// The attribute `#[cfg(test)]` compiles the method only when building tests.
     /// Why:
     /// tests wait for a sweep to end before the next run.
     /// Gotcha:
@@ -697,8 +690,7 @@ impl RefreshCoalescer {
 
     /// What:
     /// `pub(crate) fn pending(&self) -> Option<&Work>` gives the work waiting for the running sweep to end.
-    /// The answer
-    /// type `Option<&Work>` is an optional read-only borrow:
+    /// The answer type `Option<&Work>` is an optional read-only borrow:
     /// `Some(&work)` lends the stored value,
     /// `None` says there is none.
     /// Sibling:

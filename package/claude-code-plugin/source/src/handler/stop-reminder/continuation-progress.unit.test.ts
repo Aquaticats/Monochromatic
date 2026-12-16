@@ -36,6 +36,18 @@ await describe({
       name: workedSinceLastForcedContinuation.name,
       children: [
         it({
+          name: 'a new human request resets an older no-progress release',
+          fn: async () => {
+            const human = JSON.stringify({ type: 'user', origin: { kind: 'human', }, },);
+            const queued = JSON.stringify({
+              type: 'attachment',
+              attachment: { type: 'queued_command', origin: { kind: 'human', }, },
+            },);
+            expect(workedSinceLastForcedContinuation([BLOCK_LINE, human,],),).toBe(true,);
+            expect(workedSinceLastForcedContinuation([BLOCK_LINE, queued,],),).toBe(true,);
+          },
+        },),
+        it({
           name: 'allows the first block, since nothing has been pushed yet',
           fn: async () => {
             expect(workedSinceLastForcedContinuation([TEXT_LINE,],),).toBe(true,);

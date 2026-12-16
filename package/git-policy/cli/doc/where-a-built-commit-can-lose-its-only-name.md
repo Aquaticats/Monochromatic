@@ -27,10 +27,8 @@ rule for every ending that answers a batch as not made.
 
 `import_stream` names the batch's reference inside the import
 (`commit refs/worktree/cli-git-service/<batch>`),
-so `git fast-import` writes the commit objects and
-updates that reference at its end.
-A commit Git built elsewhere is in the repository's own object store before any reference of that
-repository names it,
+so `git fast-import` writes the commit objects and updates that reference at its end.
+A commit Git built elsewhere is in the repository's own object store before any reference of that repository names it,
 and the landing writes the batch's reference for it
 (`src/native/landing/service_land_objects_of_batch.rs`):
 the release writes that reference itself where its write is provably Git's
@@ -44,8 +42,7 @@ waiting for Git's write and reading the reference to answer it
 **Nothing proves a name here.**
 It is the same window for both writers:
 an object exists before any reference names it,
-and a landing killed between the object and the write of the reference leaves that object to the
-collector's grace,
+and a landing killed between the object and the write of the reference leaves that object to the collector's grace,
 as a killed `git fast-import` does.
 The wrapper's automatic maintenance uses `gc --auto` with the default grace,
 so only a concurrent `gc --prune=now` in that instant takes the commit.
@@ -57,8 +54,7 @@ and as long as the landing's own wait when something does.
 
 The import closes that window by landing the batch when the repository refuses its reference:
 `fast-import` exports its marks at the end of the stream and updates the batch's reference last,
-so a marks file naming every commit of the batch is a batch whose objects exist and whose reference
-was refused,
+so a marks file naming every commit of the batch is a batch whose objects exist and whose reference was refused,
 and that batch lands as real Git would land it,
 the branch naming its commits a step later
 (`the_commits_a_refused_reference_left_unnamed`,
@@ -82,8 +78,7 @@ because the branch write that would name the commit cannot run either.
 A kill in that instant is the one ending no marks recover,
 because the reference that will name the object is written after the object exists;
 what protects the commit then is the collector's grace alone,
-and naming each object before it is written is a change to how batches are built that has not been
-decided.
+and naming each object before it is written is a change to how batches are built that has not been decided.
 
 ### 2. One name: `refs/worktree/cli-git-service/<batch>`
 
@@ -96,8 +91,7 @@ and does this reference still name it?
 - A step ended at its ceiling (`keep_what_an_ended_step_built`):
   the kept reference is proven written,
   then the reference goes compare-and-delete;
-  a keep that cannot be written leaves it and the person is told the commit's name and that
-  reference.
+  a keep that cannot be written leaves it and the person is told the commit's name and that reference.
 - The index lock refused,
   for any code and not only another program's lock
   (`src/native/landing/service_land_take_index_lock.rs`):
@@ -115,11 +109,9 @@ and does this reference still name it?
   the same ending.
 - The worktree switched after the lock,
   the branch moved under the batch,
-  or a refused write may be
-  tried again (`src/native/landing/service_land_batch_body.rs`):
+  or a refused write may be tried again (`src/native/landing/service_land_batch_body.rs`):
   compare-and-delete only,
-  because the batch is built again from the same inputs and the object is
-  not the only copy of the person's work.
+  because the batch is built again from the same inputs and the object is not the only copy of the person's work.
 - A client that went away after the lock (`drop_the_batch`):
   compare-and-delete only,
   because nothing reads that request's answer.
@@ -137,8 +129,7 @@ and does this reference still name it?
 - A worked tree removal (`src/native/worktree/worktree_removal_held_commits.rs`):
   the held commit is kept at `refs/cli-git/kept/<batch>` or,
   when that name is taken or locked,
-  at
-  `refs/cli-git/kept/<batch>-rescue`,
+  at `refs/cli-git/kept/<batch>-rescue`,
   before Git removes the worktree;
   when neither can be written the command stops before Git runs.
 
@@ -158,8 +149,7 @@ so the branch is a name for the commit before the reference goes.
 
 ### 4. The branch names it and a kept reference may remain
 
-A kept reference that names a commit the branch also has costs space once that commit leaves the
-branch,
+A kept reference that names a commit the branch also has costs space once that commit leaves the branch,
 never the person's data.
 The sweep that drops a batch removes it compare-and-delete only when it proves the commit safe.
 

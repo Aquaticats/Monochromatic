@@ -17,8 +17,7 @@ which lists every file of this record.
   `library source: 100 files, 150 stretches over 350 lines, 4 functions never called`.
   The ranking's first nine clusters carry documented-left arms
   or the attribution quirk's records.
-  The next actionable cluster is `corpus-run/publish`
-  with 3 stretches over 2 lines in 1 file
+  The next actionable cluster is `corpus-run/publish` with 3 stretches over 2 lines in 1 file
   (`publish-fixed.ts:320`,
   `321`),
   then the ranking's next.
@@ -32,16 +31,12 @@ which lists every file of this record.
   (`publish-fixed.ts:320`,
   `321`):
   the dropped-destination warn's trace fallbacks,
-  whose lists go absent where the address is dropped
-  from the page but absent from every slice's text,
-  a fixture whose artifact destination fields
-  this pass did not build.
+  whose lists go absent where the address is dropped from the page but absent from every slice's text,
+  a fixture whose artifact destination fields this pass did not build.
   Counts at the close:
-  the full suite 1,564 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-publish-suite.log`),
+  the full suite 1,564 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-publish-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-publish-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-publish-scans.log`).
   This line lands in the trial-log commit that follows.
   Next:
   the whole-suite census at this commit as the next batch's baseline,
@@ -55,8 +50,7 @@ which lists every file of this record.
   `library source: 100 files, 150 stretches over 350 lines, 4 functions never called`.
   The ranking's first eight clusters carry documented-left arms
   or the attribution quirk's records.
-  The next actionable cluster is `corpus-run/canadian`
-  with 3 stretches over 3 lines in 2 files,
+  The next actionable cluster is `corpus-run/canadian` with 3 stretches over 3 lines in 2 files,
   then `corpus-run/publish`.
   This line lands in the trial-log commit that follows `455622520`.
   Next:
@@ -75,11 +69,9 @@ which lists every file of this record.
   The reach census reads `ran 0, still cold 2`
   (`~/temp/agent/mimo-trial/reach-canadian2.log`).
   Counts at the close:
-  the full suite 1,564 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-canadian2-suite.log`),
+  the full suite 1,564 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-canadian2-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-canadian2-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-canadian2-scans.log`).
   Next:
   the whole-suite census at this commit as the next batch's baseline,
   then the `corpus-run/publish` cluster
@@ -97,11 +89,9 @@ which lists every file of this record.
   Both attempts reverted;
   the tree stays green.
   Counts at the close:
-  the full suite 1,564 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-claim-suite.log`),
+  the full suite 1,564 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-claim-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-claim-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-claim-scans.log`).
   This line lands in the trial-log commit that follows the revert.
   Next:
   the whole-suite census at this commit as the next batch's baseline,
@@ -116,8 +106,7 @@ which lists every file of this record.
   `library source: 100 files, 150 stretches over 350 lines, 4 functions never called`.
   The ranking's first seven clusters carry documented-left arms
   or the attribution quirk's records.
-  The next actionable cluster is `claim`
-  with 3 stretches over 3 lines in 2 files
+  The next actionable cluster is `claim` with 3 stretches over 3 lines in 2 files
   (`claim-panel-voters.ts:54`,
   `claim-filers.ts:253`,
   `262`),
@@ -138,11 +127,9 @@ which lists every file of this record.
   The reach census reads `ran 2, still cold 1`
   (`~/temp/agent/mimo-trial/reach-resolution.log`).
   Counts at the close:
-  the full suite 1,564 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-resolution-suite.log`),
+  the full suite 1,564 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-resolution-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-resolution-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-resolution-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `8bb2ce647`.
   Next:
@@ -158,8 +145,7 @@ which lists every file of this record.
   `library source: 101 files, 153 stretches over 353 lines, 4 functions never called`.
   The ranking's first seven clusters carry documented-left arms
   or the attribution quirk's records.
-  The next actionable cluster is `resolution`
-  with 3 stretches over 3 lines in 1 file
+  The next actionable cluster is `resolution` with 3 stretches over 3 lines in 1 file
   (`resolution-wire.ts:321`,
   `328`,
   `348`),
@@ -180,17 +166,14 @@ which lists every file of this record.
   (the earlier-quote preference
   and the not-an-asset arm:
   the cases' shapes did not reach them).
-  A TSDoc block before an expect statement tripped
-  the attachment scan (ledger B19),
+  A TSDoc block before an expect statement tripped the attachment scan (ledger B19),
   fixed forward.
   The reach census reads `ran 1, still cold 2`
   (`~/temp/agent/mimo-trial/reach-photo.log`).
   Counts at the close:
-  the full suite 1,564 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-photo-suite2.log`),
+  the full suite 1,564 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-photo-suite2.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-photo-scans2.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-photo-scans2.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `b5cae5d8a`.
   Next:
@@ -212,8 +195,7 @@ which lists every file of this record.
   ledger GCA).
   The ranking's first seven clusters carry documented-left arms
   or the attribution quirk's records.
-  The next actionable cluster is `photo`
-  with 3 stretches over 3 lines in 1 file
+  The next actionable cluster is `photo` with 3 stretches over 3 lines in 1 file
   (`photo-reference.ts:133`,
   `240`,
   `303`),
@@ -232,11 +214,9 @@ which lists every file of this record.
   (the attribution quirk's fifth instance
   and the fixture's re-ask shape resolving).
   Counts at the close:
-  the full suite 1,564 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-nudged-suite.log`),
+  the full suite 1,564 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-nudged-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-nudged-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-nudged-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `b487f4d02`.
   Next:
@@ -252,8 +232,7 @@ which lists every file of this record.
   `library source: 101 files, 154 stretches over 354 lines, 4 functions never called`.
   The ranking's first six clusters carry documented-left arms
   or the attribution quirk's records.
-  The next actionable cluster is `nudged`
-  with 3 stretches over 3 lines in 1 file
+  The next actionable cluster is `nudged` with 3 stretches over 3 lines in 1 file
   (`nudged-reask.ts:147`,
   `153`,
   `159`),
@@ -269,16 +248,13 @@ which lists every file of this record.
   the T8 `corpus-run/reading` batch closed with commit `1fb9cb177`:
   3 line stretches over `reading-cache-store.ts`,
   all cased
-  (the three malformed shapes
-  refusing to resume).
+  (the three malformed shapes refusing to resume).
   The reach census reads `ran 3, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-reading.log`).
   Counts at the close:
-  the full suite 1,563 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-reading-suite.log`),
+  the full suite 1,563 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-reading-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-reading-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-reading-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `1fb9cb177`.
   Next:
@@ -294,8 +270,7 @@ which lists every file of this record.
   `library source: 102 files, 157 stretches over 357 lines, 4 functions never called`.
   The ranking's first six clusters carry documented-left arms
   or the attribution quirk's records.
-  The next actionable cluster is `corpus-run/reading`
-  with 3 stretches over 3 lines in 1 file,
+  The next actionable cluster is `corpus-run/reading` with 3 stretches over 3 lines in 1 file,
   then `nudged`,
   `photo`,
   `resolution`.
@@ -315,11 +290,9 @@ which lists every file of this record.
   (the fourth instance of the pattern,
   with the cases asserting their round trips directly).
   Counts at the close:
-  the full suite 1,563 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-lane-suite.log`),
+  the full suite 1,563 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-lane-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-lane-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-lane-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `4fa547794`.
   Next:
@@ -341,11 +314,9 @@ which lists every file of this record.
   those
   (`~/temp/agent/mimo-trial/reach-retry.log`).
   Counts at the close:
-  the full suite 1,563 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-retry-suite.log`),
+  the full suite 1,563 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-retry-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-retry-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-retry-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `e8636cf64`.
   Next:
@@ -367,8 +338,7 @@ which lists every file of this record.
   (`153da6c69`,
   `ccf8a7eb7`).
   The ranking's first six clusters carry documented-left arms.
-  The next actionable cluster is `retry`
-  with 3 stretches over 6 lines in 1 file
+  The next actionable cluster is `retry` with 3 stretches over 6 lines in 1 file
   (`retry-stated-wait.ts:142`,
   `143-145`,
   `219-220`),
@@ -388,11 +358,9 @@ which lists every file of this record.
   the single-line returns the census's attribution leaves cold
   (the cases assert their values directly).
   Counts at the close:
-  the full suite 1,563 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-lookup-suite.log`),
+  the full suite 1,563 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-lookup-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-lookup-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-lookup-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `a9b5e71dc`.
   Next:
@@ -407,8 +375,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-67.log`).
   `library source: 103 files, 162 stretches over 365 lines, 4 functions never called`.
   The ranking's first six clusters carry documented-left arms.
-  The next actionable cluster is `lookup`
-  with 3 stretches over 6 lines in 1 file
+  The next actionable cluster is `lookup` with 3 stretches over 6 lines in 1 file
   (`lookup-cache.ts:193`,
   `221`,
   `321-324`),
@@ -433,11 +400,9 @@ which lists every file of this record.
   those three
   (`~/temp/agent/mimo-trial/reach-dropped.log`).
   Counts at the close:
-  the full suite 1,562 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-dropped-suite.log`),
+  the full suite 1,562 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-dropped-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-dropped-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-dropped-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `b55509754`.
   Next:
@@ -452,8 +417,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-66.log`).
   `library source: 103 files, 162 stretches over 365 lines, 4 functions never called`.
   The ranking's first five clusters carry documented-left arms.
-  The next actionable cluster is `corpus-run/dropped`
-  with 3 stretches over 6 lines in 1 file,
+  The next actionable cluster is `corpus-run/dropped` with 3 stretches over 6 lines in 1 file,
   then `lookup`,
   `retry`.
   This line lands in the trial-log commit that follows `c06539dd8`.
@@ -476,11 +440,9 @@ which lists every file of this record.
   those two
   (`~/temp/agent/mimo-trial/reach-container.log`).
   Counts at the close:
-  the full suite 1,562 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-container-suite.log`),
+  the full suite 1,562 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-container-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-container-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-container-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `4621ad099`.
   Next:
@@ -501,10 +463,8 @@ which lists every file of this record.
   `active`,
   `declined`,
   `corpus-run/runs`,
-  `transient`)
-  all carry documented-left arms.
-  The next actionable cluster is `container`
-  with 3 stretches over 7 lines in 2 files,
+  `transient`) all carry documented-left arms.
+  The next actionable cluster is `container` with 3 stretches over 7 lines in 2 files,
   then `edit`,
   `preservation`.
   This line lands in the trial-log commit that follows `e91b5dd12`.
@@ -526,11 +486,9 @@ which lists every file of this record.
   the single-line return the census's attribution leaves cold
   (the case asserts its value directly).
   Counts at the close:
-  the full suite 1,562 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-model2-suite.log`),
+  the full suite 1,562 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-model2-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-model2-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-model2-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `cb4b07506`.
   Next:
@@ -545,8 +503,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-64.log`).
   `library source: 105 files, 164 stretches over 367 lines, 4 functions never called`.
   The ranking's first three clusters carry documented-left arms.
-  The next actionable cluster is `model`
-  with 3 stretches over 9 lines in 2 files
+  The next actionable cluster is `model` with 3 stretches over 9 lines in 2 files
   (`model-card-derive.ts:366`,
   `421-427`,
   `model-content.ts:36`),
@@ -561,16 +518,13 @@ which lists every file of this record.
   the T8 `hyper` batch closed with commit `309cafca9`:
   3 line stretches over `hyper-client.ts`,
   all cased
-  (the deadline and answer-length knobs
-  carried only when set).
+  (the deadline and answer-length knobs carried only when set).
   The reach census reads `ran 3, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-hyper.log`).
   Counts at the close:
-  the full suite 1,562 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-hyper-suite.log`),
+  the full suite 1,562 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-hyper-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-hyper-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-hyper-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `309cafca9`.
   Next:
@@ -585,8 +539,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-63.log`).
   `library source: 106 files, 167 stretches over 377 lines, 4 functions never called`.
   The ranking's first three clusters carry documented-left arms.
-  The next actionable cluster is `hyper`
-  with 3 stretches over 10 lines in 1 file
+  The next actionable cluster is `hyper` with 3 stretches over 10 lines in 1 file
   (`hyper-client.ts:364-369`,
   `375-376`,
   `421-422`),
@@ -603,8 +556,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-61.log`).
   `library source: 107 files, 171 stretches over 380 lines, 4 functions never called`.
   The ranking's first three clusters carry documented-left arms.
-  The next actionable cluster is `source`
-  with 4 stretches over 3 lines in 1 file
+  The next actionable cluster is `source` with 4 stretches over 3 lines in 1 file
   (`source-only-breaks.ts:170`,
   `186`,
   `199`),
@@ -619,8 +571,7 @@ which lists every file of this record.
   the T8 `source` batch closed with commit `250da1333`:
   4 line stretches over `source-only-breaks.ts`,
   all four closed as unreachable
-  (the break-count fallbacks
-  the walks' own indices settle),
+  (the break-count fallbacks the walks' own indices settle),
   one arm left documented
   (the sumOwed reduce's other-kind arm:
   its fixture needs blocks of more than one kind).
@@ -628,11 +579,9 @@ which lists every file of this record.
   (`census-ceHkbQ`,
   `library source: 107 files, 168 stretches over 378 lines, 4 functions never called`).
   Counts at the close:
-  the full suite 1,562 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-source-suite.log`),
+  the full suite 1,562 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-source-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-source-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-source-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `250da1333`.
   Next:
@@ -653,11 +602,9 @@ which lists every file of this record.
   The reach census reads `ran 1, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-cache2.log`).
   Counts at the close:
-  the full suite 1,562 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-cache-suite2.log`),
+  the full suite 1,562 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-cache-suite2.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-cache-scans2.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-cache-scans2.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `14a44721c`.
   Next:
@@ -672,8 +619,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-59.log`).
   `library source: 109 files, 175 stretches over 384 lines, 4 functions never called`.
   The ranking's first three clusters carry documented-left arms.
-  The next actionable cluster is `mask`
-  with 4 stretches over 4 lines in 2 files
+  The next actionable cluster is `mask` with 4 stretches over 4 lines in 2 files
   (`mask-invisible-lines.ts:168`,
   `333`,
   `mask-container-tags.ts:156`,
@@ -697,16 +643,13 @@ which lists every file of this record.
   two cased
   (the non-letter tag name
   and the closer with anything past its name).
-  The reach census reads `left 1 cold stretch` for
-  `mask-invisible-lines.ts` in the focused run,
+  The reach census reads `left 1 cold stretch` for `mask-invisible-lines.ts` in the focused run,
   none in the whole-suite census
   (`~/temp/agent/mimo-trial/reach-mask2.log`).
   Counts at the close:
-  the full suite 1,562 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-mask-suite2.log`),
+  the full suite 1,562 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-mask-suite2.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-mask-scans2.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-mask-scans2.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `d4a3c3c65`.
   Next:
@@ -721,8 +664,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-58.log`).
   `library source: 110 files, 176 stretches over 385 lines, 4 functions never called`.
   The ranking's first three clusters carry documented-left arms.
-  The next actionable cluster is `corpus-run/canadian`
-  with 4 stretches over 4 lines in 3 files
+  The next actionable cluster is `corpus-run/canadian` with 4 stretches over 4 lines in 3 files
   (`canadian-date-parts.ts:354`,
   `canadian-date-read-leading.ts:259`,
   `335`,
@@ -746,11 +688,9 @@ which lists every file of this record.
   The reach census reads `ran 1, still cold 0, cold since then 0, not loaded 0`
   (`~/temp/agent/mimo-trial/reach-canadian.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-canadian-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-canadian-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-canadian-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-canadian-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `10210a333`.
   Next:
@@ -765,8 +705,7 @@ which lists every file of this record.
   (`~/temp/agent/mimo-trial/census-57.log`).
   `library source: 110 files, 178 stretches over 387 lines, 4 functions never called`.
   The ranking's first three clusters carry documented-left arms.
-  The next actionable cluster is `corpus-run/name`
-  with 4 stretches over 4 lines in 1 file
+  The next actionable cluster is `corpus-run/name` with 4 stretches over 4 lines in 1 file
   (`name-gloss-restore.ts:87`,
   `100`,
   `247`,
@@ -794,11 +733,9 @@ which lists every file of this record.
   those two
   (`~/temp/agent/mimo-trial/reach-name2.log`).
   Counts at the close:
-  the full suite 1,561 [PASS] and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-name-suite.log`),
+  the full suite 1,561 [PASS] and no [FAIL] (`~/temp/agent/mimo-trial/t8-name-suite.log`),
   lint "Found 0 warnings and 0 errors.",
-  35 source scans and no [FAIL]
-  (`~/temp/agent/mimo-trial/t8-name-scans.log`).
+  35 source scans and no [FAIL] (`~/temp/agent/mimo-trial/t8-name-scans.log`).
   The T8 paragraph for the batch lands in this line's commit.
   This line lands in the trial-log commit that follows `f29a7247c`.
   Next:

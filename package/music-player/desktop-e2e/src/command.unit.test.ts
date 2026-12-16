@@ -1,5 +1,6 @@
 /**
- Tests for the command runner: results for success, a non-zero exit, a missing program and a timeout.
+ Tests for the command runner: results for success, a non-zero exit, a missing program and a timeout, and the text it
+ writes to a program's standard input.
  
  @module
  */
@@ -48,6 +49,18 @@ await describe({
           env: { E2E_PROBE: 'yes', },
         },);
         expect(result.stdout,).toBe('yes,true',);
+      },
+    },),
+    it({
+      name: 'writes the input it is given to the program\'s standard input',
+      fn: async ({ expect, }) => {
+        const input = 'first line, with a comma\nsecond line';
+        const result = await runCommand({
+          command: 'node',
+          args: ['-e', 'process.stdin.pipe(process.stdout)',],
+          input,
+        },);
+        expect(result,).toEqual({ status: 0, stdout: input, stderr: '', },);
       },
     },),
     it({

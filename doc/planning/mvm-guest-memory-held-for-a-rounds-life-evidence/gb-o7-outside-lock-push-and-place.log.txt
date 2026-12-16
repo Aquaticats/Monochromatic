@@ -1,0 +1,28 @@
+# What the two pushes and the unpack printed: the source tree, the artifacts tarball, and the guest's own list of
+# what the unpack left at the crate path.
+
+# the source tree
+pushed <round folder>/logs/gb-o7/subject.tar.gz -> /mnt/shared/subject.tar.gz in VM gb-o7
+
+# the artifacts tarball
+pushed <round folder>/build-b3-8-flex/artifacts.tar.gz -> /mnt/shared/artifacts.tar.gz in VM gb-o7
+
+# the unpack, and what the guest holds at the crate path afterwards
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release:
+build
+monochromatic-git-policy-cli
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build:
+monochromatic-git-policy-cli
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli:
+6eb9964ede4bf551
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/6eb9964ede4bf551:
+out
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/6eb9964ede4bf551/out:
+native_binary-6eb9964ede4bf551
+
+# the pool the arm clones on
+git-policy-cli-store

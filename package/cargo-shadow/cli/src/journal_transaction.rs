@@ -16,9 +16,12 @@
 //! never reused;
 //! a `ready` record,
 //! written last,
-//! lists every file with its
-//! length,
+//! lists every file with its length,
 //! so a recovery can tell a complete journal from a partial one.
+//! How a journal is made (its name,
+//! its ready record,
+//! the workspace lock taken first) lives in `journal_transaction_creation.rs`;
+//! this file keeps the handle those rules fill in.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,45 +30,23 @@
 //! export class Transaction { addManifests(edits: ManifestEdit[]): void; finish(): void }
 //! ```
 
-// What:     `use path::Name;` imports names from another module or crate so they can be used unqualified in this file. `::` separates the path segments; `{A, B}` imports several names at once.
-// Why:      The code below names these items directly instead of spelling their full paths each time.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Name } from './module.ts';
-// ```
-/// Imports `std::fs::{self, File, OpenOptions}` for this file.
-use std::fs::{self, File, OpenOptions};
-// Imports `std::io`.
+/// Imports `std::fs::{self, File}` for this file.
+use std::fs::{
+    self,
+    File,
+};
 /// Imports `std::io` for this file.
-use std::io::{self, Write};
-// Imports `std::os::unix::ffi::OsStrExt`.
-/// Imports `std::os::unix::ffi::OsStrExt` for this file.
-use std::os::unix::ffi::OsStrExt;
-// Imports `std::path::{Path, PathBuf}`.
-// What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
-// Why:      Joined or stored paths are owned; paths passed in are borrowed.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // TS has one type for this: string
-// ```
+use std::io;
 /// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{Path, PathBuf};
-// Imports `std::sync::atomic::{AtomicU64, Ordering}`.
-/// Imports `std::sync::atomic::{AtomicU64, Ordering}` for this file.
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-// Imports `rustix::fs::{FlockOperation, flock}`.
-/// Imports `rustix::fs::{FlockOperation, flock}` for this file.
-use rustix::fs::{FlockOperation, flock};
-
-// Imports `crate::crates::LockSnapshot`.
+/// Imports `crate::bounded_run::RunScope` for this file.
+use crate::bounded_run::RunScope;
 /// Imports `crate::crates::LockSnapshot` for this file.
 use crate::crates::LockSnapshot;
-// Imports `crate::journal::{DONE_SUFFIX, INDEX_FILE, J...`.
-/// Imports `crate::journal::{DONE_SUFFIX, INDEX_FILE, JOURNAL_DIR, LOCK_FILE, MANIFEST_INDEX_FILE, OWNER_FILE, READY_FILE, atomic_write, create_directories_synced, sync_directory, write_synced}` for this file.
-use crate::bounded_run::RunScope;
 // What:     `use path::Name;` imports names from another module or crate so they can be used unqualified in this file. `::` separates the path segments; `{A, B}` imports several names at once.
 // Why:      The code below names these items directly instead of spelling their full paths each time.
 //
@@ -75,9 +56,19 @@ use crate::bounded_run::RunScope;
 // ```
 /// Imports `crate::constants::LOCKFILE_NAME` for this file.
 use crate::constants::LOCKFILE_NAME;
-// Imports `crate::journal::{DONE_SUFFIX, GROUPS_FILE, ...`.
-/// Imports `crate::journal::{DONE_SUFFIX, GROUPS_FILE, INDEX_FILE, JOURNAL_DIR, MANIFEST_INDEX_FILE, KEPT_FILES_WARNING_COUNT, QUARANTINE_DIR, OWNER_FILE, READY_FILE, WORKSPACE_LOCK, atomic_write, create_directories_synced, make_durable, sync_directory, write_synced}` for this file.
-use crate::journal::{GROUPS_FILE, INDEX_FILE, JOURNAL_DIR, MANIFEST_INDEX_FILE, OWNER_FILE, READY_FILE, WORKSPACE_LOCK, atomic_write, create_directories_synced, make_durable, sync_directory, write_synced};
+/// Imports the journal's names and its durable writes for this file.
+use crate::journal::{
+    GROUPS_FILE,
+    INDEX_FILE,
+    JOURNAL_DIR,
+    MANIFEST_INDEX_FILE,
+    OWNER_FILE,
+    atomic_write,
+    create_directories_synced,
+    make_durable,
+    sync_directory,
+    write_synced,
+};
 // Imports `crate::manifest_edit::ManifestEdit`.
 /// Imports `crate::manifest_edit::ManifestEdit` for this file.
 use crate::manifest_edit::ManifestEdit;
@@ -85,177 +76,38 @@ use crate::manifest_edit::ManifestEdit;
 /// Imports `crate::journal_finish::FinishError` for this file.
 use crate::journal_finish::FinishError;
 
+/// The hook that only the tests of the transaction use.
+#[cfg(test)]
+pub(crate) use crate::journal_transaction_creation::begin_step_for_test;
+/// The steps `begin` takes,
+/// and the hook a test stops it at (split out of the journal transaction module).
+use crate::journal_transaction_creation::{
+    MAX_JOURNAL_NAME_ATTEMPTS,
+    at_step,
+    journal_name,
+    write_ready,
+};
+/// The workspace lock,
+/// the journal's unique name,
+/// the index text and the ready record (split out of the journal transaction module).
+pub use crate::journal_transaction_creation::{
+    encode_path,
+    take_workspace,
+    try_lock,
+};
+
 /// The notices about files a journal keeps beside the lockfiles (split out of the journal transaction module).
-pub(crate) use crate::journal_kept_notices::{announce_kept_notice, announce_kept_files_for, kept_folder_notice};
+pub(crate) use crate::journal_kept_notices::{
+    announce_kept_files_for,
+    announce_kept_notice,
+    kept_folder_notice,
+};
 
 /// The completion marker of a journal (split out of the journal transaction module).
 pub(crate) use crate::journal_done_marker::finish_journal;
 /// The completion marker item that only the tests of the transaction use.
 #[cfg(test)]
 pub(crate) use crate::journal_done_marker::publish_done;
-
-/// The most journal names tried when one exists already.
-/// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
-/// (handover "Picks made under the owner's delegation"),
-/// veto open;
-/// not a measurement.
-/// The names carry a clock,
-/// a process id and a counter,
-/// so a second try is the exception;
-/// the collision count was not measured.
-const MAX_JOURNAL_NAME_ATTEMPTS: u32 = 100;
-
-/// The counter that keeps two journals of one process apart.
-static JOURNAL_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-/// What:
-/// `pub fn encode_path(path: &Path) -> String` writes the bytes of a path as hexadecimal.
-/// Why:
-/// A path is bytes,
-/// not necessarily UTF-8;
-/// the journal must give back exactly the path it was given.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const encodePath = (path: Buffer): string => path.toString('hex');
-/// ```
-pub fn encode_path(path: &Path) -> String {
-    // What:     `let mut x` declares a variable that can be reassigned or changed; plain `let x` is a constant binding (TS `const`).
-    // Why:      The value is built up or replaced step by step below.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let x = ...;   // plain Rust `let` is TS `const`
-    // ```
-    // What:     `let name: Type = value;` declares a variable with an explicit type, written after a colon, as in TS.
-    // Why:      The type is stated so the reader sees what the value is without tracing the right-hand side.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const name: Type = value;
-    // ```
-    // What:     `Vec::new()`, `String::new()` and `BTreeSet::new()` build an empty owned collection; `Box::new(x)` puts a value on the heap behind an owning pointer (siblings: `Rc`/`Arc`, shared ownership; here one owner is enough).
-    // Why:      An empty collection is filled below, or a value of a trait type is stored behind one pointer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const list: string[] = [];   // or new Set() / new Map()
-    // ```
-    // What:     `String` is an owned, growable UTF-8 text; the sibling `&str` is a borrowed read-only view that owns nothing.
-    // Why:      A returned value or a stored field must own its text, so `String` and not `&str`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: string
-    // ```
-    let mut text: String = String::new();
-    for byte in path.as_os_str().as_bytes() {
-        // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.
-        // Why:      Large values (lists, texts, paths) are passed without copying and the callee cannot keep them.
-        // Gotcha:   A borrow cannot outlive the value it points to; the compiler rejects code that would keep one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // TS passes objects by reference already; `&x` is just `x`, `&mut x` is `x` that the callee may mutate
-        // ```
-        // What:     A name ending in `!` is a macro: code that expands before compiling. `format!("..{}..", x)` builds a `String` from a template (a TS template literal); `eprintln!`/`println!` print a line to standard error/output; `vec![..]` builds a `Vec`; `matches!(v, Pattern)` tests a pattern.
-        // Why:      Text building and printing are written as one call instead of string concatenation.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // `..${x}..`   // template literal
-        // console.error(text);   // eprintln!
-        // [a, b]            // vec![a, b]
-        // ```
-        text.push_str(&format!("{byte:02x}"));
-    }
-    return text;
-}
-
-/// What:
-/// `fn journal_name() -> String` is a unique,
-/// sortable name for a new journal (clock,
-/// process id,
-/// counter).
-/// Why:
-/// The name carries no meaning for liveness;
-/// it only has to be new.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const journalName = (): string => `${hrtime}-${pid}-${counter++}`;
-/// ```
-fn journal_name() -> String {
-    // What:     `match value { pattern => result, ... }` runs the arm whose pattern fits the value and binds the parts the pattern names. The compiler checks that every case is covered.
-    // Why:      It separates the success and failure (or present and absent) cases explicitly, with no fall-through.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // switch (kind) { case "a": ...; case "b": ...; }  // or a type-narrowing if/else
-    // ```
-    // Typed binding: `nanos: u128`.
-    let nanos: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-        // What:     `Ok(value)` and `Err(error)` build the two variants of `Result<T, E>`, Rust's success-or-failure value (siblings: `Option<T>`, a value or nothing; a TS function that throws has no value form of this).
-        // Why:      Failure is returned as an ordinary value, so the caller must handle or forward it; nothing is thrown.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // Ok(value)  is  return value;
-        // // Err(error) is  throw error;   (the caller sees it as a returned value)
-        // ```
-        Ok(elapsed) => elapsed.as_nanos(),
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        Err(_) => 0,
-    };
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    return format!("{nanos:040}-{}-{}", std::process::id(), JOURNAL_COUNTER.fetch_add(1, Ordering::Relaxed));
-}
-
-/// What:
-/// `fn write_ready(directory: &Path, listed: &[String], manifests: bool) -> io::Result<()>` writes the ready record:
-/// every listed file with its length.
-/// Why:
-/// A recovery trusts a journal only if every listed file is present with exactly that length.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeReady(directory: string, listed: string[], manifests: boolean): void
-/// ```
-fn write_ready(directory: &Path, listed: &[String], manifests: bool) -> io::Result<()> {
-    // `let mut`: a binding that may change.
-    // Typed binding: `text: String`.
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    // What:     Integer types are fixed width: `i32`/`i64` signed, `u32`/`u64` unsigned, `usize` as wide as a memory address (siblings of each other); there is no automatic widening.
-    // Why:      The width matches the API the value comes from or goes to: `usize` for indexes and lengths, `i64` for milliseconds, `i32` for process exit codes, `u32` for process ids and counts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: number
-    // ```
-    let mut text: String = format!("v1\nmanifests {}\n", u8::from(manifests));
-    for name in listed {
-        // What:     `expr?` is the propagation operator: if `expr` is `Err` (or `None`) the whole function returns that failure at once, otherwise the success value is unwrapped and used.
-        // Why:      A failure stops the step at its source and reaches the caller as a returned value, with no `try`/`catch` in between.
-        // Gotcha:   `?` only works in a function whose own return type is a `Result` (or `Option`) of a compatible kind.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const value = await expr;   // throws to the caller on failure
-        // ```
-        // Typed binding: `length: u64`.
-        let length: u64 = fs::metadata(directory.join(name))?.len();
-        // Borrow `&format`: lends the value without copying or giving it away.
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        text.push_str(&format!("{name}\t{length}\n"));
-    }
-    // Borrow `&format`: lends the value without copying or giving it away.
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    text.push_str(&format!("end {}\n", listed.len()));
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // Borrow `&directory.join`: lends the value without copying or giving it away.
-    atomic_write(&directory.join(READY_FILE), &text)?;
-    return sync_directory(directory);
-}
 
 /// A transaction held by its owner:
 /// the workspace lock and the journal.
@@ -288,161 +140,9 @@ pub struct Transaction {
     scope: RunScope,
 }
 
-
-
-/// What:
-/// `pub fn try_lock(file: &File) -> io::Result<bool>` tries for the exclusive lock without waiting;
-/// `Ok(false)` means someone holds it.
-/// Why:
-/// Nothing in cargo-shadow waits for a lock:
-/// a held lock is an answer,
-/// not a reason to block.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function tryLock(file: number): boolean  // flock(LOCK_EX | LOCK_NB)
-/// ```
-pub fn try_lock(file: &File) -> io::Result<bool> {
-    // `match`: picks the arm whose pattern fits the value.
-    return match flock(file, FlockOperation::NonBlockingLockExclusive) {
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        Ok(()) => Ok(true),
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        Err(code) if code == rustix::io::Errno::WOULDBLOCK => Ok(false),
-        // `Err(...)`: builds the success or the failure variant of a `Result`.
-        Err(code) => Err(io::Error::from(code)),
-    };
-}
-
-/// What:
-/// `pub fn take_workspace(root: &Path) -> io::Result<Result<File, String>>` takes the workspace lock without waiting.
-/// `Ok(Err(message))` means another run holds it,
-/// and the message names the holder and says what to do.
-/// Why:
-/// One lock for the whole workspace excludes every conflict between transactions and recoveries;
-/// the file is opened for writing
-/// (some file systems emulate `flock` with write locks),
-/// never truncated by the contender.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function takeWorkspace(root: string): File | string  // the string is the message when it is held
-/// ```
-pub fn take_workspace(root: &Path) -> io::Result<Result<File, String>> {
-    // Typed binding: `path: PathBuf`.
-    // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
-    // Why:      Joined or stored paths are owned; paths passed in are borrowed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: string
-    // ```
-    let path: PathBuf = root.join(WORKSPACE_LOCK);
-    // `Some`: the present or the absent value of an `Option`.
-    // What:     `if let Pattern = value { ... }` runs the block only when the value fits the pattern and binds its parts; `let Pattern = value else { ... }` does the same but must leave the function or loop in its `else` block.
-    // Why:      It extracts the inside of an `Option` or `Result` in one step when only one case matters.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (value !== undefined) { const inner = value; ... }
-    // ```
-    if let Some(parent) = path.parent() {
-        // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        create_directories_synced(parent)?;
-    }
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // Borrow `&path`: lends the value without copying or giving it away.
-    // Typed binding: `file: File`.
-    let file: File = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&path)?;
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    // Borrow `&file`: lends the value without copying or giving it away.
-    if try_lock(&file)? {
-        // Borrow `&file`: lends the value without copying or giving it away.
-        // `let mut`: a binding that may change.
-        let mut owner = &file;
-        // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        file.set_len(0)?;
-        // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        owner.write_all(format!("{}\n", std::process::id()).as_bytes())?;
-        // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        return Ok(Ok(file));
-    }
-    // Borrow `&path`: lends the value without copying or giving it away.
-    // What:     `.to_string()` (also `.to_owned()`, `String::from`) copies borrowed or displayable text into a new owned `String` (sibling: `&str`, a borrowed view that owns nothing).
-    // Why:      A struct field or a returned value must own its text because it may outlive the place the text came from.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // String(value)  // JS strings are always owned values
-    // ```
-    // What:     `.unwrap_or(x)`, `.unwrap_or_default()` and `.unwrap_or_else(f)` take the value out of an `Option`/`Result` or use a fallback (a given value, the type's empty value, or the result of a function). `.unwrap()`/`.expect()` instead stop the program on absence.
-    // Why:      A missing value or a failure becomes a deliberate default here instead of an error.
-    // Gotcha:   `unwrap_or*` on a `Result` silently drops its error value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // value ?? fallback
-    // ```
-    // Typed binding: `holder: String`.
-    let holder: String = fs::read_to_string(&path).unwrap_or_default().trim().to_string();
-    // `Ok(...)`: builds the success or the failure variant of a `Result`.
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    return Ok(Err(format!(
-        "another cargo-shadow run (pid {}) is changing the lockfiles of this workspace; run the command again when it has finished",
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        if holder.is_empty() { "unknown".to_string() } else { holder }
-    )));
-}
-
-#[cfg(test)]
-thread_local! {
-    /// A hook that runs after each step of the preparation of a journal in `begin`,
-    /// with the step's name,
-    /// so a test can stop or kill a
-    /// real wrapper at each real boundary of the preparation.
-    static BEGIN_STEP: std::cell::RefCell<Option<std::rc::Rc<dyn Fn(&str)>>> = const { std::cell::RefCell::new(None) };
-}
-
-/// What:
-/// `pub(crate) fn begin_step_for_test(hook: Option<Rc<dyn Fn(&str)>>)` sets the hook that runs after each step of `begin` on this thread.
-/// Why:
-/// The cuts of V3/V4 are made by killing a real wrapper at each step,
-/// not by building the files of each state by hand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function beginStepForTest(hook?: (step: string) => void): void
-/// ```
-#[cfg(test)]
-pub(crate) fn begin_step_for_test(hook: Option<std::rc::Rc<dyn Fn(&str)>>) {
-    BEGIN_STEP.with(|slot| { *slot.borrow_mut() = hook; });
-}
-
-/// What:
-/// `fn at_step(name: &str)` runs the test hook,
-/// if any,
-/// after a step of the preparation of a journal.
-/// Why:
-/// The production build has no hook.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function atStep(name: string): void
-/// ```
-fn at_step(name: &str) {
-    #[cfg(test)]
-    if let Some(hook) = BEGIN_STEP.with(|slot| { return slot.borrow().clone(); }) {
-        hook(name);
-    }
-    #[cfg(not(test))]
-    let _ = name;
-}
-
 /// What:
 /// `pub fn begin(root, snapshots, expects_manifests) -> io::Result<Transaction>` takes the workspace lock,
-/// creates a new journal
-/// directory,
+/// creates a new journal directory,
 /// writes the snapshots and,
 /// when no manifests are expected,
 /// the ready record.
@@ -459,7 +159,11 @@ fn at_step(name: &str) {
 /// ```ts
 /// export function begin(root: string, snapshots: LockSnapshot[], expectsManifests: boolean): Transaction
 /// ```
-pub fn begin(root: &Path, snapshots: &[LockSnapshot], expects_manifests: bool) -> io::Result<Transaction> {
+pub fn begin(
+    root: &Path,
+    snapshots: &[LockSnapshot],
+    expects_manifests: bool,
+) -> io::Result<Transaction> {
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
     // `match`: picks the arm whose pattern fits the value.
     // Typed binding: `workspace: File`.
@@ -474,12 +178,16 @@ pub fn begin(root: &Path, snapshots: &[LockSnapshot], expects_manifests: bool) -
     let kept_notice: Option<String> = kept_folder_notice(root, &crate_roots);
     // A child of an earlier killed run may still be writing the files this transaction would snapshot:
     // starting now would let two runs mutate one workspace, so the transaction is refused.
-    let earlier: Vec<PathBuf> = match crate::journal_recover::list_journals(&root.join(JOURNAL_DIR)) {
+    let earlier: Vec<PathBuf> = match crate::journal_recover::list_journals(&root.join(JOURNAL_DIR))
+    {
         Ok(Some(listing)) => listing.open,
         // Only an absent journal directory is "no earlier journals"; an entry that vanished mid-listing is unknown (7b P1-2).
         Ok(None) => Vec::new(),
         Err(error) => {
-            return Err(io::Error::other(format!("the journals of {} could not be listed ({error}), so a surviving child of an earlier run cannot be ruled out; no transaction was started", root.display())));
+            return Err(io::Error::other(format!(
+                "the journals of {} could not be listed ({error}), so a surviving child of an earlier run cannot be ruled out; no transaction was started",
+                root.display()
+            )));
         }
     };
     for path in earlier {
@@ -502,7 +210,10 @@ pub fn begin(root: &Path, snapshots: &[LockSnapshot], expects_manifests: bool) -
         }
     }
     let Some(directory) = created else {
-        return Err(io::Error::other(format!("{} could not be given a new journal name; run the command again", journals.display())));
+        return Err(io::Error::other(format!(
+            "{} could not be given a new journal name; run the command again",
+            journals.display()
+        )));
     };
     at_step("directory");
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
@@ -520,9 +231,18 @@ pub fn begin(root: &Path, snapshots: &[LockSnapshot], expects_manifests: bool) -
         Ok(identity) => format!("boot {}\nmachine {}\n", identity.boot, identity.machine),
         Err(_) => String::new(),
     };
-    write_synced(&directory.join(crate::journal::VIEW_FILE), &format!("view {}\n{identity_text}", crate::control_group::view_of(&directory)?))?;
+    write_synced(
+        &directory.join(crate::journal::VIEW_FILE),
+        &format!(
+            "view {}\n{identity_text}",
+            crate::control_group::view_of(&directory)?
+        ),
+    )?;
     at_step("view");
-    write_synced(&directory.join(OWNER_FILE), &format!("v3\n{}\n", std::process::id()))?;
+    write_synced(
+        &directory.join(OWNER_FILE),
+        &format!("v3\n{}\n", std::process::id()),
+    )?;
     at_step("owner");
     let mut index: String = String::from("v2\n");
     let mut listed: Vec<String> = Vec::new();
@@ -545,14 +265,28 @@ pub fn begin(root: &Path, snapshots: &[LockSnapshot], expects_manifests: bool) -
     // The journal and then the name that lists it are made durable before any recorded child can start. A test replaces the result of
     // each barrier, so a failure takes the path of a failure of the kernel (round 21, sixth pass, V3).
     #[cfg(test)]
-    let own_barrier: io::Result<()> = if crate::failpoints::fires(crate::failpoints::Point::JournalDirectorySync) { Err(io::Error::other("injected failure to make the journal directory durable")) } else { sync_directory(&directory) };
+    let own_barrier: io::Result<()> =
+        if crate::failpoints::fires(crate::failpoints::Point::JournalDirectorySync) {
+            Err(io::Error::other(
+                "injected failure to make the journal directory durable",
+            ))
+        } else {
+            sync_directory(&directory)
+        };
     #[cfg(not(test))]
     let own_barrier: io::Result<()> = sync_directory(&directory);
     own_barrier?;
     #[cfg(test)]
     crate::bounded_run::trace(format_args!("journal directory synced"));
     #[cfg(test)]
-    let parent_barrier: io::Result<()> = if crate::failpoints::fires(crate::failpoints::Point::JournalParentSync) { Err(io::Error::other("injected failure to make the journal's name durable")) } else { sync_directory(&journals) };
+    let parent_barrier: io::Result<()> =
+        if crate::failpoints::fires(crate::failpoints::Point::JournalParentSync) {
+            Err(io::Error::other(
+                "injected failure to make the journal's name durable",
+            ))
+        } else {
+            sync_directory(&journals)
+        };
     #[cfg(not(test))]
     let parent_barrier: io::Result<()> = sync_directory(&journals);
     parent_barrier?;
@@ -629,6 +363,22 @@ impl Transaction {
     }
 
     /// What:
+    /// `pub fn writers_may_remain_reason(&self) -> Option<String>` is why a run of this transaction could not show that
+    /// everything it started was stopped,
+    /// in the words the refusal carries.
+    /// Why:
+    /// The refusal must say how long the stop waited and what it was waiting for,
+    /// and a member that has exited must be told from one that is alive (issue 6528).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// writersMayRemainReason(): string | undefined
+    /// ```
+    pub fn writers_may_remain_reason(&self) -> Option<String> {
+        return self.scope.writers_may_remain_reason();
+    }
+
+    /// What:
     /// `pub fn process_group_only(&self) -> bool` says whether a run of this transaction was contained by a process group only,
     /// because no control group could be had.
     /// Why:
@@ -656,21 +406,36 @@ impl Transaction {
     /// ```ts
     /// addManifests(edits: ManifestEdit[]): void
     /// ```
-    pub fn add_manifests(&self, edits: &[ManifestEdit]) -> io::Result<()> {
+    pub fn add_manifests(
+        &self,
+        edits: &[ManifestEdit],
+    ) -> io::Result<()> {
         if self.manifests_added.replace(true) {
             // `Err(...)`: builds the success or the failure variant of a `Result`.
-            return Err(io::Error::other("the manifests of this transaction were journaled already; its recovery payload is not rewritten"));
+            return Err(io::Error::other(
+                "the manifests of this transaction were journaled already; its recovery payload is not rewritten",
+            ));
         }
         let mut index: String = String::from("v1\n");
         let mut listed: Vec<String> = self.listed.borrow().clone();
         for (position, edit) in edits.iter().enumerate() {
             if edit.crate_dir.contains('\n') || edit.crate_dir.contains('\t') {
-                return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("the crate root {:?} contains a line feed or tab, which the journal cannot list", edit.crate_dir)));
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!(
+                        "the crate root {:?} contains a line feed or tab, which the journal cannot list",
+                        edit.crate_dir
+                    ),
+                ));
             }
             let name: String = format!("m{position}.toml");
             write_synced(&self.directory.join(&name), &edit.before)?;
             listed.push(name);
-            index.push_str(&format!("{}\t{}\n", edit.crate_dir, encode_path(&edit.path)));
+            index.push_str(&format!(
+                "{}\t{}\n",
+                edit.crate_dir,
+                encode_path(&edit.path)
+            ));
         }
         index.push_str(&format!("end {}\n", edits.len()));
         atomic_write(&self.directory.join(MANIFEST_INDEX_FILE), &index)?;
@@ -706,12 +471,10 @@ impl Transaction {
     /// What:
     /// `pub fn finish(self) -> io::Result<()>` settles the transaction:
     /// the outputs are made durable,
-    /// then the journal is renamed
-    /// to its `.done` name (the durable completion marker) and removed.
+    /// then the journal is renamed to its `.done` name (the durable completion marker) and removed.
     /// Why:
     /// The owner's rule is "Force at leaving":
-    /// the lockfiles and manifests the run leaves are on disk before the snapshots that
-    /// could undo them go.
+    /// the lockfiles and manifests the run leaves are on disk before the snapshots that could undo them go.
     /// "Else background" has no background carrier in a command that exits,
     /// so this barrier forces what must be durable and nothing else is synced
     /// (the coordinator's pick of round 7 under the owner's delegation,
@@ -736,14 +499,20 @@ impl Transaction {
     /// ```ts
     /// finishWith(durable: (path: string) => void): void
     /// ```
-    pub fn finish_with(self, durable: &dyn Fn(&Path) -> io::Result<()>) -> Result<(), FinishError> {
+    pub fn finish_with(
+        self,
+        durable: &dyn Fn(&Path) -> io::Result<()>,
+    ) -> Result<(), FinishError> {
         // Phase one: the outputs the run leaves are on disk before anything that could undo them goes.
         #[cfg(test)]
         if crate::failpoints::fires(crate::failpoints::Point::FinishDurability) {
-            return Err(FinishError::outputs(io::Error::other("injected durability failure")));
+            return Err(FinishError::outputs(io::Error::other(
+                "injected durability failure",
+            )));
         }
         for crate_dir in &self.crate_dirs {
-            durable(&self.root.join(crate_dir).join(LOCKFILE_NAME)).map_err(FinishError::outputs)?;
+            durable(&self.root.join(crate_dir).join(LOCKFILE_NAME))
+                .map_err(FinishError::outputs)?;
         }
         for manifest in self.manifests.borrow().iter() {
             durable(manifest).map_err(FinishError::outputs)?;
@@ -751,7 +520,9 @@ impl Transaction {
         // Phase two: the completion marker is durable, or the command stops (round 7, 6b2 5).
         #[cfg(test)]
         if crate::failpoints::fires(crate::failpoints::Point::FinishCompletion) {
-            return Err(FinishError::completion(io::Error::other("injected completion failure")));
+            return Err(FinishError::completion(io::Error::other(
+                "injected completion failure",
+            )));
         }
         // Phase three (inside the same function the recovery uses): only the removal of a journal that is already marked done is a warning.
         return finish_journal(&self.directory);

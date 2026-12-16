@@ -4,13 +4,23 @@
  Skips the container build and bootc-image-builder conversion steps.
  Use this after `mise run ...:run` has built the qcow2 at least once.
  
+ The image is read from the account's cache folder, which is where a build run from any checkout or worktree writes
+ since the owner's answer of 2026-11-29. An image a build made before that still sits in the checkout that made it;
+ this command names it and reads nothing else, so it never imports a copy nobody chose.
+ 
  Run: mise run //package/vm-builder/cli:import
  */
 import {
   findRootCached,
   packageNamed,
 } from '@monochromatic-dev/fs-path-core/ts';
+import { homedir, } from 'node:os';
 
+import { requireBuiltImage, } from './built-image.ts';
+import {
+  packageCacheDirectory,
+  resolveCacheHome,
+} from './cache-directory.ts';
 import {
   DEV_VM_MEMORY_MIB,
   DEV_VM_NAME,
@@ -36,9 +46,16 @@ const PACKAGE_DIR = await findRootCached({
 },);
 
 /**
- Artifact paths of this checkout, including the qcow2 the converter wrote and the copy QEMU opens.
+ Artifact paths of this run, resolved from the account's cache folder rather than from the checkout this script was
+ started in.
  */
 const DISK_PATHS = devVmDiskPaths({
+  cacheDirectory: packageCacheDirectory({
+    cacheHome: resolveCacheHome({
+      env: process.env,
+      homeDirectory: homedir(),
+    },),
+  },),
   packageDirectory: PACKAGE_DIR,
   libvirtImagesDirectory: LIBVIRT_IMAGES_DIRECTORY,
 },);
@@ -50,6 +67,10 @@ const CURRENT_USER = process.env
   .USER
   ?? 'user';
 
+await requireBuiltImage({
+  builtQcow2Path: DISK_PATHS.builderQcow2Path,
+  retiredQcow2Path: DISK_PATHS.retiredBuilderQcow2Path,
+},);
 await undefineVmIfExists({
   name: DEV_VM_NAME,
   uri: LIBVIRT_SESSION_URI,
@@ -67,7 +88,10 @@ await installDomainIntoLibvirt({
   qcow2Path: DISK_PATHS.libvirtQcow2Path,
   outputDirectory: DISK_PATHS.outputDirectory,
 },);
-await grantFlatpakAccess({ outputDirectory: DISK_PATHS.outputDirectory, },);
+await grantFlatpakAccess({
+  outputDirectory: DISK_PATHS.outputDirectory,
+  retiredOutputDirectory: DISK_PATHS.retiredOutputDirectory,
+},);
 
 console.log(
   `[vm-builder] done. Start the VM with: virsh --connect ${LIBVIRT_SESSION_URI} start ${DEV_VM_NAME}\n  or open virt-manager and double-click ${DEV_VM_NAME}`,

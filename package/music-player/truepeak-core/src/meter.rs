@@ -1,29 +1,22 @@
 //! The shared Catmull-Rom true-peak meter.
 //!
-//! This is the one measurement unit that makes full-scan peaks and window-probe peaks
-//! comparable:
+//! This is the one measurement unit that makes full-scan peaks and window-probe peaks comparable:
 //!  both feed the SAME meter.
 //!  It reads decoded interleaved `f32` PCM,
 //! keeps a four-sample sliding window per channel,
-//!  and once a channel has four real
-//! samples it samples the reconstructed curve at one quarter,
+//!  and once a channel has four real samples it samples the reconstructed curve at one quarter,
 //!  one half,
-//!  and three
-//! quarters between the two middle samples,
+//!  and three quarters between the two middle samples,
 //!  tracking the largest magnitude.
-//!  The gain
-//! math that turns the measured peak into a normalization gain lives in `gain.rs`.
+//!  The gain math that turns the measured peak into a normalization gain lives in `gain.rs`.
 
 /// What:
 ///      `const HALF: f32 = 1.0 / 2.0;`.
 ///  The fraction one-half.
-///  Composed from the
-///           always-allowed `-2..=2` range rather than written as a bare `0.5`
-///           literal.
+///  Composed from the always-allowed `-2..=2` range rather than written as a bare `0.5` literal.
 ///  `f32` (sibling `f64`) to match the PCM sample type.
 /// Why:
-///       Used as the Catmull-Rom 1/2 scale factor and to build the sample offsets
-///           below;
+///       Used as the Catmull-Rom 1/2 scale factor and to build the sample offsets below;
 ///  the repo bans bare fractional literals,
 ///  so it is composed.
 ///
@@ -62,8 +55,7 @@ const THREE_QUARTERS: f32 = HALF + QUARTER;
 
 /// What:
 ///      `const WINDOW: usize = 4;`.
-///  Number of consecutive samples the cubic
-///           interpolation needs (two on each side of the interval it fills).
+///  Number of consecutive samples the cubic interpolation needs (two on each side of the interval it fills).
 ///  `usize`
 ///           (siblings `u32`/`u64`) because it sizes and indexes arrays.
 /// Why:
@@ -79,8 +71,7 @@ const WINDOW: usize = 4;
 ///      `fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32`.
 ///           Evaluate the Catmull-Rom cubic through four equally-spaced points at
 ///           position `t` (0.0..=1.0) on the segment BETWEEN `p1` and `p2`.
-///  Positional
-///           params match the surrounding Rust style (Rust has no object params).
+///  Positional params match the surrounding Rust style (Rust has no object params).
 /// Why:
 ///       Estimates the waveform between two samples,
 ///  where inter-sample peaks live.
@@ -89,7 +80,13 @@ const WINDOW: usize = 4;
 /// ```ts
 /// function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number { ... }
 /// ```
-fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
+fn catmull_rom(
+    p0: f32,
+    p1: f32,
+    p2: f32,
+    p3: f32,
+    t: f32,
+) -> f32 {
     // What:     `let t2 = t * t;` and `let t3 = t2 * t;`. The square and cube of `t`.
     //           Plain float multiplies (TS-identical).
     // Why:      The cubic polynomial below uses t, t^2, t^3.
@@ -112,29 +109,25 @@ fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
     // ```ts
     // return 0.5 * (2*p1 + (p2-p0)*t + (2*p0-5*p1+4*p2-p3)*t2 + (3*p1-3*p2+p3-p0)*t3);
     // ```
-    return HALF * (2.0 * p1
-        + (p2 - p0) * t
-        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-        + (3.0 * p1 - 3.0 * p2 + p3 - p0) * t3)
+    return HALF
+        * (2.0 * p1
+            + (p2 - p0) * t
+            + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+            + (3.0 * p1 - 3.0 * p2 + p3 - p0) * t3);
 }
 
 /// What:
 ///      `pub struct TruePeakMeter { ... }`.
-///  Running state for the streaming peak
-///           scan:
+///  Running state for the streaming peak scan:
 ///  how many channels,
 ///  a 4-sample sliding window PER channel,
-///  how many
-///           real samples each channel has seen,
+///  how many real samples each channel has seen,
 ///  the next sample's channel index
 ///           (so chunk boundaries that fall mid-frame still route correctly),
-///  and the
-///           largest magnitude so far.
-///  `pub` so the shared service and tests can feed
-///           it directly.
+///  and the largest magnitude so far.
+///  `pub` so the shared service and tests can feed it directly.
 /// Why:
-///       Lets a caller scan a track chunk by chunk without holding the whole track
-///           in memory (constant memory:
+///       Lets a caller scan a track chunk by chunk without holding the whole track in memory (constant memory:
 ///  a few floats per channel).
 ///
 /// In TS you'd write (pseudocode):
@@ -157,8 +150,7 @@ pub struct TruePeakMeter {
     channels: usize,
     /// What:
     ///      `win: Vec<[f32; WINDOW]>`.
-    ///  One fixed-size array of the last 4 samples
-    ///           per channel.
+    ///  One fixed-size array of the last 4 samples per channel.
     ///  `[f32; 4]` is a fixed-length array (sibling `Vec<f32>`,
     ///           a growable one);
     ///  fixed because the window never changes size.
@@ -190,16 +182,12 @@ pub struct TruePeakMeter {
     ///           `usize` (sibling `u32`) because it indexes the per-channel vectors.
     /// Why:
     ///       A decoded chunk can end mid-frame,
-    ///  so the next chunk's first sample is
-    ///           not necessarily channel 0;
-    ///  persisting the cursor across `feed` calls
-    ///           keeps channel routing correct at chunk seams (part of `meter_id`).
+    ///  so the next chunk's first sample is not necessarily channel 0;
+    ///  persisting the cursor across `feed` calls keeps channel routing correct at chunk seams (part of `meter_id`).
     /// Gotcha:
-    ///    The old per-flavor meters recomputed `index % channels` from each
-    ///           chunk's local index,
+    ///    The old per-flavor meters recomputed `index % channels` from each chunk's local index,
     ///  silently assuming whole-frame chunks;
-    ///  this field
-    ///           removes that assumption.
+    ///  this field removes that assumption.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -223,8 +211,7 @@ pub struct TruePeakMeter {
 ///      `impl TruePeakMeter { ... }`.
 ///  The meter's behaviour:
 ///  construction,
-///  feeding
-///           samples,
+///  feeding samples,
 ///  and reading the accumulated peak.
 /// Why:
 ///       Rust separates a type's fields (the struct) from its methods (the impl).
@@ -236,8 +223,7 @@ pub struct TruePeakMeter {
 impl TruePeakMeter {
     /// What:
     ///      `pub fn new(channels: usize) -> TruePeakMeter`.
-    ///  Build a meter sized for
-    ///           `channels` channels,
+    ///  Build a meter sized for `channels` channels,
     ///  all windows zeroed,
     ///  cursor at channel 0.
     /// Why:
@@ -264,25 +250,26 @@ impl TruePeakMeter {
             filled: vec![0; channels],
             cursor: 0,
             peak: 0.0,
-        }
+        };
     }
 
     /// What:
     ///      `pub fn feed(&mut self, chunk: &[f32])`.
-    ///  Push one interleaved chunk of
-    ///           samples through the meter.
+    ///  Push one interleaved chunk of samples through the meter.
     ///  `&mut self` borrows the meter mutably;
     ///           `&[f32]` is a borrowed read-only slice.
     /// Why:
     ///       Update the running peak with this block of audio,
-    ///  continuing channel
-    ///           routing from wherever the previous chunk ended.
+    ///  continuing channel routing from wherever the previous chunk ended.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// feed(chunk: number[]): void { ... }
     /// ```
-    pub fn feed(&mut self, chunk: &[f32]) {
+    pub fn feed(
+        &mut self,
+        chunk: &[f32],
+    ) {
         // What:     `for &sample in chunk { ... }`. Iterate the slice; the `&sample`
         //           pattern COPIES each `f32` out by value (deref in the pattern).
         // Why:      Each sample is routed to the channel named by the running cursor.
@@ -342,34 +329,28 @@ impl TruePeakMeter {
         // ```ts
         // return this.peak;
         // ```
-        return self.peak
+        return self.peak;
     }
 
     /// What:
     ///      `pub fn take_peak(&mut self) -> f32`.
     ///  Read the largest magnitude seen
-    ///           since the last take (or since construction) and RESET that running
-    ///           maximum to zero,
+    ///           since the last take (or since construction) and RESET that running maximum to zero,
     ///  while leaving the per-channel window,
     ///  fill counts,
-    ///  and
-    ///           channel cursor untouched.
+    ///  and channel cursor untouched.
     ///  `&mut self` borrows the meter mutably.
     /// Why:
     ///       Segmented measurement:
     ///  feed one segment (a bin or a window),
-    ///  take its
-    ///           peak,
-    ///  then continue feeding the next segment with no discontinuity in
-    ///           the sliding window.
+    ///  take its peak,
+    ///  then continue feeding the next segment with no discontinuity in the sliding window.
     ///  Resetting only the peak (not the window) keeps the
     ///           inter-sample interpolation continuous across segment boundaries,
-    ///  so the
-    ///           union of segment peaks equals the continuous full-track peak exactly.
+    ///  so the union of segment peaks equals the continuous full-track peak exactly.
     /// Gotcha:
     ///    This resets the running max;
-    ///  `peak()` after a take reflects only samples
-    ///           fed since.
+    ///  `peak()` after a take reflects only samples fed since.
     ///  To keep a global maximum,
     ///  fold the returned values yourself.
     ///
@@ -403,16 +384,14 @@ impl TruePeakMeter {
         // ```ts
         // return peak;
         // ```
-        return peak
+        return peak;
     }
 
     /// What:
     ///      `fn push(&mut self, channel: usize, sample: f32)`.
-    ///  Slide one sample
-    ///           into a channel's window,
+    ///  Slide one sample into a channel's window,
     ///  update the raw peak,
-    ///  and (once the window is
-    ///           full) sample the interpolated curve between the two middle points.
+    ///  and (once the window is full) sample the interpolated curve between the two middle points.
     /// Why:
     ///       The core inter-sample peak step.
     ///
@@ -420,7 +399,11 @@ impl TruePeakMeter {
     /// ```ts
     /// push(channel: number, sample: number): void { ... }
     /// ```
-    fn push(&mut self, channel: usize, sample: f32) {
+    fn push(
+        &mut self,
+        channel: usize,
+        sample: f32,
+    ) {
         // What:     `let window = self.win[channel];`. COPY the 4-array out (arrays of
         //           `Copy` types are `Copy`), so we can read it without holding a
         //           borrow of `self` while we also write `self.peak` below.
@@ -527,14 +510,12 @@ impl TruePeakMeter {
 ///      `pub fn true_peak_interleaved(samples: &[f32], channels: usize) -> f32`.
 ///           Run the streaming meter over an ALREADY-decoded slice of interleaved
 ///           `f32` PCM and return the measured true peak.
-///  `samples: &[f32]` is a
-///           borrowed,
+///  `samples: &[f32]` is a borrowed,
 ///  read-only view;
 ///  `channels` is the interleave width.
 /// Why:
 ///       A one-shot convenience for tests and synthetic on-device checks:
-///  feed a
-///           known signal straight into the production meter and assert the result,
+///  feed a known signal straight into the production meter and assert the result,
 ///           with no decoder.
 ///  It shares the exact meter path the streaming scan uses.
 /// Gotcha:
@@ -542,15 +523,17 @@ impl TruePeakMeter {
 ///  that is equivalent to many chunks,
 ///           because the meter's per-channel window,
 ///  `filled`,
-///  and `cursor` state
-///           persist across samples,
+///  and `cursor` state persist across samples,
 ///  so chunk boundaries never move the result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function truePeakInterleaved(samples: Float32Array, channels: number): number { ... }
 /// ```
-pub fn true_peak_interleaved(samples: &[f32], channels: usize) -> f32 {
+pub fn true_peak_interleaved(
+    samples: &[f32],
+    channels: usize,
+) -> f32 {
     // What:     `if channels == 0 { return 0.0; }`. Guard a zero-channel request,
     //           returning a `0.0` (silence) peak.
     // Why:      Avoids the divide-by-zero `% channels` routing in `feed`; a zero peak
@@ -588,22 +571,19 @@ pub fn true_peak_interleaved(samples: &[f32], channels: usize) -> f32 {
     // ```ts
     // return meter.peak;
     // ```
-    return meter.peak()
+    return meter.peak();
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "meter_tests.rs"] mod tests;` declares a test-only
 ///           submodule whose code lives in the sibling file `meter_tests.rs`.
 ///           `#[cfg(test)]` gates it to test builds;
-///  `#[path = "..."]` aims the module
-///           at a flat sibling file.
+///  `#[path = "..."]` aims the module at a flat sibling file.
 ///  The file stays the `tests` child of meter,
-///  so its
-///           `use super::*` reaches the module's private items unchanged.
+///  so its `use super::*` reaches the module's private items unchanged.
 /// Why:
 ///       Keep `meter.rs` to production code;
-///  tests live beside it without inflating
-///           this file or its max-lines budget (sibling `*_tests.rs` files are exempt).
+///  tests live beside it without inflating this file or its max-lines budget (sibling `*_tests.rs` files are exempt).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

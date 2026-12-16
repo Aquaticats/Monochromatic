@@ -4,6 +4,9 @@
  Both are read from the runs, never from a clock or a file of the launcher's own: a run that ends frees its slot the moment its
  launcher or its unit is gone.
 
+ A run on a virtual selection holds no slot here: its router moves a refused request on by itself, so the gate counts only the runs
+ pinned to one pool. The owner, 2026-11-26, asked how the gate counts a run on the virtual writer: "No count (Recommended)".
+
  @module
  */
 
@@ -24,7 +27,8 @@ export const NO_POOL_HAS_ROOM: unique symbol = Symbol('no provider pool holds ro
  */
 export type PoolTallies = {
   /**
-   The count each pool is at, by the pool's name. A pool with no run going is at zero.
+   The count each pool is at, by the pool's name. A pool with no run going is at zero. A run on a virtual selection is in none of
+   them: it holds no slot in any pool, so only a run pinned to one pool is counted.
    */
   readonly counts: ReadonlyMap<string, number>;
 
@@ -58,9 +62,12 @@ export function roomIn(pool: ProviderPool,): number {
 /**
  Reads the pools one membership holds a slot in.
 
+ A run on a virtual selection holds none of them: its router moves a refused request on by itself, so the run is counted in no pool
+ and takes no member's room.
+
  @param membership - a run's membership
 
- @returns one entry per pool it holds, and nothing for a run no pool holds
+ @returns one entry per pool it holds, and nothing for a run no pool holds or for a run on a virtual selection
 
  @example
  ```ts
@@ -82,7 +89,8 @@ export function poolsHeldBy({
  Counts the runs going now by the pool each holds a slot in.
 
  A run whose pool could not be read holds a slot in every pool it could be running on, so each of those is one closer to full:
- under-counting a pool is what let a run be started into room it did not have.
+ under-counting a pool is what let a run be started into room it did not have. A run on a virtual selection holds no slot, so it is
+ counted in no pool.
 
  @param runs - the runs going now
 
@@ -127,6 +135,8 @@ export function talliesOf({
 
 /**
  Says how full every pool is, as the line a caller reads.
+
+ A run on a virtual selection appears nowhere on it, because it holds no slot: the line counts the runs pinned to each pool.
 
  @param counts - how many runs each pool holds, by the pool's name
 
@@ -177,7 +187,8 @@ export function poolHasRoom({
 
 /**
  Reads the first pool with room for a run that named no model of its own, in the owner's order of {@link PROVIDER_POOLS}: the
- qwen plan's DeepSeek pool, then Neuralwatt's flex pool, since the pools before it are closed or take only their own model.
+ qwen plan's DeepSeek pool, then `opencode-go`, then Neuralwatt's DeepSeek flex pool, since the pools between and after them are
+ closed or take only their own model.
 
  @param tallies - how many runs each pool holds, and the pools that were counted
 

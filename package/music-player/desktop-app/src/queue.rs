@@ -1,25 +1,20 @@
 //! The play queue:
 //!  an ordered list of tracks plus a cursor,
-//!  with shuffle and
-//! "repeat track" behaviour.
+//!  with shuffle and "repeat track" behaviour.
 //!  Pure logic,
 //!  no audio,
 //!  no I/O,
-//!  so it is fully
-//! unit-tested.
+//!  so it is fully unit-tested.
 //!
 //! Playback has a SCOPE that it walks,
 //!  chosen by the playback mode:
 //!
 //! - `PlaybackMode::InOrder` and `PlaybackMode::ShufflePage` confine playback to the
 //!   current track's PAGE (its top-level folder under the opened folder,
-//!    or the page of the
-//!   loose files for a track directly in it;
-//!    the same grouping the UI tabs
-//!   use,
+//!    or the page of the loose files for a track directly in it;
+//!    the same grouping the UI tabs use,
 //!    computed by the `pagination` module).
-//!    `InOrder` plays the page in load
-//!   order and STOPS at its end (D2:
+//!    `InOrder` plays the page in load order and STOPS at its end (D2:
 //!    "In order = play to the end of the folder and stop");
 //!    `ShufflePage` shuffles the page and,
 //!    when every track has played,
@@ -27,36 +22,27 @@
 //!    A manual Next at the end of the page wraps to its start.
 //! - `PlaybackMode::ShuffleAll` scopes playback to the whole queue,
 //!    shuffled,
-//!    and loops
-//!   the whole queue.
+//!    and loops the whole queue.
 //!
 //! Shuffle is JUST IN TIME and WITHOUT REPLACEMENT:
-//!  there is no precomputed
-//! permutation.
+//!  there is no precomputed permutation.
 //!  Each cycle plays every track in the scope once,
-//!  in a random order
-//! chosen one pick at a time,
+//!  in a random order chosen one pick at a time,
 //!  then starts a fresh cycle.
-//!  `order` doubles as the
-//! play history,
-//!  so `prev` steps back through it and a `next` after `prev`
-//! retraces forward before drawing a new random pick.
-//!  See
-//! `doc/decision/music-player-jit-shuffle.md`.
+//!  `order` doubles as the play history,
+//!  so `prev` steps back through it and a `next` after `prev` retraces forward before drawing a new random pick.
+//!  See `doc/decision/music-player-jit-shuffle.md`.
 //!
 //! "Repeat track" is independent:
 //!  when on,
-//!  a track that ends NATURALLY replays
-//! itself;
+//!  a track that ends NATURALLY replays itself;
 //!  a manual Next/Prev still moves within the scope.
 //!
 //! Design decision (deliberate):
 //!  because `InOrder` is page-confined
 //! and stops at the end of the page,
-//!  there is no way to play the whole queue in load
-//! order and loop the whole queue (non-shuffle + repeat-all).
-//!  When not
-//! shuffling,
+//!  there is no way to play the whole queue in load order and loop the whole queue (non-shuffle + repeat-all).
+//!  When not shuffling,
 //!  the user stays inside the current folder/page on purpose.
 
 /// What:
@@ -79,8 +65,7 @@ use std::path::PathBuf;
 ///      `use std::collections::HashSet;` the hash-set type.
 /// Why:
 ///       The just-in-time shuffle pick excludes tracks already played this cycle;
-///  a set
-///           gives O(1) membership over a possibly large (whole-queue) scope.
+///  a set gives O(1) membership over a possibly large (whole-queue) scope.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,8 +74,7 @@ use std::path::PathBuf;
 use std::collections::HashSet;
 
 /// What:
-///      `use crate::command::PlaybackMode;` imports our own enum from the sibling
-///           module.
+///      `use crate::command::PlaybackMode;` imports our own enum from the sibling module.
 ///  `crate::` means "from the root of this package".
 /// Why:
 ///       The queue's scope and ordering depend on the shuffle mode.
@@ -104,8 +88,7 @@ use crate::command::PlaybackMode;
 /// What:
 ///      `pub struct Queue { ... }` declares a public record type with named fields.
 ///           The fields are private (no `pub`),
-///  so only this module can touch them
-///           directly.
+///  so only this module can touch them directly.
 /// Why:
 ///       Bundles the queue's state behind methods that keep it consistent.
 ///
@@ -130,8 +113,7 @@ pub struct Queue {
     ///  a borrowed slice that owns nothing.
     /// Why:
     ///       The tracks in the order the user loaded them;
-    ///  the displayed queue list
-    ///           uses this order.
+    ///  the displayed queue list uses this order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -144,16 +126,13 @@ pub struct Queue {
     /// What:
     ///      `order: Vec<usize>`.
     ///  A growable array of indices into `tracks`.
-    ///  `usize` is
-    ///           the pointer-sized unsigned int used for indexing (siblings:
+    ///  `usize` is the pointer-sized unsigned int used for indexing (siblings:
     ///  `u32`,
     ///  `u64`).
     /// Why:
     ///       The CURRENT SCOPE's playback order:
-    ///  the load-order indices of the tracks
-    ///           playback walks right now (the current page for Off/WithinPage,
-    ///  or the whole
-    ///           queue for All),
+    ///  the load-order indices of the tracks playback walks right now (the current page for InOrder/Repeat/ShufflePage,
+    ///  or the whole queue for ShuffleAll),
     ///  sequential or shuffled.
     ///
     /// In TS you'd write (pseudocode):
@@ -167,8 +146,7 @@ pub struct Queue {
     ///  `Some(p)` or `None`.
     /// Why:
     ///       The cursor's position WITHIN `order`.
-    ///  `None` means the queue is empty /
-    ///           nothing selected.
+    ///  `None` means the queue is empty / nothing selected.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -192,8 +170,7 @@ pub struct Queue {
     ///  Used as the running state of a tiny PRNG.
     /// Why:
     ///       Shuffling needs randomness;
-    ///  a self-contained PRNG avoids a dependency and
-    ///           stays seedable for deterministic tests.
+    ///  a self-contained PRNG avoids a dependency and stays seedable for deterministic tests.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -204,15 +181,12 @@ pub struct Queue {
     ///      `cycle_start: usize`.
     ///  An index into `order` marking where the current shuffle
     ///           CYCLE began (a cycle plays every scope track once before repeating).
-    ///  Only
-    ///           meaningful in the shuffle modes;
-    ///  `0` and unused for `Off`.
+    ///  Only meaningful in the shuffle modes;
+    ///  `0` and unused for `InOrder` or `Repeat`.
     /// Why:
-    ///       The just-in-time without-replacement pick excludes tracks played since this
-    ///           point;
+    ///       The just-in-time without-replacement pick excludes tracks played since this point;
     ///  when the scope is exhausted,
-    ///  `cycle_start` jumps forward to start a new
-    ///           cycle.
+    ///  `cycle_start` jumps forward to start a new cycle.
     ///  `order[cycle_start..]` is "played this cycle".
     ///
     /// In TS you'd write (pseudocode):
@@ -224,8 +198,7 @@ pub struct Queue {
 
 /// What:
 ///      `impl Queue { ... }`.
-///  The queue's methods (an `impl` block holds a type's
-///           behaviour).
+///  The queue's methods (an `impl` block holds a type's behaviour).
 /// Why:
 ///       Group the queue's operations with its state.
 ///
@@ -236,11 +209,9 @@ pub struct Queue {
 impl Queue {
     /// What:
     ///      `pub fn new() -> Queue` is the public constructor.
-    ///  `-> Queue` is the return
-    ///           type.
+    ///  `-> Queue` is the return type.
     /// Why:
-    ///       Creates an empty queue seeded from the clock so first-run shuffles differ
-    ///           between launches.
+    ///       Creates an empty queue seeded from the clock so first-run shuffles differ between launches.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -271,12 +242,11 @@ impl Queue {
         // ```ts
         // return Queue.withRngSeed(seed);
         // ```
-        return Queue::with_rng_seed(seed)
+        return Queue::with_rng_seed(seed);
     }
 
     /// What:
-    ///      `pub fn with_rng_seed(seed: u64) -> Queue` builds a queue with a
-    ///           caller-chosen PRNG seed.
+    ///      `pub fn with_rng_seed(seed: u64) -> Queue` builds a queue with a caller-chosen PRNG seed.
     /// Why:
     ///       Tests pass a fixed seed to get a deterministic shuffle.
     ///
@@ -322,13 +292,12 @@ impl Queue {
             // cycleStart: 0,
             // ```
             cycle_start: 0,
-        }
+        };
     }
 
     /// What:
     ///      `fn next_rand(&mut self) -> u64`.
-    ///  `&mut self` is a MUTABLE borrow of the
-    ///           queue:
+    ///  `&mut self` is a MUTABLE borrow of the queue:
     ///  the method may change `self`'s fields but does not own/consume it.
     ///           Private (no `pub`).
     /// Why:
@@ -392,7 +361,7 @@ impl Queue {
         // ```ts
         // return x;
         // ```
-        return x
+        return x;
     }
 
     /// Number of tracks in the queue.
@@ -413,7 +382,7 @@ impl Queue {
         // ```ts
         // return this.tracks.length;
         // ```
-        return self.tracks.len()
+        return self.tracks.len();
     }
 
     /// Tracks in load order (as opened),
@@ -436,7 +405,7 @@ impl Queue {
         // ```ts
         // return this.tracks;
         // ```
-        return &self.tracks
+        return &self.tracks;
     }
 
     /// Whether the queue has no tracks.
@@ -455,7 +424,7 @@ impl Queue {
         // ```ts
         // return this.tracks.length === 0;
         // ```
-        return self.tracks.is_empty()
+        return self.tracks.is_empty();
     }
 
     /// Current completion and transport mode.
@@ -468,21 +437,18 @@ impl Queue {
     // ```
     pub fn playback_mode(&self) -> PlaybackMode {
         // Return the same enum value used by navigation and persistence.
-        return self.mode
+        return self.mode;
     }
 
     /// What:
-    ///      `pub fn display_paths(&self) -> Vec<String>` returns owned display strings
-    ///           in load order:
+    ///      `pub fn display_paths(&self) -> Vec<String>` returns owned display strings in load order:
     ///  each track's path relative to the queue's common root (e.g.
     ///           `Artist/Album/01.flac`,
-    ///  or just `01.flac` when the whole queue is one
-    ///           folder).
+    ///  or just `01.flac` when the whole queue is one folder).
     /// Why:
     ///       The UI shows the folder a track lives in,
     ///  not just its filename,
-    ///  so
-    ///           pagination can group by folder;
+    ///  so pagination can group by folder;
     ///  the absolute prefix is stripped.
     ///
     /// In TS you'd write (pseudocode):
@@ -501,7 +467,10 @@ impl Queue {
         // ```ts
         // return relativeDisplayPaths(this.tracks);
         // ```
-        return crate::relpath::relative_display_paths_in(&self.tracks, self.display_root.as_deref())
+        return crate::relpath::relative_display_paths_in(
+            &self.tracks,
+            self.display_root.as_deref(),
+        );
     }
 
     /// What:
@@ -509,8 +478,7 @@ impl Queue {
     ///  pages are relative to.
     /// Why:
     ///       A library with one top-level folder must keep that folder in its names,
-    /// and loose files must form one
-    ///  page;
+    /// and loose files must form one page;
     /// both need the opened folder,
     /// not the longest directory the tracks share (LS1).
     /// Set it before the tracks.
@@ -519,7 +487,10 @@ impl Queue {
     /// ```ts
     /// setDisplayRoot(root: string | null): void { this.displayRoot = root; }
     /// ```
-    pub fn set_display_root(&mut self, root: Option<PathBuf>) {
+    pub fn set_display_root(
+        &mut self,
+        root: Option<PathBuf>,
+    ) {
         tracing::debug!(root = ?root, "the queue's display root is set");
         self.display_root = root;
     }
@@ -536,7 +507,10 @@ impl Queue {
     /// ```ts
     /// orderPositionOf(track: number): number | null { const i = this.order.indexOf(track); return i < 0 ? null : i; }
     /// ```
-    fn order_position_of(&self, track: usize) -> Option<usize> {
+    fn order_position_of(
+        &self,
+        track: usize,
+    ) -> Option<usize> {
         for (position, candidate) in self.order.iter().enumerate() {
             if *candidate == track {
                 return Some(position);
@@ -555,7 +529,10 @@ impl Queue {
     /// ```ts
     /// positionOfPath(path: string): number | null { const i = this.tracks.indexOf(path); return i < 0 ? null : i; }
     /// ```
-    pub fn position_of_path(&self, wanted: &std::path::Path) -> Option<usize> {
+    pub fn position_of_path(
+        &self,
+        wanted: &std::path::Path,
+    ) -> Option<usize> {
         for (index, track) in self.tracks.iter().enumerate() {
             if track.as_path() == wanted {
                 return Some(index);
@@ -588,15 +565,13 @@ impl Queue {
         // return this.pos === null ? null : this.order[this.pos];
         // ```
         let position = self.pos?;
-        return Some(self.order[position])
+        return Some(self.order[position]);
     }
 
     /// What:
-    ///      `pub fn current_path(&self) -> Option<&PathBuf>` returns a BORROWED
-    ///           reference to the current path,
+    ///      `pub fn current_path(&self) -> Option<&PathBuf>` returns a BORROWED reference to the current path,
     ///  or None.
-    ///  `&PathBuf` is a shared borrow tied
-    ///           to `self`'s lifetime.
+    ///  `&PathBuf` is a shared borrow tied to `self`'s lifetime.
     /// Why:
     ///       The engine needs the path to open the file,
     ///  without copying it.
@@ -620,13 +595,12 @@ impl Queue {
         return match self.current_index() {
             Some(index) => Some(&self.tracks[index]),
             None => None,
-        }
+        };
     }
 
     /// What:
     ///      `pub fn set_tracks(&mut self, tracks: Vec<PathBuf>)`.
-    ///  The parameter is taken
-    ///           BY VALUE (ownership moves into the queue).
+    ///  The parameter is taken BY VALUE (ownership moves into the queue).
     /// Why:
     ///       Replacing the queue when the user opens new files.
     ///
@@ -637,7 +611,10 @@ impl Queue {
     ///   this.rebuildScopeOrder(tracks.length ? 0 : null);
     /// }
     /// ```
-    pub fn set_tracks(&mut self, tracks: Vec<PathBuf>) {
+    pub fn set_tracks(
+        &mut self,
+        tracks: Vec<PathBuf>,
+    ) {
         // What:     with no page selected there is nothing to carry over, so the new list is stored and the order rebuilt.
         // Why:      the carry-over below rebuilds the display names and the pages of the whole list, about a second at one
         //           million tracks, and its result is an empty scope when no page was selected.
@@ -666,7 +643,11 @@ impl Queue {
             (Some(position), _) => Some(position),
             (None, Some(page)) => {
                 let fallback = page.min(rebuilt_pages.page_count().saturating_sub(1));
-                if fallback < rebuilt_pages.page_count() { Some(fallback) } else { None }
+                if fallback < rebuilt_pages.page_count() {
+                    Some(fallback)
+                } else {
+                    None
+                }
             }
             (None, None) => None,
         };
@@ -727,7 +708,10 @@ impl Queue {
     /// ```ts
     /// installEditedTracks(edited: string[]): void { if (this.pageScope.length === 0) this.tracks = edited; else this.setTracks(edited); }
     /// ```
-    pub(crate) fn install_edited_tracks(&mut self, edited: Vec<PathBuf>) {
+    pub(crate) fn install_edited_tracks(
+        &mut self,
+        edited: Vec<PathBuf>,
+    ) {
         if self.page_scope.is_empty() {
             self.tracks = edited;
             return;
@@ -738,17 +722,13 @@ impl Queue {
     /// What:
     ///      `pub fn clear_selection(&mut self)`.
     ///  Drop the current-track selection:
-    ///  after
-    ///           this,
-    ///  no track is current and there is no playback scope until the user picks
-    ///           one.
+    ///  after this,
+    ///  no track is current and there is no playback scope until the user picks one.
     ///  `&mut self` is a MUTABLE borrow of the queue (we reassign its fields).
     /// Why:
     ///       Opening a library should auto-select NOTHING.
-    ///  The controller calls this after
-    ///           `set_tracks` on a normal open,
-    ///  and the restore path calls it when the saved
-    ///           session had no current track,
+    ///  The controller calls this after `set_tracks` on a normal open,
+    ///  and the restore path calls it when the saved session had no current track,
     ///  so a fresh queue highlights and loads nothing.
     ///
     /// In TS you'd write (pseudocode):
@@ -784,7 +764,10 @@ impl Queue {
     ///   this.rebuildScopeOrder(cur);
     /// }
     /// ```
-    pub fn set_playback_mode(&mut self, mode: PlaybackMode) {
+    pub fn set_playback_mode(
+        &mut self,
+        mode: PlaybackMode,
+    ) {
         // What:     `if mode == self.mode { return; }`. Early return when nothing
         //           changes. `==` compares the enum.
         // Why:      Avoid reshuffling (and moving the cursor) on a no-op.
@@ -825,7 +808,10 @@ impl Queue {
     }
 
     /// Updates the displayed page's load-order scope while retaining current audio.
-    pub fn set_page_scope(&mut self, indices: Vec<usize>) {
+    pub fn set_page_scope(
+        &mut self,
+        indices: Vec<usize>,
+    ) {
         let mut valid: Vec<usize> = Vec::new();
         for index in indices {
             if index < self.tracks.len() {
@@ -861,7 +847,10 @@ impl Queue {
     ///   return track;
     /// }
     /// ```
-    pub fn play_index(&mut self, track: usize) -> Option<usize> {
+    pub fn play_index(
+        &mut self,
+        track: usize,
+    ) -> Option<usize> {
         // What:     `if track >= self.tracks.len() { return None; }` bounds check.
         // Why:      Ignore an out-of-range click.
         //
@@ -873,22 +862,26 @@ impl Queue {
             return None;
         }
         if !self.page_scope.contains(&track) {
-            self.page_scope = match crate::relpath::page_scope_for_anchor_in(&self.tracks, track, self.display_root.as_deref()) {
+            self.page_scope = match crate::relpath::page_scope_for_anchor_in(
+                &self.tracks,
+                track,
+                self.display_root.as_deref(),
+            ) {
                 Some(indices) => indices,
                 None => (0..self.tracks.len()).collect(),
             };
         }
         // What:     `if self.mode == PlaybackMode::InOrder || self.mode == PlaybackMode::Repeat { ...find or rebuild... } else { rebuild }`.
-        //           In `Off`, stay in the current scope when the track is already in it and
+        //           In `InOrder` or `Repeat`, stay in the current scope when the track is already in it and
         //           only rebuild on a jump to another page; in the shuffle modes, always
         //           rebuild so the play history restarts from the clicked track.
-        // Why:      For `Off`, `order` is the full sequential scope, so the track's slot is a
+        // Why:      For `InOrder` or `Repeat`, `order` is the full sequential scope, so the track's slot is a
         //           valid cursor; for shuffle, `order` is the play history, and clicking a
         //           track should begin a fresh cycle at it rather than retrace into history.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.shuffle === "off") {
+        // if (this.mode === "in_order" || this.mode === "repeat") {
         //   const p = this.order.indexOf(track);
         //   if (p >= 0) this.pos = p; else this.rebuildScopeOrder(track);
         // } else this.rebuildScopeOrder(track);
@@ -940,18 +933,20 @@ impl Queue {
         // ```ts
         // return track;
         // ```
-        return Some(track)
+        return Some(track);
     }
 
     /// Restores a relocated selected track without replacing the displayed-page scope.
-    pub fn restore_index_preserving_page(&mut self, track: usize) -> Option<usize> {
+    pub fn restore_index_preserving_page(
+        &mut self,
+        track: usize,
+    ) -> Option<usize> {
         if track >= self.tracks.len() {
             return None;
         }
         self.rebuild_scope_order(Some(track));
         return Some(track);
     }
-
 }
 
 /// What:
@@ -984,7 +979,7 @@ impl Default for Queue {
         // ```ts
         // return Queue.new();
         // ```
-        return Queue::new()
+        return Queue::new();
     }
 }
 
@@ -1019,19 +1014,15 @@ mod scope_order;
 /// What:
 ///      `#[cfg(test)] #[path = "queue_tests.rs"] mod tests;` declares a test-only
 ///           submodule whose code lives in the sibling file `queue_tests.rs`.
-///  `#[cfg(test)]`
-///           gates it to test builds only;
+///  `#[cfg(test)]` gates it to test builds only;
 ///  `#[path = "..."]` aims the module at a flat
 ///           sibling file instead of the default `queue/tests.rs` subdirectory lookup.
-///  The
-///           file stays the `tests` CHILD of queue,
-///  so its `use super::*` reaches the module
-///           items (including private ones) unchanged.
+///  The file stays the `tests` CHILD of queue,
+///  so its `use super::*` reaches the module items (including private ones) unchanged.
 /// Why:
 ///       Keep `queue.rs` to production code;
 ///  the tests live beside it without inflating
-///           this file or its max-lines budget (sibling `*_tests.rs` files are exempt from
-///           the linter).
+///           this file or its max-lines budget (sibling `*_tests.rs` files are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

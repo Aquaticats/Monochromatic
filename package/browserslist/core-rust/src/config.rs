@@ -21,7 +21,10 @@
 /// ```ts
 /// import { Outcome, notImplemented } from './error';
 /// ```
-use crate::error::{Outcome, not_implemented};
+use crate::error::{
+    Outcome,
+    not_implemented,
+};
 
 /// What:
 ///  One query line with its 1-based line number in the config text.
@@ -71,8 +74,7 @@ fn is_section_header(trimmed: &str) -> bool {
 /// Gotcha:
 ///  Only spaces and tabs are trimmed,
 /// not the full JavaScript whitespace set,
-/// so an exotic space makes the
-///  line fail to match any supported query instead of being silently trimmed.
+/// so an exotic space makes the line fail to match any supported query instead of being silently trimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,7 +105,10 @@ pub fn parse_config(text: &str) -> Outcome<Vec<ConfigLine>> {
                 "config sections in the browserslist config ({trimmed:?} on line {number})"
             )));
         }
-        lines.push(ConfigLine { number, text: trimmed.to_string() });
+        lines.push(ConfigLine {
+            number,
+            text: trimmed.to_string(),
+        });
     }
     return Ok(lines);
 }

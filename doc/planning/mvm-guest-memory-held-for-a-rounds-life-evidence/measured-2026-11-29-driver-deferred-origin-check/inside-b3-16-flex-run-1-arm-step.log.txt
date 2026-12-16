@@ -1,0 +1,42 @@
+arm-started 1796010682
+arm-ended 1796010683
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::the_mount_one_path_is_on_is_the_row_it_reaches
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::mounted_dataset_instance::tests::the_release_reader_answers_a_list_of_rows
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_bind_mount_of_a_subtree_is_no_instance
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_bind_mount_of_the_datasets_own_root_elsewhere_is_several
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_clone_inside_the_container_is_no_candidate_for_the_checkout
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_clone_row_in_the_container_the_file_names_is_ignored
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_named_dataset_mounted_twice_is_refused_and_both_paths_listed
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_named_dataset_with_no_mount_is_refused
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_row_in_a_container_this_run_does_not_use_still_counts
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::a_table_whose_only_leaf_row_is_a_clone_is_refused_and_the_clone_is_listed
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::an_automounted_snapshot_row_is_no_instance_of_the_checkout
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::an_unreadable_table_is_refused_as_unreadable
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::no_instance_names_the_leaf_it_looked_for_and_the_rows_that_carried_it
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::one_dataset_mounted_at_two_paths_is_several
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::one_mounted_instance_is_the_checkout_dataset_and_its_path
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_checkout_dataset_at_a_path_of_another_leaf_name_is_refused
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_checkout_dataset_at_a_path_on_no_dataset_names_the_filesystem
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_container_is_the_sibling_of_the_checkout_dataset
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_container_leaf_name_is_its_own
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_instances_of_one_dataset_are_the_rows_of_its_own_root
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_one_mount_of_a_named_dataset_is_its_path
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_probe_dataset_is_under_the_pools_nosnap_container
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::two_pools_holding_the_leaf_name_are_several_and_are_listed
+       START [         ] (1/1) monochromatic-git-policy-cli worktree_removal_deferred_origin_check::origin_verdict::live_tests::the_deferred_origin_guest_arms
+
+running 1 test
+DEFERRED guest=mvm-yb-doc-b1 pool=zfsstep15
+DEFERRED planned=proceed mark=0
+DEFERRED marked counts clones=1 holds=Counted(0)
+DEFERRED marked=refused step=origin-mark
+DEFERRED reaped=gone origin=zfsstep15/checkout@git-worktree-clone-origin-0011223344556677
+DEFERRED promoted=refused cause=clone-has-no-origin step=clone-origin
+DEFERRED done
+test worktree_removal_deferred_origin_check::origin_verdict::live_tests::the_deferred_origin_guest_arms ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.30s
+
+        PASS [   0.312s] (1/1) monochromatic-git-policy-cli worktree_removal_deferred_origin_check::origin_verdict::live_tests::the_deferred_origin_guest_arms
+────────────
+     Summary [   0.351s] 1 test run: 1 passed, 11636 skipped

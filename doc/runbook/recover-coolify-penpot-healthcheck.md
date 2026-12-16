@@ -30,8 +30,7 @@ Docker reported `healthy`,
 and the original Node.js command failed with status `127` against the same ready backend.
 
 If Penpot starts but browser requests time out at external port `8080`,
-use
-[`doc/runbook/correct-coolify-penpot-public-uri.md`](correct-coolify-penpot-public-uri.md)
+use [`doc/runbook/correct-coolify-penpot-public-uri.md`](correct-coolify-penpot-public-uri.md)
 as a separate configuration repair.
 Do not repeat this healthcheck recovery for that follow-up symptom.
 
@@ -272,8 +271,7 @@ configure S3 separately when off-server protection is required.
     click **Actions** and then **Force Deploy**.
     The **Service Startup** deployment log opens and Coolify recreates the service containers.
 42. Leave the deployment log open until it finishes.
-    The final log reports success rather than
-    `dependency failed to start: container penpot-backend ... is unhealthy`.
+    The final log reports success rather than `dependency failed to start: container penpot-backend ... is unhealthy`.
 43. Open `https://penpot.c.aquati.cat` in a new browser tab.
     The Penpot login page or authenticated dashboard appears instead of an HTTP `502` page.
 
@@ -297,8 +295,7 @@ Confirm all of the following before closing the incident:
 - Backend logs contain `hint="welcome to penpot"` and `version="2.17.2"`.
 - Backend logs contain `hint="starting http server"` and `port=6060`.
 - Deployment logs do not contain `node: command not found`.
-- Deployment logs do not contain
-  `dependency failed to start: container penpot-backend`.
+- Deployment logs do not contain `dependency failed to start: container penpot-backend`.
 - `https://penpot.c.aquati.cat` no longer returns HTTP `502`.
 - Existing teams and files are visible after login.
 - Opening one existing file loads its canvas and assets.

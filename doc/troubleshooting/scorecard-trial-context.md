@@ -56,8 +56,7 @@ The initial assumption that publication alone governed default-branch support wa
 
 ## Trial adaptation and verification
 
-The disposable branch `trial/depot-complete-scorecard-20261016`
-at `e5869e93d837922d62be470be974d94c39177619`
+The disposable branch `trial/depot-complete-scorecard-20261016` at `e5869e93d837922d62be470be974d94c39177619`
 keeps the production history-query script unchanged.
 It adds manual dispatch,
 a separate trial concurrency group,
@@ -80,8 +79,7 @@ This records a defensive boundary;
 it is not evidence that a token leaked from GitHub's masked logs.
 
 [Run 38841678032][trial-run] verified the current-policy gate.
-Job `116782975984` completed successfully after reading 63 historical runs
-with one GraphQL request and one point.
+Job `116782975984` completed successfully after reading 63 historical runs with one GraphQL request and one point.
 Its actual decision was:
 
 ```text
@@ -138,8 +136,7 @@ Mise rejected the undefined `json` template variable before any cloud allocation
 Harness `15ee06968996212b97111accc2013c2780ed1944` captures plain `docker version` output instead.
 The local observation and fresh GitHub,
 Depot GitHub Actions and native Depot CI consumers then completed.
-Their receipts are recorded in
-[the runtime research note](../planning/depot-runtime-orchestration-research.md).
+Their receipts are recorded in [the runtime research note](../planning/depot-runtime-orchestration-research.md).
 This recurrence has the same nested-template boundary;
 it is separate from the platform capabilities those jobs later observed.
 

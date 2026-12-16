@@ -15,13 +15,27 @@
 //! export function listCheckouts(start: string): string[]
 //! ```
 
+/// The question whether a path's absence is one a removal may rest on.
+use crate::lean_mounts::confirmed_gone;
+/// The open that never waits and refuses what is not a regular file.
+use crate::lean_text::read_regular_text;
 /// Files and paths.
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{
+        Path,
+        PathBuf,
+    },
+};
 
 /// What:
 /// `pub fn common_git_directory(checkout: &Path) -> Option<PathBuf>` is the Git directory all checkouts of the repository share.
 /// Why:
 /// The main checkout's `.git` directory holds the list of worktrees.
+/// The three records it reads are names in a checkout rather than names this tool writes,
+/// so each is opened by the rule that never waits:
+/// a pipe at one of them would hold the whole run before any deadline exists to cut it with.
+/// A record that cannot be read that way answers what an absent one answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,19 +46,31 @@ pub fn common_git_directory(checkout: &Path) -> Option<PathBuf> {
     if dot_git.is_dir() {
         return Some(dot_git);
     }
-    let text: String = fs::read_to_string(&dot_git).ok()?;
+    let text: String = read_regular_text(&dot_git).ok()?;
     let own: PathBuf = PathBuf::from(text.trim().strip_prefix("gitdir:")?.trim());
-    let own_absolute: PathBuf = if own.is_absolute() { own } else { checkout.join(own) };
-    let common_text: String = fs::read_to_string(own_absolute.join("commondir")).ok()?;
+    let own_absolute: PathBuf = if own.is_absolute() {
+        own
+    } else {
+        checkout.join(own)
+    };
+    let common_text: String = read_regular_text(&own_absolute.join("commondir")).ok()?;
     let common: PathBuf = PathBuf::from(common_text.trim());
-    let joined: PathBuf = if common.is_absolute() { common } else { own_absolute.join(common) };
+    let joined: PathBuf = if common.is_absolute() {
+        common
+    } else {
+        own_absolute.join(common)
+    };
     return fs::canonicalize(joined).ok();
 }
 
 /// What:
-/// `pub fn list_checkouts(start: &Path) -> Vec<PathBuf>` lists the main checkout and every registered worktree that exists.
+/// `pub fn list_checkouts(start: &Path) -> Vec<PathBuf>` lists the main checkout and every registered worktree whose directory is
+/// there or may be on a file system that is not mounted.
 /// Why:
-/// A registered worktree whose directory is gone is not a checkout.
+/// A registered worktree whose directory is gone is not a checkout,
+/// and one whose directory is not there because its file system is not mounted is:
+/// its absence is not confirmed,
+/// so its pin files are read as files whose content the pass could not see rather than as files that pin nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,19 +78,35 @@ pub fn common_git_directory(checkout: &Path) -> Option<PathBuf> {
 /// ```
 pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
     let mut checkouts: Vec<PathBuf> = Vec::new();
-    let Some(common) = common_git_directory(start) else { return checkouts };
+    let Some(common) = common_git_directory(start) else {
+        return checkouts;
+    };
     if let Some(main) = common.parent()
-        && main.exists()
+        && !confirmed_gone(main)
     {
         checkouts.push(main.to_path_buf());
     }
-    let Ok(entries) = fs::read_dir(common.join("worktrees")) else { return checkouts };
+    let Ok(entries) = fs::read_dir(common.join("worktrees")) else {
+        return checkouts;
+    };
     for entry in entries.flatten() {
-        let Ok(text) = fs::read_to_string(entry.path().join("gitdir")) else { continue };
+        let Ok(text) = read_regular_text(&entry.path().join("gitdir")) else {
+            continue;
+        };
         let dot_git: PathBuf = PathBuf::from(text.trim());
         if let Some(worktree) = dot_git.parent()
-            && worktree.exists()
+            && !confirmed_gone(worktree)
         {
+            // What: `!confirmed_gone(worktree)` keeps a registered worktree whose folder is there and one whose absence is not
+            // confirmed, and leaves out the registration of a folder that is gone.
+            // Why: a worktree on a file system that is not mounted answers `NotFound` for its folder and for every pin file in it,
+            // so leaving it out of the list read its lock as absent and retired the nightly it pins
+            // (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (dotGit) { const worktree = dirname(dotGit); if (!confirmedGone(worktree)) checkouts.push(worktree); }
+            // ```
             checkouts.push(worktree.to_path_buf());
         }
     }
@@ -84,3 +126,10 @@ pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
 pub fn main_checkout(start: &Path) -> Option<PathBuf> {
     return common_git_directory(start)?.parent().map(Path::to_path_buf);
 }
+
+/// The tests of the checkout listing.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_checkouts_tests.rs"]
+mod lean_checkouts_tests;

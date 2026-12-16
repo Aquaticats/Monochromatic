@@ -173,11 +173,12 @@ try {
 } catch (error) {
   version = 'none (' + String(error.message).split(String.fromCharCode(10))[0] + ')'
 }
-// The image installs the cargo-about version toolchain.lock.json records (Containerfile, build argument CARGO_ABOUT_VERSION),
-// so a lock update leaves an older image stale and this check names the rebuild.
+// The image installs the cargo-about version the repository lock records (Containerfile, build argument
+// CARGO_ABOUT_VERSION; chromapm.lock.json), so a lock update leaves an older image stale and this check names the
+// rebuild.
 const lockedVersion = execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().replace('CARGO_ABOUT_VERSION=', 'cargo-about ')
 if (version !== lockedVersion) {
-  throw new Error('The build image has ' + version + ', but toolchain.lock.json records ' + lockedVersion + '. Rebuild the image with task-run //package/ide/app:image, which installs it, then run this task again.')
+  throw new Error('The build image has ' + version + ', but the repository lock records ' + lockedVersion + '. Rebuild the image with task-run //package/ide/app:image, which installs it, then run this task again.')
 }
 // The list depends only on these inputs, and one run takes about a minute, so an unchanged list is kept.
 const inputs = createHash('sha256')
@@ -1388,7 +1389,7 @@ for (const family of ['Inter Variable', 'JetBrains Mono']) {
 const socket = join(scratch, 'control.sock')
 // IDE_NATIVE_PROJECT and IDE_NATIVE_FILE open an existing disposable project instead of the generated fixture.
 // Language servers run confined and cannot write into the project they analyze; a directory below the
-// system temporary directory is still required, so a session never points real servers at a real project.
+// private agent scratch root is still required, so a session never points real servers at a real project.
 const { realpathSync } = await import('node:fs')
 const { sep } = await import('node:path')
 let project = join(scratch, 'project')
@@ -1519,7 +1520,7 @@ execFileSync(compositor, ['--socket', socket, '--size', size, '--scale', scale, 
     description: "Record the IDE's frames in the repo compositor during a scroll or a held minimap drag and print how many changed or stayed identical, with the longest identical run and every run",
     depends: ["runtime","notices"],
     usage: `arg "<scenario>" help="Input to send: scroll (a two-finger scroll over the source) or drag (hold the minimap viewport box and pull it down)"
-arg "<project>" help="Disposable project directory below the system temporary directory"
+arg "<project>" help="Disposable project directory below the private agent scratch root"
 arg "<file>" help="File to open, relative to the project"
 arg "[profile]" default="debug" help="Cargo profile of the binary to build and drive: debug or release"
 arg "[size]" default="1100x660" help="Nested screen size as WIDTHxHEIGHT"

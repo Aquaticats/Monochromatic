@@ -25,6 +25,15 @@ the design's R-never (reclaim the lane's own stale `index.lock`),
 and the CM7 carve-out (CM7 unchanged;
 the package docs record that the test images take tools from pacman).
 
+From lines 49167 to 49171 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+After the restart,
+2026-11-04 at about 07:30-05:00:
+"I'm fully back now,
+ask me."
+
 ## Built on `fix/git-policy-cli-branch-write-and-tool-ceilings` (2026-11-04)
 
 Three lines for the items under the Answered by the owner on 2026-11-04 heading,
@@ -56,8 +65,7 @@ with the owner's words:
   20 minutes,
   derived in code.
   Its expiry no longer authorizes a takeover:
-  the owner chose "Refuse and name it (Recommended)" on 2026-11-04 (round 3 of the branch
-  write),
+  the owner chose "Refuse and name it (Recommended)" on 2026-11-04 (round 3 of the branch write),
   and the commands that find an old record from another PID namespace stop,
   name it and change nothing.
   Note 2026-11-08T19:19:04-05:00:

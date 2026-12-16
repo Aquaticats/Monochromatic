@@ -77,8 +77,7 @@ pi-kimi-...round-210-findings    387 then 20,002 (stopped) then 0 then 8,333
 pi-worktree-removal-...         20,002 (stopped)
 ```
 
-The hourly `provisionMs` of the 52 commits of `0.6.1-alpha.10` before the install was
-median 0,
+The hourly `provisionMs` of the 52 commits of `0.6.1-alpha.10` before the install was median 0,
 ninetieth percentile 21,
 largest 2,771.
 
@@ -152,8 +151,7 @@ Read:
   (the two arms' `updateRounds` and `connectTries` are the reach's,
   not the provisioning's);
 - the first commit of a release whose *template* changes (this release,
-  the `new1` transition)
-  still pays one reload:
+  the `new1` transition) still pays one reload:
   5,822 ms of the container's stand-in manager,
   13,324 ms of the host's;
   a release after that pays nothing (`new2`,
@@ -169,8 +167,7 @@ Read:
   with `reachMs` 10,032 to 10,052 ms and `releasesSeen` naming only the old release:
   the client met the old service on all hundred tries,
   the old service never left,
-  and the client gave up at its bound with
-  "The commit service that is running was started from another release ...".
+  and the client gave up at its bound with "The commit service that is running was started from another release ...".
   Ending it once at the bound and waiting on turned those into landings
   (`fix1`,
   `fix2`,
@@ -211,11 +208,9 @@ and why:
   the maintenance and the landing.
 - **one reload,
   once per template change**,
-  which only a release that changes the unit text itself
-  can need.
+  which only a release that changes the unit text itself can need.
   This release is such a release,
-  because the text it writes differs from the one
-  `0.6.1-alpha.11` wrote;
+  because the text it writes differs from the one `0.6.1-alpha.11` wrote;
   every release after it writes the same text.
 
 ## Open questions

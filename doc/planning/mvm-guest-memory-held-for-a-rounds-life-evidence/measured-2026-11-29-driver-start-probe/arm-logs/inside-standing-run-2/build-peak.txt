@@ -1,0 +1,7 @@
+# what the build held, inside-standing run 2
+window 2026-11-30T00<ipv6>-05:00 -> 2026-11-30T01<ipv6>-05:00
+guest-samples-inside 191
+guest-samples-in-log 339
+guest-anonpages-peak-kib 2801360
+guest-memavailable-lowest-kib 4617448
+guest-samples-with-swap-written 0

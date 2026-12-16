@@ -1,5 +1,5 @@
 /**
- Append-only record of every Luna verdict and the action taken.
+ Append-only record of every Jev verdict and the action taken.
 
  The 0.60 cutoff and the choice to release a background wait while a task is
  running both rest on unlabeled data, so each decision is kept with the inputs
@@ -10,6 +10,7 @@
  @module
  */
 
+import type { SituationVerdict, } from './situation-judge.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   appendFile,
@@ -42,11 +43,31 @@ const logger = tagged({ tag: 'stop-reminder-verdict-log', },);
  One verdict record.
  */
 type VerdictRecord = {
+  /**
+   Partition observations by the host that provided the evidence.
+   */
+  readonly host: string;
+  /**
+   Codex omits the registry. An empty Claude list is a known absence of running work.
+   */
+  readonly backgroundState: 'unknown' | 'running' | 'idle';
   readonly sessionId: string;
-  readonly outcome: 'luna' | 'fallback' | 'skipped';
+  readonly outcome: 'jev' | 'fallback' | 'skipped';
+  /**
+   Canonical Gateway model ID for an accepted response. Historical Luna records omit this field.
+   */
+  readonly model?: string;
   readonly detail: string;
   readonly action?: 'block' | 'release';
   readonly situation?: string;
+  /**
+   Hypothetical choice of work wording, applied only to a work block.
+   */
+  readonly ownership?: SituationVerdict['ownership'];
+  /**
+   Retain the chosen labels and scores for both evidence pairs, omitting refused answers.
+   */
+  readonly evidence?: SituationVerdict['evidence'];
   readonly probabilities?: Readonly<Record<string, number>>;
   readonly backgroundTasks: readonly {
     readonly type: string;
@@ -63,6 +84,20 @@ type VerdictRecord = {
    Absent from records written before 2026-10-25.
    */
   readonly stopHookActive: boolean;
+
+  /**
+   Whether a Code Mode script was still showing a question tool call at this stop.
+
+   Absent from records written before 2026-12-03.
+   */
+  readonly questionToolOpen?: boolean;
+
+  /**
+   Whether the limit of a Code Mode script had closed a question tool call since the user last typed a turn.
+
+   Absent from records written before 2026-12-05.
+   */
+  readonly questionClosedUnanswered?: boolean;
 };
 
 /**

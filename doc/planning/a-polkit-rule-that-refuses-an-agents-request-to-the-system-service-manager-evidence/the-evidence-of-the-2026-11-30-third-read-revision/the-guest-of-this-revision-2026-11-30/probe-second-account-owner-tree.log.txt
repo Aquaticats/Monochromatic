@@ -1,0 +1,12 @@
+PROBE_START 2026-11-30T21:06:55+00:00 label=second-account-owner-tree
+cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-route-with-the-rule-probe-as-second-account-1796072812.service
+uid=1001 user=za-second
+pid=2262 starttime=7944
+boot=60accd50-e05b-431f-bf7c-b1a960bebefc
+pkcheck org.freedesktop.login1.reboot exit=0 
+pkcheck org.freedesktop.login1.reboot-multiple-sessions exit=0 
+pkcheck org.freedesktop.login1.power-off exit=0 
+pkcheck org.freedesktop.systemd1.manage-units exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+DISPLAY=
+XDG_RUNTIME_DIR=
+PROBE_DONE 2026-11-30T21:06:56+00:00 label=second-account-owner-tree

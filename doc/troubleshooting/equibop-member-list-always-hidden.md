@@ -10,30 +10,25 @@ verbatim:
 > What should I do?
 
 An annotated screenshot marks two things:
-the right-hand column beside chat (the guild
-member list,
+the right-hand column beside chat (the guild member list,
 a stack of avatar rows) and the toolbar button that toggles it.
-The want is
-"always hidden",
+The want is "always hidden",
 not "hidden in the channel I am looking at".
 
 There are no error strings.
 This is a capability gap,
 not a crash:
-the settings search for
-a member-list hide option finds nothing because no such option exists in the settings
+the settings search for a member-list hide option finds nothing because no such option exists in the settings
 surfaces this build ships.
 
 ## Root cause
 
-The call chain runs from Discord's own layout surface through every settings surface of
-Equibop and Equicord,
+The call chain runs from Discord's own layout surface through every settings surface of Equibop and Equicord,
 and ends at the injection point that can actually hide the panel.
 
 ### Step 1: the marked sidebar is a tracked Discord layout surface
 
-Equicord locates the member list by landmark label and tracks it as the `membersList`
-surface,
+Equicord locates the member list by landmark label and tracks it as the `membersList` surface,
 in `src/equicordplugins/_api/surfaceClasses.ts:46` ([patch excerpt][equicord-surface-classes]):
 
 ```ts
@@ -47,8 +42,7 @@ in `src/equicordplugins/_api/surfaceClasses.ts:46` ([patch excerpt][equicord-sur
 },
 ```
 
-The `MemberCount` plugin renders into that same surface by matching a className
-containing `members`,
+The `MemberCount` plugin renders into that same surface by matching a className containing `members`,
 in `src/plugins/memberCount/index.tsx:62` ([patch excerpt][equicord-member-count]):
 
 ```ts
@@ -74,8 +68,7 @@ Two wrapper families came back.
 `membersWrap_c8ffbb` sits in a module with `members_c8ffbb`,
 `member_c8ffbb`,
 `membersGroup_c8ffbb` (the classic member list module).
-`memberListWrapper__5e1e2`
-sits in a module with `channelInfo__5e1e2`,
+`memberListWrapper__5e1e2` sits in a module with `channelInfo__5e1e2`,
 `voiceUserRow__5e1e2`,
 `joinButtonRegion__5e1e2`
 (a member-list-bearing panel that also carries voice user rows).
@@ -83,20 +76,17 @@ sits in a module with `channelInfo__5e1e2`,
 ### Step 3: Discord ships a toggle action, not a preference
 
 The circled toolbar button is Discord's own "Toggle Channel Member List" action,
-bound to
-`Control + U` ([hotkeys article][discord-hotkeys]).
+bound to `Control + U` ([hotkeys article][discord-hotkeys]).
 The hotkey table documents an action
 ("Toggle Channel Member List | Control + U"),
 not a settings row.
-This investigation found
-no always-hidden preference in any settings surface of Equibop or Equicord (steps 4 and 5).
+This investigation found no always-hidden preference in any settings surface of Equibop or Equicord (steps 4 and 5).
 Discord's own per-channel persistence semantics were not measured here.
 
 ### Step 4: Equibop's app settings schema has no member-list field
 
 `src/shared/settings.d.ts` defines the whole Equibop settings surface;
-the interface at
-line 9 enumerates `tray`,
+the interface at line 9 enumerates `tray`,
 `staticTitle`,
 audio,
 updater and window fields and nothing else
@@ -110,16 +100,13 @@ export interface Settings {
 
 The absence claim is measured,
 not read:
-`rg -c -i 'member'` over the full 88-line file
-returns `0`.
+`rg -c -i 'member'` over the full 88-line file returns `0`.
 This is the reason "I couldn't find the settings" succeeds at nothing:
-the
-row does not exist to be found.
+the row does not exist to be found.
 
 ### Step 5: Equicord has no hide plugin, and its policy bans the fix shape
 
-The plugin inventory (both `src/plugins` and `src/equicordplugins`) has no plugin that
-hides the member list.
+The plugin inventory (both `src/plugins` and `src/equicordplugins`) has no plugin that hides the member list.
 The three near-misses all edit list contents,
 never the panel:
 
@@ -139,14 +126,12 @@ Upstream explicitly assigns this use case to CSS.
 ```
 
 So the missing setting is missing by policy.
-A "hide member list" plugin request runs into
-the plugin rules;
+A "hide member list" plugin request runs into the plugin rules;
 the sanctioned mechanism for removing UI is user CSS.
 
 ### Step 6: CollapsibleUI collapses, it does not hide
 
-Equicord's `CollapsibleUI` plugin has a `membersList` panel with a persisted collapsed
-flag,
+Equicord's `CollapsibleUI` plugin has a `membersList` panel with a persisted collapsed flag,
 in `src/equicordplugins/collapsibleUi/settings.ts:23` and `:114`
 ([panel registry][equicord-cui-settings],
 [persisted flag][equicord-cui-persist]):
@@ -191,15 +176,13 @@ and `:139`
 ```
 
 `--vc-cui-peek-size` is `12px` at `style.css:9`.
-So a persisted collapse always leaves a
-12px strip and hover brings the panel back,
+So a persisted collapse always leaves a 12px strip and hover brings the panel back,
 which contradicts "always hide".
 
 ### Step 7: QuickCSS is the working injection point
 
 Equicord loads `settings/quickCss.css` live and hot-reloads it on change,
-in
-`src/api/Themes.ts:44` ([loader][equicord-themes]):
+in `src/api/Themes.ts:44` ([loader][equicord-themes]):
 
 ```ts
 // src/api/Themes.ts
@@ -210,8 +193,7 @@ VencordNative.quickCss.addChangeListener(css => {
 
 The settings UI exposes it as the "Edit QuickCSS" button
 (`src/components/settings/tabs/vencord/index.tsx:248`,
-[button][equicord-edit-quickcss]) and
-the themes tab describes it as the tool for this job
+[button][equicord-edit-quickcss]) and the themes tab describes it as the tool for this job
 (`src/components/settings/tabs/themes/index.tsx:441`,
 [copy][equicord-themes-copy]):
 `use QuickCSS for quick style tweaks`.
@@ -219,29 +201,22 @@ the themes tab describes it as the tool for this job
 Local state,
 measured 2026-10-30:
 `settings.json:4` already has `"useQuickCss": true`,
-and
-`~/.var/app/org.equicord.equibop/config/equibop/settings/quickCss.css` is 0 bytes.
-The
-injection point is live and empty.
+and `~/.var/app/org.equicord.equibop/config/equibop/settings/quickCss.css` is 0 bytes.
+The injection point is live and empty.
 
 ### Readings that were wrong and what disproved them
 
 - The `members__6e500` class family was first read as a third sidebar wrapper.
-  The cache
-  byte context puts it next to `header__6e500`,
+  The cache byte context puts it next to `header__6e500`,
   `memberCount__6e500`,
   `dot__6e500`,
-  which
-  is the member-count header module,
+  which is the member-count header module,
   not a wrapper.
   Do not target it.
 - The first failing-catalog run reported every pattern as succeeding.
-  A prior
-  `agent-browser eval` had left its `<style>` element in the fixture page,
-  so nothing could
-  fail.
-  The catalogs below come from a run that reloads the fixture and resets the injected
-  style between patterns.
+  A prior `agent-browser eval` had left its `<style>` element in the fixture page,
+  so nothing could fail.
+  The catalogs below come from a run that reloads the fixture and resets the injected style between patterns.
 
 ## Verification
 
@@ -249,8 +224,7 @@ injection point is live and empty.
 
 - Equibop 3.3.2,
   Flatpak `org.equicord.equibop`,
-  flathub commit
-  `1f9bb303d08a61cbe644cf9af03dfdfa00f7ba6e8da97d407baf684f86122261`
+  flathub commit `1f9bb303d08a61cbe644cf9af03dfdfa00f7ba6e8da97d407baf684f86122261`
 - Bundled Equicord `8d0ebf3549890be2ecb1e1d602b1695f584c71cc` (read from `equicord.asar`)
 - Measured 2026-10-30
 
@@ -268,8 +242,7 @@ rg -n --no-heading -e 'Remove animated/styled display names in the member list' 
 
 ### Harness B: the selector fixture
 
-The fixture is a flex row of chat plus four wrappers carrying the real class names from
-step 2,
+The fixture is a flex row of chat plus four wrappers carrying the real class names from step 2,
 including a rotated hash and an `aside`-tagged wrapper.
 
 ```html
@@ -292,8 +265,7 @@ including a rotated hash and an `aside`-tagged wrapper.
 ```
 
 Measure with `agent-browser`,
-resetting the injected style between patterns so no run
-inherits the previous rule:
+resetting the injected style between patterns so no run inherits the previous rule:
 
 ```sh
 # open the fixture and measure each pattern in one eval, clearing style between runs
@@ -318,18 +290,15 @@ then the four wrappers:
   0,
   0, 0.
   This is the recommended rule:
-  it hides both
-  families,
+  it hides both families,
   survives hash rotation,
   and does not care which HTML tag the wrapper uses.
-- `[class^="membersWrap_"],[class*=" membersWrap_"]{display:none!important}`
-  gives chat 960px,
+- `[class^="membersWrap_"],[class*=" membersWrap_"]{display:none!important}` gives chat 960px,
   wrappers 0,
   240px,
   0, 0.
   Narrow variant:
-  hides the classic member
-  list everywhere including rotated hashes,
+  hides the classic member list everywhere including rotated hashes,
   leaves the `memberListWrapper__` family alone.
 
 ### Patterns that fail
@@ -339,22 +308,18 @@ chat first,
 then the four wrappers:
 
 - `div[class^="members_"]{display:none!important}` gives chat 240px,
-  wrappers 240px all
-  round.
+  wrappers 240px all round.
   Hiding the inner scroller leaves the wrapper column occupying its width,
-  so chat
-  does not reclaim the space and an empty gray strip remains.
+  so chat does not reclaim the space and an empty gray strip remains.
 - `.membersWrap_c8ffbb{display:none!important}` gives chat 480px,
   wrappers 0,
   240px,
   240px,
   240px.
-  Exact-hash pinning works for one family only and stops matching when
-  Discord rotates the hash suffix.
+  Exact-hash pinning works for one family only and stops matching when Discord rotates the hash suffix.
 - `.membersWrap{display:none!important}` gives chat 240px,
   wrappers 240px all round.
-  Bare
-  class names match nothing,
+  Bare class names match nothing,
   because every real class is hash-suffixed.
 - `div[class^="membersWrap_"],div[class*=" membersWrap_"],div[class^="memberListWrapper_"],div[class*=" memberListWrapper_"]{display:none!important}`
   gives chat 960px,
@@ -362,17 +327,14 @@ then the four wrappers:
   0,
   0,
   240px.
-  Tag-qualifying with `div` misses the
-  `aside`-tagged wrapper,
+  Tag-qualifying with `div` misses the `aside`-tagged wrapper,
   so one sidebar survives.
 
 ### Limits of this harness
 
 The fixture proves selector mechanics against the class names of the running 3.3.2 build.
-The live client's DOM was not queried directly (the running Electron process has no debug
-port open),
-so the live end-to-end result is recorded with the workaround only after it is
-applied to the real config.
+The live client's DOM was not queried directly (the running Electron process has no debug port open),
+so the live end-to-end result is recorded with the workaround only after it is applied to the real config.
 
 ## Verified workarounds
 
@@ -400,34 +362,26 @@ Tradeoffs:
   There are no per-channel exceptions;
   the rule is global.
 - Discord's toolbar toggle and `Control + U` keep flipping the view state,
-  but nothing
-  visibly changes.
+  but nothing visibly changes.
   The toggle button looks broken while the rule is active.
-  Comment the
-  rule out to get the panel back.
+  Comment the rule out to get the panel back.
 - Prefix matching survives class-hash rotation (measured against `membersWrap_9ab32`).
   It does not survive a full rename of the wrapper classes;
-  if a Discord update renames
-  them,
+  if a Discord update renames them,
   the rule silently stops matching and the sidebar returns.
-  Re-run Harness B after
-  big client updates.
-- The `memberListWrapper__` family carries voice user rows and a join button in this
-  build.
+  Re-run Harness B after big client updates.
+- The `memberListWrapper__` family carries voice user rows and a join button in this build.
   The full rule hides that panel too.
-  Drop the last two selectors to keep it and
-  still hide the classic member list (the narrow variant,
+  Drop the last two selectors to keep it and still hide the classic member list (the narrow variant,
   measured above).
 - The fix lives in user CSS,
-  so it survives plugin changes and Equicord updates that do
-  not rename the wrapper classes.
+  so it survives plugin changes and Equicord updates that do not rename the wrapper classes.
 
 ### B. CollapsibleUI persistent collapse
 
 Enable the `CollapsibleUI` plugin (it is not enabled in the current `settings.json`),
 toggle "Members List" off in its toolbar menu,
-and the `membersListCollapsed` flag
-persists the collapse across sessions.
+and the `membersListCollapsed` flag persists the collapse across sessions.
 
 Tradeoffs:
 
@@ -435,11 +389,9 @@ Tradeoffs:
   A 12px peek strip stays visible and the panel re-expands
   on hover or focus (measured in source at `collapsibleUi/style.css:71` and `:139`).
 - The upside over A:
-  hover or keyboard focus gives you the member list back instantly
-  without editing any file.
+  hover or keyboard focus gives you the member list back instantly without editing any file.
 - The plugin's persisted flag is `hidden: true` in its settings,
-  so the toolbar menu is
-  the only toggle surface.
+  so the toolbar menu is the only toggle surface.
 
 ### C. Discord's own toggle (Control + U)
 
@@ -449,37 +401,30 @@ Tradeoffs:
 
 - A toggle action,
   not a preference.
-  There is no always-hidden row in any settings
-  surface of this build,
+  There is no always-hidden row in any settings surface of this build,
   which is the whole reason this doc exists.
 - Nothing to install and nothing to maintain,
-  but the sidebar comes back whenever the
-  view state says so.
+  but the sidebar comes back whenever the view state says so.
 
 Ranking:
 A > B > C,
 because A is the only one that matches "always hide" with zero
 residue (B leaves a hover-expandable 12px strip that contradicts "always"),
 and B > C
-because B at least persists its state across sessions while C is a per-view action with
-no persistence surface at all.
+because B at least persists its state across sessions while C is a per-view action with no persistence surface at all.
 
 ## What does not work
 
 - Looking for the option in Equibop or Equicord settings.
-  The app schema has zero
-  `member` occurrences (Harness A) and the plugin inventory has no hide plugin.
+  The app schema has zero `member` occurrences (Harness A) and the plugin inventory has no hide plugin.
 - Asking upstream for a "hide member list" plugin.
-  `CONTRIBUTING.md:66` bans plugins that
-  only hide or redesign UI and points at CSS.
+  `CONTRIBUTING.md:66` bans plugins that only hide or redesign UI and points at CSS.
 - Hiding only the inner `members_` scroller.
   The wrapper keeps its width,
-  chat does not
-  expand,
+  chat does not expand,
   and an empty strip stays (Harness B).
 - Pinning the exact hash class (`.membersWrap_c8ffbb`).
-  Hash rotation breaks it and the
-  other wrapper family is missed (Harness B).
+  Hash rotation breaks it and the other wrapper family is missed (Harness B).
 - Bare `.membersWrap`.
   Real classes are hash-suffixed,
   so it matches nothing (Harness B).
@@ -487,8 +432,7 @@ no persistence surface at all.
   An `aside`-tagged wrapper survives (Harness B).
 - CollapsibleUI alone,
   when the goal is "always hidden".
-  Its collapsed state is a peek
-  strip with hover re-expansion,
+  Its collapsed state is a peek strip with hover re-expansion,
   measured in its own stylesheet.
 
 ## Upstream filing artifact
@@ -498,19 +442,16 @@ no persistence surface at all.
 Run 2026-10-30,
 results recorded verbatim:
 
-- `gh search issues "hide member list" --repo Equicord/Equicord --repo Equicord/Equibop --limit 5`
-  returned nothing.
+- `gh search issues "hide member list" --repo Equicord/Equicord --repo Equicord/Equibop --limit 5` returned nothing.
   `gh search prs` with the same terms returned nothing.
 - `gh api repos/Equicord/Equicord/commits?path=src/equicordplugins/collapsibleUi` shows
   maintainer churn in this exact code path as recently as 2026-10-19 (`fe393c1c`,
   `collapsibleui: fix banner`),
   but nothing adding a full-hide mode.
-  The owner is active
-  here;
+  The owner is active here;
   any future proposal should read their open work first.
 - `.out-of-scope/` in this repository was listed before filing.
-  It holds
-  `bun-install.md`,
+  It holds `bun-install.md`,
   `cargo-workspace.md`,
   `claude-code-upstream-bugs.md`,
   `codex-harness.md`,
@@ -524,8 +465,7 @@ results recorded verbatim:
   None covers Equibop,
   Equicord,
   or Discord UI,
-  so no
-  exemption applies.
+  so no exemption applies.
 
 ### Upstream filing decision
 
@@ -535,8 +475,7 @@ against Equicord `8d0ebf35`:
 
 1.  **Is it really upstream's fault?**
     No. Nothing misbehaves.
-    Discord renders a member
-    list and offers a toggle action;
+    Discord renders a member list and offers a toggle action;
     Equibop and Equicord expose no always-hidden row.
     This is a missing preference,
     and upstream's own wording assigns hiding UI to CSS
@@ -545,28 +484,22 @@ against Equicord `8d0ebf35`:
     so this fails at the first gate.
 2.  **Can upstream fix it?**
     Technically yes (a plugin or a settings row),
-    but see 1 and
-    4:
+    but see 1 and 4:
     the fix shape their rules allow is the CSS the user can already write.
 3.  **Are they supporting this use case?**
     Yes,
     through QuickCSS.
-    The themes tab says
-    `use QuickCSS for quick style tweaks` (`themes/index.tsx:441`) and CollapsibleUI ships
+    The themes tab says `use QuickCSS for quick style tweaks` (`themes/index.tsx:441`) and CollapsibleUI ships
     the weaker collapse variant for users who want a peek strip.
     The use case is served.
 4.  **Would the repo welcome our contribution?**
-    A hide-only plugin is banned by
-    `CONTRIBUTING.md:66`,
-    and their AI policy requires disclosure and forbids AI-generated
-    text in issues.
+    A hide-only plugin is banned by `CONTRIBUTING.md:66`,
+    and their AI policy requires disclosure and forbids AI-generated text in issues.
     A settings-row patch might be negotiable per that rule's last sentence,
     but the case for it is weak while CSS solves the want completely.
 5.  **Will they likely fix it?**
     No signal of an always-hidden mode in flight.
-    Fresh
-    maintainer commits on `collapsibleUi` (2026-10-19) show the collapse feature is
-    maintained as-is,
+    Fresh maintainer commits on `collapsibleUi` (2026-10-19) show the collapse feature is maintained as-is,
     not extended toward hiding.
 6.  **Have we prototyped a minimal fix?**
     Not run.
@@ -578,74 +511,59 @@ against Equicord `8d0ebf35`:
 Decision:
 **do not file.
 Nothing to add upstream.**
-The want is fully served by the
-consumer-side QuickCSS workaround,
-which upstream's own policy names as the right
-mechanism.
+The want is fully served by the consumer-side QuickCSS workaround,
+which upstream's own policy names as the right mechanism.
 The draft below is kept only as an auditable record.
 
 ### Risk to the poster
 
 Filing is the poster's decision,
 and it carries real risk whatever the draft says.
-It
-puts a named account in front of strangers and of maintainer trust or blocklist systems,
+It puts a named account in front of strangers and of maintainer trust or blocklist systems,
 some of which are shared between projects;
-a denouncement can follow a person beyond one
-repository.
-Equicord's `CONTRIBUTING.md` additionally bans AI-generated text in issues and
-requires disclosure of AI assistance,
-so any filing here would need a human rewrite and a
-disclosure statement.
+a denouncement can follow a person beyond one repository.
+Equicord's `CONTRIBUTING.md` additionally bans AI-generated text in issues and requires disclosure of AI assistance,
+so any filing here would need a human rewrite and a disclosure statement.
 Nothing in this doc recommends filing,
-and the recommendation to
-add nothing is what the six-constraint walk supports.
+and the recommendation to add nothing is what the six-constraint walk supports.
 
 ### Readiness check before anyone files
 
 Recorded 2026-10-30 against Equibop 3.3.2 and Equicord `8d0ebf35`.
-An item that was not
-run is written as not run.
+An item that was not run is written as not run.
 
 1.  Reproduce on the latest release and other maintained lines:
     not run.
-    Only 3.3.2 is
-    installed here,
+    Only 3.3.2 is installed here,
     and the decision is do-not-file.
 2.  Prior art in the touched code:
     run.
     CollapsibleUI history,
     the plugin inventory,
-    and
-    `CONTRIBUTING.md:66` were read (root cause steps 5 and 6).
+    and `CONTRIBUTING.md:66` were read (root cause steps 5 and 6).
 3.  Intake fit (issue forms,
     templates,
     contribution policy):
     run in part.
     `CONTRIBUTING.md` was read and its AI policy and plugin rules recorded.
-    Issue and PR
-    templates were not read,
+    Issue and PR templates were not read,
     because no filing is planned.
 4.  Automation on new filings (triage bots,
     auto-labelers,
     trust lists):
     not run.
-    No
-    filing is planned.
+    No filing is planned.
 5.  Same-day duplicate,
     WIP,
     and trust-system search:
     run.
-    Queries and results are in the
-    search record above.
+    Queries and results are in the search record above.
 6.  Run the draft's reproduction exactly as written:
     run.
-    Harness A and Harness B are the
-    reproduction and were run as written on 2026-10-30.
+    Harness A and Harness B are the reproduction and were run as written on 2026-10-30.
 7.  Make the reproduction runnable by others (minimal repo plus CI workflow):
     not run.
-    No
-    filing is planned.
+    No filing is planned.
 8.  Verdict:
     do not file.
     The blocker that stops a recommendation to file is the target's
@@ -671,8 +589,7 @@ Note CONTRIBUTING.md rule 6, which the request collides with; the workaround is 
 
 Do not file as-is:
 constraint 1 fails (no defect),
-constraint 3 fails (the use case is
-already served by QuickCSS),
+constraint 3 fails (the use case is already served by QuickCSS),
 and constraint 4 fails (plugin rule 6 bans the fix shape).
 
 [discord-hotkeys]: https://support.discord.com/hc/en-us/articles/225977308--Windows-Discord-Hotkeys#:~:text=Toggle%20Channel%20Member%20List

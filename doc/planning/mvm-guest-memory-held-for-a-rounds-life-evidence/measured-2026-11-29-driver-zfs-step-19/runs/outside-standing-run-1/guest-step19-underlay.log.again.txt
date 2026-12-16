@@ -1,0 +1,16 @@
+
+running 1 test
+
+thread 'checkout_underlay_entry::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest' (142609) panicked at src/native/checkout_underlay_entry/underlay_entry_immutable_guest_tests.rs:172:5:
+assertion `left == right` failed: `plain` read 34359738369 and the verdict says the checkout's covered entry is owned by user 65534, and the route requires user 0. Nothing was attached or changed. Ways forward: restore the entry's owner from the backup the migration kept (`chown 0: 0 <checkout path>` as root on the home dataset) and verify again; do not chown a clone's slot.. The reading was: device 34359738369 inode 809160 owner 65534 mode 040755 immutable true attributes-reported true same-device-as-parent true.
+  left: Unprotected(Owner { found: 65534, wanted: 0 })
+ right: Unprotected(ImmutableClear)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test checkout_underlay_entry::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest ... FAILED
+
+failures:
+
+failures:
+    checkout_underlay_entry::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.00s

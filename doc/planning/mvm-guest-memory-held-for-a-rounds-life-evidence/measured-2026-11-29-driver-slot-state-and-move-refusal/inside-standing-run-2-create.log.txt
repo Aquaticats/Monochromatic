@@ -1,0 +1,6 @@
+[info] [2026-11-30T08:24:52.972Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T08:24:54.234Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is DE1
+[info] [2026-11-30T08:24:54.234Z] [mvm] [ovhCreate] creating mvm-yn-ss-inside-2 (flavor b3-8-flex, image Ubuntu 24.04) in DE1
+[info] [2026-11-30T08:25:01.782Z] [mvm] [waitUntilRunning] instance yn-ss-inside-2 is BUILD
+[info] [2026-11-30T08:26:02.116Z] [mvm] [ovhCreate] instance yn-ss-inside-2 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T08:26:13.748Z] [mvm] [ovhCreate] VM yn-ss-inside-2 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yn-ss-inside-2

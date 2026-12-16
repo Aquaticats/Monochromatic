@@ -53,11 +53,9 @@ full-rule mutation/fuzz verification and CLI/workspace integration remain pendin
 
 ## Existing frontend source inspection
 
-The installed `ra_ap_syntax` 0.0.335 package records upstream revision
-`c5d30e2331acb2cec913a086ab242591f4f367a5`,
+The installed `ra_ap_syntax` 0.0.335 package records upstream revision `c5d30e2331acb2cec913a086ab242591f4f367a5`,
 with a dirty publication marker.
-A read-only source checkout is at
-`~/temp/agent/rust-analyzer-semantics-20261004`.
+A read-only source checkout is at `~/temp/agent/rust-analyzer-semantics-20261004`.
 Published semantic-package sources must be compared before API use;
 the checkout alone does not establish identical published artifacts.
 
@@ -94,8 +92,7 @@ Source observations from that revision:
 
 ## Next implementation probes
 
-A private dependency-fetch-only Cargo fixture is at
-`~/temp/agent/monochromatic-semantic-probe-20261004`.
+A private dependency-fetch-only Cargo fixture is at `~/temp/agent/monochromatic-semantic-probe-20261004`.
 Its first fetch requested 0.0.335 to match production syntax,
 but Cargo could not select that HIR release.
 The fresh sparse index contains 292 HIR versions and no 0.0.335 entry;
@@ -106,8 +103,7 @@ and the corresponding docs.rs page returned 404.
 The fixture now fetches synchronized 0.0.336 semantic packages,
 with the already required Unicode 17 pins.
 That fetch passed.
-The installed HIR package records upstream revision
-`7ea2b259ca3fa0e97d0e8e2ec4c3f902f049cd76`,
+The installed HIR package records upstream revision `7ea2b259ca3fa0e97d0e8e2ec4c3f902f049cd76`,
 also with a dirty publication marker.
 `mise run inspect` counted 198 packages in the full dependency metadata
 and listed their build-script entry points before any compilation.
@@ -119,8 +115,7 @@ and supplied type arguments.
 Evidence:
 process `proc_46ae`.
 
-The first invocation compiled but panicked with
-`Try to use attached db, but not db is attached`.
+The first invocation compiled but panicked with `Try to use attached db, but not db is attached`.
 The deciding source is installed `ra_ap_hir_ty` 0.0.336,
 `src/next_solver/interner.rs:2439-2466`:
 semantic operations require `attach_db` and can access that scope with `with_attached_db`.

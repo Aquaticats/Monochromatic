@@ -1,20 +1,15 @@
-//! The decided policy:
+//! The superseded stage-two policy:
 //!  a proportional-coverage probe with a fixed margin,
-//!  plus the
-//! margin-versus-clamp tradeoff.
+//!  plus the margin-versus-clamp tradeoff.
 //!
 //! A fixed-length probe under-covers long tracks (a 45s probe is ~1% of an hour-long mix),
 //! so the worst under-read is a long track.
-//!  Proportional coverage instead probes a fixed
-//! fraction of every long track,
+//!  Proportional coverage instead probes a fixed fraction of every long track,
 //!  giving uniform coverage.
-//!  The under-read distribution is
-//! extremely skewed (median near 0.14 dB),
-//!  so guaranteeing the last percent costs about a
-//! decibel of margin on every track.
+//!  The under-read distribution is extremely skewed (median near 0.14 dB),
+//!  so guaranteeing the last percent costs about a decibel of margin on every track.
 //!  The margin is therefore a decision:
-//!  a smaller margin
-//! keeps most tracks louder and lets the realtime clamp catch the rare too-loud transient,
+//!  a smaller margin keeps most tracks louder and lets the realtime clamp catch the rare too-loud transient,
 //! which background warming later corrects to an exact cached gain.
 
 /// Imports the corpus track record.
@@ -36,11 +31,17 @@ pub struct UnderRead {
 /// The loudest sampled window (linear) when a track is probed at `coverage` of its length
 /// with windows of `window_secs`,
 ///  placed evenly across its bins.
-fn sampled_max(track: &Track, coverage: f64, window_secs: f64) -> f64 {
+fn sampled_max(
+    track: &Track,
+    coverage: f64,
+    window_secs: f64,
+) -> f64 {
     let bins = &track.bin_peaks;
     let n = bins.len();
     let window_bins = (window_secs / track.bin_seconds).round().max(1.0) as usize;
-    let count = ((coverage * track.duration_secs) / window_secs).round().max(1.0) as usize;
+    let count = ((coverage * track.duration_secs) / window_secs)
+        .round()
+        .max(1.0) as usize;
     let span = n.saturating_sub(window_bins);
     // Evenly spaced window starts, each covering `window_bins` bins; take the loudest bin.
     return (0..count)
@@ -51,23 +52,22 @@ fn sampled_max(track: &Track, coverage: f64, window_secs: f64) -> f64 {
                 ((index as f64 / (count - 1) as f64) * span as f64).round() as usize
             };
             let hi = (start + window_bins).min(n);
-            return bins.get(start..hi)
+            return bins
+                .get(start..hi)
                 .unwrap_or(&[])
                 .iter()
-                .fold(0.0_f32, |peak, &bin| return peak.max(bin))
+                .fold(0.0_f32, |peak, &bin| return peak.max(bin));
         })
-        .fold(0.0_f64, |peak, window| return peak.max(f64::from(window)))
+        .fold(0.0_f64, |peak, window| return peak.max(f64::from(window)));
 }
 
 /// Evaluate the proportional probe over the corpus.
 ///
 /// What:
 ///  full-scans short tracks and probes a fraction of long tracks,
-///  returning the total
-/// decoded seconds and the under-read of every loud long track.
+///  returning the total decoded seconds and the under-read of every loud long track.
 ///  Why:
-///  decoded seconds fix
-/// the budget and the under-reads drive the margin/clamp decision.
+///  decoded seconds fix the budget and the under-reads drive the margin/clamp decision.
 pub fn evaluate_proportional(
     tracks: &[Track],
     short_scan_max_secs: f64,
@@ -95,16 +95,19 @@ pub fn evaluate_proportional(
             safe: safe_paths.contains(&track.path),
         });
     }
-    return (decoded, under_reads)
+    return (decoded, under_reads);
 }
 
 /// The quantile value of a set of under-reads,
 ///  sorted ascending.
-pub fn under_read_quantile(under_reads: &[UnderRead], fraction: f64) -> f64 {
+pub fn under_read_quantile(
+    under_reads: &[UnderRead],
+    fraction: f64,
+) -> f64 {
     let mut values: Vec<f64> = under_reads.iter().map(|u| return u.under_read_db).collect();
     values.sort_by(f64::total_cmp);
     let index = ((values.len() as f64 - 1.0) * fraction).round() as usize;
-    return values.get(index).copied().unwrap_or(0.0)
+    return values.get(index).copied().unwrap_or(0.0);
 }
 
 /// One row of the margin/clamp tradeoff table.
@@ -130,10 +133,13 @@ pub struct MarginRow {
 /// What:
 ///  a track is clamped when its under-read exceeds `margin + too_loud`.
 ///  Why:
-///  this is
-/// the decision surface,
+///  this is the decision surface,
 ///  worst-case too-quiet against the count of cold-start clamps.
-pub fn margin_clamp_table(under_reads: &[UnderRead], margins: &[f64], too_loud_db: f64) -> Vec<MarginRow> {
+pub fn margin_clamp_table(
+    under_reads: &[UnderRead],
+    margins: &[f64],
+    too_loud_db: f64,
+) -> Vec<MarginRow> {
     // For each margin, count the tracks whose under-read the fixed margin cannot cover.
     return margins
         .iter()
@@ -148,9 +154,9 @@ pub fn margin_clamp_table(under_reads: &[UnderRead], margins: &[f64], too_loud_d
                 clamped: clamped.len(),
                 clamped_safe: clamped.iter().filter(|u| return u.safe).count(),
                 total: under_reads.len(),
-            }
+            };
         })
-        .collect()
+        .collect();
 }
 
 /// What:

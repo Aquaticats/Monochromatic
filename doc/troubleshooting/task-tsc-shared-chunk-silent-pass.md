@@ -18,8 +18,7 @@ even with a deliberate `const x: number = 'not a number'` in package source.
 
 The `lint:types` task template in the root `mise.toml` runs
 `runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])`,
-which executes the built `package/monorepo-task/core-exec/dist/final/node/tsc-filter.mjs`
-whenever it exists.
+which executes the built `package/monorepo-task/core-exec/dist/final/node/tsc-filter.mjs` whenever it exists.
 
 `src/tsc-filter.ts` runs its command-line body behind `if (import.meta.main) await main();`
 so importing it stays side-effect free.
@@ -40,8 +39,7 @@ so they kept passing.
 `edd680e89` moves the pure diagnostic helpers into `src/tsc-output-filter.ts`,
 which `testing.ts` imports,
 so nothing imports the command-line entry and it stays a standalone chunk.
-A new expensive test runs the built `dist/final/node/tsc-filter.mjs`
-against a type error and requires a non-zero exit;
+A new expensive test runs the built `dist/final/node/tsc-filter.mjs` against a type error and requires a non-zero exit;
 it failed on the old build and passes on the rebuilt one.
 
 ## Prevention

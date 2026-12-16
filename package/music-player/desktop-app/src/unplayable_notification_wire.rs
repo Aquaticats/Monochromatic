@@ -3,8 +3,7 @@
 //!
 //! One `org.freedesktop.Notifications.Notify` call posts the notification;
 //! it is never replaced,
-//! never given an action
-//! button and never closed by the app.
+//! never given an action button and never closed by the app.
 //! The service name,
 //! path and interface are those the analysis indicator already uses.
 //! What to say is in `unplayable_notification_logic`,
@@ -15,13 +14,21 @@ use std::collections::HashMap;
 
 /// Imports the connection,
 /// proxy and variant types of the D-Bus client.
-use zbus::{Connection, Proxy, Variant};
+use zbus::{
+    Connection,
+    Proxy,
+    Variant,
+};
 
 /// Imports the identity that names the player to the notification service.
 use crate::analysis_notification::Identity;
 /// Imports the interface,
 /// name and path of the notification service.
-use crate::analysis_notification_wire::{NOTIFICATIONS_INTERFACE, NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
+use crate::analysis_notification_wire::{
+    NOTIFICATIONS_INTERFACE,
+    NOTIFICATIONS_NAME,
+    NOTIFICATIONS_PATH,
+};
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::dbus_step_bound::step;
 /// Imports the notice that the call posts.
@@ -33,8 +40,7 @@ use crate::unplayable_notification_logic::Notice;
 /// the spec's levels are 0 low,
 /// 1 normal and 2 critical;
 /// a file that cannot be played is not critical and,
-/// unlike
-/// the progress indicator,
+/// unlike the progress indicator,
 /// not low.
 pub const URGENCY_NORMAL: u8 = 1;
 
@@ -43,8 +49,7 @@ pub const URGENCY_NORMAL: u8 = 1;
 /// Why:
 /// the spec's -1 means "the server's default";
 /// 0 would keep the notification until dismissed,
-/// which the analysis
-/// indicator wants and this one does not.
+/// which the analysis indicator wants and this one does not.
 pub const EXPIRY_SERVER_DEFAULT: i32 = -1;
 
 /// What:
@@ -56,7 +61,10 @@ pub const EXPIRY_SERVER_DEFAULT: i32 = -1;
 pub fn notice_hints(identity: &Identity) -> HashMap<&'static str, Variant<'_>> {
     return HashMap::from([
         ("urgency", Variant::U8(URGENCY_NORMAL)),
-        ("desktop-entry", Variant::from(identity.desktop_entry.as_str())),
+        (
+            "desktop-entry",
+            Variant::from(identity.desktop_entry.as_str()),
+        ),
     ]);
 }
 
@@ -67,8 +75,17 @@ pub fn notice_hints(identity: &Identity) -> HashMap<&'static str, Variant<'_>> {
 /// the action list is empty because there is nothing to press,
 /// and the expiry is the service's default;
 /// the app name and icon are those of the app's identity.
-pub fn post(connection: &Connection, identity: &Identity, notice: &Notice) -> zbus::Result<u32> {
-    let proxy = step(Proxy::new(connection, NOTIFICATIONS_NAME, NOTIFICATIONS_PATH, NOTIFICATIONS_INTERFACE))?;
+pub fn post(
+    connection: &Connection,
+    identity: &Identity,
+    notice: &Notice,
+) -> zbus::Result<u32> {
+    let proxy = step(Proxy::new(
+        connection,
+        NOTIFICATIONS_NAME,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+    ))?;
     let actions: Vec<&str> = Vec::new();
     let id: u32 = step(proxy.call(
         "Notify",

@@ -13,16 +13,12 @@
 //!  even where no ignore file names them.
 //!
 //! Two properties of ripgrep decide how folders are rescanned (probed with ripgrep 15.2.0):
-//!  a directory
-//! given on the command line is listed even when an ignore rule names it,
-//!  but ignore files of its parents
-//! still apply to everything below it.
+//!  a directory given on the command line is listed even when an ignore rule names it,
+//!  but ignore files of its parents still apply to everything below it.
 //!  So a new folder is classified by scanning its parent again,
-//!  never by
-//! scanning the folder itself.
+//!  never by scanning the folder itself.
 //!  A folder with no entries at all cannot be classified by a file list;
-//!  it is
-//! watched while empty (provisionally),
+//!  it is watched while empty (provisionally),
 //!  and its first change asks for its parent to be scanned again.
 
 /// The ripgrep settings the search uses,
@@ -31,8 +27,7 @@ use crate::search_process::RIPGREP_SETTINGS;
 /// What:
 ///  `BTreeSet` is an ordered set of owned paths;
 ///  `OsStr` is a native filename slice;
-///  `OsStrExt` turns
-///       raw bytes into one on Unix;
+///  `OsStrExt` turns raw bytes into one on Unix;
 ///  `Command`/`Stdio` start a child process with chosen pipes.
 /// Why:
 ///  ripgrep separates paths with NUL bytes,
@@ -47,8 +42,14 @@ use std::{
     ffi::OsStr,
     fs,
     os::unix::ffi::OsStrExt,
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Command,
+        Stdio,
+    },
 };
 
 /// Folder names never watched for the servers:
@@ -113,7 +114,10 @@ fn skipped_name(name: &OsStr) -> bool {
 
 /// True when some folder between `base` and `file` is never watched,
 ///  so the file does not count.
-fn under_pruned(base: &Path, file: &Path) -> bool {
+fn under_pruned(
+    base: &Path,
+    file: &Path,
+) -> bool {
     // What: `strip_prefix` gives the path relative to `base`, or an error when it is not inside it.
     // Why: Only the folders below the base decide; the base itself was chosen as a source folder.
     //
@@ -141,8 +145,7 @@ fn under_pruned(base: &Path, file: &Path) -> bool {
 /// What:
 ///  List the files below `base` exactly as the search would,
 ///  NUL-separated,
-///  or `None` when ripgrep
-///       could not run.
+///  or `None` when ripgrep could not run.
 ///  `Option<Vec<PathBuf>>` is a list or nothing.
 /// Why:
 ///  Running the same program with the same settings is the only way to agree with the search.
@@ -151,7 +154,10 @@ fn under_pruned(base: &Path, file: &Path) -> bool {
 /// ```ts
 /// function listFiles(root: string, base: string): string[] | undefined
 /// ```
-fn list_files(root: &Path, base: &Path) -> Option<Vec<PathBuf>> {
+fn list_files(
+    root: &Path,
+    base: &Path,
+) -> Option<Vec<PathBuf>> {
     let mut command = Command::new("rg");
     command
         .current_dir(root)
@@ -205,8 +211,7 @@ fn list_files(root: &Path, base: &Path) -> Option<Vec<PathBuf>> {
 }
 
 /// Every folder below `base` that is neither hidden nor pruned,
-///  as the source folders when ripgrep
-/// cannot run:
+///  as the source folders when ripgrep cannot run:
 ///  no ignore file is honoured then,
 ///  which may watch more than the search shows.
 fn walk_all(base: &Path) -> BTreeSet<PathBuf> {
@@ -254,8 +259,7 @@ fn is_empty_directory(directory: &Path) -> bool {
 
 /// Empty folders directly inside the source folders:
 ///  no file list can classify them,
-///  so they are
-/// watched until their first change.
+///  so they are watched until their first change.
 fn empty_children(directories: &BTreeSet<PathBuf>) -> BTreeSet<PathBuf> {
     let mut empty = BTreeSet::new();
     for directory in directories {
@@ -281,8 +285,7 @@ fn empty_children(directories: &BTreeSet<PathBuf>) -> BTreeSet<PathBuf> {
 ///  its source folders,
 ///  its empty folders,
 ///  and its files.
-///  `initial` marks the
-///       scan that starts watching,
+///  `initial` marks the scan that starts watching,
 ///  whose files are not reported as created.
 /// Why:
 ///  The watch thread replaces everything it knew below `base` with this result.
@@ -291,7 +294,11 @@ fn empty_children(directories: &BTreeSet<PathBuf>) -> BTreeSet<PathBuf> {
 /// ```ts
 /// function scan(root: string, base: string, initial: boolean): Scan
 /// ```
-pub(super) fn scan(root: &Path, base: &Path, initial: bool) -> Scan {
+pub(super) fn scan(
+    root: &Path,
+    base: &Path,
+    initial: bool,
+) -> Scan {
     let mut result = Scan {
         base: base.to_path_buf(),
         initial,
@@ -336,8 +343,7 @@ pub(super) fn scan(root: &Path, base: &Path, initial: bool) -> Scan {
 /// What:
 ///  The folders to scan for a batch of requests:
 ///  each path that is now a folder (not hidden,
-///  not
-///       pruned,
+///  not pruned,
 ///  not a symbolic link) asks for its parent,
 ///  and each explicit rescan asks for itself.
 ///       Folders inside another requested folder are dropped,

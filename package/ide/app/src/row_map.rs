@@ -4,8 +4,7 @@
 //!  for each visual row it is wrapped to (a line that is not wrapped,
 //!  or not yet measured,
 //!  has one).
-//!  A line with inlay hints or diagnostic
-//! messages also owns a block of virtual rows directly above its code row;
+//!  A line with inlay hints or diagnostic messages also owns a block of virtual rows directly above its code row;
 //!  the block's height includes the gap
 //! that separates it from the previous line.
 //!  Everything that places or finds a line vertically asks this map:
@@ -27,8 +26,7 @@ use crate::line_rows::LineRows;
 /// What:
 ///  Height of one code row in logical pixels;
 ///  `f32` is a 32-bit float (sibling `f64`),
-///  the unit of every
-///       glyph advance and toolkit coordinate here.
+///  the unit of every glyph advance and toolkit coordinate here.
 /// Why:
 ///  The 15 px source text is set on 24 px rows;
 ///  naming the value keeps it in one place.
@@ -46,14 +44,12 @@ pub const CARET_HEIGHT: f32 = CODE_ROW - 2.0 * CARET_INSET;
 
 /// What:
 ///  Where a vertical position falls:
-///  the source line and whether the point is in that line's block of
-///       virtual rows instead of its code row.
+///  the source line and whether the point is in that line's block of virtual rows instead of its code row.
 ///  `usize` is the line index type ropes use (siblings `u32`,
 ///  `u64`).
 /// Why:
 ///  A click in a block acts on the block's own code line,
-///  while hover and Ctrl+click treat a block as
-///      "over no character";
+///  while hover and Ctrl+click treat a block as "over no character";
 ///  both need the line and the part.
 ///
 /// In TS you'd write (pseudocode):
@@ -74,8 +70,7 @@ pub struct Place {
 ///  its line count,
 ///  the visual rows of each line,
 ///  and the lines that own a block,
-///  each with the
-///       block's height.
+///  each with the block's height.
 ///  `Vec<T>` is a growable list (siblings:
 ///  fixed `[T; N]`,
 ///  borrowed `&[T]`).
@@ -83,8 +78,7 @@ pub struct Place {
 ///  Blocks are sparse,
 ///  so only they are stored;
 ///  positions come from two binary searches,
-///  whatever the
-///      file size.
+///  whatever the file size.
 ///  `before[i]` is the summed height of all blocks above block `i`.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,8 +117,7 @@ impl RowMap {
     /// Why:
     ///  The annotation store computes block heights;
     ///  the map only turns them into positions.
-    ///  A block of
-    ///      no height,
+    ///  A block of no height,
     ///  or on a line the text does not have,
     ///  is left out.
     ///
@@ -132,7 +125,10 @@ impl RowMap {
     /// ```ts
     /// static from(lines: number, raised: [number, number][]): RowMap;
     /// ```
-    pub fn new(lines: usize, raised: &[(usize, f32)]) -> Self {
+    pub fn new(
+        lines: usize,
+        raised: &[(usize, f32)],
+    ) -> Self {
         // `Vec::new()` creates the empty lists the loop fills.
         let mut blocks = Vec::new();
         let mut before = Vec::new();
@@ -164,7 +160,10 @@ impl RowMap {
     /// ```ts
     /// withRows(rows: LineRows): RowMap;
     /// ```
-    pub fn with_rows(mut self, rows: &LineRows) -> Self {
+    pub fn with_rows(
+        mut self,
+        rows: &LineRows,
+    ) -> Self {
         if rows.lines() == self.lines {
             self.rows = rows.clone();
         }
@@ -181,7 +180,10 @@ impl RowMap {
     /// ```ts
     /// withMeasured(measured: [line: number, rows: number][]): RowMap;
     /// ```
-    pub fn with_measured(&self, measured: &[(usize, usize)]) -> Self {
+    pub fn with_measured(
+        &self,
+        measured: &[(usize, usize)],
+    ) -> Self {
         let mut next = self.clone();
         next.rows.apply(measured.iter().copied());
         return next;
@@ -194,13 +196,19 @@ impl RowMap {
 
     /// Visual rows of `line`;
     ///  a line the text does not have counts as one.
-    pub fn rows_of(&self, line: usize) -> usize {
+    pub fn rows_of(
+        &self,
+        line: usize,
+    ) -> usize {
         return self.rows.rows(line);
     }
 
     /// Height of `line`'s code rows together:
     ///  one code row for each visual row.
-    pub fn code_height(&self, line: usize) -> f32 {
+    pub fn code_height(
+        &self,
+        line: usize,
+    ) -> f32 {
         return self.rows_of(line) as f32 * CODE_ROW;
     }
 
@@ -218,7 +226,10 @@ impl RowMap {
     /// ```ts
     /// const index = blocks.findIndex(([owner]) => owner >= line);
     /// ```
-    fn index_of(&self, line: usize) -> usize {
+    fn index_of(
+        &self,
+        line: usize,
+    ) -> usize {
         // A halving search finds the first block whose owning line is not above `line`.
         let mut low = 0;
         let mut high = self.blocks.len();
@@ -234,7 +245,10 @@ impl RowMap {
     }
 
     /// Summed height of every block above `line`'s own block.
-    fn raised_before(&self, line: usize) -> f32 {
+    fn raised_before(
+        &self,
+        line: usize,
+    ) -> f32 {
         let index = self.index_of(line);
         if index < self.before.len() {
             return self.before[index];
@@ -259,7 +273,10 @@ impl RowMap {
 
     /// Height of the block above `line`'s code row;
     ///  zero for a line without one.
-    pub fn block_height(&self, line: usize) -> f32 {
+    pub fn block_height(
+        &self,
+        line: usize,
+    ) -> f32 {
         let index = self.index_of(line);
         // `get` lends the entry at `index`, or nothing past the end.
         if let Some((owner, height)) = self.blocks.get(index)
@@ -274,20 +291,29 @@ impl RowMap {
     ///  which is the top of everything the line owns.
     ///  `line` may equal the line count;
     /// the answer is then the height of the whole text.
-    pub fn block_top(&self, line: usize) -> f32 {
+    pub fn block_top(
+        &self,
+        line: usize,
+    ) -> f32 {
         let bounded = line.min(self.lines);
         let rows = bounded + self.rows.extra_before(bounded);
         return rows as f32 * CODE_ROW + self.raised_before(bounded);
     }
 
     /// Top of `line`'s code row.
-    pub fn code_top(&self, line: usize) -> f32 {
+    pub fn code_top(
+        &self,
+        line: usize,
+    ) -> f32 {
         return self.block_top(line) + self.block_height(line);
     }
 
     /// Bottom of `line`'s last visual row,
     ///  where the next line's block or code row starts.
-    pub fn code_bottom(&self, line: usize) -> f32 {
+    pub fn code_bottom(
+        &self,
+        line: usize,
+    ) -> f32 {
         return self.code_top(line) + self.code_height(line);
     }
 
@@ -309,7 +335,11 @@ impl RowMap {
     /// ```ts
     /// visualRowAt(line: number, y: number): number;
     /// ```
-    pub fn visual_row_at(&self, line: usize, y: f32) -> usize {
+    pub fn visual_row_at(
+        &self,
+        line: usize,
+        y: f32,
+    ) -> usize {
         let within = (y - self.code_top(line)).max(0.0);
         return ((within / CODE_ROW) as usize).min(self.rows_of(line) - 1);
     }
@@ -317,8 +347,7 @@ impl RowMap {
     /// What:
     ///  The line owning vertical position `y`,
     ///  and whether `y` is in its block.
-    ///  Positions above the text
-    ///       belong to the first line and positions below it to the last line's code row.
+    ///  Positions above the text belong to the first line and positions below it to the last line's code row.
     /// Why:
     ///  Pointer events and the scroll offset are pixels;
     ///  everything else works on source lines.
@@ -327,7 +356,10 @@ impl RowMap {
     /// ```ts
     /// locate(y: number): Place;
     /// ```
-    pub fn locate(&self, y: f32) -> Place {
+    pub fn locate(
+        &self,
+        y: f32,
+    ) -> Place {
         let last = self.lines - 1;
         if y >= self.height() {
             return Place {
@@ -362,7 +394,10 @@ impl RowMap {
 
     /// The line owning vertical position `y`,
     ///  whichever of its parts the point is in.
-    pub fn line_at(&self, y: f32) -> usize {
+    pub fn line_at(
+        &self,
+        y: f32,
+    ) -> usize {
         return self.locate(y).line;
     }
 
@@ -379,7 +414,11 @@ impl RowMap {
     /// ```ts
     /// extent(line: number, row: number): number;
     /// ```
-    fn extent(&self, line: usize, row: usize) -> f32 {
+    fn extent(
+        &self,
+        line: usize,
+        row: usize,
+    ) -> f32 {
         if line >= self.lines {
             return CODE_ROW;
         }
@@ -391,23 +430,26 @@ impl RowMap {
 
     /// What:
     ///  One page step from a view whose top edge is at `offset` and which is `height` tall:
-    ///  the number of
-    ///       visual rows that fit,
+    ///  the number of visual rows that fit,
     ///  at least one,
     ///  and their summed height.
     ///  `forward` counts from the row at the top edge down,
     ///       otherwise the rows above it.
     ///  The answer is a pair (tuple).
     /// Why:
-    ///  PageUp and PageDown move the caret by whole visual rows and the view by exactly the pixels those rows
-    ///      take,
+    ///  PageUp and PageDown move the caret by whole visual rows and the view by exactly the pixels those rows take,
     ///  which is no longer a multiple of one row height once blocks take space.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// page(offset: number, height: number, forward: boolean): [rows: number, pixels: number];
     /// ```
-    pub fn page(&self, offset: f32, height: f32, forward: bool) -> (usize, f32) {
+    pub fn page(
+        &self,
+        offset: f32,
+        height: f32,
+        forward: bool,
+    ) -> (usize, f32) {
         let mut line = self.line_at(offset);
         let mut row = self.visual_row_at(line, offset);
         let mut count: usize = 0;

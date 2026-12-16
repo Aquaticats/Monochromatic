@@ -14,45 +14,40 @@ import type {
   SimpleStreamOptions,
   Usage,
 } from '@earendil-works/pi-ai';
-import { getSupportedThinkingLevels, } from '@earendil-works/pi-ai/models';
 import { normalizeContext, } from '@earendil-works/pi-ai/utils/transcript';
 import type { ReadonlyDeep, } from 'type-fest';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type {
   ForeignBorrowed,
   ForeignHostCapability,
 } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
+import { askAdvisorWithShrinkingEvidence, } from './evidence-size-retry.ts';
+import { advisorReasoningPlan, } from './advisor-reasoning-level.ts';
+import { advisorProviderRetryBounds, } from './provider-transient-retry.ts';
+import type {
+  AdvisorDispatchMetadata,
+  AdvisorRequestOutcome,
+  AdvisorRequestRecovery,
+} from './operation-types.ts';
 
-import { ADVISOR_SYSTEM_PROMPT, } from './constants.ts';
+import {
+  ADVISOR_INITIAL_RECOVERY,
+  ADVISOR_SIZE_REFUSAL_RECOVERY,
+  ADVISOR_SYSTEM_PROMPT,
+} from './constants.ts';
 import { buildAdvisorUserMessageText, } from './advisor-request.ts';
-import type { AdvisorModelResolution, } from './ports.ts';
+import type {
+  AdvisorModelResolution,
+  AdvisorSizeRefusalReading,
+  AdvisorTranscriptSerialization,
+} from './ports.ts';
 import type {
   AdvisorConfig,
   AdvisorContext,
   AdvisorReadonlyModel,
 } from './types.ts';
-
-//region Constants
-
-/**
- Reasoning levels Advisor may request, all strictly lower than `max`.
- 
- @example
- ```typescript
- ADVISOR_REASONING_LEVELS_BELOW_MAX.has('xhigh'); // true
- ```
- */
-const ADVISOR_REASONING_LEVELS_BELOW_MAX: ReadonlySet<ModelThinkingLevel> = new Set([
-  'off',
-  'minimal',
-  'low',
-  'medium',
-  'high',
-  'xhigh',
-],);
-
-//endregion Constants
 
 //region Types
 
@@ -173,6 +168,17 @@ export type CompleteAdvisorOptions = ForeignHostCapability<{
    */
   readonly advisorContext: AdvisorContext;
   /**
+   Host transcript seam whose estimator sizes a shortened retry.
+
+   Absent sends the prepared evidence and never asks again after a size
+   refusal, which is the whole path for a caller that supplies no estimator.
+   */
+  readonly transcript?: AdvisorTranscriptSerialization;
+  /**
+   Host's own reading of a provider's size refusal, absent keeps pi's detector.
+   */
+  readonly readsSizeRefusal?: AdvisorSizeRefusalReading;
+  /**
    Loaded project-context files serialized for Advisor system prompt.
    */
   readonly projectContext?: string;
@@ -189,13 +195,29 @@ export type CompleteAdvisorOptions = ForeignHostCapability<{
    */
   readonly operationStartedAtMs?: number;
   /**
+   Why this dispatch is sent, which decides the reasoning level it asks at.
+
+   Absent is the first request of an attempt. `no-text-lower-reasoning` asks the
+   same question one supported level lower, and is refused here when the model
+   advertises no such level, because the request would then repeat the first.
+   */
+  readonly recovery?: AdvisorRequestRecovery;
+  /**
    Override model completion implementation for focused tests.
    */
   readonly completeModel?: CompleteAdvisorModel;
   /**
-   Observe actual dispatch after authentication and request preparation.
+   Requested reasoning level and the size facts a request reports before dispatch.
    */
-  readonly onDispatch?: (metadata: { readonly reasoning?: string; }) => void;
+  readonly onDispatch?: (metadata: AdvisorDispatchMetadata) => void;
+  /**
+   Report how one request ended, before another request may be built.
+
+   A request that threw reports its diagnostic alone, because no provider
+   terminal state arrived. The size-refusal retry asks the model again only
+   after this report, so each request keeps its own entry.
+   */
+  readonly onRequestSettled?: (outcome: AdvisorRequestOutcome) => void;
   /**
    Observe detached streaming usage snapshots for cancellation accounting.
    */
@@ -283,47 +305,50 @@ export async function requestAdvisor(
   }
 
   /**
-   Model-supported reasoning levels ordered from least to most reasoning.
+   Both levels this model may be asked at, from least to most reasoning.
    */
-  const supportedReasoningLevels = getSupportedThinkingLevels(mutableModel,);
+  const reasoningPlan = advisorReasoningPlan(options.model,);
   /**
-   Supported levels strictly below `max`, including any provider default levels.
+   Built-in and project instructions handed to the review model.
    */
-  const allowedReasoningLevels = supportedReasoningLevels.filter(
-    function isAllowedAdvisorReasoningLevel(
-      level: ModelThinkingLevel,
-    ): boolean {
-      return ADVISOR_REASONING_LEVELS_BELOW_MAX.has(level,);
-    },
-  );
+  const systemPrompt = buildAdvisorSystemPromptForProject({
+    config: options.config,
+    projectContext: options.projectContext ?? '',
+  },);
+  if ((options.recovery === 'no-text-lower-reasoning') && (reasoningPlan.lower === undefined))
+    throw new AdvisorCompletionError(
+      `advisor: ${modelSlug} advertises no reasoning level below ${reasoningPlan.highest ?? 'none'} and its answer carried no visible text, so a second request would repeat the first`,
+    );
   /**
-   Highest allowed reasoning level advertised by selected model.
+   Level every request of this dispatch asks at.
+
+   One level for the whole dispatch: a size refusal changes the evidence, never
+   the policy, so its re-request asks at the level this dispatch chose.
    */
-  const highestAllowedReasoningLevel = allowedReasoningLevels
-    .at(-1,);
-  /**
-   Highest allowed reasoning effort supplied to simple provider API, or no effort for non-reasoning model.
-   */
-  const advisorReasoningLevel = highestAllowedReasoningLevel
-    === 'off'
-    ? undefined
-    : highestAllowedReasoningLevel;
+  const dispatchReasoningLevel = options.recovery === 'no-text-lower-reasoning'
+    ? reasoningPlan.lower
+    : reasoningPlan.highest;
 
   /**
-   Secondary user message containing serialized evidence.
+   Secondary user message containing the evidence this request carries.
+
+   @param advisorContext - evidence and budget this request is built from
+
+   @returns user message carrying the serialized evidence
    */
-  const userMessage: Message = {
-    role: 'user',
-    content: [{
-      type: 'text',
-      text: buildAdvisorUserMessageText({
-        contextText: options.advisorContext
-          .text,
-        ...(options.question === undefined ? {} : { question: options.question, }),
-      },),
-    },],
-    timestamp: Date.now(),
-  };
+  function userMessageFor(advisorContext: AdvisorContext,): Message {
+    return {
+      role: 'user',
+      content: [{
+        type: 'text',
+        text: buildAdvisorUserMessageText({
+          contextText: advisorContext.text,
+          ...(options.question === undefined ? {} : { question: options.question, }),
+        },),
+      },],
+      timestamp: Date.now(),
+    };
+  }
 
   /**
    Provider API key, when the selected model registry supplies one.
@@ -341,50 +366,214 @@ export async function requestAdvisor(
     ?? defaultCompleteAdvisorModel;
 
   /**
-   Provider context shared by initial call and retry.
+   Provider context for a request carrying one evidence budget.
+
+   @param advisorContext - evidence and budget this request is built from
+
+   @returns system prompt and the single user message the provider consumes
    */
-  const providerContext = {
-    systemPrompt: buildAdvisorSystemPromptForProject({
-      config: options.config,
-      projectContext: options.projectContext ?? '',
-    },),
-    messages: [userMessage,],
-  };
+  function providerContextFor(advisorContext: AdvisorContext,): Context {
+    return {
+      systemPrompt,
+      messages: [userMessageFor(advisorContext,),],
+    };
+  }
   /**
-   Provider options independent of attempt deadline state.
+   Provider options every request of this dispatch carries, apart from the facts
+   each request settles for itself.
    */
-  const providerOptions: Omit<SimpleStreamOptions, 'signal' | 'timeoutMs'> = {
+  const providerOptions: Omit<SimpleStreamOptions, 'signal' | 'timeoutMs' | 'reasoning' | 'maxRetries' | 'maxRetryDelayMs'> = {
     maxTokens: requestMaxTokens,
-    ...(advisorReasoningLevel
-      === undefined ? {} : { reasoning: advisorReasoningLevel, }),
     ...(providerApiKey
       === undefined ? {} : { apiKey: providerApiKey, }),
     ...(providerHeaders
       === undefined ? {} : { headers: providerHeaders, }),
   };
+  /**
+   Reasoning option every request of this dispatch carries.
+
+   A level of `off`, or no level at all, sends no reasoning option, which is
+   what a non-reasoning model receives.
+   */
+  const dispatchReasoning = (dispatchReasoningLevel === undefined) || (dispatchReasoningLevel === 'off')
+    ? {}
+    : { reasoning: dispatchReasoningLevel, };
+
+  /**
+   Cell holding the requests this dispatch has sent.
+
+   A cell rather than a binding, because only the request boundary below reads
+   and advances it.
+   */
+  const requestsSent = { count: 0, };
+
+  /**
+   Time the operation has left for the request about to be built.
+
+   Read at each request rather than once, because a request built after a size
+   refusal has less of the same deadline to spend than the first one had.
+
+   @returns remaining milliseconds under the shared operation deadline
+
+   @throws {@link AdvisorCompletionError} once the deadline has elapsed
+   */
+  function remainingOperationMs(): number {
+    /**
+     Remainder includes local authentication and prompt preparation.
+     */
+    const remaining = options.config
+      .timeoutMs
+      - (Date.now() - (options.operationStartedAtMs ?? Date.now()));
+    if (remaining <= 0)
+      throw new AdvisorCompletionError(`advisor: operation deadline elapsed before dispatch to ${modelSlug}`,);
+    return remaining;
+  }
 
   options.signal
     ?.throwIfAborted();
+  remainingOperationMs();
   /**
-   Remaining time includes local authentication and prompt preparation.
+   One request to this model carrying one evidence budget.
+
+   Each request reports its own settlement here, before the retry decision
+   reads its answer, so a refused request keeps its diagnostic and usage.
+
+   @param advisorContext - evidence and budget the request is built from
+
+   @returns terminal provider response, which may refuse the request for size
+
+   @mutates advisorContext - provider implementations consume the message content it carries
    */
-  const remainingMs = options.config
-    .timeoutMs
-    - (Date.now() - (options.operationStartedAtMs ?? Date.now()));
-  if (remainingMs <= 0)
-    throw new AdvisorCompletionError(`advisor: operation deadline elapsed before dispatch to ${modelSlug}`,);
-  options.onDispatch?.(advisorReasoningLevel === undefined ? {} : { reasoning: advisorReasoningLevel, },);
-  return await completeModel({
-    ctx: options.ctx,
-    model: mutableModel,
-    context: providerContext,
-    providerOptions: {
-      ...providerOptions,
-      maxRetries: 0,
-      timeoutMs: remainingMs,
-      ...(options.signal === undefined ? {} : { signal: options.signal, }),
+  async function askOnce(advisorContext: AdvisorContext,): Promise<AssistantMessage> {
+    /**
+     Time this request has, read before it is announced so a request that cannot
+     be sent is never recorded as one that was.
+     */
+    const remainingMs = remainingOperationMs();
+    /**
+     Evidence size facts this request reports before it is sent.
+     */
+    const {
+      text,
+      estimatedInputTokens,
+      truncated,
+    } = advisorContext;
+    /**
+     Why this request is sent: the reason this dispatch was asked for, or the
+     size refusal that shortened the evidence this re-request carries.
+     */
+    const recovery: AdvisorRequestRecovery = requestsSent.count === 0
+      ? (options.recovery ?? ADVISOR_INITIAL_RECOVERY)
+      : ADVISOR_SIZE_REFUSAL_RECOVERY;
+    requestsSent.count += 1;
+    options.onDispatch?.({
+      ...dispatchReasoning,
+      recovery,
+      contextChars: text.length,
+      estimatedInputTokens,
+      truncated,
+    },);
+    /**
+     Terminal message this request received.
+     */
+    const response = await askRegisteredProvider({
+      advisorContext,
+      remainingMs,
+    },);
+    options.onRequestSettled?.({
+      stopReason: response.stopReason,
+      ...(response.errorMessage === undefined ? {} : { diagnostic: response.errorMessage, }),
+      usage: copyAdvisorUsage(response.usage,),
+    },);
+    return response;
+  }
+
+  /**
+   Invoke the provider for one request, reporting a thrown failure as that request's own.
+   
+   A request that throws settles here, before the failure leaves this boundary,
+   so the ledger keeps its diagnostic beside the request that produced it.
+   
+   @param advisorContext - evidence and budget this request carries
+   
+   @param remainingMs - time this request has under the shared deadline
+   
+   @returns terminal provider response
+   
+   @throws the provider's own failure, unchanged
+   */
+  async function askRegisteredProvider({
+    advisorContext,
+    remainingMs,
+  }: {
+    readonly advisorContext: AdvisorContext;
+    readonly remainingMs: number;
+  },): Promise<AssistantMessage> {
+    try {
+      return await completeModel({
+        ctx: options.ctx,
+        model: mutableModel,
+        context: providerContextFor(advisorContext,),
+        providerOptions: {
+          ...providerOptions,
+          ...dispatchReasoning,
+          ...advisorProviderRetryBounds({ remainingMs, },),
+          timeoutMs: remainingMs,
+          ...(options.signal === undefined ? {} : { signal: options.signal, }),
+        },
+        ...(options.onUsage === undefined ? {} : { onUsage: options.onUsage, }),
+      },);
+    }
+    catch (error) {
+      // Settled apart from the answered case so one observer failure cannot be
+      // read as this request's provider failure and asked again.
+      options.onRequestSettled?.({ diagnostic: caughtValueText(error,), },);
+      throw error;
+    }
+  }
+  /**
+   Evidence room derived again by the caller, so a size refusal shortens it.
+   */
+  if (options.transcript
+    === undefined) {
+    return await askOnce(options.advisorContext,);
+  }
+  /**
+   Host transcript seam, captured so the estimator closure keeps it narrowed.
+   */
+  const { transcript, } = options;
+  /**
+   Request text assembled around one evidence budget.
+
+   @param evidenceText - serialized evidence this request carries
+
+   @returns user-message text the provider receives
+   */
+  function requestTextFor(evidenceText: string,): string {
+    return buildAdvisorUserMessageText({
+      contextText: evidenceText,
+      ...(options.question === undefined ? {} : { question: options.question, }),
+    },);
+  }
+  return await askAdvisorWithShrinkingEvidence({
+    modelSlug,
+    advisorContext: options.advisorContext,
+    estimateRequestTokens(evidenceText): number {
+      return transcript
+        .estimateInputTokens({
+          systemPrompt,
+          contextText: requestTextFor(evidenceText,),
+        },);
     },
-    ...(options.onUsage === undefined ? {} : { onUsage: options.onUsage, }),
+    estimateEvidenceTokens(evidenceText): number {
+      return transcript
+        .estimateInputTokens({
+          systemPrompt: '',
+          contextText: evidenceText,
+        },);
+    },
+    ...(options.readsSizeRefusal === undefined ? {} : { readsSizeRefusal: options.readsSizeRefusal, }),
+    ask: askOnce,
   },);
 }
 

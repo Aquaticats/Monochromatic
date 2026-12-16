@@ -1,5 +1,11 @@
 # A CI step that calls `task-run` sees neither the toolchain's `PATH` nor its environment
 
+Note 2026-12-15T18:56:48-05:00:
+where this record names `toolchain.lock.json` as the file a throwaway scope or workflow step held,
+the file is now `chromapm.lock.json`,
+and `toolchain:install` is now `chromapm:install`
+(renamed on 2026-12-14 in `f6f0e0ef8b`).
+
 ## Symptom
 
 A workflow step that runs `task-run <task>` cannot find a tool the repository installed,
@@ -15,9 +21,9 @@ after the toolchain install in the same job reported that it had installed `carg
 
 ## Cause
 
-`toolchain:install`,
+`chromapm:install`,
 which the Android job runs as `task-run prepare:android`,
-links every tool `toolchain.lock.json` records into one directory,
+links every tool `chromapm.lock.json` records into one directory,
 `.cache/toolchain-bin`,
 and writes the lock's `env` blocks into `.config/mise/conf.d/30-toolchain-env.local.toml`,
 with each relative value joined to the toolchain root.
@@ -41,7 +47,7 @@ named "Put the provisioned toolchain on PATH" and "Export the Android SDK the to
 The Ubuntu runner images set `ANDROID_HOME` and `ANDROID_SDK_ROOT` to their preinstalled SDK
 (`/usr/local/lib/android/sdk`,
 listed in the image's own README),
-whose NDK is not the one `toolchain.lock.json` pins and whose components move with the image.
+whose NDK is not the one `chromapm.lock.json` pins and whose components move with the image.
 A step that never exports the toolchain's values therefore builds and packages against the image's SDK,
 and no line of the job log says so.
 That is why the export step reads the file the toolchain wrote instead of only putting a directory on `PATH`.
@@ -52,8 +58,7 @@ The tool environment file also carries `JAVA_HOME`,
 and on a machine whose JDK came from the toolchain that value names the tool's download folder
 (`.../java/temurin-21.0.13+9.0.LTS`),
 not the extracted JDK inside it (`.../temurin-21.0.13+9.0.LTS/jdk-21.0.13+9`).
-`gradlew` refuses such a directory with
-`ERROR: JAVA_HOME is set to an invalid directory`,
+`gradlew` refuses such a directory with `ERROR: JAVA_HOME is set to an invalid directory`,
 which `mise exec -- ./gradlew --version` in `package/music-player/android-app` reproduces on 2026-11-08.
 The release workflow sets `JAVA_HOME` and `RUSTUP_TOOLCHAIN` from its own JDK download and `rustup` instead,
 so the export step carries only the Android names.
@@ -76,8 +81,8 @@ Dry run 42521054342 failed the `build-android` job this way in "Build the signed
 
 ### Cause
 
-`toolchain:install` (the Android job runs it as `task-run prepare:android`) applies the `rustTargets` row of
-`toolchain.lock.json` from `install_rust_components`,
+`chromapm:install` (the Android job runs it as `task-run prepare:android`) applies the `rustTargets` row of
+`chromapm.lock.json` from `install_rust_components`,
 which `install_tool` calls.
 `sync_tools` calls `install_tool` only for a tool it does not observe as current:
 for the `rust` tool it runs `rustup toolchain list`,
@@ -88,8 +93,7 @@ The Android job installed that same toolchain one step earlier,
 with `rustup toolchain install "$toolchain" --profile minimal`,
 so the sync always observes it as current and the Android standard library is never added.
 A developer machine reaches the other branch:
-a lock that moves to a new nightly date no longer matches the toolchain name
-`rustup toolchain list` reports,
+a lock that moves to a new nightly date no longer matches the toolchain name `rustup toolchain list` reports,
 so the tool is not current,
 and `install_tool` installs that toolchain and applies the same row.
 The dated nightlies this machine held on 2026-11-08,
@@ -102,8 +106,7 @@ while the toolchain the workflow installed with `--profile minimal` carried neit
 
 Two runs of the installed `mpm-shadow` 0.2.7-alpha.6 (the version the lock names) against a throwaway scope
 whose `toolchain.lock.json` held only the `rust` tool,
-with a fake `rustup` first on `PATH` that logged its
-arguments:
+with a fake `rustup` first on `PATH` that logged its arguments:
 
 - with `rustup toolchain list` answering the locked nightly,
   as on the runner after that step,
@@ -111,8 +114,7 @@ arguments:
   with no `component add` and no `target add`;
 - with the same fake answering a toolchain that is not there,
   the same command ran `toolchain install`,
-  the four `component add` calls and
-  `target add aarch64-linux-android`,
+  the four `component add` calls and `target add aarch64-linux-android`,
   then `target add x86_64-linux-android`.
 
 The Android job's own log line agrees:
@@ -139,17 +141,17 @@ that stays a property of the lock.
 It installs no `rustComponents`:
 nothing in that job compiles with them.
 
-The skip itself stayed in `sync_tools` (`package/mpm-shadow/cli/src/toolchain/sync.rs`),
-so any toolchain this repository did not install itself kept missing the components and targets its lock row
-declares.
+The skip itself stayed in `sync_tools` (`package/mpm-shadow/cli/src/toolchain/sync.rs`,
+which moved to `package/mpm-shadow/cli/src/toolchain/sync/the_sync_itself.rs` on 2026-11-27T02:39:54-05:00,
+commit `4027d53c14`),
+so any toolchain this repository did not install itself kept missing the components and targets its lock row declares.
 The fix went there:
 the declared components and targets are reconciled even when the toolchain's version is current,
 rather than only on the install path.
 
 ### The fix
 
-For a tool `sync_tools` observes as current it now runs
-`rustup target list --installed --toolchain <version>` and
+For a tool `sync_tools` observes as current it now runs `rustup target list --installed --toolchain <version>` and
 `rustup component list --installed --toolchain <version>`,
 adds only the declared parts `rustup` does not list,
 and counts that tool as installed with one line per added part:
@@ -166,16 +168,14 @@ because the machine did change.
 
 The target listing comes first because it is what decides the component check:
 `rustup component list --installed` spells a component with the target triple it was built for,
-so `clippy` counts as installed only when the listing holds `clippy-<triple>` for one of the
-toolchain's own targets.
+so `clippy` counts as installed only when the listing holds `clippy-<triple>` for one of the toolchain's own targets.
 A target must be listed exactly,
 because `wasm32-wasip1-threads` is a different standard library from `wasm32-wasip1`.
 After a component add the target listing is read once more,
 since `rustup component add rust-std-<triple>` also supplies a target.
 
 One declared shape stays wrong:
-a bare `rust-std` counts as installed when any of the toolchain's targets has its standard library
-listed,
+a bare `rust-std` counts as installed when any of the toolchain's targets has its standard library listed,
 because the check cannot tell the host's standard library from a cross-target one.
 Telling them apart needs the toolchain's host triple,
 which costs another `rustup` process on every sync.

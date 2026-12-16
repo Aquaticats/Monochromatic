@@ -4,8 +4,7 @@
 
 Task 139 completed the debug-only native comparison.
 Task 140's technical evidence publication and browser checks passed.
-Its fixed-policy question is withdrawn after the user reaffirmed supporting-text
-templates editable in Settings.
+Its fixed-policy question is withdrawn after the user reaffirmed supporting-text templates editable in Settings.
 D81 preserves that agreement;
 task 141 corrected this to verified evidence-only review.
 The authored layouts are not template-engine output or implemented presets.
@@ -15,12 +14,10 @@ E2 information-only clearance,
 inner folder browser and complete deck remain the baseline.
 The cover remains full-width without an added deck.
 
-The [actual-player baseline](search-filename-actual-player-baseline.md)
-remains an incumbent comparison,
+The [actual-player baseline](search-filename-actual-player-baseline.md) remains an incumbent comparison,
 not a selection of Search filename policy.
 D11's Settings example also selects neither dimension.
-The [plan](../../../../doc/planning/music-player-search-filename-comparison.md)
-keeps production Search,
+The [plan](../../../../doc/planning/music-player-search-filename-comparison.md) keeps production Search,
 parsing,
 collision detection and matcher selection outside this work.
 
@@ -29,8 +26,7 @@ collision detection and matcher selection outside this work.
 The [witness manifest](../questions/evidence/search-filename-comparison-witnesses.json)
 binds 64 initial views and six separately identified scrolled witnesses to
 prototype revision `a5560abb223af9f700b9d9465eac1991a02aac07`.
-The retained APK SHA-256 is
-`6f69735270cce6a21e9f65d11822f8a0e774b9a41c432430774317dd1f510755`.
+The retained APK SHA-256 is `6f69735270cce6a21e9f65d11822f8a0e774b9a41c432430774317dd1f510755`.
 The matrix covers inner and cover panels,
 light and dark themes,
 and font scales 100% and 200%.
@@ -59,13 +55,11 @@ Two rejected earlier capture attempts and their APKs remain separate.
 They are not evidence from the completed cohort.
 
 The nine comparison fixture tests passed.
-Fresh terminal-marker-removal and unknown-scene mutation tests failed with
-the intended assertions,
+Fresh terminal-marker-removal and unknown-scene mutation tests failed with the intended assertions,
 then exact restoration,
 complete unit tests and rebuild passed.
 The manifest retains hashes of the positive and mutant test reports.
-Fresh hierarchy destinations and explicit acquisition-success checks avoid
-reading leftover XML after a failed dump.
+Fresh hierarchy destinations and explicit acquisition-success checks avoid reading leftover XML after a failed dump.
 No hierarchy retry occurred in the completed initial matrix.
 
 ## Placement held apart from visibility
@@ -107,8 +101,7 @@ At 200%,
 the initial inner full-title literal list clips the final `Cam` support;
 the initial inner supporting-suffix list omits its final title and support.
 The cover supporting-suffix list also needs scrolling to show its final row.
-Six bounded scroll witnesses in both themes show the extensionless final
-`Cam` with `Track · library root · Play`.
+Six bounded scroll witnesses in both themes show the extensionless final `Cam` with `Track · library root · Play`.
 Their coordinate movement and changed-RGB controls establish visual scrolling,
 not TalkBack gestures,
 activation or universal row reachability.
@@ -142,18 +135,15 @@ The rankings in this section are historical reasoning,
 not current questions,
 accepted defaults or restrictions on configurable supporting text.
 They omitted the D35/D81 template agreement and are withdrawn.
-Template defaults and customization/disambiguation interactions remain
-explicitly unresolved.
+Template defaults and customization/disambiguation interactions remain explicitly unresolved.
 
 ### Placement
 
-Full literal title keeps the name contiguous and its distinguishing suffix
-at title emphasis.
+Full literal title keeps the name contiguous and its distinguishing suffix at title emphasis.
 It preserves more initial literal-list content in the tested 200% inner view.
 Its cost is title punctuation and suffix text,
 including when the name is long.
-Supporting placement groups the suffix with kind and context and gives the
-stem a cleaner title.
+Supporting placement groups the suffix with kind and context and gives the stem a cleaner title.
 Its costs are weaker suffix emphasis,
 separation of the literal name across lines and extra supporting-line wraps.
 The long pair had no measured height saving.
@@ -167,13 +157,10 @@ only the exact authored-layout measurements remain evidence.
 
 ### Visibility
 
-Always-visible suffixes preserve information without relying on a uniqueness
-assessment.
+Always-visible suffixes preserve information without relying on a uniqueness assessment.
 The cost is additional literal text on the eligible label.
-Conditional visibility can remove that text where the relevant scope is
-actually known and safe.
-Its costs are scope-dependent behavior and the need to retain cues for
-non-displayed partners or unknown scope.
+Conditional visibility can remove that text where the relevant scope is actually known and safe.
+Its costs are scope-dependent behavior and the need to retain cues for non-displayed partners or unknown scope.
 No tested height reduction offsets those costs.
 
 Ranking:
@@ -185,17 +172,14 @@ matcher,
 collision algorithm or implementation schedule.
 
 The deliberately ambiguous stem-only control is not a usable option.
-Copying ordinary one-line rows is also not a substitute for the tested Search
-alternatives:
+Copying ordinary one-line rows is also not a substitute for the tested Search alternatives:
 the actual player retains long suffixes at inner 100%,
 but clips them in the captured cover and 200% cases.
-The ordinary player's wider context and real chrome must not be replaced by
-a narrower replica when making that claim.
+The ordinary player's wider context and real chrome must not be replaced by a narrower replica when making that claim.
 
 ## Review and remaining boundary
 
-Use the self-contained
-[filename review](../questions/search-filename-comparison.html)
+Use the self-contained [filename review](../questions/search-filename-comparison.html)
 to inspect the authored placement and retention controls,
 including their composition.
 There is no policy ballot;
@@ -217,18 +201,15 @@ Task 141's fresh consumer and document checks passed for the replacement.
 pins its HTML/builder and records exact revised coverage.
 All 102 images were decoded and opened in the initial desktop/light pass.
 Optional empty/blank observations,
-inert adversarial notes and stale-observation invalidation passed in each
-desktop/mobile light/dark context.
+inert adversarial notes and stale-observation invalidation passed in each desktop/mobile light/dark context.
 There are no policy votes or required observations.
 The independent open-dialog follow-up checked controls,
 zoom,
 pan,
 Escape and focus return in each context.
-Desktop metadata contrast retained its exact axe incomplete and bounded
-flat-color/manual hit-test resolution;
+Desktop metadata contrast retained its exact axe incomplete and bounded flat-color/manual hit-test resolution;
 mobile modal audits had no incompletes.
-Fresh removal of the no-policy-vote guard failed its intended copied-builder
-test,
+Fresh removal of the no-policy-vote guard failed its intended copied-builder test,
 then restored checks passed.
 The existing exact-cohort guard also failed its fresh removal mutant.
 All 102 images opened in the first desktop/light interaction pass.
@@ -245,8 +226,7 @@ See [the versioned diagnosis](../../../../doc/troubleshooting/axe-modal-dialog-c
 No console errors were observed.
 These browser checks apply to the review page,
 not native acceptance.
-A committed disposable guard test failed when the exact-scroll-cohort
-validation was removed from the copied builder,
+A committed disposable guard test failed when the exact-scroll-cohort validation was removed from the copied builder,
 then passed with the original builder.
 Hash,
 traversal,
@@ -263,8 +243,7 @@ contrast acceptance,
 suffix-query emphasis,
 changing real inventory scope,
 native packaging or live playback.
-D75 to D80's accepted accessibility design direction remains separate from
-native implementation acceptance.
+D75 to D80's accepted accessibility design direction remains separate from native implementation acceptance.
 Task 133 and the source-recovery work remain independently open.
 The current run's fresh settings snapshot was restored,
 then the owned runtime exited gracefully.

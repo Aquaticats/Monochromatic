@@ -284,10 +284,8 @@ podman run \
 ```
 
 The command exited zero on Node 24.18.0 and Linux x64.
-The harness SHA-256 is
-`2c3aeb1ea7b8e4739e9635ea43998a744ded1c8619b705b879150040d46dcd4b`.
-The output SHA-256 is
-`cc184f117955d6479348efa4983ce1529bd1b62e00420188e4d4014d854e0123`.
+The harness SHA-256 is `2c3aeb1ea7b8e4739e9635ea43998a744ded1c8619b705b879150040d46dcd4b`.
+The output SHA-256 is `cc184f117955d6479348efa4983ce1529bd1b62e00420188e4d4014d854e0123`.
 
 ### Working catalog
 
@@ -333,8 +331,7 @@ Argue failed these exact boundaries:
 
 The current parser explicitly models all failing cases
 and keeps command-specific short-cluster logic outside the generic exact-name scan.
-Its direct unit catalog is
-`package/git-policy/cli/src/parser/argv.unit.test.ts`.
+Its direct unit catalog is `package/git-policy/cli/src/parser/argv.unit.test.ts`.
 The prior CAC assessment also exercised a 52-case management parity catalog before rejecting that migration shape:
 `doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14-a48b54e2.md`.
 
@@ -343,8 +340,7 @@ The prior CAC assessment also exercised a 52-case management parity catalog befo
 delete the TypeScript Git policy wrapper,
 its tasks,
 bins and trust workflow);
-no
-file in the working tree carries it now.
+no file in the working tree carries it now.
 
 Tradeoff:
 cli-git continues to own and test generic token-role logic.
@@ -387,8 +383,7 @@ and unknown-role classification still needs inspection after it.
 
 ### Treating type-flag beta negative-number support as the stable fix
 
-Pull request <https://github.com/privatenumber/type-flag/pull/71> adds selected negative-number values to
-5.0.0 beta.
+Pull request <https://github.com/privatenumber/type-flag/pull/71> adds selected negative-number values to 5.0.0 beta.
 It intentionally lets a token that resolves to defined aliases win as flags.
 It does not make arbitrary dash-led strings such as `-a` values,
 change stable 4.5.0,

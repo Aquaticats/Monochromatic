@@ -12,12 +12,15 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { ABSENT, } from './constants.ts';
 import {
+  firstFieldOf,
+  isAllDigits,
   isMissingFile,
   pathExists,
   readMicroWatts,
   readMilliCelsius,
   readRpm,
   readTextOrEmpty,
+  textAfterLinePrefix,
 } from './files.ts';
 
 /**
@@ -180,6 +183,31 @@ await describe({
             expect(await readMicroWatts({ dir, name: 'power1_average', },),).toBe('12.3',);
             expect(await readMicroWatts({ dir, name: 'power9_average', },),).toBe(ABSENT,);
             expect(await readMicroWatts({ dir: ABSENT, name: 'power1_average', },),).toBe(ABSENT,);
+          },
+        },),
+        it({
+          name: 'textAfterLinePrefix reads the first line that starts with a field name, and firstFieldOf reads its number',
+          fn: async function kernelFields() {
+            /**
+             A file shaped like `meminfo`, whose fields are aligned with spacing.
+             */
+            const text = 'MemFree:        1048576 kB\nMemTotal:       67108864 kB\nMemAvailable:   50331648 kB\n';
+            expect(textAfterLinePrefix({ text, prefix: 'MemTotal:', },),).toBe('67108864 kB',);
+            expect(textAfterLinePrefix({ text, prefix: 'SwapTotal:', },),).toBe(ABSENT,);
+            expect(
+              firstFieldOf(textAfterLinePrefix({ text, prefix: 'MemAvailable:', },),),
+            ).toBe('50331648',);
+            expect(firstFieldOf('',),).toBe(ABSENT,);
+          },
+        },),
+        it({
+          name: 'isAllDigits is true only for a nonempty run of ASCII digits, never for a sign, a letter or a full-width digit',
+          fn: async function digits() {
+            expect(isAllDigits('4242',),).toBe(true,);
+            expect(isAllDigits('',),).toBe(false,);
+            expect(isAllDigits('4a',),).toBe(false,);
+            // A full-width digit is a digit to `Number.isInteger` after coercion, and not one to a proc entry's name.
+            expect(isAllDigits('４',),).toBe(false,);
           },
         },),
       ],

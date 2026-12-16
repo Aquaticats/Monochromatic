@@ -20,20 +20,20 @@
 
 The package `package/dev-script/watch-restart/` is being built per the approved plan at
 `/home/user/.claude/plans/plan-this-first-question-abstract-hopcroft.md`.
- Read that plan first;
- it has the full design,
- the option matrix that produced each decision,
- and the verification checklist.
- The original product handover at `package/desktop-daemon/editord/HANDOVER.custom-dev-server-watcher.md` has the
- architectural rationale (the failures we are excluding by construction,
- the chokidar-vs-watchman analysis,
- etc.).
+Read that plan first;
+it has the full design,
+the option matrix that produced each decision,
+and the verification checklist.
+The original product handover at `package/desktop-daemon/editord/HANDOVER.custom-dev-server-watcher.md` has the
+architectural rationale (the failures we are excluding by construction,
+the chokidar-vs-watchman analysis,
+etc.).
 
 **Status**:
- tasks 1 through 10 done (baseline package).
- Q6 watchexec-parity expansion approved by user 2026-05-12 (see plan file `## Question 6`).
- Q6 progress:
- tasks 11 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20 + 22 done (event shape extension + typeFilter + cli parser extension
+tasks 1 through 10 done (baseline package).
+Q6 watchexec-parity expansion approved by user 2026-05-12 (see plan file `## Question 6`).
+Q6 progress:
+tasks 11 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20 + 22 done (event shape extension + typeFilter + cli parser extension
  + regexFilter + hiddenFilter + gitignoreFilter + watcher chokidar config + child process control + README + `AUDIT.md`
  tick).
  All Q6 work shipped.
@@ -47,20 +47,20 @@ The package `package/dev-script/watch-restart/` is being built per the approved 
  Q6 expansion is purely additive and does not block the remaining verification.
 
 **Last commit**:
- see `git log --oneline -- package/dev-script/watch-restart package/desktop-daemon/editord AUDIT.md TROUBLESHOOTING.mise
+see `git log --oneline -- package/dev-script/watch-restart package/desktop-daemon/editord AUDIT.md TROUBLESHOOTING.mise
  -watch.md` for the full task-by-task progression.
- Task 9 baseline:
- `f006520e feat(desktop-daemon/editord): switch dev:server to watch-restart`.
- Q6 task 11 + 15:
- `812ff9b1 feat(dev-script/watch-restart): extend event shape for file/dir events`.
- Q6 task 13:
- `774c9736 feat(dev-script/watch-restart): extend cli + options with Q6 watchexec-parity flags`.
+Task 9 baseline:
+`f006520e feat(desktop-daemon/editord): switch dev:server to watch-restart`.
+Q6 task 11 + 15:
+`812ff9b1 feat(dev-script/watch-restart): extend event shape for file/dir events`.
+Q6 task 13:
+`774c9736 feat(dev-script/watch-restart): extend cli + options with Q6 watchexec-parity flags`.
 
 ## Q6 task tracker
 
 Source-of-truth design:
- plan file `## Question 6: watchexec feature parity & jaq use case coverage; RESOLVED`.
- TaskList entries map to plan tasks 11 through 22.
+plan file `## Question 6: watchexec feature parity & jaq use case coverage; RESOLVED`.
+TaskList entries map to plan tasks 11 through 22.
 
 Done:
 
@@ -238,22 +238,22 @@ Done:
    etc.) cover the existing case.
 
 All Q6 work shipped.
- Baseline interactive verification partially GREEN as of 2026-05-12 (cases 1,
- 5,
- 7 below);
- cases 2,
- 3,
- 4,
- 6 still pending a human at the terminal.
- Q6 expansion is purely additive.
+Baseline interactive verification partially GREEN as of 2026-05-12 (cases 1,
+5,
+7 below);
+cases 2,
+3,
+4,
+6 still pending a human at the terminal.
+Q6 expansion is purely additive.
 
 When picking up:
- read the plan's Q6 section for the option-by-option rationale and example invocations.
- Verify after each commit with the four-task `build`/`lint`/`lint:types`/`test:unit` quad listed under "Verification
- before declaring task complete" below.
+read the plan's Q6 section for the option-by-option rationale and example invocations.
+Verify after each commit with the four-task `build`/`lint`/`lint:types`/`test:unit` quad listed under "Verification
+before declaring task complete" below.
 
 **Interactive verification (cases 5 to 11 from the plan).
- Partial GREEN 2026-05-12**:
+Partial GREEN 2026-05-12**:
 
 1. **GREEN (2026-05-12)**:
     `mise run //package/desktop-daemon/editord:dev:server` starts the bun server through `watch-restart`;
@@ -292,7 +292,7 @@ When picking up:
 
 The `rg 'watchexec' package/desktop-daemon/editord/` invariant from the plan is satisfied modulo the historical mention
 in `HANDOVER.custom-dev-server-watcher.md` (the doc whose subject is the migration off watchexec);
- no live config or source references the binary.
+no live config or source references the binary.
 
 ## State on disk (verified before this handover)
 
@@ -671,40 +671,40 @@ mise run //package/dev-script/watch-restart:test:unit
 ````
 
 All four must exit zero.
- `lint:types` builds the tsbuildinfo and can lag the source by a step;
- rebuild if you suspect a stale type cache.
+`lint:types` builds the tsbuildinfo and can lag the source by a step;
+rebuild if you suspect a stale type cache.
 
 Final verification (after task 9) lives in the plan's "Verification (end-to-end)" section.
- Cases 5 to 11 require running the dev server interactively;
- case 12 (`rg 'watchexec'`) and case 13 (cross-package import smoke test) are mechanical.
+Cases 5 to 11 require running the dev server interactively;
+case 12 (`rg 'watchexec'`) and case 13 (cross-package import smoke test) are mechanical.
 
 ## Hand-off
 
 The plan,
- this handover,
- and the in-tree state are mutually consistent.
- Baseline tasks 1 through 10 are committed;
- the editord dev loop already runs on watch-restart.
- Q6 tasks 11 + 13 + 14 + 15 + 16 + 17 are committed (event shape extension,
- type filter,
- cli parser extension,
- regex filter,
- hidden filter,
- gitignore filter).
- The next agent's first move is **Q6 task 18** (extend `src/watcher.ts` chokidar config:
- pass `options.depth` to chokidar's `depth`;
- `options.poll` to `usePolling: true, interval: poll`;
- `options.followSymlinks` to `followSymlinks`;
- tests verify the options reach chokidar;
- confirm chokidar continues to emit `addDir` / `unlinkDir` under default config;
- already done in task 11's commit,
- cross-check before declaring task 18 done).
- After task 18 the natural sequence is 19 (child process control),
- then 20 + 22 (README + `AUDIT.md`,
- with the `ignore` tick).
- Each is one logical commit per `AGENTS.md`.
+this handover,
+and the in-tree state are mutually consistent.
+Baseline tasks 1 through 10 are committed;
+the editord dev loop already runs on watch-restart.
+Q6 tasks 11 + 13 + 14 + 15 + 16 + 17 are committed (event shape extension,
+type filter,
+cli parser extension,
+regex filter,
+hidden filter,
+gitignore filter).
+The next agent's first move is **Q6 task 18** (extend `src/watcher.ts` chokidar config:
+pass `options.depth` to chokidar's `depth`;
+`options.poll` to `usePolling: true, interval: poll`;
+`options.followSymlinks` to `followSymlinks`;
+tests verify the options reach chokidar;
+confirm chokidar continues to emit `addDir` / `unlinkDir` under default config;
+already done in task 11's commit,
+cross-check before declaring task 18 done).
+After task 18 the natural sequence is 19 (child process control),
+then 20 + 22 (README + `AUDIT.md`,
+with the `ignore` tick).
+Each is one logical commit per `AGENTS.md`.
 
 Do not re-litigate the design questions;
- they are resolved in the plan with the option matrix that produced each call.
- If a new question surfaces during implementation,
- write the rationale into this file and proceed.
+they are resolved in the plan with the option matrix that produced each call.
+If a new question surfaces during implementation,
+write the rationale into this file and proceed.

@@ -1,0 +1,20 @@
+BUILD-START=2026-11-30T07:22:54+00:00
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  4.3G   44G  10% /
+/dev/sda1        48G  4.3G   44G  10% /
+               total        used        free      shared  buff/cache   available
+Mem:         7937936      501756     4208116        1012     3542620     7436180
+Swap:              0           0           0
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<identifier>
+               total        used        free      shared  buff/cache   available
+Mem:         7937936      510404     4198540        1012     3543548     7427532
+Swap:        6291452           0     6291452
+BUILD-END=2026-11-30T07:36:28+00:00
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 13m 34s
+find: ‘/opt/git-policy-cli-lock/target’: No such file or directory
+DONE=0

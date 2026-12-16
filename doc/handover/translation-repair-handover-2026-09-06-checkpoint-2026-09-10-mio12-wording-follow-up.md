@@ -90,8 +90,7 @@ Partition findings retain cluster/issue lineage.
 without inventing legacy evidence or changing the representative identity/severity policy.
 Tests and inventory cleanup finish through `b9d3b2ea0`.
 
-`~/temp/agent/issue-authority-replay-20260910.json`
-verifies 45 identical cached critic/panel calls,
+`~/temp/agent/issue-authority-replay-20260910.json` verifies 45 identical cached critic/panel calls,
 zero misses,
 all eighteen claims and exact evidence retained,
 and the rejected diagnosis absent from the actual editor sheet.
@@ -152,8 +151,7 @@ but the fixed and fresh name packets still authorize renaming.
 No policy-ladder treatment is integrated.
 
 Read-only Git history now supplies a concrete archive replacement:
-ancestor commit `33a9d3d9995a985f0df67f877a61e0238c0769a3`
-replaces the English line's `春の芽工作室` with `Harunome Hanbai`.
+ancestor commit `33a9d3d9995a985f0df67f877a61e0238c0769a3` replaces the English line's `春の芽工作室` with `Harunome Hanbai`.
 That documents a local naming choice,
 not official English-name proof.
 
@@ -206,8 +204,7 @@ A typed current-archive-use alternative is now being tested to avoid that depend
 `proc_a1a0` produced matching baseline/augmented block pairings
 and correctly corroborated occurrence kinds across the real name and control spans.
 The initial invalid `fanOut: 'all'` argument followed the window branch;
-a corrected provider-free replay with `fanOut: 'window'`
-verifies the same fourteen calls and classifications.
+a corrected provider-free replay with `fanOut: 'window'` verifies the same fourteen calls and classifications.
 It was not an exhaustive eleven-voice run.
 The old five-claim comparison did not match the successful history benchmark.
 A corrected isolated-claim comparison reproduces the exact history result from cache
@@ -243,8 +240,7 @@ not interception,
 and must correct actor,
 role and name together.
 Task 27 has an in-progress public `readQualifiedArchiveNamingRevisions` implementation.
-Its initial naming tests and new physical-object/EOF/graft controls pass after build and types
-at `c34ab893e`;
+Its initial naming tests and new physical-object/EOF/graft controls pass after build and types at `c34ab893e`;
 see `~/temp/agent/archive-provenance-green-20260910.out`.
 Shared `corpus-source.ts` reads now use the same intrinsic Git context as history.
 The behavioral red is `archive-provenance-red-r2-20260910.out`;
@@ -503,8 +499,7 @@ Current `verify-published` still accepts Mio12.
 The full diagnosis and guard history are in the OpenRouter planning log.
 
 No full-entry pass is running.
-The first name-form measurement completed as `proc_b0ce`
-on frozen `b5da9866b` in 139 seconds.
+The first name-form measurement completed as `proc_b0ce` on frozen `b5da9866b` in 139 seconds.
 Its report is `~/temp/agent/name-form-probe-20260910/report.json`.
 Qwen's treatment now preserves both `澪` and `Mio`;
 Mercury does so in both arms.
@@ -524,8 +519,7 @@ Next test the form exception inside the actual faithfulness and name criteria,
 not as another appended rule bundled with filler advice.
 The group-name editor path and source-context change remain separate unmeasured work.
 
-The wording trace is recorded in
-[Mio12 wording follow-up](../planning/translation-repair-mio12-wording-2026-09-10.md).
+The wording trace is recorded in [Mio12 wording follow-up](../planning/translation-repair-mio12-wording-2026-09-10.md).
 Next work separates shared name authority and quoted-form preservation,
 neutral archive-review framing and minimal copy-edit classification,
 and a source-context boundary that reaches the dated reconnection paragraph.

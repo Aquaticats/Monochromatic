@@ -66,7 +66,7 @@ function playFailedAttempt(retriedBy: number,): void {
 export const rateLimitPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
   [
     'rate-limit-recovered-by-pi',
-    function recoverFromTheRateLimit(id,) {
+    function recoverFromTheRateLimit(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       playFailedAttempt(1,);
@@ -83,7 +83,7 @@ export const rateLimitPlays: ReadonlyMap<string, (id: unknown,) => void> = new M
   ],
   [
     'rate-limit-retries-exhausted',
-    function spendEveryRetryOnTheRateLimit(id,) {
+    function spendEveryRetryOnTheRateLimit(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       for (let retriedBy = 1; retriedBy <= PI_AUTOMATIC_RETRIES; retriedBy += 1) {

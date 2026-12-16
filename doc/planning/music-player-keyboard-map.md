@@ -17,16 +17,13 @@ any remaining meaningful preference question is asked.
 
 ## Independently verifiable queue
 
-- [x] Compare the settled app actions and draft map against current
-  IntelliJ defaults and existing input handling.
-  Completion requires exact key sequences and named action/scope
-  differences,
+- [x] Compare the settled app actions and draft map against current IntelliJ defaults and existing input handling.
+  Completion requires exact key sequences and named action/scope differences,
   not assuming every editor command has a music-player analogue.
 - [x] Build an isolated,
   no-audio whole-map behavior demonstration with editing,
   focused-control and application-level cases.
-  Completion requires guarded tests showing keys reach their intended
-  owner without hidden playback or source changes.
+  Completion requires guarded tests showing keys reach their intended owner without hidden playback or source changes.
 - [x] Verify the demonstration and publish one coherent proposed map,
   with rationale and any genuinely unresolved product consequence.
   No cosmetic key-by-key ballot or production implementation follows.
@@ -34,15 +31,13 @@ any remaining meaningful preference question is asked.
 No system-wide key injection,
 KWin automation,
 real playback or new Android IME experiment is involved.
-Browser-scoped keyboard demonstration cannot prove OS-level shortcut or
-media-key delivery.
+Browser-scoped keyboard demonstration cannot prove OS-level shortcut or media-key delivery.
 
 ## Settled app boundaries
 
 `Ctrl+O` opens the picker for the current library's folders.
 D25 explicitly replaced its earlier directory-opening meaning.
-It is not silently repurposed to the filesystem chooser that changes the
-library source.
+It is not silently repurposed to the filesystem chooser that changes the library source.
 D10's `Open a folder` source action remains distinct.
 
 D43 removes in-app volume control.
@@ -60,31 +55,31 @@ matching or source-recovery ownership.
 
 ## Fresh existing-input audit
 
-The current source scan covered Android's main activity and the desktop
-Slint surface plus Rust sources.
-The Android activity did not expose an explicit global shortcut handler
-in that inspected scope.
+The current source scan covered Android's main activity and the desktop Slint surface plus Rust sources.
+The Android activity did not expose an explicit global shortcut handler in that inspected scope.
 This is a source-scope observation,
 not a claim that platform defaults or all dependency input paths are absent.
 
-Desktop `package/music-player/desktop-app/ui/app.slint` contains local
-`key-pressed` handlers on page disclosure,
+Desktop `package/music-player/desktop-app/ui/app.slint` contains local `key-pressed` handlers on page disclosure,
 mode and transport focus scopes.
 At lines 1099,
 1356 and 1461,
 Space/Return activates the focused control and other keys are rejected by
 that handler.
 Those controls own Space;
-an application-level toggle must not fire a second action after native
-control activation.
+an application-level toggle must not fire a second action after native control activation.
 Source presence proves neither keyboard reachability nor OS input delivery.
+
+Note 2026-12-15T18:17:15-05:00:
+`app.slint` is now a 20-line re-export shim and has no line 1099,
+1356 or 1461;
+the `key-pressed` handlers are in `focus.slint:74`,
+`menu.slint:78` and `app_window.slint:368`.
 
 ## Current IntelliJ evidence
 
-The official [Windows keymap][windows-map] and
-[macOS keymap][mac-map] were fetched,
-including their Markdown forms to avoid the rendered page's concatenated
-shortcut labels.
+The official [Windows keymap][windows-map] and [macOS keymap][mac-map] were fetched,
+including their Markdown forms to avoid the rendered page's concatenated shortcut labels.
 The literal sequences include:
 
 - Search:
@@ -110,28 +105,22 @@ The literal sequences include:
   `Command+[`/`Command+]` on macOS.
 
 These are primary-source precedents,
-not adopted music-player bindings or proof of Linux compositor/macOS
-shortcut availability.
-D25's explicit app assignments take precedence over a mechanical clone
-of unrelated IDE coding actions.
-The final proposal must state product exceptions rather than label them
-exact IntelliJ defaults.
+not adopted music-player bindings or proof of Linux compositor/macOS shortcut availability.
+D25's explicit app assignments take precedence over a mechanical clone of unrelated IDE coding actions.
+The final proposal must state product exceptions rather than label them exact IntelliJ defaults.
 
 ## Consequence and verification gate
 
 The consequential concern is ownership:
-a caret-motion or focused-control key must not unexpectedly change the
-playing track,
+a caret-motion or focused-control key must not unexpectedly change the playing track,
 source or playback mode.
 A whole-map demonstration can make that visible without real audio.
-No measurable fit or reversible key-label detail needs another questionnaire
-by itself.
+No measurable fit or reversible key-label detail needs another questionnaire by itself.
 The human's existing request for the whole map is preserved without
 turning its individual entries into separate rounds.
 
 The audit and bounded behavior demonstration are complete.
-`package/music-player/design/questions/keyboard-map.prototype.html`
-is the verified self-contained proposal,
+`package/music-player/design/questions/keyboard-map.prototype.html` is the verified self-contained proposal,
 with optional whole-map observations and no per-key ballot.
 `package/music-player/design/evidence/keyboard-map-boundaries.md`
 and its verification manifest retain exact scope and limitations.
@@ -145,8 +134,7 @@ popup containment and current-row reveal in four responsive/theme contexts.
 The human accepted the whole map,
 including the playback-region scope,
 as built (D102).
-The next independent design item is the settled light error/Undo state
-family,
+The next independent design item is the settled light error/Undo state family,
 recorded in `doc/planning/music-player-light-error-undo.md`.
 Mac/Linux global reservations,
 media-key delivery,

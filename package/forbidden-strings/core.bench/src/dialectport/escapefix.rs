@@ -1,7 +1,6 @@
 //! Escape and verbose-whitespace rewrite pass for the dialect porter.
 //!
-//! Rewrites the escapes and unescaped whitespace the always-verbose engine
-//! rejects,
+//! Rewrites the escapes and unescaped whitespace the always-verbose engine rejects,
 //!  after normalization has run:
 //!  `\z` to `$`,
 //!  bare `\n`/`\r` dropped,
@@ -18,17 +17,18 @@ use crate::port::class_end;
 /// What:
 ///  the engine's fixed escape vocabulary (shorthands,
 ///  `\t`,
-///  the escaped
-/// metacharacters,
+///  the escaped metacharacters,
 ///  and escaped whitespace),
 ///  with `\b` legal only outside a class.
 ///  Why:
-///  any
-/// escape outside this set is a hard compile error,
+///  any escape outside this set is a hard compile error,
 ///  so an unnecessary escape of a literal
 /// (`\"`) must have its backslash dropped,
 ///  `\z`/`\n`/`\r` handled specially by the caller.
-fn is_allowed_escape(x: u8, in_class: bool) -> bool {
+fn is_allowed_escape(
+    x: u8,
+    in_class: bool,
+) -> bool {
     match x {
         b'd' | b'D' | b'w' | b'W' | b's' | b'S' | b't' => return true,
         b'b' => return !in_class,
@@ -42,15 +42,12 @@ fn is_allowed_escape(x: u8, in_class: bool) -> bool {
 ///
 /// What:
 ///  `\z` becomes `$` (line end),
-///  bare `\n`/`\r` are dropped (a scanned line carries no
-/// newline byte),
+///  bare `\n`/`\r` are dropped (a scanned line carries no newline byte),
 ///  an unnecessary escape of a non-metacharacter becomes the bare literal,
-/// unescaped spaces and tabs outside a class are escaped (verbose mode swallows them
-/// otherwise),
+/// unescaped spaces and tabs outside a class are escaped (verbose mode swallows them otherwise),
 ///  and classes are sanitized in place.
 ///  Why:
-///  turns a PCRE body into one the
-/// engine's escape and verbose rules accept without changing which bytes it matches.
+///  turns a PCRE body into one the engine's escape and verbose rules accept without changing which bytes it matches.
 pub(crate) fn fix_escapes(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = String::new();
@@ -96,13 +93,11 @@ pub(crate) fn fix_escapes(s: &str) -> String {
 /// What:
 ///  drops `\n`/`\r`,
 ///  reduces an unnecessary escape to its bare literal,
-///  and keeps every
-/// engine-legal escape;
+///  and keeps every engine-legal escape;
 ///  whitespace and `#` stay literal (a class never runs verbose mode).
 /// Why:
 ///  line 440's base64 class carries `\r\n` continuation bytes the engine rejects,
-///  and no
-/// class needs a non-metacharacter escaped.
+///  and no class needs a non-metacharacter escaped.
 fn sanitize_class(class: &str) -> String {
     let b = class.as_bytes();
     let end = b.len().saturating_sub(1);

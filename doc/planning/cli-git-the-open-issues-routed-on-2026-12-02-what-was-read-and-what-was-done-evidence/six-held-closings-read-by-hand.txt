@@ -1,0 +1,123 @@
+============================== #6373 | the issue's own done section
+What would count as done
+
+Each loss has a control that fails without the fix and passes with it, the guards are merged, and a release carries them.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+
+------------------------------ the routing round's closing comment
+Checked against `origin/main` at `1fa27a3f5b` and again at `84ef9ad717` on 2026-12-02, by reading the landed-removal code of `package/git-policy/cli` and its control names; nothing was built or run.
+
+Each of the three losses this issue names has a guard and a control on `main`.
+
+A held commit is kept: `package/git-policy/cli/src/native/worktree/worktree_landed_removal_last_look.rs` line 92 records that a removal deletes the worktree's own Git directory, "which holds the push failures nobody has seen and the pushes the service has not run", and the controls are `package/git-policy/cli/src/native/worktree/worktree_landed_removal_tests.rs` line 1815, `a_landed_worktree_holding_a_commit_keeps_it_on_a_side_reference`, line 1866, `a_landed_worktree_whose_held_record_cannot_be_read_keeps_its_commit`, and line 2556, `a_landed_worktree_whose_unshown_push_failure_cannot_be_saved_stays`.
+
+An ignored file the person wrote keeps the worktree: `package/git-policy/cli/src/native/worktree/worktree_landed_ignored_files.rs` line 9 says "an ignored file the person wrote there after the add must keep the worktree", and the controls are `worktree_landed_removal_tests.rs` line 1694, `a_landed_worktree_holding_an_ignored_file_the_person_wrote_stays`, line 1725, `a_landed_worktree_whose_ignored_file_the_repository_also_holds_is_removed`, line 1755, `a_landed_worktree_whose_ignored_file_the_person_changed_stays`, and `package/git-policy/cli/src/native/worktree/worktree_landed_ignored_files_tests.rs` line 102, `an_ignored_file_the_repository_does_not_hold_is_named`.
+
+A worktree added again at the same path is not removed on an older record's word: `worktree_landed_removal_tests.rs` line 2073, `a_worktree_added_after_the_merge_is_not_removed_by_its_sweep`, line 2200, `a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_that_holds_it`, and line 2380, `a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the_worktree_that_holds_it`, over the last look the removal asks again inside the window it destroys in.
+
+The three branches this issue names are unmerged and left as they stand. `fix/git-policy-cli-landed-removal-never-destroys-a-nested-repository-a-detached-worktree-a-late-commit-or-a-hidden-edit` is on `origin` at `915ef30e09` (2026-11-15T23:59:38-05:00), 62 commits ahead of `main` and 14,473 behind, `fix/git-policy-cli-landed-removal-passes-every-control-main-passes-shell-aliases-forwarded-unread-and-three-removal-names-settled` at `00ba90b007` (2026-11-16T18:12:08-05:00), 66 ahead and 14,359 behind, and `integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work` at `d8b7120b6b`, 73 ahead and 14,368 behind. None of the three tips is an ancestor of `main`, and each conflicts in 22 paths of a dry merge.
+
+Of "What would count as done": each loss has a control, and a release carries the guards, since `git cat-file -e monochromatic-git-policy-cli-v0.6.1-alpha.59:package/git-policy/cli/src/native/worktree/worktree_landed_ignored_files.rs` answers and that tag is an ancestor of `main`. The branches being merged does not hold; their work was done again on `main` in `package/git-policy/cli/src/native/worktree/worktree_landed_removal_last_look.rs` and its siblings, and the three branches are left as they stand, unmerged and untouched.
+
+============================== #6379 | the issue's own done section
+What would count as done
+
+The release is dispatched, installed, gated, and its verdict recorded.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+
+------------------------------ the routing round's closing comment
+Checked against `origin/main` at `1fa27a3f5b` and again at `84ef9ad717` on 2026-12-02, by reading the version in the manifest, the release tags and the landed-removal code; nothing was built, released or installed.
+
+The state this issue describes is gone. The issue records that `package/git-policy/cli/Cargo.toml` "still says `0.6.1-alpha.44`"; the manifest's line 3 now says `0.6.1-alpha.59`. The tags run from `monochromatic-git-policy-cli-v0.6.1-alpha.45`, commit `12b90ab328` of 2026-11-24T01:57:51Z, to `monochromatic-git-policy-cli-v0.6.1-alpha.59`, commit `5ac217d8ba` of 2026-12-01T09:43:32Z, and alpha.59 is an ancestor of `origin/main`.
+
+The landed-removal guards this issue wanted in a release are on `main`, and they were already at that tag: `git cat-file -e monochromatic-git-policy-cli-v0.6.1-alpha.59:package/git-policy/cli/src/native/worktree/worktree_landed_removal_last_look.rs` answers, and so does the same path with `worktree_landed_ignored_files.rs`. Their controls are named in issue 6373.
+
+The integration pass this issue names, `integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work` at `d8b7120b6b` (2026-11-16T17:12:26-05:00), is still on `origin`, unmerged, 73 commits ahead of `main` and 14,368 behind, and conflicts in 22 paths of a dry merge. No pass 59 was made, and the release the issue waited for was overtaken 14 times instead.
+
+So of "What would count as done": the release was dispatched and installed many times over, from alpha.45 to alpha.59, and each release's pass records its own answers. What does not hold is the shape the issue drew, a pass 58 merged into alpha.45. What this read did not settle is whether every one of those 14 releases was gated with its verdict recorded; each release pass's own record holds that.
+
+One record since says the release line's next gate is not green: commit `84ef9ad717` (2026-12-02T06:55:22-05:00) is `docs(handover): the release gate was red twice at the gate round's own step, the round is resumed with both findings, and nothing is released`, and `7fc95be9ec` names the refused first start as issue 6894. That is the next release's gate, not alpha.59, which is cut and tagged.
+
+============================== #6383 | the issue's own done section
+What would count as done
+
+A review of the final tip finds it fit, the branches are merged, and a release carries the guard.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+
+------------------------------ the routing round's closing comment
+Checked against `origin/main` at `1fa27a3f5b` and again at `84ef9ad717` on 2026-12-02, by reading the crate's code and control names on `main`; nothing was built or run.
+
+The guard this issue asks for is on `main`, built again rather than merged from the two branches it names. `package/git-policy/cli/src/native/command/command_discard.rs` reads the regions of `git checkout`, `switch`, `restore`, `rm`, `mv`, `checkout-index`, `read-tree` and the `--abort` forms of `merge`, `rebase`, `cherry-pick`, `revert` and `am`, and its own line 23 says "Each region is read as Git 2.56.0 reads it, so a spelling Git accepts as `--force` is not missed and a value that looks like a flag is not mistaken for one." The rule itself is `package/git-policy/cli/src/native/command/rule_linked_worktree.rs`, the nested repository is `package/git-policy/cli/src/native/command/command_clean_nested_repositories.rs`, the audit of a discard is `package/git-policy/cli/src/native/conflict/discard_audit.rs`, and `package/git-policy/cli/src/native/policy/policy_checks.rs` line 280 records that an alias is resolved once for all three readers.
+
+The controls are `package/git-policy/cli/src/native/binary/binary_discard_tests.rs` line 76, `every_discarding_form_is_rejected_in_the_main_worktree`, line 255, `a_linked_worktree_runs_the_forms_only_while_clean`, line 317, `reading_forms_are_never_rejected`, and `package/git-policy/cli/src/native/command/command_discard_tests.rs` line 142, `force_in_any_spelling_overwrites`.
+
+A release carries it: `package/git-policy/cli/Cargo.toml` line 3 says `0.6.1-alpha.59`, and the tag `monochromatic-git-policy-cli-v0.6.1-alpha.59` is commit `5ac217d8ba`, an ancestor of `origin/main`.
+
+The two branches are unmerged and left as they stand. `fix/git-policy-cli-discarding-guard-reads-a-command-line-and-a-path-as-git-does` is on `origin` at `54733be64c` (2026-11-16T16:08:09-05:00), 107 commits ahead of `main` and 14,421 behind, and `fix/git-policy-cli-discarding-guard-refuses-nothing-git-runs-safely-and-a-failed-question-is-never-a-no` at `be13e799eb` (2026-11-16T18:22:52-05:00), 115 ahead and 14,358 behind. Neither tip is an ancestor of `main`, and a dry merge of `be13e799eb` into `origin/main` conflicts in 41 paths, among them `package/git-policy/cli/src/native/command/command_discard.rs` and `package/git-policy/cli/src/native/policy/policy_linked_worktree.rs`.
+
+Of "What would count as done": a release carries the guard, and its file is at the tag: `git cat-file -e monochromatic-git-policy-cli-v0.6.1-alpha.59:package/git-policy/cli/src/native/command/command_discard.rs` answers, and that tag `5ac217d8ba` is an ancestor of `origin/main`. The branches being merged does not hold, and what they did was done again on `main` while the crate moved into `src/native/command`, `src/native/policy` and `src/native/conflict`. The two branches are left as they stand, unmerged and untouched; nothing here says their contents are fully elsewhere, only that `main` answers the two behaviours the issue names, in the files and controls above.
+
+============================== #6384 | the issue's own done section
+What would count as done
+
+A command that says nothing for a stated time is noticed and ends or reports its run, with a control that fails without the change, and the branch is merged.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+
+------------------------------ the routing round's closing comment
+Checked against `origin/main` at `1fa27a3f5b` and again at `84ef9ad717` on 2026-12-02, by reading the code on `main` and the control names; nothing was built or run.
+
+`main` notices a command that says nothing for too long, and reports it. The driver of a run reads the calls Pi holds open against the limit the finished runs give and writes a line into the run folder when one passes it: `package/pi-shared/subagent-driver/src/naming-a-call-open-past-what-finished-calls-take.ts` builds `STUCK? bash open 25 min, and 99.9% of ... finished calls ended within ... min; started ... into the run` at line 220 and writes it through `sayTheCallPastTheLimit` at line 74 into `overdue-call.txt` and the run's unit journal, so a session reading the journal meets it without opening a folder. `package/pi-shared/subagent-driver/README.md`, "What names a run with no watch running", describes the four places the line reaches, and line 4052 of the same file states what was chosen instead of ending a run: "Nothing here ends, signals or steers a run."
+
+The controls are `package/pi-shared/subagent-driver/src/naming-a-call-open-past-what-finished-calls-take.unit.test.ts` line 294, "names a call open past the limit the finished runs give, in the run folder's own file", line 318, "names no call that is still inside the limit", and line 537, "tells the desktop once about a call it names, with the line the run folder holds".
+
+The state was met twice after this issue was filed: on 2026-11-30 two runs each sat about eleven hours inside one tool call and nothing named them until a person read every running round's feed at 19:07 (-05:00), which is issue 6795, closed on 2026-12-01T02:26:22Z, and whose change put the driver's own naming on `main`.
+
+The branch this issue names, `fix/pi-shared-subagent-driver-a-tool-command-that-says-nothing-for-a-stated-time-is-noticed`, is on `origin` at `9231ec72c4` (2026-11-16T02:17:15-05:00), 14 commits ahead of `main` and 14,470 behind it, and a dry merge into `origin/main` conflicts in 7 paths. So it is not merged and the done-means sentence "and the branch is merged" does not hold. Its half that would end a run is absent from `main`, and `main` reports rather than ends by design.
+
+What holds on `main`, sentence by sentence of "What would count as done": a command that says nothing for a stated time is noticed and reports its run, and a control fails without the change. The closing is on that, with the ending half recorded here as not taken.
+
+============================== #6381 | the issue's own done section
+What would count as done
+
+The removal is merged with an `install` that costs no more than `main` within the same-binary control's spread, measured by interleaved rounds, and each removal state has a control that fails without its guard.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+
+------------------------------ the routing round's closing comment
+Checked against `origin/main` at `1fa27a3f5b` and again at `84ef9ad717` on 2026-12-02, by reading the package's code and control names on `main`; nothing was built and no command of this package was run.
+
+The removal is on `main` as a command of its own, `mpm-shadow prune --toolchain`, and never on `install`'s path. `package/mpm-shadow/cli/src/toolchain/prune_cargo.rs` line 3 says it "deletes the version directories under `<toolchain root>/cargo` that no known lock names, and for a crate this repository publishes keeps only the newest installed version", and the same head doc records that a listed worktree's unreadable lock refuses the command and that a crate directory the scan cannot read refuses it too. Its guards and controls sit beside it in `package/mpm-shadow/cli/src/toolchain/prune_cargo/`: `the_rule_that_decides_what_goes.rs`, `what_the_known_locks_name.rs`, `the_versions_on_disk.rs`, `the_hidden_installs_it_names.rs` and `the_prune_itself.rs`, over `package/mpm-shadow/cli/src/toolchain/prune_cargo_tests.rs` and that folder's own controls.
+
+`package/mpm-shadow/cli/src/toolchain/install.rs` names no prune at all, so the version removal is not on an install's waiting path; the one cleanup a run through the shadow does pay is `prune_after_run` at `package/mpm-shadow/cli/src/shim.rs` line 172, which deletes superseded copies of this repository's own crates and is not a version removal. That cleanup arrived in commit `152771fb43` on 2026-10-29, so it stood in both arms of the 2026-11-18 measurement and is not what the 34 times was.
+
+The branch this issue names, `feat/mpm-shadow-cli-removal-of-old-versions-with-a-control-for-each-state-and-main-merged`, is on `origin` at `23047b7e40` (2026-11-18T22:33:49-05:00), 65 commits ahead of `main` and 14,165 behind, its removal ran inside `install`, and a dry merge into `origin/main` conflicts in 14 paths under `package/mpm-shadow/cli/src/toolchain/`. It is superseded, not merged, and merging it as it stands would put the measured cost back.
+
+Of "What would count as done": the removal is on `main` as a command of its own and each removal state `main` implements has a control that fails without its guard. The cost sentence is not measured here: no interleaved round of `install --frozen-lockfile` on the 2026-11-18 fixture exists in the repository, and this round ran none, so no figure is claimed; what makes the cost unlikely is that `install` calls no version removal at all.
+
+============================== #6376 | the issue's own done section
+What would count as done
+
+The branch is reviewed and merged, cargo-shadow is released, and a lean pass on the installed release ends at its deadline with the bound measured.
+
+Filed on 2026-11-23 from the backlog of the Git wrapper effort, after a check against `main` that day.
+
+
+------------------------------ the routing round's closing comment
+Checked against `origin/main` at `1fa27a3f5b` and again at `84ef9ad717` on 2026-12-02, by reading `package/cargo-shadow/cli` on `main` and its control names; nothing was built and no `cargo-shadow` command was run.
+
+A lean pass on `main` obeys one deadline for the whole run. `package/cargo-shadow/cli/src/lean_identity.rs` line 9 says "Nothing here may wait without end: a walk that passes its deadline stops and says so", and the `Deadline` type it describes is asked in the run's own loop at `package/cargo-shadow/cli/src/lean_run.rs` line 312 (`if deadline.passed() {`), whose head doc says one deadline covers the whole run and the order is what decides which mechanism a deadline cuts. The option exists and is read: `package/cargo-shadow/cli/src/cli.rs` lines 177 and 226 carry `deadline_minutes`, `package/cargo-shadow/cli/src/lean_command.rs` line 205 turns it into a `Deadline`, and `package/cargo-shadow/cli/src/lean_policy.rs` line 192 sets the default of five hours.
+
+The controls are `package/cargo-shadow/cli/src/lean_run_tests.rs` line 949, `a_dry_run_that_passes_its_deadline_claims_no_recorded_place`, line 983, `a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged`, and `package/cargo-shadow/cli/src/lean_service_units_tests.rs` line 86, `each_pass_is_bounded_above_the_run_s_own_deadline`.
+
+The branches this issue names are unmerged and left as they stand: `fix/cargo-shadow-lean-deadline-ends-a-pass-and-a-pass-keeps-up` is on `origin` at `743059e153` (2026-11-12T09:17:05-05:00), 10 commits ahead of `main` and 16,432 behind, conflicting in 16 paths of a dry merge, and `fix/cargo-shadow-lean-keeps-what-its-check-refused-and-never-waits-on-a-fifo` at `335462b6fd`, 17 ahead and 16,432 behind, conflicting in 28.
+
+Of "What would count as done": a lean pass ending at its deadline holds by the deadline type and its controls; cargo-shadow is released, with the package's own read pages on `main` naming its releases through 0.1.5-alpha.32. The third sentence, a lean pass on the installed release ending at its deadline with the bound measured, was not measured by this round and is not claimed here; what would settle it is one timed `cargo-shadow lean --dry-run --only units --deadline-minutes 15` on the installed release.
