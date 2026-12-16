@@ -576,6 +576,40 @@ fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
 }
 
 #[test]
+fn toml_keys_leaves_a_table_valued_key_alone() {
+    let dir = scratch_dir();
+    let manifest = concat!(
+        "[package]\n",
+        "name = \"a\"\n",
+        "edition = \"2024\"\n",
+        "inline = { kept = true }\n",
+        "\n",
+        "[lints.clippy]\n",
+        "implicit_return = \"deny\" # hand-written comment\n",
+        "\n",
+        "[[bin]]\n",
+        "name = \"a\"\n",
+    );
+    write_files(dir.path(), &[("package/x/y/Cargo.toml", manifest)]);
+    let config = r#"{"rules": [{"kind": "toml-keys", "id": "cargo", "manifests": ["package/*/*/Cargo.toml"],
+        "edits": [
+          {"guard": ["package"], "path": ["lints"], "value": "deny"},
+          {"guard": ["package"], "path": ["bin"], "value": ["a"]},
+          {"guard": ["package"], "path": ["package", "inline"], "value": "scalar"}
+        ],
+        "blocks": []}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/x/y/Cargo.toml"),
+        manifest,
+        "a path that already holds a table, an array of tables or an inline table is left alone"
+    );
+    let (code2, events2) = run_config(dir.path(), config, check());
+    assert_eq!(code2, 0, "{events2:?}");
+}
+
+#[test]
 fn json_keys_sets_guarded_members_and_keeps_the_rest_of_the_manifest() {
     let dir = scratch_dir();
     let nested = "{\n  \"name\": \"a\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"https://old.example/mono.git\"\n  }\n}\n";
