@@ -244,14 +244,14 @@ fn a_destination_through_a_link_is_judged_by_the_folder_git_records() {
     symlink(outside.as_path(), repo.join("to-outside")).expect("link outside");
     symlink(repo.as_path(), root.join("to-repo")).expect("link to repo");
     // Parent link outside the place.
-    let (code, message): (&str, String) = refused(check(
+    let (outside_code, outside_message): (&str, String) = refused(check(
         repo.as_path(),
         &["worktree", "add", "to-outside/topic"],
     ));
-    assert_eq!(code, WORKTREE_PLACE_CODE);
+    assert_eq!(outside_code, WORKTREE_PLACE_CODE);
     assert!(
-        message.contains(outside.join("topic").display().to_string().as_str()),
-        "{message}"
+        outside_message.contains(outside.join("topic").display().to_string().as_str()),
+        "{outside_message}"
     );
     // Parent link to the repository, destination under the place.
     clean(check_from(
@@ -266,22 +266,22 @@ fn a_destination_through_a_link_is_judged_by_the_folder_git_records() {
         ],
     ));
     // A -C through a link to the repository with a relative destination outside.
-    let (code, _) = refused(check_from(
+    let (relative_code, _) = refused(check_from(
         repo.as_path(),
         root.as_path(),
         &["-C", "to-repo", "worktree", "add", "../outside/topic"],
     ));
-    assert_eq!(code, WORKTREE_PLACE_CODE);
+    assert_eq!(relative_code, WORKTREE_PLACE_CODE);
     // A final destination that is itself a symbolic link cannot be read.
     let place: PathBuf = repo.join(PLACE);
     std::fs::create_dir_all(place.as_path()).expect("place");
     symlink(outside.as_path(), place.join("linked-topic")).expect("destination link");
-    let (code, message) = refused(check(
+    let (link_code, link_message) = refused(check(
         repo.as_path(),
         &["worktree", "add", ".claude/worktrees/linked-topic"],
     ));
-    assert_eq!(code, WORKTREE_PLACE_UNREADABLE_CODE);
-    assert!(message.contains("symbolic link"), "{message}");
+    assert_eq!(link_code, WORKTREE_PLACE_UNREADABLE_CODE);
+    assert!(link_message.contains("symbolic link"), "{link_message}");
     remove(root.as_path());
 }
 
@@ -292,13 +292,16 @@ fn a_destination_through_a_link_is_judged_by_the_folder_git_records() {
 fn an_unreadable_destination_is_refused_with_the_reason() {
     let root: PathBuf = fixture("worktree-place-unreadable");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let (code, message): (&str, String) = refused(check(
+    let (dotdot_code, dotdot_message): (&str, String) = refused(check(
         repo.as_path(),
         &["worktree", "add", ".claude/worktrees/missing/../topic"],
     ));
-    assert_eq!(code, WORKTREE_PLACE_UNREADABLE_CODE);
-    assert!(message.contains("`..` component"), "{message}");
-    let (code, message) = refused(check(
+    assert_eq!(dotdot_code, WORKTREE_PLACE_UNREADABLE_CODE);
+    assert!(
+        dotdot_message.contains("`..` component"),
+        "{dotdot_message}"
+    );
+    let (global_code, global_message) = refused(check(
         repo.as_path(),
         &[
             "--unknown-global",
@@ -307,9 +310,9 @@ fn an_unreadable_destination_is_refused_with_the_reason() {
             ".claude/worktrees/topic",
         ],
     ));
-    assert_eq!(code, WORKTREE_PLACE_UNREADABLE_CODE);
-    assert!(message.contains("global option"), "{message}");
-    let (code, message) = refused(check(
+    assert_eq!(global_code, WORKTREE_PLACE_UNREADABLE_CODE);
+    assert!(global_message.contains("global option"), "{global_message}");
+    let (unknown_code, unknown_message) = refused(check(
         repo.as_path(),
         &[
             "worktree",
@@ -318,28 +321,28 @@ fn an_unreadable_destination_is_refused_with_the_reason() {
             ".claude/worktrees/topic",
         ],
     ));
-    assert_eq!(code, WORKTREE_PLACE_UNREADABLE_CODE);
+    assert_eq!(unknown_code, WORKTREE_PLACE_UNREADABLE_CODE);
     assert!(
-        message.contains("not a form this wrapper reads"),
-        "{message}"
+        unknown_message.contains("not a form this wrapper reads"),
+        "{unknown_message}"
     );
     // A destination with no starting directory is unreadable too.
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.location = Ok(main_worktree(repo.to_str().expect("path"), ""));
+    let mut start_facts: ScriptedFacts = scripted_facts();
+    start_facts.location = Ok(main_worktree(repo.to_str().expect("path"), ""));
     let options: WorktreePlaceOptions = WorktreePlaceOptions {
         place: String::from(PLACE),
     };
     let outcome: PolicyOutcome = check_worktree_place(
-        &mut facts,
+        &mut start_facts,
         &options,
         words(&["worktree", "add", ".claude/worktrees/topic"]).as_slice(),
         None,
     );
-    let (code, message) = refused(outcome);
-    assert_eq!(code, WORKTREE_PLACE_UNREADABLE_CODE);
+    let (start_code, start_message) = refused(outcome);
+    assert_eq!(start_code, WORKTREE_PLACE_UNREADABLE_CODE);
     assert!(
-        message.contains("started in could not be read"),
-        "{message}"
+        start_message.contains("started in could not be read"),
+        "{start_message}"
     );
     remove(root.as_path());
 }
@@ -419,19 +422,19 @@ fn a_linked_worktree_measures_against_the_main_checkouts_place() {
     assert!(facts.asked.contains(&String::from("main-worktree")));
     // A worktree outside the main checkout's place is refused from the linked worktree too.
     let outside: PathBuf = root.join("outside");
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.location = Ok(linked_worktree(
+    let mut outside_facts: ScriptedFacts = scripted_facts();
+    outside_facts.location = Ok(linked_worktree(
         main.to_str().expect("path"),
         linked.to_str().expect("path"),
     ));
-    facts.main_worktree = Ok(main.clone());
-    let (code, _) = refused(check_worktree_place(
-        &mut facts,
+    outside_facts.main_worktree = Ok(main.clone());
+    let (linked_code, _) = refused(check_worktree_place(
+        &mut outside_facts,
         &options,
         words(&["worktree", "add", outside.to_str().expect("path")]).as_slice(),
         Some(linked.as_path()),
     ));
-    assert_eq!(code, WORKTREE_PLACE_CODE);
+    assert_eq!(linked_code, WORKTREE_PLACE_CODE);
     remove(root.as_path());
 }
 
