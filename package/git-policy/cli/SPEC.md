@@ -5728,11 +5728,23 @@ and every step reads the state a kill at the step before it leaves:
   so one retry costs a clone-sized wait and up to one extra clone to avoid a 268 s copy;
   the bound is a count so a slow host cannot refuse the retry before it is made.
   Every other step refusal keeps its records and its answer.
+  Each settle attempt writes the binding at `settling` with reason `proof` and publishes the settle marker
+  `<slot>.settle` under the records folder with the add's nonce,
+  `next` (`retry` or `fallback`),
+  the refused attempt,
+  the refusal's words on one line,
+  and `tree=<64 hex>`,
+  a SHA-256 digest of the mounted clone's tree when its mount stands:
+  every path's kind,
+  file size,
+  times,
+  execute bit and link target,
+  with directory times left out so a file added and then removed restores the digest.
+  The attempt then makes the staging folder and takes its claim before it writes the unmount intent,
+  through the same staged unmount protocol a removal uses,
+  and cleans the repository's staging evidence after the attempt.
   On a proof refusal with an attempt left,
-  the add first publishes the settle marker `<slot>.settle` under the records folder with the add's nonce,
-  `next=retry`,
-  the refused attempt and the refusal's words on one line,
-  then unmounts the clone through the handler and verifies its receipt and this command's mount view,
+  it unmounts the clone through the handler and verifies its receipt and this command's mount view,
   destroys the clone only after proving its live GUID and creation transaction group match the record
   and its origin is the recorded snapshot,
   clears the clone fields in the record and removes the clone inventory,
@@ -5750,7 +5762,7 @@ and every step reads the state a kill at the step before it leaves:
   its reason and the next attempt of the bound.
   After the last attempt's proof refusal,
   the add writes the binding at `settling` with reason `proof` and the settle marker with `next=fallback`,
-  unmounts the clone,
+  unmounts the clone through the staged protocol,
   destroys the clone and the origin snapshot by the identities the record names,
   writes the managed lock again when it is gone,
   proves the recorded clone gone,
@@ -5767,11 +5779,31 @@ and every step reads the state a kill at the step before it leaves:
   with advice a person can follow at that same name:
   nothing more is needed for this worktree,
   and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
+  so a later handler sweep does not unmount it behind the add;
+  when the mount table already shows it gone the settle goes on.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;
   another add's marker is ignored.
-  A settle that cannot finish leaves its marker and records for the same name and tells the person to run the add again at that slot.
+  A later resume digests the mounted clone's tree again:
+  when the digest differs,
+  cannot be read,
+  or the marker holds none while the clone is mounted,
+  the tree,
+  the clone and its snapshot are kept and the refusal names the slot,
+  its path,
+  the clone dataset and the snapshot;
+  with the same digest the settle goes on.
+  A settle that cannot finish leaves its marker and binding at `settling` and names both ways forward:
+  run the add again at the same slot,
+  which continues the settle,
+  or remove the worktree with `git worktree remove -- <slot>`,
+  adding `--force` if Git refuses it.
+  A mounted binding at `settling` is a mounted managed clone to `git worktree remove`,
+  so the removal serves it and takes the clone,
+  its snapshots and its records;
+  a kept tree asks the person to save or move what they wrote there first.
 - The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
