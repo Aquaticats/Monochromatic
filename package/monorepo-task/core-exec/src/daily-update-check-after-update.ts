@@ -13,9 +13,15 @@ import { runChecks, } from './daily-update-check-run.ts';
 import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-locks.ts';
 import { forkTestComparisons, } from './daily-update-fork-test-issues.ts';
 import { publishIssues, } from './daily-update-issue-publish.ts';
+import {
+  linterMoveComparisons,
+  linterMovesOf,
+} from './daily-update-linter-move.ts';
+import { OXLINT_TASK, } from './daily-update-package-check-discovery.ts';
 import { renderIssue, } from './daily-update-issue-text.ts';
 import {
   cargoLockMoves,
+  PNPM_LOCK_FILE,
   pnpmImporterMoves,
   toolchainLockMoves,
 } from './daily-update-lock-moves.ts';
@@ -106,6 +112,22 @@ export async function movesFor({
       path,
     },),
   ],);
+  /**
+   Moves of the linter in the root importer, which bear on a `lint:oxlint` check's failure after the linter moved.
+   */
+  const linter: readonly MoveSource[] = check.task === OXLINT_TASK ? [{
+    source: `${path} root importer`,
+    moves: linterMovesOf({
+      before: await checkEffects.fileAt({
+        commit: commits.before,
+        path: PNPM_LOCK_FILE,
+      },),
+      after: await checkEffects.fileAt({
+        commit: commits.after,
+        path: PNPM_LOCK_FILE,
+      },),
+    },),
+  },] : [];
   return [
     {
       source: path,
@@ -120,6 +142,7 @@ export async function movesFor({
           importer: check.package,
         },),
     },
+    ...linter,
     ...shared,
   ].filter(function hasMoves(source,) {
     return source.moves
@@ -430,6 +453,13 @@ export async function checkAfterUpdate({
       },),
     },),
     ...await forkTestComparisons({
+      effects,
+      checkEffects,
+      before,
+      reports,
+      problems,
+    },),
+    ...await linterMoveComparisons({
       effects,
       checkEffects,
       before,

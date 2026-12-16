@@ -598,6 +598,25 @@ the update tells the owner what the update broke:
   the detail and the wider form left out are in
   `doc/planning/toolchain-always-latest.md`,
   section "Fuzz package unit tests whose original moved".
+- After the groups commit,
+  when `pnpm-lock.yaml` was committed and the update moved `oxlint`, `oxlint-tsgolint` or an `@oxlint/*` package in
+  the root importer,
+  every package whose task listing declares `lint:oxlint` runs that task
+  (`src/daily-update-linter-move.ts`).
+  A failing package outside the known-red list in `src/known-red-oxlint-packages.ts` becomes the same fix-forward
+  issue a red type check becomes,
+  whose "What moved" section names the root importer's linter moves;
+  a package on the known-red list is reported as already red and opens no issue;
+  a run that does not end or does not start without printing an error is unknown and opens no issue.
+  A lock move that touches no linter package runs no Oxlint task.
+  The step is bounded to 15 minutes and shares the four-at-a-time TypeScript pool and the ten-minute check bound.
+  A failure of this step is logged, told to the owner, and never stops the update or undoes its commits.
+  Status:
+  unapproved and non-final,
+  recorded 2026-12-15 by the round of issue 6986,
+  citing no owner acceptance;
+  the measurement is in `doc/planning/toolchain-always-latest.md`,
+  section "Linting every package when the linter moves".
 - A `gh` failure is logged with its reason and the issue is kept in
   `.cache/toolchain-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
@@ -1006,6 +1025,8 @@ no reviewer from another vendor has read it.
   (see "The history the plan deepens"),
   then the scan,
   then the lint of the changed static files,
+  then after the pnpm dependencies are prepared,
+  the Oxlint package check,
   the four drift checks,
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
@@ -1262,6 +1283,46 @@ Status 3 is the linter's `DRIVER_GAP_STATUS`,
 a rule left out because its Dylint driver is missing where `cargo-dylint` exists
 (`package/linter/monochromatic-lint/src/run_output.rs`),
 and the step treats it as a run it cannot judge.
+
+### The Oxlint package check
+
+Status:
+unapproved and non-final,
+written by the round of issue 6986 on 2026-12-15,
+no review by another vendor has read it.
+
+`oxlint-packages` is a quick check that runs after `Prepare the pnpm dependencies and the gitignored local outputs`
+and before the local-file drift check.
+`ci-push-checks-oxlint-changed.ts` reads the plan's `SINCE` value and hands it to
+`ci-push-checks-oxlint-packages.ts`,
+whose `reads` patterns are the four TypeScript extensions,
+so a push that changes no TypeScript path does not select it
+(`ci-push-checks-paths.ts` `folderOfPath` maps each changed file to its package folder).
+A range that changes TypeScript files in packages without `lint:oxlint` runs no task.
+For every package with the task it runs Oxlint once,
+through `oxlint-wrapper` with the package folder as its working directory,
+after building the Oxlint config once with `task-run //package/config/oxlint:build:js:node`.
+The package's `task.ts` needs no new entry,
+because CI runs mise-free (`doc/decision/mise-free-ci.md`)
+and only the wrapper body the root `lint:oxlint` template runs is invoked.
+Each run's exit status and its last `Found <warnings> warnings and <errors> errors.` summary line decide the verdict:
+a run not exiting zero or with no summary fails the check,
+and its full output is printed.
+
+Packages already red under `lint:oxlint` on `main` stand in one list,
+`KNOWN_RED_OXLINT_PACKAGES` in `src/known-red-oxlint-packages.ts`,
+each with the warnings and errors its run reported.
+Every run of the check prints the list and says it leaves those packages out.
+A listed package's changed run that still reports anything is left out and said;
+a listed package that exits zero with no warning and no error fails the check with the words that remove it from the
+list.
+The measurement of each package's lint and the cost of a TypeScript push are in the round's report and in
+`doc/planning/toolchain-always-latest.md`,
+section "Linting every package when the linter moves".
+`src/ci-push-checks-oxlint-packages.unit.test.ts` controls the selection,
+the summary reading,
+the known-red verdict,
+and the preparation order.
 
 ### The family this check stops counting
 
@@ -1580,6 +1641,10 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump the exemptions took,
   first by coming in and then by losing the family of the closure rule:
   they change what a pass means.
+- `ci-push-checks-oxlint-packages-v1`:
+  `oxlint-packages`,
+  the changed TypeScript packages of the range,
+  or the whole tree when the plan's range is the whole tree.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:

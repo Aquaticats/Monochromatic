@@ -924,6 +924,32 @@ await describe({
             }
           },
         },),
+        it({
+          name: 'runs the Oxlint package check after the step that prepares the pnpm dependencies, with the plan\'s range',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where the dependency preparation runs.
+             */
+            const prepareAt = steps.findIndex(function isPrepare(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Prepare the pnpm dependencies and the gitignored local outputs';
+            },);
+            /**
+             Where the Oxlint package check runs.
+             */
+            const oxlintAt = steps.findIndex(function isOxlint(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'oxlint-packages';
+            },);
+            expect(prepareAt,).toBeGreaterThanOrEqual(0,);
+            expect(oxlintAt,).toBeGreaterThan(prepareAt,);
+            expect(steps[oxlintAt]?.fields.get('run',),).toContain('ci-push-checks-oxlint-changed.ts',);
+            expect((steps[oxlintAt]?.lines ?? []).join('\n',),)
+              .toContain('SINCE: ${{ steps.plan.outputs.check-oxlint-packages-since }}',);
+          },
+        },),
       ],
     },),
     //endregion The quick job's setup

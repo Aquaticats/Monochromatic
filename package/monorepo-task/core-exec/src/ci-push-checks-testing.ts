@@ -43,6 +43,28 @@ export {
   pathMatches,
 } from './ci-push-checks-paths.ts';
 export {
+  changedTypeScriptFiles,
+  isCleanOxlintRun,
+  knownRedLines,
+  OxlintSelectionError,
+  oxlintChangedPackages,
+  packagesOfTypeScriptFiles,
+  parseOxlintFindings,
+  pathsOfListing,
+  TYPESCRIPT_PATHSPECS,
+  type OxlintFindings,
+  type OxlintProgramAnswer,
+  type OxlintProgramRunner,
+  type OxlintTaskLookup,
+  type OxlintTaskRunner,
+} from './ci-push-checks-oxlint-packages.ts';
+export {
+  KNOWN_RED_OXLINT_PACKAGES,
+  knownRedOxlintPackageOf,
+  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
+  type KnownRedOxlintPackage,
+} from './known-red-oxlint-packages.ts';
+export {
   outputLinesOf,
   planOf,
   runKindOf,
