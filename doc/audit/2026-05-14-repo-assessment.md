@@ -163,6 +163,11 @@ Strengths:
    the native wrapper runs the same pipeline in registry order from
   `package/git-policy/cli/src/native/policy/policy_engine.rs`.
 
+> Note 2026-12-15T23:11:18-05:00:
+> `package/git-policy/cli/src/native/policy/policy_engine.rs` was split and rewritten under
+> `package/git-policy/cli/src/running_every_check_in_order/` on 2026-12-07
+> (`59812307aa`, old paths deleted in `935115c299`).
+
 Risks:
 
 - `package/build-tool/css/src/index.ts` clears a shared `mixins` registry in both public APIs.
