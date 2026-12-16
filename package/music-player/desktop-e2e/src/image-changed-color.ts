@@ -19,87 +19,10 @@ import {
   type Color,
   colorAt,
   type Image,
+  pixelDiffers,
   sameColor,
 } from './image.ts';
 import { numbersBelow, } from './numbers-below.ts';
-
-/**
- Bytes per pixel in the raw RGB data.
- */
-const CHANNELS = 3;
-
-/**
- Offset of a pixel in the raw RGB data.
- 
- @param image - the image
- 
- @param x - column
- 
- @param y - row
- 
- @returns index of the pixel's first byte
- */
-function pixelOffset(
-  {
-    image,
-    x,
-    y,
-  }: {
-    readonly image: Image;
-    readonly x: number;
-    readonly y: number;
-  },
-): number {
-  return ((y * image.width) + x) * CHANNELS;
-}
-
-/**
- Tells whether the pixel at a position differs between two images.
- 
- @param a - first image
- 
- @param b - second image
- 
- @param x - column
- 
- @param y - row
- 
- @returns whether any channel differs
- */
-function pixelDiffers(
-  {
-    a,
-    b,
-    x,
-    y,
-  }: {
-    readonly a: Image;
-    readonly b: Image;
-    readonly x: number;
-    readonly y: number;
-  },
-): boolean {
-  /**
-   Where the pixel starts in the first image.
-   */
-  const offsetA = pixelOffset({
-    image: a,
-    x,
-    y,
-  },);
-
-  /**
-   Where the pixel starts in the second image.
-   */
-  const offsetB = pixelOffset({
-    image: b,
-    x,
-    y,
-  },);
-  return (a.data[offsetA] !== b.data[offsetB])
-    || (a.data[offsetA + 1] !== b.data[offsetB + 1])
-    || (a.data[offsetA + 2] !== b.data[offsetB + 2]);
-}
 
 /**
  Counts the pixels of a rectangle that the second image changed from the first and that are exactly one color.

@@ -215,7 +215,7 @@ function pixelOffset(
  pixelDiffers({ a, b, x: 3, y: 4, },);
  ```
  */
-function pixelDiffers(
+export function pixelDiffers(
   {
     a,
     b,
