@@ -44,12 +44,20 @@ use crate::test_support::{
 };
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
+/// Imports `Observed` from `crate::view_types`.
+use crate::view_types::Observed;
 /// Imports `cycle` from `super`.
 use super::cycle;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
-/// Imports `BTreeSet` from `std::collections`.
-use std::collections::BTreeSet;
+/// Imports `BTreeMap`,
+/// `BTreeSet` from `std::collections`.
+///  `BTreeMap` is a sorted map from owned text to a value (TS:
+/// a `Map`, iterated in key order).
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Imports `Read` from `std::io`.
 use std::io::Read;
 /// Imports `ErrorKind` from `std::io`.
@@ -95,6 +103,8 @@ struct CycleHarness {
     base: RunRequest,
     /// The watched paths the last cycle read.
     paths: WatchPaths,
+    /// The state each generated path was left in by the watch's last write.
+    last_written: BTreeMap<String, Observed>,
     /// The desktop notifier the cycle starts after a hand edit.
     notifier: WatchNotifier,
     /// The server side of a socket pair that receives emitted events.
@@ -154,6 +164,7 @@ impl CycleHarness {
             shared,
             base,
             paths: WatchPaths::default(),
+            last_written: BTreeMap::new(),
             notifier: WatchNotifier::default(),
             sink: RpcSink::new(sink_stream),
             peer,
@@ -172,6 +183,7 @@ impl CycleHarness {
             changed,
             &mut self.paths,
             &mut self.notifier,
+            &mut self.last_written,
         );
         return emitted_events(&mut self.peer);
     }

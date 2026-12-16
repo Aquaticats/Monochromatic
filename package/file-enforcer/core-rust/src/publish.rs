@@ -38,11 +38,20 @@ use crate::real_fs::{
     absolute,
     ancestors_are_real_directories,
     kind_of,
+    sha256_hex,
 };
-/// Imports `Planned` from `crate::view_types`.
-use crate::view_types::Planned;
+/// Imports `Observed`,
+/// `Planned` from `crate::view_types`.
+use crate::view_types::{
+    Observed,
+    Planned,
+};
 /// Imports `Ordering` from `std::cmp`.
 use std::cmp::Ordering;
+/// Imports `BTreeMap` from `std::collections`.
+///  `BTreeMap` is a sorted map from owned text to a value (TS:
+/// a `Map`, iterated in key order).
+use std::collections::BTreeMap;
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `Write` from `std::io`.
@@ -72,13 +81,15 @@ pub const STAGING_MARKER: &str = ".fe-staging-";
 
 /// What:
 ///  What a publish changed,
-/// by path.
+/// by path,
+/// and the state each changed path was left in.
 /// Why:
-///  The `done` event reports the counts and the lists.
+///  The `done` event reports the counts and the lists,
+/// while `watch` remembers what it wrote so it can tell its own write from a hand edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PublishOutcome = { written: string[]; modes: string[]; removed: string[] };
+/// type PublishOutcome = { written: string[]; modes: string[]; removed: string[]; states: Map<string, Observed> };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct PublishOutcome {
@@ -88,6 +99,9 @@ pub struct PublishOutcome {
     pub modes: Vec<String>,
     /// Files and directories removed.
     pub removed: Vec<String>,
+    /// The state each path this publish changed was left in,
+    /// keyed by repo-relative path.
+    pub states: BTreeMap<String, Observed>,
 }
 
 /// What:
@@ -153,20 +167,22 @@ fn ensure_parents(
 /// What:
 ///  Replace one file atomically:
 /// write a hidden sibling with the final mode,
-/// then rename it over the target.
+/// then rename it over the target,
+/// and return that final mode.
 /// Why:
-///  The rename is the only moment the target changes.
+///  The rename is the only moment the target changes,
+/// and the caller records the final mode as part of the state the watch left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function replaceFile(root: string, rel: string, content: Uint8Array, mode?: number): void
+/// function replaceFile(root: string, rel: string, content: Uint8Array, mode?: number): number
 /// ```
 fn replace_file(
     root: &Path,
     rel: &str,
     content: &[u8],
     planned_mode: Option<u32>,
-) -> Result<(), Diagnostic> {
+) -> Result<u32, Diagnostic> {
     ancestors_are_real_directories(root, rel)?;
     ensure_parents(root, rel)?;
     let target = absolute(root, rel);
@@ -208,7 +224,7 @@ fn replace_file(
         let _ = fs::remove_file(&staging);
         return Err(io_failure("replace", rel, &error));
     }
-    return Ok(());
+    return Ok(final_mode);
 }
 
 /// What:
@@ -324,7 +340,16 @@ pub fn publish(
         match drift.reason {
             DriftReason::Missing | DriftReason::Content | DriftReason::ReplaceLink => {
                 let content = drift.expected.clone().unwrap_or_default();
-                replace_file(root, &drift.path, &content, planned_mode)?;
+                // What: `final_mode` is the mode the renamed file now carries.
+                // Why: The watch records it beside the content digest so a later mode edit by hand is still noticed.
+                let final_mode = replace_file(root, &drift.path, &content, planned_mode)?;
+                outcome.states.insert(
+                    drift.path.clone(),
+                    Observed::File {
+                        digest: sha256_hex(&content),
+                        mode: final_mode,
+                    },
+                );
                 outcome.written.push(drift.path.clone());
             }
             DriftReason::Mode => {
@@ -336,6 +361,19 @@ pub fn publish(
                 ) {
                     return Err(io_failure("change the mode of", &drift.path, &error));
                 }
+                // What: The digest of the planned bytes, which the mode repair did not alter.
+                // Why: Only the permission bits changed; the content stays what the rule wants.
+                let digest = match &drift.expected {
+                    Some(expected) => sha256_hex(expected),
+                    None => sha256_hex(&[]),
+                };
+                outcome.states.insert(
+                    drift.path.clone(),
+                    Observed::File {
+                        digest,
+                        mode,
+                    },
+                );
                 outcome.modes.push(drift.path.clone());
             }
             DriftReason::Extra | DriftReason::ExtraDirectory => {}
@@ -347,6 +385,9 @@ pub fn publish(
             if let Err(error) = fs::remove_file(absolute(root, &drift.path)) {
                 return Err(io_failure("remove", &drift.path, &error));
             }
+            // What: Record that the path is now absent.
+            // Why: Recreating the removed file by hand is then a state that differs from the watch's last write.
+            outcome.states.insert(drift.path.clone(), Observed::Absent);
             outcome.removed.push(drift.path.clone());
         }
     }
@@ -362,6 +403,7 @@ pub fn publish(
         if let Err(error) = fs::remove_dir(absolute(root, &drift.path)) {
             return Err(io_failure("remove the directory", &drift.path, &error));
         }
+        outcome.states.insert(drift.path.clone(), Observed::Absent);
         outcome.removed.push(drift.path.clone());
     }
     return Ok(outcome);

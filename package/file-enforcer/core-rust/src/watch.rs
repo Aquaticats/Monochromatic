@@ -26,6 +26,14 @@ use crate::event::{
 };
 /// Imports `OutputScope` from `crate::output_scope`.
 use crate::output_scope::OutputScope;
+/// Imports `read_real` from `crate::real_fs`.
+use crate::real_fs::read_real;
+/// Imports `Observed`,
+/// `observed_of` from `crate::view_types`.
+use crate::view_types::{
+    Observed,
+    observed_of,
+};
 /// Imports `EXIT_CLEAN`,
 /// `RunMode`,
 /// `RunRequest`,
@@ -59,8 +67,14 @@ use notify::{
 };
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
-/// Imports `BTreeSet` from `std::collections`.
-use std::collections::BTreeSet;
+/// Imports `BTreeMap`,
+/// `BTreeSet` from `std::collections`.
+///  `BTreeMap` is a sorted map from owned text to a value (TS:
+/// a `Map`, iterated in key order).
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
 use std::path::{
@@ -241,18 +255,51 @@ fn run_locked(
 }
 
 /// What:
+///  Whether `path` on disk still holds exactly the state the watch last wrote there.
+/// Why:
+///  A source change makes a generated file drift while its path is in `changed` from the watch's own write;
+///  equal state means the file was not edited by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stillHoldsWatchWrite(root: string, path: string, lastWritten: Map<string, Observed>): boolean {
+///   const written = lastWritten.get(path); if (!written) return false;
+///   try { return observedOf(readReal(root, path)) === written; } catch { return false; }
+/// }
+/// ```
+fn still_holds_watch_write(
+    root: &Path,
+    path: &str,
+    last_written: &BTreeMap<String, Observed>,
+) -> bool {
+    // What: `let Some(written_state) = last_written.get(path) else { return false };` binds the recorded state or says no write is known.
+    // Why: A path the watch never wrote is not covered by the own-write exemption.
+    let Some(written_state) = last_written.get(path) else {
+        return false;
+    };
+    // What: `let Ok(current) = read_real(root, path) else { return false };` reads the real state or treats a read failure as a difference.
+    // Why: An unreadable or link-replaced path is not the regular file the watch left.
+    let Ok(current) = read_real(root, path) else {
+        return false;
+    };
+    return &observed_of(&current) == written_state;
+}
+
+/// What:
 ///  Run one watch cycle:
 /// check,
 /// warn about hand edits,
-/// then write.
+/// then write,
+/// and remember what it wrote.
 /// Why:
-///  A drifted file that was itself among the changed paths was edited by hand;
+///  A drifted file that was itself among the changed paths was edited by hand,
+/// unless its content still holds the watch's own last write;
 /// one that drifted because an input changed was not,
 /// and gets no warning.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function cycle(shared: Shared, sink: RpcSink, request: RunRequest, changed: Set<string>, paths: WatchPaths): void
+/// function cycle(shared: Shared, sink: RpcSink, request: RunRequest, changed: Set<string>, paths: WatchPaths, notifier: WatchNotifier, lastWritten: Map<string, Observed>): void
 /// ```
 fn cycle(
     shared: &Shared,
@@ -261,6 +308,7 @@ fn cycle(
     changed: &BTreeSet<String>,
     paths: &mut WatchPaths,
     notifier: &mut WatchNotifier,
+    last_written: &mut BTreeMap<String, Observed>,
 ) {
     notifier.finish();
     let mut collected = CollectingSink::default();
@@ -306,7 +354,7 @@ fn cycle(
             .get("path")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        if changed.contains(path) {
+        if changed.contains(path) && !still_holds_watch_write(&base.root, path, last_written) {
             let message = format!(
                 "{path} is generated and was edited; it is being regenerated, edit its source instead"
             );
@@ -320,6 +368,12 @@ fn cycle(
     };
     let mut after = WatchPaths::default();
     let write_code = run_locked(shared, &write, sink, &mut after);
+    // What: Take the written states out before the rest of `after` may replace `paths`.
+    // Why: Every successful write updates the watch's record even when no new path was read.
+    let written_states = std::mem::take(&mut after.written_states);
+    for (path, state) in written_states {
+        last_written.insert(path, state);
+    }
     if !after.files.is_empty() || !after.directories.is_empty() {
         *paths = after;
     }
@@ -375,7 +429,16 @@ pub fn watch_connection(
     let mut pending: BTreeSet<String> = BTreeSet::new();
     let mut announced: BTreeSet<String> = BTreeSet::new();
     let mut notifier = WatchNotifier::default();
-    cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
+    let mut last_written: BTreeMap<String, Observed> = BTreeMap::new();
+    cycle(
+        shared,
+        &mut sink,
+        &base,
+        &changed,
+        &mut paths,
+        &mut notifier,
+        &mut last_written,
+    );
     let config_relative = config_path
         .strip_prefix(&root)
         .ok()
@@ -391,7 +454,15 @@ pub fn watch_connection(
         // the watch produced no event. One more cycle, started after the watch exists, settles it:
         // anything changed later is reported by the watcher.
         if armed_new {
-            cycle(shared, &mut sink, &base, &BTreeSet::new(), &mut paths, &mut notifier);
+            cycle(
+                shared,
+                &mut sink,
+                &base,
+                &BTreeSet::new(),
+                &mut paths,
+                &mut notifier,
+                &mut last_written,
+            );
             continue;
         }
         // A closed client is noticed by a failing write, so ping on a clock, not only when the file system is quiet.
@@ -437,7 +508,15 @@ pub fn watch_connection(
         if changed.is_empty() {
             continue;
         }
-        cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
+        cycle(
+            shared,
+            &mut sink,
+            &base,
+            &changed,
+            &mut paths,
+            &mut notifier,
+            &mut last_written,
+        );
         changed.clear();
     }
 }
