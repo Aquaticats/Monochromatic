@@ -11,6 +11,7 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 
+import { actionButtonOf, } from '../lib/action-button.ts';
 import {
   type AutofillController,
   createAutofillController,
@@ -257,15 +258,9 @@ class TaskDetail extends HTMLElement {
       'click',
       function handleActionClick(event: Event,): void {
         /**
-         Click origin; type narrowed below before walking ancestors.
+         Nearest ancestor carrying `data-action`, so SVG glyph children of the button still match.
          */
-        const { target, } = event;
-        if (!(target instanceof HTMLElement))
-          return;
-        /**
-         Nearest ancestor carrying a `data-action`, so children of the button still match.
-         */
-        const button = target.closest<HTMLElement>('[data-action]',);
+        const button = actionButtonOf(event.target,);
         if (button === null)
           return;
         /**

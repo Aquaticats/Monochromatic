@@ -132,3 +132,11 @@ export {
  @internal
  */
 export { appPath, } from './client/lib/app-path.ts';
+
+/**
+ Action button target lookup, exported for built-artifact verification that a
+ clicked SVG glyph still resolves its owning action button.
+ 
+ @internal
+ */
+export { actionButtonOf, } from './client/lib/action-button.ts';
