@@ -63,6 +63,15 @@ const GIT_SUFFIX = '.git';
  Lowercase substring that selects the GitHub URL parser branch.
  */
 const GITHUB_DOMAIN = 'github.com';
+/**
+ Characters that may immediately precede the domain in a GitHub repository URL
+ (path slash, scheme colon, git-user at-sign).
+ */
+const HOST_BOUNDARY_CHARS: ReadonlySet<string> = new Set([
+  '/',
+  ':',
+  '@',
+],);
 
 /**
  Absence marker for {@link parseGithubShorthand} meaning "string is not in
@@ -189,7 +198,7 @@ function parseGithubUrl(s: string,): GithubOwnerRepo | typeof NOT_GITHUB_URL {
      `api.github.com`.
      */
     const before = lowered.charAt(ghIdx - 1,);
-    if ((before !== '/') && (before !== ':') && (before !== '@'))
+    if (!HOST_BOUNDARY_CHARS.has(before,))
       return NOT_GITHUB_URL;
   }
   /**

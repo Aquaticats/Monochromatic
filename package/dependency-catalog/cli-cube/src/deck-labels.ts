@@ -33,6 +33,7 @@
  */
 
 import type { Layer, } from '@deck.gl/core';
+import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { TextLayer, } from '@deck.gl/layers';
 
 import type { SceneBounds, } from './deck-config.ts';
@@ -73,7 +74,7 @@ type TextDatum = {
  getDatumPosition({ position: [0, 0, 0], text: 'O' }); // [0, 0, 0]
  ```
  */
-function getDatumPosition(d: TextDatum,): [
+function getDatumPosition(d: ForeignBorrowed<TextDatum>,): [
   number,
   number,
   number,
@@ -93,7 +94,7 @@ function getDatumPosition(d: TextDatum,): [
  getDatumText({ position: [0, 0, 0], text: 'X' }); // 'X'
  ```
  */
-function getDatumText(d: TextDatum,): string {
+function getDatumText(d: ForeignBorrowed<TextDatum>,): string {
   return d.text;
 }
 

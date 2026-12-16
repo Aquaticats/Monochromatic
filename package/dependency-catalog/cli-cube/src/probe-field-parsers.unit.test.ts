@@ -29,7 +29,7 @@ import {
   REPO_UNPARSEABLE,
   type RepositoryInfo,
   resolveVersion,
-  VERSION_UNRESOLVED,
+  type VERSION_UNRESOLVED,
 } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /** Repeated-run length for the stack-safety cases; far past V8's recursion ceiling, so a recursive scan would overflow while the linear pass does not. */

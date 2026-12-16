@@ -23,6 +23,7 @@ import {
   computeAxisGeometry,
 } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
+// oxlint-disable-next-line no-restricted-syntax/no-low-information-symbol-description -- mirrors deck.gl's Symbol.for key for resolved async props
 const RESOLVED_PROPS_SYMBOL = Symbol.for('asyncPropResolved',);
 
 /**
@@ -113,69 +114,72 @@ const CHROME = {
   nameLabel: [0, 0, 0, 255,],
 } as const;
 
+/**
+ Axis names paired with their index in the layer array.
+ */
+const AXIS_CASES = [
+  ['x', 0,],
+  ['y', 1,],
+  ['z', 2,],
+] as const;
+
 await describe({
   name: buildAxisArrowheadLayers.name,
-  children: [
-    ...([
-      ['x', 0,],
-      ['y', 1,],
-      ['z', 2,],
-    ] as const).map(function axisCase([axis, axisIndex,],) {
-      return it({
-        name: `places the ${axis} cone apex at the axis tip`,
-        fn: async () => {
-          /**
-           Axis geometry derived from the fixture bounds.
-           */
-          const geometry = computeAxisGeometry({ bounds: BOUNDS, },);
-          /**
-           Tip coordinate for this axis, shared by the shaft line and cone.
-           */
-          const tip = axisIndex === 0
-            ? geometry.tipX
-            : axisIndex === 1
-              ? geometry.tipY
-              : geometry.tipZ;
-          /**
-           Layer constructed for this axis, in x/y/z order.
-           */
-          const layer = buildAxisArrowheadLayers({ bounds: BOUNDS, chrome: CHROME, },)[axisIndex];
-          if (layer === undefined)
-            throw new Error(`missing arrowhead layer for axis ${axis}`,);
-          /**
-           Cone centre position chosen by the factory.
-           */
-          const position = resolvedProps(layer,).data[0]?.position[axisIndex];
-          if (position === undefined)
-            throw new Error(`missing arrowhead datum position for axis ${axis}`,);
-          /**
-           Layer scale for this axis taken from the builder's prop.
-           */
-          const scale = (layer.props as unknown as { readonly getScale?: readonly number[]; }).getScale;
-          if (!Array.isArray(scale))
-            throw new Error('arrowhead getScale is not a constant tuple',);
-          /**
-           Scaled half-length from the cone centre to its apex.
-           */
-          const scaledApexOffset = localExtreme(layer, axisIndex, 'max',)
-            * (scale[axisIndex] as number);
-          /**
-           World coordinate of the cone apex.
-           */
-          const apex = position + scaledApexOffset;
-          expect(apex,).toBeCloseTo(tip, 9,);
-          /**
-           Scaled half-length from the cone centre to its base.
-           */
-          const scaledBaseOffset = localExtreme(layer, axisIndex, 'min',)
-            * (scale[axisIndex] as number);
-          /**
-           World coordinate of the cone base.
-           */
-          const base = position + scaledBaseOffset;
-          expect(base,).toBeLessThan(tip,);
-        },
-      },);
-    },),
-  ],
+  children: AXIS_CASES.map(function axisCase([axis, axisIndex,],) {
+    return it({
+      name: `places the ${axis} cone apex at the axis tip`,
+      fn: async () => {
+        /**
+         Axis geometry derived from the fixture bounds.
+         */
+        const geometry = computeAxisGeometry({ bounds: BOUNDS, },);
+        /**
+         Tip coordinate for this axis, shared by the shaft line and cone.
+         */
+        const tip = axisIndex === 0
+          ? geometry.tipX
+          : axisIndex === 1
+            ? geometry.tipY
+            : geometry.tipZ;
+        /**
+         Layer constructed for this axis, in x/y/z order.
+         */
+        const layer = buildAxisArrowheadLayers({ bounds: BOUNDS, chrome: CHROME, },)[axisIndex];
+        if (layer === undefined)
+          throw new Error(`missing arrowhead layer for axis ${axis}`,);
+        /**
+         Cone centre position chosen by the factory.
+         */
+        const position = resolvedProps(layer,).data[0]?.position[axisIndex];
+        if (position === undefined)
+          throw new Error(`missing arrowhead datum position for axis ${axis}`,);
+        /**
+         Layer scale for this axis taken from the builder's prop.
+         */
+        const scale = (layer.props as unknown as { readonly getScale?: readonly number[]; }).getScale;
+        if (!Array.isArray(scale))
+          throw new Error('arrowhead getScale is not a constant tuple',);
+        /**
+         Scaled half-length from the cone centre to its apex.
+         */
+        const scaledApexOffset = localExtreme(layer, axisIndex, 'max',)
+          * (scale[axisIndex] as number);
+        /**
+         World coordinate of the cone apex.
+         */
+        const apex = position + scaledApexOffset;
+        expect(apex,).toBeCloseTo(tip, 9,);
+        /**
+         Scaled half-length from the cone centre to its base.
+         */
+        const scaledBaseOffset = localExtreme(layer, axisIndex, 'min',)
+          * (scale[axisIndex] as number);
+        /**
+         World coordinate of the cone base.
+         */
+        const base = position + scaledBaseOffset;
+        expect(base,).toBeLessThan(tip,);
+      },
+    },);
+  },),
 },);

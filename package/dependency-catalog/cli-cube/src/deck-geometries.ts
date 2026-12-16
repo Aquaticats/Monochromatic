@@ -170,6 +170,29 @@ export const sphereGeometry: Geometry = new SphereGeometry({
 },);
 
 /**
+ Looks up an octahedron vertex by index; throws on out-of-range.
+ 
+ @param i - Octahedron vertex index in `[0, 5]`.
+ 
+ @returns The 3-tuple at that index.
+ 
+ @throws When `i` is outside the vertex table bounds.
+ */
+function octahedronVertexAt(i: number,): readonly [
+  number,
+  number,
+  number,
+] {
+  /**
+   Vertex tuple from the canonical table; out-of-range becomes an explicit error rather than a silent `undefined`.
+   */
+  const v = OCTAHEDRON_VERTICES[i];
+  if (v === undefined)
+    throw new Error(`octahedron vertex index out of range: ${i.toString()}`,);
+  return v;
+}
+
+/**
  Unit octahedron for non-leaf glyphs.
  
  Vertices duplicated 24 times so each triangle's three corners share
@@ -196,28 +219,6 @@ function buildOctahedronGeometry(): Geometry {
    Per-vertex UVs; every face uses the same triangle so the canvas texture renders identically per side.
    */
   const texCoords = new Float32Array(faceCount * FLOATS_PER_FACE_VEC2,);
-  /**
-   Looks up an octahedron vertex by index; throws on out-of-range.
-   
-   @param i - Octahedron vertex index in `[0, 5]`.
-   
-   @returns The 3-tuple at that index.
-   
-   @throws When `i` is outside the vertex table bounds.
-   */
-  function vertexAt(i: number,): readonly [
-    number,
-    number,
-    number,
-  ] {
-    /**
-     Vertex tuple from the canonical table; out-of-range becomes an explicit error rather than a silent `undefined`.
-     */
-    const v = OCTAHEDRON_VERTICES[i];
-    if (v === undefined)
-      throw new Error(`octahedron vertex index out of range: ${i.toString()}`,);
-    return v;
-  }
   OCTAHEDRON_FACE_INDICES.forEach(function emitFace(
     [a, b, c,],
     faceIndex,
@@ -229,7 +230,7 @@ function buildOctahedronGeometry(): Geometry {
       vAx,
       vAy,
       vAz,
-    ] = vertexAt(a,);
+    ] = octahedronVertexAt(a,);
     /**
      Second corner of the triangle being emitted.
      */
@@ -237,7 +238,7 @@ function buildOctahedronGeometry(): Geometry {
       vBx,
       vBy,
       vBz,
-    ] = vertexAt(b,);
+    ] = octahedronVertexAt(b,);
     /**
      Third corner of the triangle being emitted.
      */
@@ -245,7 +246,7 @@ function buildOctahedronGeometry(): Geometry {
       vCx,
       vCy,
       vCz,
-    ] = vertexAt(c,);
+    ] = octahedronVertexAt(c,);
     /**
      Face-centroid sum component × {@link SQRT_3_INV} = octahedral unit normal.
      */

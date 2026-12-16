@@ -264,15 +264,19 @@ async function withFileWriteTurn<T,>(
   );
   if (previous !== undefined)
     await previous;
-  try {
-    return await write();
-  }
-  finally {
-    turn.resolve();
-    if (pendingWritesByPath.get(path,)
-      === turn.promise)
-      pendingWritesByPath.delete(path,);
-  }
+  /**
+   Scope guard that releases this write turn when the write body returns or throws.
+   */
+  await using release = {
+    [Symbol.asyncDispose]: function dispose(): Promise<void> {
+      turn.resolve();
+      if (pendingWritesByPath.get(path,)
+        === turn.promise)
+        pendingWritesByPath.delete(path,);
+      return Promise.resolve();
+    },
+  };
+  return await write();
 }
 
 /**

@@ -199,10 +199,18 @@ function buildProbeLayer(
     mesh,
     texture,
     opacity: isVisible ? OPACITY_VISIBLE : OPACITY_FILTERED,
-    getPosition: function getPosition() {
+    getPosition: function getPosition(): readonly [
+      number,
+      number,
+      number,
+    ] {
       return pos;
     },
-    getScale: function getScale() {
+    getScale: function getScale(): readonly [
+      number,
+      number,
+      number,
+    ] {
       return [
         radius,
         radius,
@@ -249,8 +257,12 @@ export function buildLeafScatterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  /**
+   Colour dimension currently driving every probe's fill colour.
+   */
+  const { color: colorDim, } = state.dimMapping;
   beginTextureCacheGeneration({
-    colorDim: state.dimMapping.color,
+    colorDim,
     colorBounds: bounds.color,
   },);
   /**
@@ -314,8 +326,12 @@ export function buildNonLeafScatterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  /**
+   Colour dimension currently driving every probe's fill colour.
+   */
+  const { color: colorDim, } = state.dimMapping;
   beginTextureCacheGeneration({
-    colorDim: state.dimMapping.color,
+    colorDim,
     colorBounds: bounds.color,
   },);
   /**
@@ -379,8 +395,12 @@ export function buildUnknownClusterLayer(
     readonly visibleIndices: ReadonlySet<number>;
   },
 ): readonly Layer[] {
+  /**
+   Colour dimension currently driving every probe's fill colour.
+   */
+  const { color: colorDim, } = state.dimMapping;
   beginTextureCacheGeneration({
-    colorDim: state.dimMapping.color,
+    colorDim,
     colorBounds: bounds.color,
   },);
   /**

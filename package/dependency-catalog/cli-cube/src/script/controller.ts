@@ -133,6 +133,23 @@ function pickedProbe(
 
 //endregion Helpers
 
+/**
+ View-state fields the controller reads from deck.gl's OrbitView change event.
+ 
+ deck.gl types the generic view state as `any` by default, so this shape names
+ the read surface without an unsafe assertion.
+ */
+type OrbitViewStateChangeParameters = ViewStateChangeParameters<Readonly<{
+  target: readonly [
+    number,
+    number,
+    number,
+  ];
+  zoom: number;
+  rotationOrbit?: number;
+  rotationX?: number;
+}>>;
+
 //region Render path
 
 /**
@@ -299,7 +316,7 @@ function createSession(
   };
   deck.setProps({
     onViewStateChange: function onViewStateChange(
-      params: ForeignBorrowed<ViewStateChangeParameters>,
+      params: ForeignBorrowed<OrbitViewStateChangeParameters>,
     ) {
       /**
        Latest view-state delta from deck.gl; copied into the session so hash sync can serialise it.

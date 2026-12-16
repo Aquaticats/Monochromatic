@@ -49,10 +49,10 @@ import { probeTransitive, } from './probe-transitive.ts';
  */
 export type UnknownReason =
   | 'no-repo'
-  | 'non-github'
-  | 'monorepo'
-  | 'private-or-404'
-  | 'fetch-failed';
+    | 'non-github'
+    | 'monorepo'
+    | 'private-or-404'
+    | 'fetch-failed';
 
 /**
  Re-exported license-class type for downstream consumers.

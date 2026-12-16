@@ -124,9 +124,14 @@ const SPHERE_SLOT_FILL_FRACTION = 0.85;
  */
 const TEXTURE_CACHE = new Map<string, HTMLCanvasElement>();
 /**
- Colour generation the cached canvases belong to; `undefined` before the first glyph build.
+ Slot in {@link textureCacheState} holding the colour generation the cached canvases belong to.
  */
-let currentTextureGeneration: string | undefined;
+const CURRENT_GENERATION_SLOT: unique symbol = Symbol('current texture cache colour generation',);
+
+/**
+ Mutable texture cache bookkeeping kept in a Map so the module root holds no `let`.
+ */
+const textureCacheState = new Map<symbol, string>();
 /**
  Octahedron upright stripe centre, in normalised texture v space.
  */
@@ -368,17 +373,23 @@ export function beginTextureCacheGeneration(
     colorBounds,
   }: {
     readonly colorDim: DataDimKey;
-    readonly colorBounds: readonly [number, number];
+    readonly colorBounds: readonly [
+      number,
+      number,
+    ];
   },
 ): void {
   /**
    Stable signature of the colour dim and its bounds; equal signatures reuse the same generation.
    */
   const generation = `${colorDim}|${colorBounds[0]}|${colorBounds[1]}`;
-  if (generation === currentTextureGeneration)
+  if (textureCacheState.get(CURRENT_GENERATION_SLOT,) === generation)
     return;
   TEXTURE_CACHE.clear();
-  currentTextureGeneration = generation;
+  textureCacheState.set(
+    CURRENT_GENERATION_SLOT,
+    generation,
+  );
 }
 
 /**

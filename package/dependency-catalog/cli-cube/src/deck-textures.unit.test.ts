@@ -170,7 +170,7 @@ await describe({
         /**
          Indices visible to the scatter factory; every fixture probe stays visible.
          */
-        const visibleIndices = new Set([...PROBES.keys(),],);
+        const visibleIndices = new Set(PROBES.keys(),);
 
         buildLeafScatterLayer({
           probes: PROBES,

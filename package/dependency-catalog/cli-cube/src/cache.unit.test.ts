@@ -178,14 +178,16 @@ await describe({
             value: { field, },
           },);
         },),);
-        for (const field of fields) {
-          const stored = await cache.read({
+        const stored = await Promise.all(fields.map(function readField(field,) {
+          return cache.read({
             name: 'preact',
             version: '10.0.0',
             field,
           },);
-          expect(stored,).toEqual({ field, },);
-        }
+        },),);
+        expect(stored,).toEqual(fields.map(function expected(field,) {
+          return { field, };
+        },),);
       },
     },),
 
@@ -210,15 +212,8 @@ await describe({
           value: 7,
         },);
         const expectedFile = join(temp.rootDir, '@scope', 'pkg', '1.2.3.json',);
-        const exists = await stat(expectedFile,).then(
-          function ok() {
-            return true;
-          },
-          function fail() {
-            return false;
-          },
-        );
-        expect(exists,).toBe(true,);
+        const fileStat = await stat(expectedFile,);
+        expect(fileStat.isFile(),).toBe(true,);
         expect(dirname(expectedFile,),).toBe(join(temp.rootDir, '@scope', 'pkg',),);
       },
     },),
