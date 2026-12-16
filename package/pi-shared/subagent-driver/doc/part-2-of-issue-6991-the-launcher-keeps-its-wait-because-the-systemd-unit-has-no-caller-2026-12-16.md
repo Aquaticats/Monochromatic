@@ -34,8 +34,8 @@ and `src/finish-a-run.ts`, does these things for the whole life of the run:
 
 ## What would do each point when the launcher is gone
 
-A unit that systemd starts when the run ends can do most of these from state the launcher writes to disk before it starts the
-run:
+A unit that systemd starts when the run ends can do most of these from state the launcher writes to disk before it starts
+the run:
 
 - The wait for the unit's end and its status come from systemd. An `OnSuccess=` handler and a separate `OnFailure=`
   handler each get `MONITOR_SERVICE_RESULT`, `MONITOR_EXIT_CODE`, `MONITOR_EXIT_STATUS` and `MONITOR_UNIT` from
