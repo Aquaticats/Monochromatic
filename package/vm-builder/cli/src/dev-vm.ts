@@ -23,7 +23,7 @@ export const DEV_VM_IMAGE_TAG = 'localhost/monochromatic-dev:latest';
 /**
  The same image as {@link DEV_VM_IMAGE_TAG} under the registry account the push step publishes to.
  */
-export const DEV_VM_REGISTRY_IMAGE_TAG = 'ghcr.io/aquaticat/monochromatic-dev:latest';
+export const DEV_VM_REGISTRY_IMAGE_TAG = 'ghcr.io/aquaticats/monochromatic-dev:latest';
 
 /**
  Guest memory in MiB: the 16 GiB the README documents.
