@@ -183,7 +183,7 @@ struct DecidedGrant {
 /// "Scoped delegation"),
 /// split by choice 3C:
 /// the six the add's own steps use,
-/// and the three only a removal uses while no step of the add destroys.
+/// and the one only a removal uses.
 const DECIDED: &[DecidedGrant] = &[
     DecidedGrant {
         place: Place::Checkout,
@@ -207,7 +207,7 @@ const DECIDED: &[DecidedGrant] = &[
         place: Place::CheckoutDescendants,
         scope: "-d",
         permission: "destroy",
-        verdict: Verdict::Warns,
+        verdict: Verdict::Refuses,
     },
     DecidedGrant {
         place: Place::Container,
@@ -237,7 +237,7 @@ const DECIDED: &[DecidedGrant] = &[
         place: Place::ContainerDescendants,
         scope: "-d",
         permission: "destroy",
-        verdict: Verdict::Warns,
+        verdict: Verdict::Refuses,
     },
 ];
 
@@ -649,8 +649,8 @@ struct RemovalGrant {
 }
 
 /// What:
-///  With each permission only a removal uses withheld,
-///  every request the add makes succeeds for the delegated account except the clone's own `mountpoint` property,
+///  With each permission a removal's acts use withheld,
+///  every request an add's own successful steps make succeeds for the delegated account except the clone's own `mountpoint` property,
 ///  which is refused with the whole delegation too,
 ///  and the request that permission belongs to is refused.
 /// Why:
