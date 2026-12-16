@@ -259,3 +259,25 @@ fn the_location_table_falls_back_to_the_nearest_existing_ancestor() {
     );
     assert_eq!((table.value_at("").line, table.value_at("").column), (1, 1));
 }
+
+#[test]
+fn malformed_pointers_do_not_resolve_to_a_wrong_node() {
+    let document = parse_config_text(
+        "{\n  \"rules\": [\n    {\"kind\": \"mirror\"},\n    {\"kind\": \"mirror\"}\n  ]\n}",
+        "c.jsonc",
+    )
+    .expect("parses");
+    let table = &document.locations;
+    assert_eq!(
+        (table.value_at("rules/rules/0/kind").line, table.value_at("rules/rules/0/kind").column),
+        (1, 1),
+        "a pointer without its leading slash must not walk from the root"
+    );
+    let rules = table.value_at("/rules");
+    let leading_zero = table.value_at("/rules/01/kind");
+    assert_eq!(
+        (leading_zero.line, leading_zero.column),
+        (rules.line, rules.column),
+        "an array index with a leading zero must not resolve as another index"
+    );
+}
