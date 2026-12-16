@@ -510,6 +510,13 @@ mod merge_at_once_index;
 #[path = "binary_merge_saved_behind_an_install_tests.rs"]
 mod merge_saved_behind_an_install;
 
+/// A commit of named paths that arrives while an isolated merge is part-way installed:
+/// it lands,
+/// the merge lands on the head it made,
+/// and the index equals the branch.
+#[path = "binary_merge_commit_during_install_tests.rs"]
+mod merge_commit_during_install;
+
 /// A merge over the person's own unsaved or staged work in the paths it changes:
 /// the merge lands,
 /// their bytes are carried forward,
