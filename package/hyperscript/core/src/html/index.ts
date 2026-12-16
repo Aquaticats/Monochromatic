@@ -119,6 +119,58 @@ export function escapeHtml(raw: string,): string {
 }
 
 /**
+ Reports whether one character is a lowercase ASCII letter.
+ 
+ @param character - single character to inspect
+ 
+ @returns true when the character is `a` through `z`
+ */
+function isLowercaseAsciiLetter(character: string,): boolean {
+  return (character.length === 1)
+    && (character >= 'a')
+    && (character <= 'z');
+}
+
+/**
+ Reports whether one character is an ASCII digit.
+ 
+ @param character - single character to inspect
+ 
+ @returns true when the character is `0` through `9`
+ */
+function isAsciiDigit(character: string,): boolean {
+  return (character.length === 1)
+    && (character >= '0')
+    && (character <= '9');
+}
+
+/**
+ Reports whether a string is a safe lowercase HTML tag or attribute name.
+ 
+ @param name - candidate tag or attribute name
+ 
+ @returns true when the name starts with a lowercase ASCII letter and continues
+   with lowercase ASCII letters, digits, or hyphens
+ */
+function isValidHtmlName(name: string,): boolean {
+  if (name.length === 0)
+    return false;
+  if (!isLowercaseAsciiLetter(name.charAt(0,),))
+    return false;
+  for (const character of name.slice(1,)) {
+    /**
+     True when the character is allowed after the first letter of a name.
+     */
+    const isAllowedCharacter = isLowercaseAsciiLetter(character)
+      || isAsciiDigit(character)
+      || (character === '-');
+    if (!isAllowedCharacter)
+      return false;
+  }
+  return true;
+}
+
+/**
  Named parameters for string-based element creation
  */
 type HOptions = {
@@ -215,7 +267,8 @@ type StyleEntry = readonly [
  
  @returns well-formed HTML element string
  
- @throws When a void element carries text, html, or children
+ @throws When a tag or attribute name is invalid, or when a void element
+   carries text, html, or children
  
  @example
  ```ts
@@ -234,6 +287,9 @@ type StyleEntry = readonly [
     children,
   }: HOptions,
 ): string {
+  if (!isValidHtmlName(tag,))
+    throw new Error(`Invalid HTML tag name: ${tag}`,);
+
   /**
    Accumulates serialization fragments so they can be joined once at the end without intermediate string concatenations.
    */
@@ -243,8 +299,11 @@ type StyleEntry = readonly [
     parts.push(` class="${escapeHtml(className,)}"`,);
 
   if (attrs !== undefined) {
-    for (const [key, value,] of Object.entries(attrs,))
+    for (const [key, value,] of Object.entries(attrs,)) {
+      if (!isValidHtmlName(key,))
+        throw new Error(`Invalid HTML attribute name: ${key}`,);
       parts.push(` ${key}="${escapeHtml(value,)}"`,);
+    }
   }
 
   if (style !== undefined) {

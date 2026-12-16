@@ -118,3 +118,46 @@ await describe({
     },),
   ],
 },);
+
+await describe({
+  name: 'hHtml name validation',
+  children: [
+    it({
+      name: 'rejects a tag name that breaks out of the tag syntax',
+      fn: async () => {
+        expect(() => $({ tag: 'div onclick="alert(1)"', text: 'x', },),)
+          .toThrow('Invalid HTML tag name',);
+      },
+    },),
+    it({
+      name: 'rejects an empty tag name',
+      fn: async () => {
+        expect(() => $({ tag: '', text: 'x', },),).toThrow('Invalid HTML tag name',);
+      },
+    },),
+    it({
+      name: 'rejects an attribute name that breaks out of the attribute syntax',
+      fn: async () => {
+        expect(() => $({ tag: 'div', attrs: { 'onclick="alert(1)"': 'x', }, },),)
+          .toThrow('Invalid HTML attribute name',);
+      },
+    },),
+    it({
+      name: 'rejects an uppercase attribute name',
+      fn: async () => {
+        expect(() => $({ tag: 'div', attrs: { onClick: 'x', }, },),)
+          .toThrow('Invalid HTML attribute name',);
+      },
+    },),
+    it({
+      name: 'accepts lowercase, digit, and hyphen names',
+      fn: async () => {
+        expect($({
+          tag: 'top-nav',
+          attrs: { 'data-kind': 'ripe', 'aria-label': 'Pick', },
+        },),)
+          .toBe('<top-nav data-kind="ripe" aria-label="Pick"></top-nav>',);
+      },
+    },),
+  ],
+},);
