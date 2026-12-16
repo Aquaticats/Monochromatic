@@ -555,6 +555,16 @@ and an OpenSnitch restarted between the update and the reboot loads the build fo
 The ways compared:
 `doc/troubleshooting/shelly-3-4-2-no-rebuild-of-a-aur-package-whose-recipe-compiles-against-kernel-headers.md`.
 
+Built and installed by 2026-12-15T21:55:04-05:00:
+`package/config/opensnitch-ebpf-module-rebuild` and
+`doc/runbook/rebuild-opensnitch-ebpf-module-on-kernel-headers-change.md`.
+`bc` is installed as a package of its own,
+and the three objects name `7.3.9-1-cachyos`,
+the kernel of the next boot.
+Not seen yet:
+OpenSnitch loading them after that boot,
+and the hook running in a real kernel update.
+
 ### The daily update moves the Playwright image
 
 The owner picked "Daily update (Recommended)".

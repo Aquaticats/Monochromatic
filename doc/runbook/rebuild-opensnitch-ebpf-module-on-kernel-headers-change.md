@@ -9,10 +9,12 @@ including a missing `bc`,
 leaves the old objects in place and does not fail the kernel transaction.
 
 No GUI or service manager is involved.
-The coordinating session could not run host root installs,
-and the hook was proved in a capped container;
-the steps here install the built program,
-hook and configuration on the host.
+The hook was proved in a capped container with stand-in headers packages,
+and the real recipe was built by these steps on the project's workstation at 2026-12-15T21:55:04-05:00,
+for `7.3.9-1-cachyos`.
+There the hook itself was installed last,
+after the build by hand had worked:
+that order leaves no hook behind when the recipe does not build.
 
 Short version to run now:
 
@@ -29,7 +31,7 @@ Short version to run now:
 Status:
 TODO
 
-Run the steps from a checkout of this repository on the branch containing this package.
+Run the steps from a checkout of this repository.
 The commands that write the configuration must be run as the ordinary user who owns the recipe folder,
 not as root.
 
