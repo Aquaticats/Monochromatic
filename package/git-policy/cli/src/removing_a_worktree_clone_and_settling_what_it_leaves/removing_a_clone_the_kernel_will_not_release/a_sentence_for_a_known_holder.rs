@@ -1,11 +1,10 @@
 //! What:
 //!  The one place a sentence about a known holder's program is written.
 //! Why:
-//!  A holder's program can be one a person can release in a particular way,
-//!  and the report of a removal and `doctor` both print the holder through
-//!  `the_holder_words_a_report_prints.rs`.
+//!  A holder's program can be one a person can release in a particular way.
+//!  The report of a removal and `doctor` both print the holder through `the_holder_words_a_report_prints.rs`.
 //!  Another run adds the sentence for a holder that is Podman's idle process here,
-//!  and this round writes no sentence for any program.
+//!  and this build writes no sentence for any program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

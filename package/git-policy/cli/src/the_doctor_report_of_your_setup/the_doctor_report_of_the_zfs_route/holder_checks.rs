@@ -55,7 +55,8 @@ pub struct NamespaceHold {
     pub source: String,
     /// Where the mount stands in that namespace.
     pub mount_point: PathBuf,
-    /// The program, process number and start time of the process the scan read it through,
+    /// The program,
+    /// process number and start time of the process the scan read it through,
     /// in the words a person acts on.
     pub process_words: String,
 }

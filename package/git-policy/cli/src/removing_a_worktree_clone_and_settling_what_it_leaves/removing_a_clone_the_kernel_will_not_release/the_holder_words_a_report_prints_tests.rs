@@ -6,7 +6,8 @@
 //!  and a program name that tries to rewrite the line.
 //! Why:
 //!  A person acts on the holder line,
-//!  so the program, the process number and the start time must be named,
+//!  so the program,
+//!  the process number and the start time must be named,
 //!  an ended or unreadable process must be said plainly,
 //!  and a program name another program chose must not rewrite the line.
 //!
@@ -94,7 +95,8 @@ fn remove_tree(proc: &Path) {
 }
 
 /// What:
-///  A task path names the process before `task`, not its thread.
+///  A task path names the process before `task`,
+///  not its thread.
 /// Why:
 ///  The kernel lists threads under `/proc/<pid>/task/<tid>`,
 ///  and the program and start time belong to the process number.
@@ -115,7 +117,8 @@ fn a_task_path_names_the_process_before_task() {
 }
 
 /// What:
-///  A live process's holder line names its program, its process number and when it started.
+///  A live process's holder line names its program,
+///  its process number and when it started.
 /// Why:
 ///  A person releases the holder by its program and checks the start time against a reused number.
 #[test]
@@ -161,7 +164,8 @@ fn an_ended_process_says_its_program_and_start_time_are_unknown() {
 /// What:
 ///  A program name that holds a parenthesis and an escape cannot rewrite the holder line.
 /// Why:
-///  The name comes from `/proc/<pid>/comm`, which the program itself chose,
+///  The name comes from `/proc/<pid>/comm`,
+///  which the program itself chose,
 ///  and the line is shown to a person on a terminal.
 #[test]
 fn a_program_name_cannot_rewrite_the_holder_line() {

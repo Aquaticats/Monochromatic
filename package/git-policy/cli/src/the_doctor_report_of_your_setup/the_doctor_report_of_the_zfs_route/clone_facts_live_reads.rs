@@ -115,7 +115,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 /// The holders the root scan file answers with.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_gathering_holders::the_holders_the_root_scan_file_answers;
-/// The request nonce a standing removal carries, when one stands.
+/// The request nonce a standing removal carries,
+/// when one stands.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 /// Read the same configured timeouts as the operation the diagnostic describes.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::{

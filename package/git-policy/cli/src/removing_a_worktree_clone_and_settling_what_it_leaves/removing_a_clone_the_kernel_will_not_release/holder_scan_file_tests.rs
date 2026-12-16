@@ -126,7 +126,8 @@ fn a_result_for_another_request_is_stale() {
 ///  `doctor` reads the last scan for a clone with no request nonce or with its standing request's nonce,
 ///  and an older request's nonce is refused as older.
 /// Why:
-///  Doctor has no request of its own to match, while a standing request makes another nonce an older file.
+///  Doctor has no request of its own to match,
+///  while a standing request makes another nonce an older file.
 #[test]
 fn the_last_request_reads_any_nonce_or_refuses_an_older_one() {
     let (tree, scan_file) = a_folder("scan-file-last-request");

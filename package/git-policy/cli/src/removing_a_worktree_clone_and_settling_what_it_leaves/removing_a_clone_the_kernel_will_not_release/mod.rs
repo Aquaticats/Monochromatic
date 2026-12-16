@@ -39,9 +39,14 @@
 //!   the one place another run adds a sentence for a holder that is Podman's idle process,
 //!   which this build leaves returning nothing.
 //! - `the_words_of_a_scan_file_refusal.rs`:
-//!   the words an absent, unreadable or older root holder scan file is said in.
+//!   the words an absent,
+//!   unreadable or older root holder scan file is said in.
 //! - `the_holder_words_a_report_prints.rs`:
-//!   the words that name one holder by its namespace, mount, task, program, process number and start time.
+//!   the words that name one holder by its namespace,
+//!   mount,
+//!   task,
+//!   program,
+//!   process number and start time.
 //! - `namespace_owner.rs`:
 //!   the user namespace that owns a mount namespace,
 //!   and the read that tells a locked holder.
@@ -363,7 +368,8 @@ pub mod holder_scan_file;
 /// The one place another run adds a sentence for a known holder program.
 pub(crate) mod a_sentence_for_a_known_holder;
 
-/// The words an absent, unreadable or older root holder scan file is said in.
+/// The words an absent,
+/// unreadable or older root holder scan file is said in.
 pub(crate) mod the_words_of_a_scan_file_refusal;
 
 /// The words that name one holder a person can act on.

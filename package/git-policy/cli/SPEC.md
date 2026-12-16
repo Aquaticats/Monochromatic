@@ -7857,7 +7857,8 @@ At `holder-held` the wrapper checks the protected scan file for the clone GUID,
 the nonce of this unmount and the expected dataset name.
 The refusal prints the scan time,
 the number of incomplete namespace reads and each other namespace's mount points,
-with the program, its process number and when it started running for the task path the scan read it through
+with the program,
+its process number and when it started running for the task path the scan read it through,
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holder_words_a_report_prints.rs`).
 An absent,
 unreadable or older scan file is said as absent,

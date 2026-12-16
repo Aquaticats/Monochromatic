@@ -13,7 +13,7 @@
 //!  The scan's file holds the task path and no start time,
 //!  so this reader resolves both from the kernel at the moment the report is read,
 //!  and says plainly when the program or the start time cannot be read.
-//!  The one place another run adds a sentence for a known holder program is
+//!  Another run adds a sentence for a known holder program in one place,
 //!  `a_sentence_for_a_known_holder.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -107,8 +107,7 @@ pub(crate) fn the_process_number_of_a_scan_task(task: &Path) -> Option<u32> {
 ///  A person needs the program to know what to close or wait for,
 ///  the number to name it,
 ///  and the start time to tell a reused number apart;
-///  a process that has ended or a record that cannot be read is said plainly
-///  rather than dropped.
+///  a process that has ended or a record that cannot be read is said plainly rather than dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

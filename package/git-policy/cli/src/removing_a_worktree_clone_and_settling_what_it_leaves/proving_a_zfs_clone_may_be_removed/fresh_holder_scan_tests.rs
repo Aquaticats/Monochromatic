@@ -61,10 +61,12 @@ fn a_scan() -> HolderScan {
 }
 
 /// What:
-///  A holder line carries the process number, program and start time of the task the scan names.
+///  A holder line carries the process number,
+///  program and start time of the task the scan names.
 /// Why:
 ///  A namespace number and a task path alone leave a person without the program to close
-///  or the time it started, so the line names all three for a live process.
+///  or the time it started,
+///  so the line names all three for a live process.
 #[test]
 fn a_holder_line_names_the_process_program_and_start_time() {
     let ours: u32 = std::process::id();

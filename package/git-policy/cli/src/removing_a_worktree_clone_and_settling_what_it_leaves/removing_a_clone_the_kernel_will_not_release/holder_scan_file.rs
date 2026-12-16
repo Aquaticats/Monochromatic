@@ -244,7 +244,10 @@ impl ScanFile {
     ///  `doctor` names the holders root's last scan of a clone found,
     ///  and a clone with no standing removal request has no nonce to compare with;
     ///  a clone whose request stands passes it and an older file is refused by name.
-    ///  The folder, file, owner, mode and size proofs are the same as `read_the_scan_file` makes.
+    ///  The folder,
+    ///  file,
+    ///  owner,
+    ///  mode and size proofs are the same as `read_the_scan_file` makes.
     ///
     /// # Errors
     /// The folder is not the designed root-owned `0755` one,

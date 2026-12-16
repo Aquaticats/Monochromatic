@@ -38,12 +38,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 /// The words a scan file that did not answer is said in.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_words_of_a_scan_file_refusal::the_words_of_a_scan_file_refusal;
-/// The program, process number and start time words for a holder's process.
+/// The program,
+/// process number and start time words for a holder's process.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::{
     PROC_ROOT,
     the_process_words_for_a_process_number,
 };
-/// The request nonce a standing removal carries, when one stands.
+/// The request nonce a standing removal carries,
+/// when one stands.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::path::Path;
 
@@ -133,7 +135,8 @@ pub(crate) fn holders_of(
 /// Why:
 ///  Root's scan runs at every removal and files what it found beside the receipt,
 ///  so the report reads that file rather than a scan this account cannot make across every namespace.
-///  A file that is absent, unreadable or older answers with those words and never with an empty holder list.
+///  A file that is absent,
+///  unreadable or older answers with those words and never with an empty holder list.
 ///
 /// # Errors
 /// The file is absent,

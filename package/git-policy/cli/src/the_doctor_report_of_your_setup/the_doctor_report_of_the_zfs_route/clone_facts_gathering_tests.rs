@@ -531,7 +531,9 @@ fn a_holder_is_named_by_its_namespace_and_its_task() {
 }
 
 /// What:
-///  An absent root scan file is unknown, said as absent, and never called no holder.
+///  An absent root scan file is unknown,
+///  said as absent,
+///  and never called no holder.
 /// Why:
 ///  Doctor reads the file root publishes at every removal,
 ///  and a missing file is a missing answer rather than a clear scan.
