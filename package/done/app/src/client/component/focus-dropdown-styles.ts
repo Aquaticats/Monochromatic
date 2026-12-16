@@ -90,7 +90,7 @@ export const FOCUS_DROPDOWN_STYLES: string = [
       'padding-inline': 0,
       'margin-block': 0,
       'margin-inline': 0,
-      'list-style': 'none',
+      'list-style-type': 'none',
       'z-index': cssInt(10,),
     },
     children: [

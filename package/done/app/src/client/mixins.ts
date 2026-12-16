@@ -22,7 +22,7 @@ const PILL_RADIUS = 62.5;
 /**
  Minimum touch target size in rem (48px).
  */
-const TOUCH_TARGET = 3;
+export const TOUCH_TARGET = 3;
 
 /**
  Disabled button opacity.
