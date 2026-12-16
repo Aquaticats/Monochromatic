@@ -29,6 +29,7 @@ import {
   entryDifference,
   entryKey,
   errorDifferenceLines,
+  renderValue,
   valueDifferenceLines,
 } from '@monochromatic-dev/test-harness-core-diagnostic';
 
@@ -416,6 +417,23 @@ await describe({
             },),).toEqual([
               'actual Error: m { "code": 1 } and expected Error: m { "code": 2 }',
             ],);
+          },
+        },),
+        it({
+          name: 'renders a throwing getter as unrepresentable while keeping sibling fields',
+          fn: async () => {
+            /**
+             Record with one readable sibling and one throwing getter.
+             */
+            const value: Record<string, unknown> = { ok: 1, };
+            Object.defineProperty(value, 'bad', {
+              get: function throwOnRead(): never {
+                throw new Error('getter exploded',);
+              },
+              enumerable: true,
+              configurable: true,
+            },);
+            expect(renderValue(value,),).toBe('{ "ok": 1, "bad": [unrepresentable] }',);
           },
         },),
         it({
