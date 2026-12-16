@@ -61,6 +61,11 @@ through real mise subprocesses with disposable build and test fixtures.
 It checks that tests still run after build failure,
 that either phase failing makes the aggregate fail,
 and that explicitly tolerant tasks remain tolerant.
+It also checks that every named package is built once in either argument order,
+that repository-relative,
+dot-prefixed,
+absolute and Windows-separator paths resolve alike,
+and that a file outside active `package/*/*` roots is refused before either phase runs.
 
 `src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
 It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
