@@ -185,6 +185,9 @@ export async function pathExists(path: string,): Promise<boolean> {
  */
 function finiteSensorNumber(text: string,): number {
   if (text.trim() === ABSENT) return NOT_MEASURED;
+  /**
+   Number parsed from the sensor text.
+   */
   const value = Number(text,);
   return Number.isFinite(value,) ? value : NOT_MEASURED;
 }
@@ -219,6 +222,9 @@ export async function readMilliCelsius({
     dir,
     name,
   ),);
+  /**
+   Finite sensor reading, or NOT_MEASURED.
+   */
   const value = finiteSensorNumber(text,);
   return Number.isNaN(value,) ? ABSENT : (value / MILLI_PER_UNIT).toFixed(1,);
 }
@@ -252,6 +258,9 @@ export async function readRpm({
     dir,
     name,
   ),);
+  /**
+   Finite sensor reading, or NOT_MEASURED.
+   */
   const value = finiteSensorNumber(text,);
   return Number.isNaN(value,) ? ABSENT : String(value,);
 }
@@ -286,6 +295,9 @@ export async function readMicroWatts({
     dir,
     name,
   ),);
+  /**
+   Finite sensor reading, or NOT_MEASURED.
+   */
   const value = finiteSensorNumber(text,);
   return Number.isNaN(value,) ? ABSENT : (value / MICRO_PER_UNIT).toFixed(1,);
 }

@@ -36,7 +36,7 @@ await describe({
                 caught = error;
               }
               expect(caught,).toBeInstanceOf(Error,);
-              const message = (caught as Error).message;
+              const { message, } = caught as Error;
               expect(message,).toContain('CPU_WATCH_LIMIT_LAG',);
               expect(message,).toContain(JSON.stringify(named,),);
             }

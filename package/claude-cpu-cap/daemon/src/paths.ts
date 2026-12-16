@@ -28,7 +28,10 @@ export class LimitOverrideError extends Error {
    new LimitOverrideError('CPU_WATCH_LIMIT_LAG', '25O',);
    ```
    */
-  public constructor(variable: string, value: string,) {
+  public constructor(
+    variable: string,
+    value: string,
+  ) {
     super(`${variable} is ${JSON.stringify(value,)}: it must be a finite number`,);
     this.name = 'LimitOverrideError';
   }
@@ -63,13 +66,24 @@ export function limitFromEnv({
   fallback: number;
 }>,): number {
   /**
-   Raw override text, undefined when the variable is unset.
+   Variable name read from the environment.
    */
   const variable = `CPU_WATCH_LIMIT_${name}`;
+  /**
+   Raw override text, undefined when the variable is unset.
+   */
   const raw = env[variable];
   if (raw === undefined) return fallback;
+  /**
+   Number parsed from the override text.
+   */
   const value = Number(raw,);
-  if ((raw.trim() === ABSENT) || !Number.isFinite(value,)) throw new LimitOverrideError(variable, raw,);
+  if ((raw.trim() === ABSENT) || (!Number.isFinite(value,))) {
+    throw new LimitOverrideError(
+      variable,
+      raw,
+    );
+  }
   return value;
 }
 

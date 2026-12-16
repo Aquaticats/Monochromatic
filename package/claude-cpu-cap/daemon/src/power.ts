@@ -151,6 +151,25 @@ export function chipletWatts({
 }
 
 /**
+ Tells whether every expected per-core energy counter has a file.
+
+ @param files - per-core counter files
+
+ @returns true when there are exactly {@link EXPECTED_CORES} files and none is {@link ABSENT}
+
+ @example
+ ```ts
+ allCoreFilesPresent(['/a', '/b',],); // false
+ ```
+ */
+function allCoreFilesPresent(files: readonly string[],): boolean {
+  if (files.length !== EXPECTED_CORES) return false;
+  return files.every(function hasFile(file,) {
+    return file !== ABSENT;
+  },);
+}
+
+/**
  Reads the energy counters and clocks and derives watts against the previous reading.
 
  
@@ -192,19 +211,16 @@ export async function samplePower({
   /**
    Per-core energy counters in microjoules, empty unless every core has one.
    */
-  const coreMicrojoules = (sensors.coreEnergyFiles
-    .length
-    === EXPECTED_CORES)
-    && sensors.coreEnergyFiles.every(function hasFile(file,) {
-      return file !== ABSENT;
-    },)
-    ? await Promise.all(sensors.coreEnergyFiles
-      .map(async function readCore(file,) {
-        return Number(await readFile(
-          file,
-          'utf8',
-        ),);
-      },),)
+  const coreMicrojoules = allCoreFilesPresent(sensors.coreEnergyFiles,)
+    ? await Promise.all(
+      sensors.coreEnergyFiles
+        .map(async function readCore(file,) {
+          return Number(await readFile(
+            file,
+            'utf8',
+          ),);
+        },),
+    )
     : [];
   /**
    Counters and read time to keep for the next pass.
