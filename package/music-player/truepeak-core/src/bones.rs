@@ -79,8 +79,9 @@ pub fn flac_bones_profile(buf: &[u8]) -> Result<Vec<f64>, BonesError> {
         }
         // Spread this frame's bytes across every slot it overlaps.
         let first_slot = (start_secs / BONES_SLOT_SECS + 1e-9).floor() as usize;
-        let last_slot = (((end_secs / BONES_SLOT_SECS - 1e-9).ceil() as usize).max(first_slot + 1) - 1)
-            .min(slot_count - 1);
+        let last_slot = (((end_secs / BONES_SLOT_SECS - 1e-9).ceil() as usize).max(first_slot + 1)
+            - 1)
+        .min(slot_count - 1);
         for (step, weight) in slots[first_slot..=last_slot].iter_mut().enumerate() {
             let slot = first_slot + step;
             let lo = start_secs.max(slot as f64 * BONES_SLOT_SECS);

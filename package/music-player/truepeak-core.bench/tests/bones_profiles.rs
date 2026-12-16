@@ -84,7 +84,11 @@ struct ProfileRow {
 
 /// One corpus line for a track of `duration_secs` seconds whose every bin carries
 ///  `BIN_PEAK`.
-fn corpus_line(path: &str, full_peak: f64, duration_secs: f64) -> String {
+fn corpus_line(
+    path: &str,
+    full_peak: f64,
+    duration_secs: f64,
+) -> String {
     let line = CorpusLine {
         path: path.to_owned(),
         duration_secs,
@@ -105,7 +109,11 @@ fn crc8_bitwise(bytes: &[u8]) -> u8 {
     return bytes.iter().fold(0u8, |mut crc, &byte| {
         crc ^= byte;
         for _ in 0..8 {
-            crc = if crc & 0x80 != 0 { (crc << 1) ^ 0x07 } else { crc << 1 };
+            crc = if crc & 0x80 != 0 {
+                (crc << 1) ^ 0x07
+            } else {
+                crc << 1
+            };
         }
         return crc;
     });
@@ -168,7 +176,10 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// Write a corpus of `lines` and return its path.
-fn write_corpus(directory: &Path, lines: &[String]) -> PathBuf {
+fn write_corpus(
+    directory: &Path,
+    lines: &[String],
+) -> PathBuf {
     let corpus_path = directory.join("tracks.jsonl");
     fs::write(&corpus_path, lines.join("\n") + "\n").expect("write the corpus fixture");
     return corpus_path;
@@ -218,12 +229,15 @@ fn one_row_per_target_and_the_hot_frame_leads() {
     let fixture_path = directory.join("fixture.flac");
     fs::write(&fixture_path, fixture_flac()).expect("write the fixture stream");
     let target = fixture_path.to_string_lossy().into_owned();
-    let corpus_path = write_corpus(&directory, &[
-        corpus_line(&target, LOUD_PEAK, TRACK_SECS as f64),
-        corpus_line(&format!("{target}.opus"), LOUD_PEAK, TRACK_SECS as f64),
-        corpus_line(&target, QUIET_PEAK, TRACK_SECS as f64),
-        corpus_line(&target, LOUD_PEAK, SHORT_SECS),
-    ]);
+    let corpus_path = write_corpus(
+        &directory,
+        &[
+            corpus_line(&target, LOUD_PEAK, TRACK_SECS as f64),
+            corpus_line(&format!("{target}.opus"), LOUD_PEAK, TRACK_SECS as f64),
+            corpus_line(&target, QUIET_PEAK, TRACK_SECS as f64),
+            corpus_line(&target, LOUD_PEAK, SHORT_SECS),
+        ],
+    );
     let out_path = directory.join("flac-profiles.jsonl");
 
     let stdout = stdout_of(&run_bench(&[
@@ -231,14 +245,28 @@ fn one_row_per_target_and_the_hot_frame_leads() {
         "--bones",
         out_path.to_str().expect("output path is UTF-8"),
     ]));
-    assert!(stdout.contains(PROGRESS_MARKER), "the run must report its counts:\n{stdout}");
+    assert!(
+        stdout.contains(PROGRESS_MARKER),
+        "the run must report its counts:\n{stdout}"
+    );
 
     let rows = read_profiles(&out_path);
-    assert_eq!(rows.len(), 1, "only the loud long FLAC is a target: {rows:?}");
+    assert_eq!(
+        rows.len(),
+        1,
+        "only the loud long FLAC is a target: {rows:?}"
+    );
     let row = &rows[0];
     assert_eq!(row.path, target, "the row keeps the corpus path");
-    assert_eq!(row.slot_secs, BONES_SLOT_SECS, "the row names the walk's slot length");
-    assert_eq!(row.bytes.len(), fixture_slot_count(), "one byte count per slot the frames cover");
+    assert_eq!(
+        row.slot_secs, BONES_SLOT_SECS,
+        "the row names the walk's slot length"
+    );
+    assert_eq!(
+        row.bytes.len(),
+        fixture_slot_count(),
+        "one byte count per slot the frames cover"
+    );
     let spread: i64 = row.bytes.iter().map(|&count| return count as i64).sum();
     assert!(
         (spread - fixture_audio_bytes()).abs() <= ROUNDING_SLACK_BYTES,
@@ -250,7 +278,12 @@ fn one_row_per_target_and_the_hot_frame_leads() {
         order.sort_by(|&left, &right| return row.bytes[right].cmp(&row.bytes[left]));
         order[0]
     };
-    assert_eq!(hottest, hot_slot(), "the largest payload's slot leads: {:?}", row.bytes);
+    assert_eq!(
+        hottest,
+        hot_slot(),
+        "the largest payload's slot leads: {:?}",
+        row.bytes
+    );
 }
 
 /// What:
@@ -261,7 +294,10 @@ fn one_row_per_target_and_the_hot_frame_leads() {
 fn a_target_missing_from_disk_is_counted_not_fatal() {
     let directory = scratch("bones_profiles_missing");
     let absent = directory.join("gone.flac").to_string_lossy().into_owned();
-    let corpus_path = write_corpus(&directory, &[corpus_line(&absent, LOUD_PEAK, TRACK_SECS as f64)]);
+    let corpus_path = write_corpus(
+        &directory,
+        &[corpus_line(&absent, LOUD_PEAK, TRACK_SECS as f64)],
+    );
     let out_path = directory.join("flac-profiles.jsonl");
 
     let stdout = stdout_of(&run_bench(&[
@@ -273,7 +309,10 @@ fn a_target_missing_from_disk_is_counted_not_fatal() {
         stdout.contains("0 written (1 missing on disk, 0 unparseable)"),
         "the run must count the missing target:\n{stdout}",
     );
-    assert!(read_profiles(&out_path).is_empty(), "a missing file writes no row");
+    assert!(
+        read_profiles(&out_path).is_empty(),
+        "a missing file writes no row"
+    );
 }
 
 /// What:
@@ -288,7 +327,10 @@ fn an_unparseable_target_is_counted_and_named_not_fatal() {
     let garbage_path = directory.join("garbage.flac");
     fs::write(&garbage_path, [0u8; 32]).expect("write the garbage fixture");
     let garbage = garbage_path.to_string_lossy().into_owned();
-    let corpus_path = write_corpus(&directory, &[corpus_line(&garbage, LOUD_PEAK, TRACK_SECS as f64)]);
+    let corpus_path = write_corpus(
+        &directory,
+        &[corpus_line(&garbage, LOUD_PEAK, TRACK_SECS as f64)],
+    );
     let out_path = directory.join("flac-profiles.jsonl");
 
     let output = run_bench(&[
@@ -302,8 +344,14 @@ fn an_unparseable_target_is_counted_and_named_not_fatal() {
         "the run must count the unparseable target:\n{stdout}",
     );
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(stderr.contains("flac:"), "the diagnostic names the parse failure: {stderr}");
-    assert!(read_profiles(&out_path).is_empty(), "an unparseable file writes no row");
+    assert!(
+        stderr.contains("flac:"),
+        "the diagnostic names the parse failure: {stderr}"
+    );
+    assert!(
+        read_profiles(&out_path).is_empty(),
+        "an unparseable file writes no row"
+    );
 }
 
 /// What:
@@ -313,17 +361,32 @@ fn an_unparseable_target_is_counted_and_named_not_fatal() {
 #[test]
 fn a_bones_flag_without_its_path_names_the_usage() {
     let directory = scratch("bones_profiles_no_path");
-    let corpus_path = write_corpus(&directory, &[corpus_line(
-        "/music/none.flac",
-        LOUD_PEAK,
-        TRACK_SECS as f64,
-    )]);
+    let corpus_path = write_corpus(
+        &directory,
+        &[corpus_line(
+            "/music/none.flac",
+            LOUD_PEAK,
+            TRACK_SECS as f64,
+        )],
+    );
 
-    let output = run_bench(&[corpus_path.to_str().expect("corpus path is UTF-8"), "--bones"]);
-    assert!(!output.status.success(), "--bones with no path must fail the run");
+    let output = run_bench(&[
+        corpus_path.to_str().expect("corpus path is UTF-8"),
+        "--bones",
+    ]);
+    assert!(
+        !output.status.success(),
+        "--bones with no path must fail the run"
+    );
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(stderr.contains("--bones"), "the error must name the flag: {stderr}");
-    assert!(stderr.contains("usage"), "the error must state the usage: {stderr}");
+    assert!(
+        stderr.contains("--bones"),
+        "the error must name the flag: {stderr}"
+    );
+    assert!(
+        stderr.contains("usage"),
+        "the error must state the usage: {stderr}"
+    );
 }
 
 /// What:
@@ -336,7 +399,10 @@ fn an_unreadable_target_names_the_file() {
     let blocked = directory.join("blocked.flac");
     fs::create_dir(&blocked).expect("make a directory where the track belongs");
     let blocked_text = blocked.to_string_lossy().into_owned();
-    let corpus_path = write_corpus(&directory, &[corpus_line(&blocked_text, LOUD_PEAK, TRACK_SECS as f64)]);
+    let corpus_path = write_corpus(
+        &directory,
+        &[corpus_line(&blocked_text, LOUD_PEAK, TRACK_SECS as f64)],
+    );
     let out_path = directory.join("flac-profiles.jsonl");
 
     let output = run_bench(&[
@@ -344,10 +410,19 @@ fn an_unreadable_target_names_the_file() {
         "--bones",
         out_path.to_str().expect("output path is UTF-8"),
     ]);
-    assert!(!output.status.success(), "an unreadable track must fail the run");
+    assert!(
+        !output.status.success(),
+        "an unreadable track must fail the run"
+    );
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(stderr.contains(&blocked_text), "the error names the track: {stderr}");
-    assert!(out_path.exists(), "the output is created before the first read");
+    assert!(
+        stderr.contains(&blocked_text),
+        "the error names the track: {stderr}"
+    );
+    assert!(
+        out_path.exists(),
+        "the output is created before the first read"
+    );
 }
 
 /// What:
@@ -357,11 +432,14 @@ fn an_unreadable_target_names_the_file() {
 #[test]
 fn an_unwritable_output_path_names_the_file() {
     let directory = scratch("bones_profiles_unwritable");
-    let corpus_path = write_corpus(&directory, &[corpus_line(
-        "/music/none.flac",
-        LOUD_PEAK,
-        TRACK_SECS as f64,
-    )]);
+    let corpus_path = write_corpus(
+        &directory,
+        &[corpus_line(
+            "/music/none.flac",
+            LOUD_PEAK,
+            TRACK_SECS as f64,
+        )],
+    );
     let out_path = directory.join("absent-directory").join("profiles.jsonl");
 
     let output = run_bench(&[
@@ -369,7 +447,10 @@ fn an_unwritable_output_path_names_the_file() {
         "--bones",
         out_path.to_str().expect("output path is UTF-8"),
     ]);
-    assert!(!output.status.success(), "a missing output directory must fail the run");
+    assert!(
+        !output.status.success(),
+        "a missing output directory must fail the run"
+    );
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(
         stderr.contains(out_path.to_str().expect("output path is UTF-8")),
@@ -405,6 +486,9 @@ fn targets_are_written_in_corpus_order() {
         "--bones",
         out_path.to_str().expect("output path is UTF-8"),
     ]));
-    let written: Vec<String> = read_profiles(&out_path).into_iter().map(|row| return row.path).collect();
+    let written: Vec<String> = read_profiles(&out_path)
+        .into_iter()
+        .map(|row| return row.path)
+        .collect();
     assert_eq!(written, expected, "the rows keep the corpus order");
 }

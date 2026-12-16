@@ -95,7 +95,10 @@ fn is_target(
 
 /// Round each slot's spread weight to the nearest whole byte.
 fn whole_bytes(profile: &[f64]) -> Vec<u64> {
-    return profile.iter().map(|&weight| return weight.round() as u64).collect();
+    return profile
+        .iter()
+        .map(|&weight| return weight.round() as u64)
+        .collect();
 }
 
 /// Extract the FLAC byte profiles the `--buckets` report joins and print the counts.
