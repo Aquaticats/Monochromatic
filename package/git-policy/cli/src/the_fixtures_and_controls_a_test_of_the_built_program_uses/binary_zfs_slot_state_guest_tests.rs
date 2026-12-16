@@ -1442,12 +1442,13 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         said_of(&first_add)
     );
     let reused_clone: String = format!("{container}/{SLOT_USED_AGAIN}");
-    let (reused_clone_stands, _said, _error) = zfs(
+    let reused_clone_stands: bool = zfs(
         sbin.as_str(),
         "zfs",
         &["get", "-H", "-o", "value", "guid", reused_clone.as_str()],
         None,
-    );
+    )
+    .0;
     assert!(
         reused_clone_stands,
         "the first add created the clone dataset"
@@ -1475,12 +1476,13 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         "the removal of `{SLOT_USED_AGAIN}` succeeds: {}",
         said_of(&reused_removal)
     );
-    let (reused_clone_after, _said, _error) = zfs(
+    let reused_clone_after: bool = zfs(
         sbin.as_str(),
         "zfs",
         &["get", "-H", "-o", "value", "guid", reused_clone.as_str()],
         None,
-    );
+    )
+    .0;
     assert!(
         !reused_clone_after,
         "the removal destroyed the clone dataset"
@@ -1508,12 +1510,13 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         "the second add under the used name is a ZFS clone again: {}",
         said_of(&second_add)
     );
-    let (reused_clone_again, _said, _error) = zfs(
+    let reused_clone_again: bool = zfs(
         sbin.as_str(),
         "zfs",
         &["get", "-H", "-o", "value", "guid", reused_clone.as_str()],
         None,
-    );
+    )
+    .0;
     assert!(reused_clone_again, "the second add created a clone dataset");
     assert!(
         reused_store.slot(SLOT_USED_AGAIN).is_ok(),
@@ -1534,7 +1537,8 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     }
     .make_mounted();
     let replaced_phase: PathBuf = PathBuf::from("/root/slot-record-phase-replaced");
-    let _removed: std::io::Result<()> = std::fs::remove_dir_all(replaced_phase.as_path());
+    let _removed_replaced_phase: std::io::Result<()> =
+        std::fs::remove_dir_all(replaced_phase.as_path());
     std::fs::create_dir_all(replaced_phase.as_path()).expect("the replaced control's phase folder");
     let replaced_intent: String = format!("v1:{}:unmount", NONCE_FOR_THE_REPLACED_FOLDER);
     zfs_ok(
@@ -1563,7 +1567,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         )
         .stdout(Stdio::from(replaced_log_file))
         .stderr(Stdio::from(replaced_log_error));
-    let mut replaced_child: Child =
+    let replaced_child: Child =
         spawn_owned(&mut replaced_handler).expect("the replaced control's handler starts");
     let reached: PathBuf = replaced_phase.join("zfs-slot-record-before-end.reached");
     wait_for_a_file(reached.as_path(), PHASE_WAIT);
@@ -1607,12 +1611,12 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
             replaced.clone.as_str(),
         ],
     );
-    let refused: Run = sweep();
-    let refused_line: &str = line_about(refused.said.as_str(), replaced.clone.as_str())
+    let refused_attach: Run = sweep();
+    let refused_line: &str = line_about(refused_attach.said.as_str(), replaced.clone.as_str())
         .unwrap_or_else(|| {
             panic!(
                 "the sweep printed no line about the replaced scene: {}",
-                refused.said
+                refused_attach.said
             )
         });
     assert!(
@@ -1637,7 +1641,8 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     }
     .make_mounted();
     let killed_phase: PathBuf = PathBuf::from("/root/slot-record-phase-kill");
-    let _removed: std::io::Result<()> = std::fs::remove_dir_all(killed_phase.as_path());
+    let _removed_killed_phase: std::io::Result<()> =
+        std::fs::remove_dir_all(killed_phase.as_path());
     std::fs::create_dir_all(killed_phase.as_path()).expect("the killed control's phase folder");
     let killed_intent: String = format!("v1:{}:unmount", NONCE_FOR_THE_KILLED_RECORD_END);
     zfs_ok(
