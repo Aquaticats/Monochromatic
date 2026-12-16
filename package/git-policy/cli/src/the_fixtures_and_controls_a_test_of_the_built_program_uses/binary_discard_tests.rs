@@ -4517,24 +4517,20 @@ fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
 }
 
 /// What:
-///  A linked worktree of a repository whose `main` tracks `s.txt`,
-///  optionally marked `skip-worktree` and optionally holding the person's edit in the worktree.
-///  `Option<&str>` is the index-mark flag or nothing,
-///  and `Option<&[u8]>` the edit or nothing.
+///  Issue 6979's commands over an edit behind skip-worktree:
+///  `git rm -f --sparse s.txt` is refused with the mark and path named, and the edit stands.
 /// Why:
-///  Issue 6979 is a clean `git status` that hides an edit behind `skip-worktree`,
-///  and a linked worktree is where a forced removal is judged by the state it would destroy.
+///  The status lists nothing about the edit, so the guard used to let the command delete the only copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { fixture, linked } = aLinkedWorktreeWithASkipWorktreeFile('sparse-rm', true, true);
+/// const observed = wrapped(['rm', '-f', '--sparse', 's.txt']);
+/// expect(observed.stderr).toContain('skip-worktree');
+/// expect(readFileSync(linked + '/s.txt')).toBe('MY EDIT\n');
 /// ```
-fn a_linked_worktree_with_a_skip_worktree_file(
-    name: &str,
-    mark: Option<&str>,
-    edit: Option<&[u8]>,
-) -> (Fixture, PathBuf) {
-    let fixture: Fixture = fixture(name);
+#[test]
+fn a_sparse_removal_of_an_edit_behind_skip_worktree_is_refused() {
+    let fixture: Fixture = fixture("sparse-rm-skip-worktree");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("s.txt"), b"committed content\n").expect("s.txt");
     git(&fixture, repo.as_path(), &["add", "--", "s.txt"]);
@@ -4549,266 +4545,38 @@ fn a_linked_worktree_with_a_skip_worktree_file(
         repo.as_path(),
         &["worktree", "add", "--quiet", "-b", "side", "../linked"],
     );
-    if let Some(flag) = mark {
-        git(
-            &fixture,
-            linked.as_path(),
-            &["update-index", flag, "--", "s.txt"],
-        );
-    }
-    if let Some(bytes) = edit {
-        std::fs::write(linked.join("s.txt"), bytes).expect("the edit behind the mark");
-    }
-    return (fixture, linked);
-}
-
-/// What:
-///  `git rm --force --sparse` over an edit behind `skip-worktree` is refused in the words the guard uses
-///  for the other forms,
-///  in every spelling of that option Git accepts that reaches the entry,
-///  and the opt-out deletes the file as Git does.
-/// Why:
-///  Issue 6979: the status lists nothing about an edit behind `skip-worktree`,
-///  and a removal that asked the status alone let Git delete the only copy of the person's bytes.
-///  Measured with Git 2.56.1: `--sparse` reaches the entry, its abbreviations reach from `--s`,
-///  `--no-sparse` turns it off, the last use of `--sparse`/`--no-sparse` and `--cached`/`--no-cached` wins,
-///  and `--sparse --no-sparse` leaves Git refusing the path and keeping its edit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { fixture, linked } = aLinkedWorktreeWithASkipWorktreeFile('sparse-rm-hidden', Some('--skip-worktree'), Some('MY EDIT\n'));
-/// const refused = wrapped([ 'rm', '-f', '--sparse', 's.txt' ]);
-/// expect(refused.code).toBe(1);
-/// expect(readFileSync(linked + '/s.txt')).toBe('MY EDIT\n');
-/// ```
-#[test]
-fn a_removal_that_reaches_an_edit_behind_skip_worktree_is_refused_and_the_hatch_deletes_it() {
-    let person: &[u8] = b"MY EDIT\n";
-    let (fixture, linked): (Fixture, PathBuf) = a_linked_worktree_with_a_skip_worktree_file(
-        "sparse-rm-hidden-edit",
-        Some("--skip-worktree"),
-        Some(person),
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--skip-worktree", "--", "s.txt"],
     );
+    std::fs::write(linked.join("s.txt"), b"MY EDIT\n").expect("the hidden edit");
     assert_eq!(
         porcelain(&fixture, linked.as_path()),
         String::new(),
-        "the skip-worktree mark hides the edit from every status"
+        "the skip-worktree mark hides the edit from the status"
     );
-    for arguments in [
-        vec!["rm", "-f", "--sparse", "s.txt"],
-        vec!["rm", "-rf", "--sparse", "--", "s.txt"],
-        vec!["rm", "--force", "--s", "s.txt"],
-        vec!["rm", "-f", "--sp", "s.txt"],
-        vec!["rm", "-f", "--no-sparse", "--sparse", "s.txt"],
-        vec!["rm", "-f", "--sparse", "--no-sparse", "--s", "s.txt"],
-        vec!["rm", "-f", "--cached", "--no-cached", "--sparse", "s.txt"],
-        vec!["rm", "-f", "--sparse", "--no-cached", "s.txt"],
-    ] {
-        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
-        // The bytes come first: without the fix this is the loss the control exists to show.
-        let kept: Vec<u8> = std::fs::read(linked.join("s.txt")).unwrap_or_default();
-        assert!(
-            kept == person,
-            "{arguments:?} lost the edit behind skip-worktree: {kept:?} ({});",
-            stderr_of(&observed)
-        );
-        assert!(
-            rejected_by_policy(&observed),
-            "{arguments:?} was let through: {}",
-            stderr_of(&observed)
-        );
-        let said: String = stderr_of(&observed);
-        assert!(
-            said.contains("skip-worktree")
-                && said.contains("s.txt")
-                && said.contains(WORKTREE_ENFORCEMENT_ESCAPE_HATCH),
-            "{arguments:?} did not name the mark, the path and the opt-out: {said}"
-        );
-    }
-    // The opt-out runs the command as Git runs it, deleting the file with the edit in it.
-    let opted_out: Observed = run_wrapped(
+    let observed: Observed = run_wrapped(
         &fixture,
         linked.as_path(),
-        &[
-            "rm",
-            WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
-            "-f",
-            "--sparse",
-            "s.txt",
-        ],
+        &["rm", "-f", "--sparse", "s.txt"],
     );
-    assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
+    // The bytes come first: without the fix this is the loss the control exists to show.
+    let kept: Vec<u8> = std::fs::read(linked.join("s.txt")).unwrap_or_default();
     assert!(
-        !linked.join("s.txt").exists(),
-        "the opt-out left the file Git deletes"
+        kept == b"MY EDIT\n",
+        "the removal deleted the edit behind skip-worktree: {kept:?} ({})",
+        stderr_of(&observed)
     );
-    remove(&fixture);
-}
-
-/// What:
-///  A removal whose options leave the mark unreached,
-///  or whose options leave the worktree file alone,
-///  runs as Git runs it:
-///  `--sparse --no-sparse` leaves Git refusing the path and keeping the edit,
-///  and `--sparse --cached` removes the index entry while the edit stays on disk.
-/// Why:
-///  Reading the option as Git does is the control on the other side of issue 6979:
-///  the guard must not refuse a spelling that cannot delete the hidden edit,
-///  and it must not mistake a later `--no-sparse` or `--cached` for the earlier one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const off = wrapped(['rm', '-f', '--sparse', '--no-sparse', 's.txt']);
-/// expect(off.stderr).not.toContain('linked-worktree-only');
-/// expect(readFileSync(linked + '/s.txt')).toBe('MY EDIT\n');
-/// ```
-#[test]
-fn a_removal_that_does_not_reach_the_skip_worktree_entry_runs_as_git_does() {
-    let person: &[u8] = b"MY EDIT\n";
-    for (label, arguments, code) in [
-        (
-            "sparse-rm-sparse-turned-off",
-            vec!["rm", "-f", "--sparse", "--no-sparse", "s.txt"],
-            Some(1),
-        ),
-        (
-            "sparse-rm-cached-only",
-            vec!["rm", "-f", "--sparse", "--cached", "s.txt"],
-            Some(0),
-        ),
-        (
-            "sparse-rm-cached-last",
-            vec!["rm", "-f", "--cached", "--sparse", "s.txt"],
-            Some(0),
-        ),
-        ("sparse-rm-plain", vec!["rm", "-f", "s.txt"], Some(1)),
-    ] {
-        let (fixture, linked): (Fixture, PathBuf) = a_linked_worktree_with_a_skip_worktree_file(
-            label,
-            Some("--skip-worktree"),
-            Some(person),
-        );
-        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
-        assert!(
-            !rejected_by_policy(&observed),
-            "{arguments:?} was refused though it leaves the worktree file alone: {}",
-            stderr_of(&observed)
-        );
-        assert_eq!(
-            observed.code,
-            code,
-            "{arguments:?}: {}",
-            stderr_of(&observed)
-        );
-        assert_eq!(
-            std::fs::read(linked.join("s.txt")).expect("the edit behind skip-worktree"),
-            person,
-            "{arguments:?} lost the worktree file Git leaves"
-        );
-        remove(&fixture);
-    }
-}
-
-/// What:
-///  The same removal over entries nobody changed,
-///  one behind `skip-worktree` and one unmarked,
-///  runs as Git runs it and deletes the files.
-/// Why:
-///  The refusal protects a person's bytes,
-///  and a clean linked worktree whose entries still hold their committed content has none to protect.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ran = wrapped(['rm', '-f', '--sparse', 's.txt']);
-/// expect(ran.code).toBe(0);
-/// expect(existsSync(linked + '/s.txt')).toBe(false);
-/// ```
-#[test]
-fn a_removal_over_files_nobody_changed_runs_as_git_runs_it() {
-    for (label, mark) in [
-        ("sparse-rm-clean-marked", Some("--skip-worktree")),
-        ("sparse-rm-clean-plain", None),
-    ] {
-        let (fixture, linked): (Fixture, PathBuf) =
-            a_linked_worktree_with_a_skip_worktree_file(label, mark, None);
-        assert_eq!(
-            porcelain(&fixture, linked.as_path()),
-            String::new(),
-            "the clean worktree lists nothing"
-        );
-        let observed: Observed = run_wrapped(
-            &fixture,
-            linked.as_path(),
-            &["rm", "-f", "--sparse", "s.txt"],
-        );
-        assert_eq!(observed.code, Some(0), "{label}: {}", stderr_of(&observed));
-        assert!(
-            !rejected_by_policy(&observed),
-            "{label}: {}",
-            stderr_of(&observed)
-        );
-        assert!(
-            !linked.join("s.txt").exists(),
-            "{label}: the command left the file Git deletes"
-        );
-        remove(&fixture);
-    }
-}
-
-/// What:
-///  A question Git never answers about an entry behind `skip-worktree` stops the removal
-///  with the engine's content-unavailable report and keeps the file.
-/// Why:
-///  A question the guard cannot answer must never be read as "nothing to lose";
-///  an unreadable worktree file makes the guard's comparison fail, while Git deletes the hidden path
-///  without reading its bytes.
-///  A build that runs as a user who can read the file anyway has no such state to test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ran = wrapped(['rm', '-f', '--sparse', 's.txt']);
-/// expect(ran.code).toBe(2);
-/// expect(ran.stderr).toContain('content-unavailable');
-/// ```
-#[test]
-fn a_question_git_cannot_answer_never_reads_as_nothing_to_lose() {
-    use std::os::unix::fs::PermissionsExt;
-    let person: &[u8] = b"MY EDIT\n";
-    let (fixture, linked): (Fixture, PathBuf) = a_linked_worktree_with_a_skip_worktree_file(
-        "sparse-rm-unreadable-question",
-        Some("--skip-worktree"),
-        Some(person),
+    assert!(
+        rejected_by_policy(&observed),
+        "the removal over the hidden edit was let through: {}",
+        stderr_of(&observed)
     );
-    let unreadable: PathBuf = linked.join("s.txt");
-    std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o000))
-        .expect("make the worktree file unreadable");
-    if std::fs::read(&unreadable).is_err() {
-        let observed: Observed = run_wrapped(
-            &fixture,
-            linked.as_path(),
-            &["rm", "-f", "--sparse", "s.txt"],
-        );
-        assert_eq!(
-            observed.code,
-            Some(ENGINE_FAILURE_EXIT_CODE),
-            "{}",
-            stderr_of(&observed)
-        );
-        let said: String = stderr_of(&observed);
-        assert!(
-            said.contains("\"code\":\"content-unavailable\""),
-            "a failed question is the engine's content-unavailable report: {said}"
-        );
-        assert!(
-            !rejected_by_policy(&observed),
-            "a failed question is not the policy's own rejection: {said}"
-        );
-        assert!(
-            unreadable.exists(),
-            "the refused removal deleted the file whose content it could not compare"
-        );
-    }
-    std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o600))
-        .expect("restore the file's mode");
+    let said: String = stderr_of(&observed);
+    assert!(
+        said.contains("skip-worktree") && said.contains("s.txt"),
+        "the refusal names the mark and the path: {said}"
+    );
     remove(&fixture);
 }

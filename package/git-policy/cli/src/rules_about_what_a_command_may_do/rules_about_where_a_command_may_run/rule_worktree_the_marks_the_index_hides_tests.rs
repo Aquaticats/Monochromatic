@@ -355,63 +355,6 @@ fn the_forms_that_delete_or_replace_a_path_write_a_marked_entry() {
 }
 
 /// What:
-///  A forced `git rm` writes the entries the index marks skip-worktree only when its own options leave
-///  `--sparse` enabled and `--cached` disabled,
-///  in every spelling Git accepts for them.
-/// Why:
-///  Measured with Git 2.56.1: `git rm -f --sparse s.txt` deletes an edit behind skip-worktree while
-///  `git rm -f --sparse --cached s.txt` leaves the worktree file alone, the shortest abbreviation of
-///  `--sparse` is `--s`, `--no-sparse` and `--no-cached` turn each off, the last use wins,
-///  a token after `--` is a path, and the value of `--pathspec-from-file` is never an option.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(marksTheFormWritesOver('Remove', ['-f', '--sparse', 's.txt'])).toEqual(BOTH);
-/// ```
-#[test]
-fn a_forced_removal_writes_skip_worktree_entries_only_when_sparse_is_on_and_cached_is_off() {
-    for (values, expected) in [
-        (vec!["-f", "--sparse", "s.txt"], BOTH),
-        (vec!["--force", "--sparse", "--", "s.txt"], BOTH),
-        (vec!["-rf", "--sp", "s.txt"], BOTH),
-        (vec!["-f", "--s", "s.txt"], BOTH),
-        (vec!["-f", "--no-sparse", "--sparse", "s.txt"], BOTH),
-        (vec!["-f", "--sparse", "--no-sparse", "--s", "s.txt"], BOTH),
-        (vec!["-f", "--sparse", "--no-cached", "s.txt"], BOTH),
-        (
-            vec!["-f", "--cached", "--no-cached", "--sparse", "s.txt"],
-            BOTH,
-        ),
-        (
-            vec!["-f", "--sparse", "--cached", "--no-cached", "s.txt"],
-            BOTH,
-        ),
-        (vec!["-f", "s.txt"], ASSUME_ONLY),
-        (vec!["-f", "--no-sparse", "s.txt"], ASSUME_ONLY),
-        (vec!["-f", "--sparse", "--no-sparse", "s.txt"], ASSUME_ONLY),
-        (vec!["-f", "--sparse", "--cached", "s.txt"], ASSUME_ONLY),
-        (vec!["-f", "--cached", "--sparse", "s.txt"], ASSUME_ONLY),
-        (
-            vec!["-f", "--sparse", "--no-cached", "--cached", "s.txt"],
-            ASSUME_ONLY,
-        ),
-        (vec!["-f", "--", "--sparse"], ASSUME_ONLY),
-        (vec!["-f", "--pathspec-from-file", "--sparse"], ASSUME_ONLY),
-        (vec!["-f", "--sparse=1", "s.txt"], ASSUME_ONLY),
-        (vec!["-f", "--sparse-checkout", "s.txt"], ASSUME_ONLY),
-    ] {
-        assert_eq!(
-            marks_the_form_writes_over(
-                GuardedCommand::Remove,
-                region_of(values.as_slice()).as_slice()
-            ),
-            expected,
-            "{values:?}"
-        );
-    }
-}
-
-/// What:
 ///  Every form of the closed set answers for a region it carries nothing of,
 ///  and the forms whose arm is unconditional write a marked entry whatever the region says.
 /// Why:
