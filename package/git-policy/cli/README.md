@@ -3088,6 +3088,9 @@ Close the file before retrying removal.
 What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
 its empty folder, record and claim go under the same proofs, or stay with the reason,
 while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
+A removal's staging notices name the staging folder of the clone being removed,
+count the repository's other staging entries on one line that names `git monochromatic-git-policy-cli doctor`,
+and stand before the removal's report or refusal, so a refusal's reason is last.
 If cancellation has already restored the clone and you want to keep it,
 leave the files in place and check `git monochromatic-git-policy-cli doctor`.
 
