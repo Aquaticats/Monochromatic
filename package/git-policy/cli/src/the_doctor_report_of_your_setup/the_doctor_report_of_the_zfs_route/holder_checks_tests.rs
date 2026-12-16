@@ -32,6 +32,9 @@ fn hold(
         representative_pid: pid,
         source: String::from(CLONE),
         mount_point: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one"),
+        process_words: String::from(
+            "process 4242 (catatonit), which has run since 2026-12-15T17:20:14.000Z",
+        ),
     };
 }
 
@@ -68,6 +71,8 @@ fn a_holder_is_a_finding_naming_namespace_task_and_path() {
     assert_eq!(field, "holder");
     assert!(detail.contains("mnt:[4026532001]"), "{detail}");
     assert!(detail.contains("4242"), "{detail}");
+    assert!(detail.contains("catatonit"), "{detail}");
+    assert!(detail.contains("has run since"), "{detail}");
     assert!(detail.contains("worktrees/one"), "{detail}");
 }
 
@@ -111,6 +116,32 @@ fn an_incomplete_scan_with_no_holder_is_unknown() {
     };
     assert!(reason.contains("task 90"), "{reason}");
     assert!(reason.contains("1 report entry"), "{reason}");
+    assert!(!reason.contains("no holder"), "{reason}");
+}
+
+/// What:
+///  An absent root scan file leaves the answer unknown and says it is absent.
+/// Why:
+///  A missing file is a missing answer,
+///  never a report that no holder exists.
+#[test]
+fn a_missing_root_scan_file_is_said_as_absent_and_never_as_no_holder() {
+    let facts: HolderFacts = HolderFacts {
+        clone: String::from(CLONE),
+        holders: Vec::new(),
+        incomplete: vec![String::from(
+            "the root holder scan file at `/run/git-worktree-clone-mount-results/7.holder-scan` is absent",
+        )],
+    };
+    let super::CheckOutcome::Unknown {
+        reason,
+    } = check_holders(&facts)
+    else {
+        panic!("an absent root scan file is unknown: {facts:?}");
+    };
+    assert!(reason.contains("is absent"), "{reason}");
+    assert!(reason.contains("unproved"), "{reason}");
+    assert!(!reason.contains("no holder"), "{reason}");
 }
 
 /// A holder beside an incomplete read stays a finding,

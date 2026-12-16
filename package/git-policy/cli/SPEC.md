@@ -7970,11 +7970,26 @@ A removal whose requester sits inside what the act would end stops twice in this
 At `holder-held` the wrapper checks the protected scan file for the clone GUID,
 the nonce of this unmount and the expected dataset name.
 The refusal prints the scan time,
-the number of incomplete namespace reads and each other namespace's task and mount points.
-If the file fails validation or names no other namespace,
-the message omits the list.
-Task numbers are only for diagnosis.
+the number of incomplete namespace reads and each other namespace's mount points,
+with the program,
+its process number and when it started running for the task path the scan read it through,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holder_words_a_report_prints.rs`).
+An absent,
+unreadable or older scan file is said as absent,
+unreadable or older,
+never as a scan that found no holder.
+A valid scan that names no other namespace says so.
+A task number is only for diagnosis.
 A task can exit after the scan and another can acquire its number.
+The one place a sentence for a known holder program is written is
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_sentence_for_a_known_holder.rs`,
+which this build leaves empty for another run's sentence about Podman's idle process.
+`doctor` reads the same root scan file for the clone's last request
+(the standing plan's unmount nonce or the clone's unmount intent),
+names its holders the same way,
+and reports an absent,
+unreadable or older file as unknown with that state said plainly
+(`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/clone_facts_gathering_holders.rs`).
 Before each snapshot request and the head destroy,
 the client also requires a service report matching this plan's unmount nonce,
 dataset GUID and name.

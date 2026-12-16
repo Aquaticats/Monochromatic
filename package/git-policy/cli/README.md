@@ -3243,9 +3243,15 @@ There is no need to move a working clone just to inspect what is underneath.
 
 If `git worktree remove` stops at `holder-held`,
 read the scan time and the mounts in other namespaces in the refusal.
-Each task number identifies the process or thread whose mount table the root service read.
-It can be reused and several tasks can share a namespace.
+Each holder names the program,
+its process number,
+and when it started running for the task path the root service read its mount table through.
+A task number can be reused and several tasks can share a namespace.
 Check what still holds the copy before stopping a job.
+An absent,
+unreadable or older root scan file is said as absent,
+unreadable or older,
+never as no holder.
 If the wrapper cannot verify the scan for this unmount,
 it says so and leaves the task list out.
 Once the copies are gone,
@@ -3254,8 +3260,15 @@ A retry checks whether a rollback has already put the clone back at the worktree
 An empty staging folder alone cannot prove that the unmount finished.
 
 In the holder report,
-`doctor` lists each confirmed mount with its namespace and a representative process.
+`doctor` reads root's scan file for the clone's last unmount request
+and lists each confirmed mount with its namespace and the program,
+process number and start time of the process the scan read it through.
+An absent,
+unreadable or older file leaves the answer unknown and says that state plainly.
 It counts incomplete reads separately.
+One place in `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_sentence_for_a_known_holder.rs`
+is left for another run's sentence about a holder that is Podman's idle process;
+this build writes none there.
 For consecutive unreadable namespace links it shows `/proc/PID/task/TID` once,
 followed by each process and thread as `PID/TID`.
 A single number means the IDs match.

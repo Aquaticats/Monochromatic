@@ -281,6 +281,13 @@ const THE_SENTENCES: &[ASentence] = &[
         names: 1,
         why: "the holder of the command's own namespace that stands in the clone and that this command may not end",
     },
+    ASentence {
+        file: "removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holder_words_a_report_prints.rs",
+        function: "the_process_words_for_a_process_number",
+        wrapping: "Parentheses",
+        names: 1,
+        why: "the holder line of a removal's report and of doctor, which names the program a task's process runs",
+    },
 ];
 
 /// What:

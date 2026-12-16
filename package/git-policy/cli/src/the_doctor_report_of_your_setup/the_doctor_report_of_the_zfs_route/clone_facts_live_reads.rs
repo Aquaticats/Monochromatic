@@ -31,8 +31,10 @@
 //!  and whether this build offers a forced removal whose waits are measured,
 //!  which no build does yet,
 //!  so the answer stays `false` until the round that measures them changes it beside its constants.
-//!  The holder scan is made once per clone and names the namespaces and tasks a person can look at,
-//!  as the decision record requires.
+//!  The holder scan is read once per clone from root's scan file beside the receipt,
+//!  which names the namespaces and tasks a person can look at,
+//!  and an absent,
+//!  unreadable or older file is said as that and never as no holder.
 //!  The pool's own reader answers one dataset's identity with a sentence and no error number,
 //!  so a clone or a snapshot the pool no longer holds reads here as unreadable rather than as absent,
 //!  and a report says "nobody proved it" where a closer reader could say "it is gone".
@@ -108,10 +110,14 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 /// The holders one all-namespace scan found,
 /// as the folder that owns that read reports them.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_report::{
-    TheHoldersOfOneClone,
-    the_holders_of_one_clone,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_report::TheHoldersOfOneClone;
+/// The reader of root's scan file beside the receipt.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+/// The holders the root scan file answers with.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_gathering_holders::the_holders_the_root_scan_file_answers;
+/// The request nonce a standing removal carries,
+/// when one stands.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 /// Read the same configured timeouts as the operation the diagnostic describes.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::{
     TimeoutWindow,
@@ -369,8 +375,22 @@ impl CloneFactsReads for LiveCloneFactsReads {
         &self,
         clone: &str,
         clone_guid: DatasetGuid,
+        last_request: Option<&RequestNonce>,
     ) -> Result<TheHoldersOfOneClone, String> {
-        return the_holders_of_one_clone(clone, clone_guid);
+        // What: the holders root's scan file filed for this clone, read through the proved file reader.
+        // Why:  the report names what root found across every namespace and says plainly when its file is absent,
+        //  unreadable or older.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return theHoldersTheRootScanFileAnswers(ScanFile.live(), clone, cloneGuid, lastRequest);
+        // ```
+        return the_holders_the_root_scan_file_answers(
+            &ScanFile::live(),
+            clone,
+            clone_guid,
+            last_request,
+        );
     }
 
     fn in_the_callers_session(

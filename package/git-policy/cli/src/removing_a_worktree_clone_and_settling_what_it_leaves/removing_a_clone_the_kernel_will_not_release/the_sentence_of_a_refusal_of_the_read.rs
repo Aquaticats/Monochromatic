@@ -45,6 +45,10 @@ use super::the_refusal_sentences::{
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::{
+    PROC_ROOT,
+    the_process_words_for_a_scan_task,
+};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
@@ -275,9 +279,19 @@ fn describe_remaining_mounts(
     let mut held: String = String::new();
     for holder in &scan.holders {
         for mount in &holder.mounts {
+            // What: the program, process number and start time of the task the scan read this namespace through.
+            // Why:  a namespace and a task path alone leave a person without the program to close or wait for,
+            //  and the process's start time tells a reused number apart.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const processWords = theProcessWordsForAScanTask(holder.task, '/proc');
+            // ```
+            let process_words: String =
+                the_process_words_for_a_scan_task(holder.task.as_path(), Path::new(PROC_ROOT));
             held.push_str(
                 format!(
-                    "mount namespace {namespace} keeps a copy at `{point}` (mount {mount_id}), and the task `{task}` is the live task the scan read it through.\n",
+                    "mount namespace {namespace} keeps a copy at `{point}` (mount {mount_id}), and the task `{task}` is the live task the scan read it through: {process_words}.\n",
                     namespace = holder.namespace,
                     point = mount.mount_point.display(),
                     mount_id = mount.mount_id,

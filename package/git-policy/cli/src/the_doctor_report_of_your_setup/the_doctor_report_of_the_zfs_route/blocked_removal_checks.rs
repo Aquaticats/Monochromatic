@@ -124,8 +124,17 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
         };
     }
     if facts.holders.holders.is_empty() && !facts.holders.incomplete.is_empty() {
+        // What: an unknown line that names why the scan did not answer,
+        //       without claiming the scan found no holder.
+        // Why:  the root scan file being absent, unreadable or older is said as that,
+        //  and the blocked state stays unproved.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return unknown(`A destruction plan stands for ${clone}, and whether anything holds it is unproved: ${incompleteReport()}. Whether this removal is blocked is unproved.`);
+        // ```
         return unknown(format!(
-            "A destruction plan stands for `{clone}` and the scan found no holder of it. {}. Whether this removal is blocked is unproved.",
+            "A destruction plan stands for `{clone}`, and whether anything holds it is unproved: {}. Whether this removal is blocked is unproved.",
             facts.holders.incomplete_read_report()
         ));
     }
@@ -177,11 +186,18 @@ pub fn check_blocked_removal(facts: &BlockedRemovalFacts) -> CheckOutcome {
         .holders
         .iter()
         .map(|holder| {
+            // What: one blocking holder named by its namespace, path and the process behind its task.
+            // Why:  a person reading a blocked removal needs the program, its process number and when it started.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return `${holder.namespace} mounts it at ${holder.mountPoint}: ${holder.processWords}`;
+            // ```
             return format!(
-                "{} (task {}) mounts it at {}",
+                "{} mounts it at {}: {}",
                 holder.namespace,
-                holder.representative_pid,
-                holder.mount_point.display()
+                holder.mount_point.display(),
+                holder.process_words
             );
         })
         .collect();

@@ -534,12 +534,17 @@ fn holders_of(clone: &str) -> HolderFacts {
             .and_then(|name| return name.to_str())
             .and_then(|text| return text.parse().ok())
             .unwrap_or(0);
+        let process_words: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::the_process_words_for_a_process_number(
+            pid,
+            Path::new(crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::PROC_ROOT),
+        );
         for mount in &holder.mounts {
             holders.push(NamespaceHold {
                 namespace: String::from(holder.namespace()),
                 representative_pid: pid,
                 source: String::from(clone),
                 mount_point: mount.mount_point.clone(),
+                process_words: process_words.clone(),
             });
         }
     }
@@ -548,6 +553,10 @@ fn holders_of(clone: &str) -> HolderFacts {
     // keeps that table apart because a local unmount is the first thing it asks.
     if !scan.own_mounts.is_empty() {
         let own_pid: u32 = std::process::id();
+        let own_process_words: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::the_process_words_for_a_process_number(
+            own_pid,
+            Path::new(crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::PROC_ROOT),
+        );
         for mount in &scan.own_mounts {
             holders.push(NamespaceHold {
                 namespace: own_namespace
@@ -556,6 +565,7 @@ fn holders_of(clone: &str) -> HolderFacts {
                 representative_pid: own_pid,
                 source: String::from(clone),
                 mount_point: mount.mount_point.clone(),
+                process_words: own_process_words.clone(),
             });
         }
     }
