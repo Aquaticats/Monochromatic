@@ -41,7 +41,7 @@ The mending options at "The two ways to mend it,
 ranked" are the proposal the owner answered,
 and the section stays as it was written.
 
-Everything about behaviour below is read from source at the commit above,
+Everything about behaviour in section `Status` is read from source at the commit above,
 which the brief for this round required and which no build of the wrapper crate was made for.
 Nothing here was run against a pool:
 this host's pool is not a run's to change,
@@ -56,7 +56,7 @@ The evidence beside this record is
 `the-sentences-a-person-reads.txt` with the script that writes it
 (`write-the-sentences-a-person-reads.py`),
 and `check-the-quotations.py`,
-which every quoted passage below was checked against.
+which every quoted passage in section `Status` was checked against.
 
 ## What this record got wrong, and the source of each correction
 
@@ -112,7 +112,7 @@ and the sentence each corrects in the body above.
 - **The first-ranked way contradicts the text of an answered question,
   and the record did not say so.**
   Way one,
-  which the ranking above puts first,
+  which the ranking in section `What this record got wrong, and the source of each correction` puts first,
   needs "the act ... to run before the plan exists",
   and the answer of 2026-11-28 puts the fork and the act the child makes after the plan.
   The record's own section says the answer "places the act after the unmount,
@@ -229,7 +229,7 @@ and the sentence each corrects in the body above.
   `removal_command_path.rs`'s line 159 is `worktree_removal_of_a_bound_clone.rs`'s;
   that line is the definition.
 
-What the second pass reported and this reading rejected is in the next section.
+What the second pass reported and this reading rejected is in section `What the second pass found, and which of it holds`.
 
 ## What the second pass found, and which of it holds
 
@@ -288,7 +288,7 @@ and named so a reader does not take it from here:
   which no round has read,
   and which the issue's second half needs;
 - the question text the owner saw on 2026-11-28,
-  which the coordinating session read from its own log and recorded in the decision above.
+  which the coordinating session read from its own log and recorded in the decision in section `What the second pass found, and which of it holds`.
 
 ## The order as it is built now
 
@@ -455,7 +455,7 @@ The answer:
 ```
 
 The record accepted the design as its own text stood on 2026-11-23,
-including the order quoted above:
+including the order quoted in section `What the acceptance record accepted`:
 "refuses before ending anything when it cannot enter or read a holder" is the guarantee the step list keeps,
 and the preflight is where it is kept.
 
@@ -779,7 +779,7 @@ which the release's command path always wires
 (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs:219`).
 A recorded run of the built wrapper in a guest,
 with a `sleep` whose working directory is the slot and two forces given,
-exited 1 and printed the three lines below.
+exited 1 and printed the three lines in section `What a person meets today because of the departure`.
 The run's own record is `package/git-policy/cli/e2e/README.md`,
 its section `The typed command against a held clone, three shapes`,
 arm `7a`.
@@ -794,7 +794,7 @@ arm `7a`.
 Nothing was destroyed there either,
 the clone stands at its slot,
 and the removal's staging folder and claim are settled or kept and reported.
-The coordinating session quoted the sentence below to the project on 2026-11-30,
+The coordinating session quoted the sentence in section `What a person meets today because of the departure` to the project on 2026-11-30,
 in that day's second question,
 as what the build does for a shell standing in the clone.
 It is not what that holder meets,
@@ -962,7 +962,7 @@ Unmount first,
 the unmount refuses,
 nothing is unmounted after the handler's rollback,
 no plan is written,
-and the person reads the sentence above,
+and the person reads the sentence in section `Way two: amend the design to the build's order, and say what it gives up`,
 which tells them to leave the folder.
 Read first,
 with today's read and no set-aside,

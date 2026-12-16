@@ -200,7 +200,7 @@ and the two tests pass inside a run armed the new way in 0.35 s.
 
 ## Verification
 
-- The readings above are `rg` against the 24 logs the incident left,
+- The readings in section `Verification` are `rg` against the 24 logs the incident left,
   and the one log this round's own run folder holds of a probe it started by hand.
   The commands and their answers are in the scratch file named in "Symptom".
 - `package/pi-shared/subagent-driver/src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts`

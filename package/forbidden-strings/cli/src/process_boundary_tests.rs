@@ -19,6 +19,13 @@ use std::process::{
     Output,
 };
 
+/// Env var selecting this exact child probe and carrying its fixture mode.
+const FORBIDDEN_STRINGS_BOUNDARY_TEST: &str = "FORBIDDEN_STRINGS_BOUNDARY_TEST";
+/// Exact libtest result line of one passing test.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+/// Marker the child prints only after it ran its fixture branch.
+const BOUNDARY_PROBE_RAN: &str = "BOUNDARY PROBE RAN";
+
 /// Deliberate fault exists only in the test binary,
 ///  never behind a production environment trigger.
 fn synthetic_panic() -> anyhow::Result<i32> {
@@ -39,7 +46,7 @@ fn ordinary_success() -> anyhow::Result<i32> {
 ///  no hook is changed in the ordinary parent test process.
 #[test]
 fn isolated_boundary_probe() {
-    let Ok(mode) = std::env::var("FORBIDDEN_STRINGS_BOUNDARY_TEST") else {
+    let Ok(mode) = std::env::var(FORBIDDEN_STRINGS_BOUNDARY_TEST) else {
         return;
     };
     if mode == "protected" {
@@ -54,6 +61,7 @@ fn isolated_boundary_probe() {
     } else {
         panic!("unknown fixture mode");
     }
+    eprintln!("{BOUNDARY_PROBE_RAN}");
 }
 
 /// Invoke the exact child test with its own process-wide hook state.
@@ -64,7 +72,7 @@ fn probe(mode: &str) -> Output {
             "process_boundary::tests::isolated_boundary_probe",
             "--nocapture",
         ])
-        .env("FORBIDDEN_STRINGS_BOUNDARY_TEST", mode)
+        .env(FORBIDDEN_STRINGS_BOUNDARY_TEST, mode)
         .output()
         .expect("isolated boundary probe");
 }
@@ -75,18 +83,23 @@ fn probe(mode: &str) -> Output {
 fn process_owner_redacts_payloads_without_turning_panics_into_success() {
     let default: Output = probe("default");
     assert!(default.status.success());
-    assert!(String::from_utf8_lossy(&default.stdout).contains("1 passed"));
-    assert!(String::from_utf8_lossy(&default.stderr).contains("SYNTHETIC_PRIVATE_PAYLOAD_7f1c"));
+    assert!(String::from_utf8_lossy(&default.stdout).contains(ONE_TEST_PASSED));
+    let default_stderr = String::from_utf8_lossy(&default.stderr);
+    assert!(default_stderr.contains(BOUNDARY_PROBE_RAN), "{default_stderr}");
+    assert!(default_stderr.contains("SYNTHETIC_PRIVATE_PAYLOAD_7f1c"));
     let protected: Output = probe("protected");
     assert!(protected.status.success());
-    assert!(String::from_utf8_lossy(&protected.stdout).contains("1 passed"));
+    assert!(String::from_utf8_lossy(&protected.stdout).contains(ONE_TEST_PASSED));
     let stderr: String = String::from_utf8_lossy(&protected.stderr).into_owned();
+    assert!(stderr.contains(BOUNDARY_PROBE_RAN), "{stderr}");
     assert!(!stderr.contains("SYNTHETIC_PRIVATE_PAYLOAD_7f1c"));
     assert!(stderr.contains("scanner operation panicked; no complete scan result is available."));
     let ordinary: Output = probe("ordinary");
     assert!(ordinary.status.success());
+    let ordinary_stderr = String::from_utf8_lossy(&ordinary.stderr);
+    assert!(ordinary_stderr.contains(BOUNDARY_PROBE_RAN), "{ordinary_stderr}");
     assert!(
-        String::from_utf8_lossy(&ordinary.stderr)
+        ordinary_stderr
             .contains("forbidden-strings: ordinary fixture failure")
     );
 }

@@ -556,3 +556,74 @@ fn a_recorded_failure_whose_file_was_deleted_is_forgotten() {
         "a deleted file is not kept in the set"
     );
 }
+
+/// What:
+/// `poison` panics while holding `mutex`,
+/// leaving the lock poisoned for the refresh path under test.
+/// Why:
+/// the controller's reported-failure set is the lock that the refresh consults for retries.
+fn poison<T>(mutex: &std::sync::Mutex<T>) {
+    let poisoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _guard = mutex.lock().expect("the fresh test mutex is not poisoned");
+        panic!("poison the test mutex");
+    }));
+    assert!(poisoned.is_err(), "the test poisoned the lock");
+}
+
+/// What:
+/// `measure_updates_for` counts the measure updates that name the given file.
+/// Why:
+/// a broken file emits a length-only measure each time a refresh retries it.
+fn measure_updates_for(
+    updates: &[Update],
+    name: &str,
+) -> usize {
+    return updates
+        .iter()
+        .map(|update| {
+            return match update {
+                Update::Measures(list) => list
+                    .iter()
+                    .filter(|(path, _measure)| return path.ends_with(name))
+                    .count(),
+                _ => 0,
+            };
+        })
+        .sum();
+}
+
+#[test]
+fn a_reported_broken_file_is_retried_after_the_reported_lock_was_poisoned() {
+    let mut rig = Rig::new(
+        "flow-poison-retry",
+        &[("good.flac", "tone.flac"), ("bad.flac", "garbage")],
+    );
+    rig.open();
+    assert!(
+        rig.wait_for(|updates| return updates
+            .iter()
+            .any(|update| return matches!(update, Update::Unplayable(_)))),
+        "the broken file is reported"
+    );
+    rig.settle();
+    let before = {
+        let updates = rig.updates.lock().expect("the sink is not poisoned");
+        measure_updates_for(&updates, "bad.flac")
+    };
+    poison(&rig.controller.reported_unplayable);
+    rig.put("good.flac", "tone.mp3");
+    rig.controller.handle_command(named(rig.root.join("good.flac"), false));
+    assert!(
+        rig.wait_for_peaks("good.flac", 2),
+        "the changed file is measured"
+    );
+    rig.settle();
+    let after = {
+        let updates = rig.updates.lock().expect("the sink is not poisoned");
+        measure_updates_for(&updates, "bad.flac")
+    };
+    assert!(
+        after > before,
+        "the broken file was retried too; before {before}, after {after}"
+    );
+}

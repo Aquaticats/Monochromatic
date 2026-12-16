@@ -31,6 +31,12 @@ const requiredStub: unknown = requireFromHere('./index.cjs',);
 const PRIMITIVE_TEXT = '[stub-silent]';
 
 /**
+ Text the README uses to state that an assignment to the stub is discarded, asserted beside the runtime behavior so
+ the documented contract and the `set` trap cannot drift apart silently.
+ */
+const WRITE_DISCARD_PHRASE = 'returns `true` and stores nothing';
+
+/**
  What every case that expects a stub-shaped value compares against, so a failure names the identity instead of asking
  chai to stringify the stub, which throws the same `TypeError` the coercion case covers.
  */
@@ -225,5 +231,28 @@ await describe({
       ],
     },),
     //endregion Get checks
+
+    //region Set checks
+
+    describe({
+      name: 'set checks',
+      children: [
+        it({
+          name: 'discards an assignment and documents that a later read still answers with the stub',
+          fn: async () => {
+            const readme = await readFile(new URL('README.md', import.meta.url,), 'utf8',);
+            const key = 'options';
+            const assigned = { retries: 3, };
+
+            expect(Reflect.set(stub, key, assigned,),).toBe(true,);
+            const read: unknown = stub[key];
+            expect(describeStubValue(read,),).toBe(STUB_IDENTITY,);
+            expect(read,).not.toBe(assigned,);
+            expect(readme,).toContain(WRITE_DISCARD_PHRASE,);
+          },
+        },),
+      ],
+    },),
+    //endregion Set checks
   ],
 },);

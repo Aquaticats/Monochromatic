@@ -221,3 +221,44 @@ export function formatCadence(cadence: Cadence): readonly string[] {
     `pattern (X changed, . identical): ${  marked}`,
   ];
 }
+
+/**
+ The facts of one cadence run that the report lines carry beside the frame counts.
+ */
+export interface CadenceReportRun {
+  readonly scenario: string;
+  readonly profile: string;
+  readonly size: string;
+  readonly sourceFile: string;
+  readonly command: string;
+  readonly commandReply: string;
+  readonly inputMs: number;
+  readonly record: string;
+  readonly recordStop: string;
+  readonly artifact: string;
+  readonly failureLog: string;
+}
+
+/**
+ Every line one cadence check prints, after refusing an empty recording.
+ 
+ The empty-recording guard runs before any line is produced, so a run whose recording holds no frame never
+ prints a complete-looking report or a parsable CADENCE record before it fails.
+ 
+ @param options - the frame hashes, the analyzed cadence, and the run's facts
+ 
+ @returns the report lines in printing order: header, cadence lines, artifact path, and the CADENCE JSON record
+ 
+ @throws {Error} when the recording holds no frame; the message names the log to read
+ */
+export function formatCadenceReport({ hashes, cadence, run }: { readonly hashes: readonly string[]; readonly cadence: Cadence; readonly run: CadenceReportRun }): readonly string[] {
+  if (hashes.length === 0) throw new Error('The recording holds no frame; read ' + run.failureLog);
+  return [
+    'scenario ' + run.scenario + ', ' + run.profile + ' build, window ' + run.size + ', file ' + run.sourceFile,
+    'command: ' + run.command + ' -> ' + run.commandReply + ' (' + String(run.inputMs) + ' ms)',
+    'record: ' + run.record + '; stop: ' + run.recordStop,
+    ...formatCadence(cadence),
+    'artifact: ' + run.artifact,
+    'CADENCE ' + JSON.stringify({ scenario: run.scenario, profile: run.profile, ...cadence, pattern: undefined, command: run.command, inputMs: run.inputMs, recordStop: run.recordStop }),
+  ];
+}

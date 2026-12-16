@@ -265,8 +265,23 @@ exit 0
   *'rev-parse --show-toplevel'*)
     printf '%s\\n' "$FAKE_CHECKOUT"
     ;;
+  *'rev-parse --path-format=absolute --absolute-git-dir'*)
+    printf '%s\\n' "$FAKE_CHECKOUT/.git"
+    ;;
+  *'rev-parse --path-format=absolute --git-common-dir'*)
+    printf '%s\\n' "$FAKE_CHECKOUT/.git"
+    ;;
   *'rev-parse --verify'*)
     exit 0
+    ;;
+  *'worktree add'*)
+    for word in "$@"; do
+      case "$word" in
+        "$FAKE_CHECKOUT"/*)
+          mkdir --parents "$word"
+          ;;
+      esac
+    done
     ;;
   *'status --porcelain'*)
     exit 0

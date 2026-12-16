@@ -16,6 +16,7 @@
  */
 export const JOB_NAMES: Readonly<Record<string, string>> = {
   'quick': 'quick checks',
+  'oxlint-packages': 'Oxlint package lint',
   'heavy-linux': 'heavy Linux checks',
   'semantic-bridge-linux': 'readonly semantic bridge host evidence (linux)',
   'semantic-bridge-macos': 'readonly semantic bridge host evidence (macos)',

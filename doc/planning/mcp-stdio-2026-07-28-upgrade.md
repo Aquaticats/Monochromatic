@@ -1,5 +1,11 @@
 # Fix `mvm` MCP and move `@monochromatic-dev/mcp-stdio` to protocol revision 2026-07-28
 
+Note of 2026-12-16T15:05:00-05:00:
+the GitHub repository moved from `Aquaticat/Monochromatic` to `Aquaticats/Monochromatic` on 2026-10-15;
+links below that keep `Aquaticat/Monochromatic` name the owner of their time,
+and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
+
+
 Status:
 done.
 Opened 2026-08-16 after `/mcp` reported `Failed to reconnect to mvm: CONNECTION_CLOSED`.

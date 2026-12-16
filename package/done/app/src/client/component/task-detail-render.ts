@@ -224,24 +224,6 @@ export function buildTaskDetailTree(
     },),
     titleInput,
     descInput,
-    h({
-      tag: 'div',
-      class: 'actions',
-      children: [
-        h({
-          tag: 'button',
-          class: 'btn-outline',
-          attrs: { 'data-action': 'attach', },
-          text: 'Attach file',
-        },),
-        h({
-          tag: 'button',
-          class: 'btn-outline',
-          attrs: { 'data-action': 'photo', },
-          text: 'Take photo',
-        },),
-      ],
-    },),
     pillsContainer,
     btnRow,
   ];

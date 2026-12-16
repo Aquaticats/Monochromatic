@@ -419,6 +419,26 @@ await describe({
             teardown(fixtures,);
           },
         },),
+        it({
+          name: 'treats a missing literal source path as contributing no timestamps',
+          fn: async () => {
+            const fixtures = setup();
+            const { cliPath, testDir, outDir, markerPath, } = fixtures;
+            const missingPath = join(testDir, 'missing.ts',);
+
+            touch({ path: join(outDir, 'a.js',), },);
+
+            await execAsync(
+              `node ${cliPath} -s "${missingPath}" -o "${outDir}/**" -- ${
+                writeMarkerCmd(markerPath,)
+              }`,
+            );
+
+            expect(existsSync(markerPath,),).toBe(false,);
+
+            teardown(fixtures,);
+          },
+        },),
       ],
     },),
     describe({
@@ -901,6 +921,26 @@ await describe({
             );
 
             expect(existsSync(markerPath,),).toBe(true,);
+
+            teardown(fixtures,);
+          },
+        },),
+        it({
+          name: 'rejects a sh: strategy that exits zero with empty stdout',
+          fn: async () => {
+            const fixtures = setup();
+            const { cliPath, outDir, markerPath, } = fixtures;
+
+            touch({ path: join(outDir, 'a.js',), },);
+
+            const stderr = await stderrOfFailure(
+              `node ${cliPath} --source-time-strategy "sh:true" -s "sh:echo 2208988800" -o "${outDir}/**" -- ${
+                writeMarkerCmd(markerPath,)
+              }`,
+            );
+
+            expect(stderr,).toContain('returned unparseable output',);
+            expect(existsSync(markerPath,),).toBe(false,);
 
             teardown(fixtures,);
           },

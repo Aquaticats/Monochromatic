@@ -388,6 +388,15 @@ or authors.
 
 ### Security
 
+BKU:
+Protections (guards,
+sandboxes,
+hooks,
+permissions):
+when keeping harm out would keep something useful out too,
+prefer to allow it;
+narrow the protection later.
+
 SYB:
 Text crossing syntax boundaries obeys destination grammar:
 encode at final interpolation.
@@ -1036,10 +1045,3 @@ doc family (`docs(planning)`),
 root file or tool name (`mise`,
 `AGENTS.md`),
 or `*` for multi-package.
-
-GBN:
-Branch names:
-`<type>/<scope>-<subject>`,
-like `feat/git-policy-cli-btrfs-worktree-add`;
-an integration branch names what it bundles;
-never a bare counter or review-round suffix.

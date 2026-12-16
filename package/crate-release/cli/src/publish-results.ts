@@ -110,8 +110,24 @@ export function parseCratesIoCreatedAt(body: string): Lookup<string> {
   const answer = parseJson(body);
   if (!answer.found)
     return answer;
-  if ((!isRecord(answer.value)) || (!isRecord(answer.value
-    .version)))
+  if (!isRecord(answer.value))
+    return missingValue('The answer is not an object.');
+  /**
+   Error entries the crates.io API prints for a missing version, whose details name what it answered.
+   */
+  const errors: unknown = answer.value
+    .errors;
+  if (Array.isArray(errors)) {
+    /**
+     Details of the error entries, in answer order.
+     */
+    const details = (errors as readonly unknown[]).flatMap(function detailOf(entry) {
+      return isRecord(entry) && ((typeof entry.detail) === 'string') ? [entry.detail as string] : [];
+    });
+    return missingValue(details.length === 0 ? 'crates.io answered with errors and no version.' : details.join('; '));
+  }
+  if (!isRecord(answer.value
+    .version))
     return missingValue('The answer has no version object.');
   /**
    Creation time.
@@ -122,6 +138,105 @@ export function parseCratesIoCreatedAt(body: string): Lookup<string> {
   return (typeof createdAt) === 'string'
     ? foundValue(createdAt as string)
     : missingValue('The version has no created_at text.');
+}
+
+/**
+ How a crates.io lookup stands: the version's creation time, a confirmed absence, an unavailable check, or a skipped lookup.
+ */
+export type CratesIoCheck =
+  | {
+    readonly state: 'published';
+    readonly createdAt: string;
+  }
+    | {
+      readonly state: 'missing';
+    /**
+     What crates.io answered, or why its answer looked like an absence.
+     */
+      readonly reason: string;
+    }
+    | {
+      readonly state: 'unavailable';
+    /**
+     Why the check could not be trusted, such as curl's error text or an unreadable answer.
+     */
+      readonly reason: string;
+    }
+    | {
+      readonly state: 'skipped';
+      readonly reason: string;
+    };
+
+/**
+ Read how a crates.io lookup stands from the finished curl call, telling an unpublished version from a failed check.
+
+ A non-zero curl status means the check did not happen, whatever stderr said; a successful answer whose body is not the
+ API's expected shapes is also a failed check, while the API's own error answer is a confirmed absence.
+
+ @param status - exit status of the finished `curl` call
+
+ @param stdout - text the call printed on standard output
+
+ @param stderr - text the call printed on standard error
+
+ @returns the published time, a confirmed absence, or why the check could not be trusted
+
+ @example
+ ```ts
+ parseCratesIoCheck({ status: 0, stdout: '{"version":{"created_at":"x"}}', stderr: '' });
+ ```
+ */
+export function parseCratesIoCheck({
+  status,
+  stdout,
+  stderr,
+}: {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}): CratesIoCheck {
+  if (status !== 0) {
+    /**
+     Error text curl printed, which names the network or protocol failure.
+     */
+    const errorText = stderr.trim();
+    return {
+      state: 'unavailable',
+      reason: errorText === '' ? `curl exited with status ${String(status)}` : errorText,
+    };
+  }
+  /**
+   Creation time or the miss reason of a readable crates.io answer.
+   */
+  const createdAt = parseCratesIoCreatedAt(stdout);
+  if (createdAt.found)
+    return {
+      state: 'published',
+      createdAt: createdAt.value,
+    };
+  /**
+   Parsed body, to tell the API's error answer from an answer that could not be read.
+   */
+  const answer = parseJson(stdout);
+  if ((!answer.found) || (!isRecord(answer.value)))
+    return {
+      state: 'unavailable',
+      reason: createdAt.reason,
+    };
+  /**
+   Error entries of the API's answer, which a confirmed absence carries.
+   */
+  const errors: unknown = answer.value
+    .errors;
+  return Array.isArray(errors)
+    ? {
+      state: 'missing',
+      reason: createdAt.reason,
+    }
+    : {
+      state: 'unavailable',
+      reason: createdAt.reason,
+    };
 }
 
 /**
@@ -308,11 +423,7 @@ function problemsOfRun({
 
  @param version - released version
 
- @param createdAt - crates.io creation time, or a miss when crates.io does not have the version
-
- @param skippedCratesIoReason - why crates.io was not asked, for a version that is never published there; when given,
- the report leaves crates.io out of the check and says so, and the result depends on the workflow run and the release
- only
+ @param cratesIo - how the crates.io check stands: published, missing, unavailable or skipped
 
  @param tag - release tag
 
@@ -326,7 +437,7 @@ function problemsOfRun({
 
  @example
  ```ts
- formatPublishResult({ workflow: 'cargo-publish.yml', runId: '42', outcome, version: '1.0.0', createdAt: foundValue('x'), tag: 't', expectedAssets: [], release: foundValue([]) });
+ formatPublishResult({ workflow: 'cargo-publish.yml', runId: '42', outcome, version: '1.0.0', cratesIo: { state: 'published', createdAt: 'x' }, tag: 't', expectedAssets: [], release: foundValue([]), shipsReleaseArchives: true });
  ```
  */
 export function formatPublishResult({
@@ -334,8 +445,7 @@ export function formatPublishResult({
   runId,
   outcome,
   version,
-  createdAt,
-  skippedCratesIoReason,
+  cratesIo,
   tag,
   expectedAssets,
   release,
@@ -345,8 +455,7 @@ export function formatPublishResult({
   readonly runId: string;
   readonly outcome: Lookup<RunOutcome>;
   readonly version: string;
-  readonly createdAt: Lookup<string>;
-  readonly skippedCratesIoReason?: string;
+  readonly cratesIo: CratesIoCheck;
   readonly tag: string;
   readonly expectedAssets: readonly string[];
   readonly release: Lookup<readonly string[]>;
@@ -362,6 +471,24 @@ export function formatPublishResult({
     })
     : [];
   /**
+   Line about crates.io: its creation time, confirmed absence, failed check, or why it was skipped.
+   */
+  const cratesIoLine = cratesIo.state === 'published'
+    ? `crates.io ${version}: ${cratesIo.createdAt}`
+    : cratesIo.state === 'missing'
+      ? `crates.io ${version}: not found`
+      : cratesIo.state === 'unavailable'
+        ? `crates.io ${version}: could not be checked: ${cratesIo.reason}`
+        : `crates.io ${version}: skipped, ${cratesIo.reason}`;
+  /**
+   Reason the crates.io check keeps the publish from being complete, when it does.
+   */
+  const cratesIoProblem = (cratesIo.state === 'published') || (cratesIo.state === 'skipped')
+    ? []
+    : cratesIo.state === 'missing'
+      ? [`${version} is not on crates.io: ${cratesIo.reason}`]
+      : [`could not check crates.io for ${version}: ${cratesIo.reason}`];
+  /**
    Reasons the check failed, in report order.
    */
   const problems = [
@@ -370,7 +497,7 @@ export function formatPublishResult({
       runId,
       outcome
     }),
-    ...((skippedCratesIoReason !== undefined) || createdAt.found ? [] : [`${version} is not on crates.io`]),
+    ...cratesIoProblem,
     ...(missing.length === 0 ? [] : [`missing release assets: ${missing.join(', ')}`]),
   ];
   /**
@@ -390,9 +517,7 @@ export function formatPublishResult({
         })
         : `${workflow} run ${runId}: ${outcome.reason}`,
       ...(outcome.found ? describeRunFailures(outcome.value) : []),
-      skippedCratesIoReason === undefined
-        ? `crates.io ${version}: ${createdAt.found ? createdAt.value : 'not found'}`
-        : `crates.io ${version}: skipped, ${skippedCratesIoReason}`,
+      cratesIoLine,
       shipsReleaseArchives
         ? `release ${tag} assets: ${assetText}`
         : `release ${tag}: none, a library crate has no GitHub release`,

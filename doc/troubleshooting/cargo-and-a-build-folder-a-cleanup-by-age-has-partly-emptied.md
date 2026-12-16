@@ -222,7 +222,7 @@ and each arm states exactly where it was coarser than the rule:
 `find -delete`,
 a path built from a variable,
 and a deletion re-expressed through another program are all refused here (`AGENTS.md` rule `RLW`),
-so a deletion is the list above followed by `rm --recursive --force` over names a reader can check.
+so a deletion is the list in section `The rule this imitates, and what the guard allows` followed by `rm --recursive --force` over names a reader can check.
 
 ### The toy workspace
 
@@ -377,7 +377,7 @@ mod tests {
 }
 ```
 
-Every toy command below is this shape,
+Every toy command in section `The toy workspace` is this shape,
 with the two folders named on the command line:
 
 ```sh
@@ -848,7 +848,7 @@ and the factor is not tighter than that because this host is shared and its pack
   time,
   `Fresh`,
   `Dirty`,
-  `Compiling` and error line above is a real invocation of the pinned toolchain,
+  `Compiling` and error line in section `What this rests on` is a real invocation of the pinned toolchain,
   quoted from that invocation's saved log.
   Paths that were the run's own scratch folder are written as `<build-dir>`,
   `<target-dir>` and `<fixture>`,

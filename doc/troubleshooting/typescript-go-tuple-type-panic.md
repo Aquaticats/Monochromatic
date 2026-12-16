@@ -96,7 +96,7 @@ github.com/microsoft/typescript-go/internal/api.checkerSetup.newTypeResponse(...
 
 Line numbers in the stack come from the installed build,
 TypeScript 7.0.2.
-The excerpts below come from a shallow clone of `microsoft/typescript-go` at commit `f209df30`,
+The excerpts in section `Root cause` come from a shallow clone of `microsoft/typescript-go` at commit `f209df30`,
 so the same code sits at different line numbers.
 
 The serializer decides a type is a tuple from that type's own object flags,
@@ -579,37 +579,37 @@ is about not adopting project references and does not apply.
 The six constraints are still walked so a future session can act if that instruction changes,
 and no fileable draft is kept.
 
-1.  **Is it really upstream's fault?
-    ** Yes.
+1.  **Is it really upstream's fault?**
+    Yes.
      The panic is raised inside `internal/api`,
      in upstream's own serialization of a type response,
      from an unchecked assertion in `internal/checker`.
      No consumer input can be malformed enough to make an unchecked cast the correct behavior.
-2.  **Can upstream fix it?
-    ** Yes,
+2.  **Can upstream fix it?**
+    Yes,
      and cheaply.
      The serializer needs to establish tuple data before asserting it,
     the way `isTupleType` establishes it from the target rather than from the type's own flag.
      That is a guard in one branch of `newTypeResponse`,
      plus whatever exported helper the `api` package needs,
      since `Type.data` is unexported.
-3.  **Are they supporting this use case?
-    ** Yes.
+3.  **Are they supporting this use case?**
+    Yes.
      The whole `internal/api` package exists to serve external consumers such as tsgolint,
      and `newTypeResponse` is on that path.
-4.  **Would the repo welcome our contribution?
-    ** Not checked.
+4.  **Would the repo welcome our contribution?**
+    Not checked.
      `CONTRIBUTING.md`,
      issue templates and AI-assistance policy in `microsoft/typescript-go` were not read,
      because the filing decision was already settled by the standing instruction.
-5.  **Will they likely fix it?
-    ** Not checked.
+5.  **Will they likely fix it?**
+    Not checked.
      The upstream tracker was not searched for a duplicate,
      for the same reason.
      Any future session acting on this must run that search first,
      since a duplicate report is itself an incident.
-6.  **Have we prototyped a minimal fix?
-    ** No. Not attempted,
+6.  **Have we prototyped a minimal fix?**
+    No. Not attempted,
      because constraints 4 and 5 were deliberately left unevaluated and the prototype exists to make a filing credible.
 
 A future session that is authorized to file must complete constraints 4,

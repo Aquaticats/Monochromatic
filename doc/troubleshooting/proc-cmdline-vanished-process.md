@@ -80,7 +80,7 @@ The helper in `package/monorepo-task/core-exec/src/depends.unit.test.ts`
 documented "an unreadable or vanished entry is a process that ended while being read",
 while its guard matched `ENOENT` alone,
 and the code assumed the read could report a vanished process only that way.
-The field failure above disproves it:
+The field failure in section `Root cause` disproves it:
 the read reports `ESRCH`,
 and the open reports `ENOENT`.
 
@@ -215,7 +215,7 @@ a missing task is `-ESRCH`,
 which is the intended answer for a process that has been released,
 and the `/proc` manual page does not list the errnos for this file at all.
 The consumer-side fix is to classify the pair,
-which is what the workaround above does.
+which is what the workaround in section `Upstream filing` does.
 
 [kernel-cmdline-read]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/fs/proc/base.c#L394-L410
 [kernel-cmdline-stat]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/fs/proc/base.c#L379-L392

@@ -15,9 +15,10 @@ use std::cell::{
     RefCell,
 };
 /// What:
-///  imports the borrowed path type.
+///  imports the borrowed and owned path types.
 /// Why:
-///  the root pane and directory reads take paths by reference.
+///  the root pane and directory reads take paths by reference,
+///  while the worker read owns a copy.
 use std::path::Path;
 /// What:
 ///  imports the reference-counted pointer.
@@ -44,7 +45,10 @@ use gtk4::{
 /// Why:
 ///  this variant reuses the original model verbatim;
 ///  only the layout engine differs.
-use file_manager::model::PaneStripState;
+use file_manager::model::{
+    Pane,
+    PaneStripState,
+};
 /// What:
 ///  imports entry,
 ///  id,
@@ -71,14 +75,15 @@ use crate::layout::{
     StickyLayout,
 };
 /// What:
-///  imports listing and preview pane builders.
+///  imports the loading directory pane builder.
 /// Why:
-///  a directory pane is a listing pane;
-///  a preview pane renders a typed icon.
-use crate::pane::{
-    build_listing_pane,
-    build_preview_pane,
-};
+///  a directory pane starts its worker read and keeps a focusable placeholder.
+use crate::directory_pane::build_directory_pane;
+/// What:
+///  imports the preview pane builder.
+/// Why:
+///  a preview pane renders a typed icon beside its filename.
+use crate::pane::build_preview_pane;
 /// What:
 ///  imports the observed-state writer and its input bundle.
 /// Why:
@@ -101,10 +106,15 @@ pub(crate) struct StripInner {
     /// The shared pane-strip state machine.
     pub(crate) state: RefCell<PaneStripState>,
     /// Monotonic directory-read generation.
-    generation: Cell<u64>,
-    /// Whether the top-level window has mapped;
-    ///  mirrored as the observed `ready` fact so boundary tests never send keys to a surface that does not exist yet.
+    pub(crate) generation: Cell<u64>,
+    /// Whether the top-level window has mapped.
     mapped: Cell<bool>,
+    /// Pane id of the initial root pane;
+    ///  its directory load gates the observed `ready` fact so boundary tests never send keys
+    ///  to a root listing that has not finished loading yet.
+    pub(crate) root_pane: Cell<Option<PaneId>>,
+    /// Whether the initial root pane's directory read has completed.
+    pub(crate) root_loaded: Cell<bool>,
 }
 
 /// What:
@@ -139,11 +149,14 @@ impl StripController {
             state: RefCell::new(PaneStripState::new()),
             generation: Cell::new(0),
             mapped: Cell::new(false),
+            root_pane: Cell::new(None),
+            root_loaded: Cell::new(false),
         });
         let root_id = inner
             .state
             .borrow_mut()
             .open_root(PaneLocation::Directory(root.to_path_buf()));
+        inner.root_pane.set(Some(root_id));
         reconcile(&inner);
         crate::keys::install_strip_keys(&inner);
         let observer = Rc::downgrade(&inner);
@@ -217,7 +230,7 @@ pub(crate) fn focus_pane(
 /// Why:
 ///  the counter only increases,
 ///  so each read gets a higher generation than the last.
-fn next_generation(inner: &Rc<StripInner>) -> u64 {
+pub(crate) fn next_generation(inner: &Rc<StripInner>) -> u64 {
     let generation = inner.generation.get() + 1;
     inner.generation.set(generation);
     return generation;
@@ -276,7 +289,7 @@ fn active_path_of(state: &PaneStripState) -> String {
 ///  or nothing when the pane is not live.
 /// Why:
 ///  callers release the state borrow before building widgets from the location.
-fn location_of(
+pub(crate) fn location_of(
     state: &PaneStripState,
     id: PaneId,
 ) -> Option<PaneLocation> {
@@ -301,15 +314,16 @@ fn column_of(
 ///  recomputed from the model plus the pure band math,
 ///  never from widget geometry,
 ///  so the reported facts are exactly what the unit-tested formulas say.
-fn write_state(inner: &Rc<StripInner>) {
+pub(crate) fn write_state(inner: &Rc<StripInner>) {
     let state = inner.state.borrow();
+    inner.layout.set_active_pane(state.active());
     let active_path = active_path_of(&state);
     let inputs = ObservedInputs {
         active_path,
         column_count: state.column_count(),
         pane_count: state.len(),
         placements: placements_of(inner),
-        ready: inner.mapped.get(),
+        ready: inner.mapped.get() && inner.root_loaded.get(),
         scroll: inner.layout.vertical_scroll(),
     };
     drop(state);
@@ -337,9 +351,19 @@ impl PaneWidgetBuilder for Rc<StripInner> {
 /// What:
 ///  build the widget for pane `id` from its location.
 /// Why:
-///  a directory becomes a listing pane wired to spawn;
+///  a directory becomes a loading listing pane filled when its worker read returns;
 ///  a preview becomes an icon pane;
 ///  a missing pane degrades to a label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildPaneWidget(inner: StripInner, id: PaneId): Widget {
+///   const location = locationOf(inner.state, id);
+///   if (location.kind === 'directory') return buildDirectoryPane(inner, id, location.path);
+///   if (location.kind === 'preview') return buildPreviewPane(location.path);
+///   return label('(missing pane)');
+/// }
+/// ```
 fn build_pane_widget(
     inner: &Rc<StripInner>,
     id: PaneId,
@@ -361,45 +385,6 @@ fn build_pane_widget(
 }
 
 /// What:
-///  build a directory listing pane for `id` at `path`,
-///  wiring row activation to spawn a child.
-/// Why:
-///  activating a row spawns `path`'s child from this pane via a weak back-reference,
-///  so the closure never keeps the strip alive.
-fn build_directory_pane(
-    inner: &Rc<StripInner>,
-    id: PaneId,
-    path: &Path,
-) -> Widget {
-    let generation = next_generation(inner);
-    match file_manager::fs::read_directory(path, generation) {
-        Ok(snapshot) => {
-            let spawn_weak = Rc::downgrade(inner);
-            let close_weak = Rc::downgrade(inner);
-            return build_listing_pane(
-                &snapshot,
-                move |entry, force_dup| {
-                    if let Some(upgraded) = spawn_weak.upgrade() {
-                        spawn_from(&upgraded, id, entry, force_dup);
-                    }
-                },
-                move || {
-                    if let Some(upgraded) = close_weak.upgrade() {
-                        close_pane(&upgraded, id);
-                    }
-                },
-            )
-            .upcast::<Widget>();
-        }
-        Err(error) => {
-            tracing::error!(%error, path = %path.display(), "failed to read directory for pane");
-            return Label::new(Some(&format!("Cannot read {}: {error}", path.display())))
-                .upcast::<Widget>();
-        }
-    }
-}
-
-/// What:
 ///  spawn a child pane from `source` for the activated `entry`,
 ///  reconcile,
 ///  and reveal it;
@@ -409,7 +394,7 @@ fn build_directory_pane(
 ///  anything else a preview;
 ///      dedup-and-focus lives in the shared model,
 ///  so a revisit focuses the existing pane.
-fn spawn_from(
+pub(crate) fn spawn_from(
     inner: &Rc<StripInner>,
     source: PaneId,
     entry: &FileEntry,
@@ -420,10 +405,18 @@ fn spawn_from(
     } else {
         PaneLocation::Preview(entry.path.clone())
     };
-    let spawned = inner
+    let Some(spawned) = inner
         .state
         .borrow_mut()
-        .spawn_child(source, location, force_duplicate);
+        .spawn_child(source, location, force_duplicate)
+    else {
+        tracing::warn!(
+            source = source.0,
+            entry = %entry.path.display(),
+            "skipping spawn from a closed parent pane"
+        );
+        return;
+    };
     if let Some(column) = column_of(&inner.state.borrow(), spawned) {
         inner.layout.set_focused_column(column);
     }
@@ -439,19 +432,87 @@ fn spawn_from(
 }
 
 /// What:
-///  close pane `id` and reconcile so its widget leaves and the tree re-lays-out.
+///  the pane that should receive focus after `closed` leaves the strip.
+/// Why:
+///  closing the focused pane clears the model's active slot and removes its widget;
+///  focusing the surviving parent (or the nearest remaining pane) keeps the keyboard alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function survivorToFocus(state: PaneStripState, closed: Pane): PaneId | undefined {
+///   if (closed.parent !== undefined && state.pane(closed.parent) !== undefined) return closed.parent;
+///   return state.firstPaneInColumn(closed.column) ?? lowestRemainingPane(state);
+/// }
+/// ```
+fn survivor_to_focus(
+    state: &PaneStripState,
+    closed: &Pane,
+) -> Option<PaneId> {
+    if let Some(parent) = closed.parent
+        && state.pane(parent).is_some()
+    {
+        return Some(parent);
+    }
+    if let Some(first) = state.first_pane_in_column(closed.column) {
+        return Some(first);
+    }
+    let mut best: Option<&Pane> = None;
+    for pane in state.panes() {
+        let replace = match best {
+            Some(current) => {
+                (pane.column, pane.row, pane.id) < (current.column, current.row, current.id)
+            }
+            None => true,
+        };
+        if replace {
+            best = Some(pane);
+        }
+    }
+    let selected = best?;
+    return Some(selected.id);
+}
+
+/// What:
+///  close pane `id`,
+///  refocus a surviving pane when the model lost focus,
+///  and reconcile.
 /// Why:
 ///  explicit close is the only way a pane dies;
-///  reconciliation drops the widget and mirrors the new state.
-fn close_pane(
+///  reconciliation drops the widget and mirrors the new state;
+///  refocusing keeps Up/Down/Enter working after Backspace or a header close.
+pub(crate) fn close_pane(
     inner: &Rc<StripInner>,
     id: PaneId,
 ) {
+    let closing = inner.state.borrow().pane(id).cloned();
     inner.state.borrow_mut().close(id);
+    let focus_target = if inner.state.borrow().active().is_none() {
+        match &closing {
+            Some(pane) => survivor_to_focus(&inner.state.borrow(), pane),
+            None => None,
+        }
+    } else {
+        None
+    };
+    if let Some(target) = focus_target {
+        inner.state.borrow_mut().focus(target);
+        if let Some(column) = column_of(&inner.state.borrow(), target) {
+            inner.layout.set_focused_column(column);
+        }
+    }
     reconcile(inner);
+    if let Some(target) = focus_target {
+        inner.layout.focus_widget(target);
+    }
     tracing::info!(
         closed = id.0,
         panes = inner.state.borrow().len(),
         "closed pane"
     );
 }
+
+
+/// Unit tests for the close-focus survivor choice.
+#[cfg(test)]
+#[path = "strip_tests.rs"]
+mod tests;

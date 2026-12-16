@@ -18,7 +18,7 @@ where it travels with the rest of the line:
 
 The read ran under `aa-exec -p unconfined`,
 because this machine's own `journalctl` profile refuses a journal outside its paths,
-as the subsection on that refusal below records.
+as the subsection on that refusal in section `Symptom` records.
 
 The session's own record of 2026-11-29 says one read with `--output=short-iso`,
 between 17:19 and 19:29 local that day,
@@ -61,7 +61,7 @@ at the v262 tag this machine runs.
 `hostname` and its length come from the entry `_HOSTNAME=` field,
 parsed at [`logs-show.c:557`][logs-show-hostname-field].
 The print sits after the timestamp is written and before the identifier and message,
-which is the position the sample above shows.
+which is the position the sample in section `The field is printed by one function, for every mode in the short family` shows.
 
 That function,
 `output_short`,
@@ -256,7 +256,7 @@ so the option leaves it alone.
 The second line of the first two blocks is the manual's note measured:
 the option takes the field away and leaves the same string inside the message.
 
-Both shell blocks above were taken from this file and run as written at 2026-11-29T23:20:05-05:00,
+Both shell blocks in section `A journal written by hand, which shows the field and the message apart` were taken from this file and run as written at 2026-11-29T23:20:05-05:00,
 in a folder of their own:
 the mode matrix printed the same sixteen lines,
 and the journal block printed `Finishing after writing 2 entries`.
@@ -317,7 +317,7 @@ and ends with `include if exists <local/journalctl>`.
 No `local/journalctl` file exists on this machine,
 so the fixture's folder is outside what the profile allows.
 The same command under `aa-exec -p unconfined` printed both entries and exited 0,
-which is how the fixture's output above was measured.
+which is how the fixture's output in section `journalctl cannot read that fixture on this machine, because of its AppArmor profile` was measured.
 Widening the profile's `local/` file is the coordinating session's work,
 not a round's,
 and this round changed nothing there.
@@ -335,7 +335,7 @@ journalctl --no-pager --output=short-iso --no-hostname --since=-2h --unit=polkit
 ```
 
 Tradeoffs,
-both measured above and both documented in the manual:
+both measured in section `--no-hostname on a short-family read` and both documented in the manual:
 it does nothing outside the short family,
 and it leaves a host name that sits inside an entry's message text.
 A copy of a line read this way keeps the timestamp,

@@ -99,6 +99,9 @@ and the file is only written when the word changed.
 A stored file that is not exactly one word the extractor could produce is ignored,
 and an unwritable directory never blocks rendering.
 Files are tiny and are not pruned.
+When `HOME` is unset or empty,
+no memory is read or written at all:
+the render returns the word taken from the transcript and creates no state directory in the working directory.
 
 ### Noise filter categories
 
@@ -343,6 +346,8 @@ which the logger emits only when `MONOCHROMATIC_VERBOSE=true` is set for the com
 so an ordinary render writes nothing to stderr.
 A degraded render reports the path it could not read and the caught value,
 which distinguishes a missing settings file from an unparsable one and names why an activity word is missing.
+A stdin payload that is empty or is not a JSON object produces no statusline and exits successfully;
+the parse failure is a `debug` record like the other recoverable diagnostics.
 
 The logger uses the console sink alone.
 A render is a fresh process,

@@ -385,6 +385,35 @@ await describe({
           },
         },),
         it({
+          name: 'raises when the survivor walk never visits a pane',
+          fn: async () => {
+            const first: Pane = {
+              column: 0,
+              id: 0,
+              location: directoryLocation({ path: '/a', },),
+              parent: 1,
+              registeredForDedup: true,
+              row: 0,
+            };
+            const second: Pane = {
+              column: 0,
+              id: 1,
+              location: directoryLocation({ path: '/b', },),
+              parent: 0,
+              registeredForDedup: true,
+              row: 0,
+            };
+            const cyclic: Strip = {
+              nextId: 2,
+              panes: [first, second,],
+            };
+            expect(() => closePane({
+              id: 99,
+              strip: cyclic,
+            },),).toThrow();
+          },
+        },),
+        it({
           name: 'clears focus when the focused pane closes',
           fn: async () => {
             const root = openRoot({

@@ -1,10 +1,9 @@
 /**
- The packages that are already red under `lint:oxlint`, with the number of findings each had when the push check was
- recorded.
+ The packages that were already red under `lint:oxlint`, with the number of findings each had when they were recorded.
 
- A package that is red on `main` must not fail a push that did not make it red, so the push check leaves these packages
- out of its failure list and says on every run that it did. A listed package that becomes clean fails the check, with
- the words that remove it from this list, so the list is seen and shrinks.
+ The push check no longer leaves these packages out: every package that is red fails it and is recorded red.
+ The daily update's linter-move report still reads this list to report a package that fails after the linter moved as
+ already red rather than as a new break.
 
  Measured once for each package of the live trees on 2026-12-15,
  one at a time under four CPUs,
@@ -146,11 +145,6 @@ export const KNOWN_RED_OXLINT_PACKAGES: readonly KnownRedOxlintPackage[] = [
     package: 'package/repository-move/cli',
     warnings: 3,
     errors: 1,
-  },
-  {
-    package: 'package/rolldown-plugin/import-attributes',
-    warnings: 0,
-    errors: 2,
   },
   {
     package: 'package/test-harness/core',

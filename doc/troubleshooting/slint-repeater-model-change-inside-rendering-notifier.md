@@ -124,7 +124,7 @@ snapshot and so cannot show the blank.
 That was wrong:
 `Window::take_snapshot` calls the same `draw_contents` and the same renderer
 (`i-slint-renderer-femtovg-1.18.1/lib.rs:420`),
-and the harness shows exactly the three behaviors above.
+and the harness shows exactly the three behaviors in section `Root cause`.
 Those notes had measured only changes of the `set_row_data` kind,
 which the frame does show.
 
@@ -315,7 +315,7 @@ and the finding is a documentation gap,
 not a defect that the audit shows is upstream's;
 constraint 1 holds only as a documentation request and constraint 6 is not met,
 so nothing was prototyped.
-The draft below is kept for a future session that sees upstream signal change,
+The draft in section `Upstream filing decision` is kept for a future session that sees upstream signal change,
 and it is **do not file as-is**:
 
 ~~~md

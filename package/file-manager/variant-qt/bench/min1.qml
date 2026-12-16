@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Window
 
 Window {
+    id: root
     visible: true
     width: 400
     height: 600
@@ -13,7 +14,7 @@ Window {
         model: 100000
         reuseItems: true
         cacheBuffer: 720
-        contentY: parent.p * Math.max(0, contentHeight - height)
+        contentY: root.p * Math.max(0, contentHeight - height)
         delegate: Item {
             required property int index
             width: ListView.view.width

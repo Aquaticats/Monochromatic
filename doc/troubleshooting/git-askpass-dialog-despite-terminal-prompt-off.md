@@ -364,7 +364,7 @@ recorded in `ad1802df3c` (2026-11-07T06:37:42-05:00):
   for every command,
   terminal or not
   (see "What this repository does about it" under "An `ssh://` endpoint asks through `SSH_ASKPASS`"),
-  so the sentence above is the record of 2026-11-07 and no longer what the wrapper does.
+  so the sentence in section `What this repository does about it` is the record of 2026-11-07 and no longer what the wrapper does.
 - Asked how agents should be kept from opening the dialog,
   the owner answered "Neither,
   rule pkg-local.":
@@ -394,7 +394,7 @@ recorded in `ad1802df3c` (2026-11-07T06:37:42-05:00):
   login failure the person is told about ("terminal prompts disabled",
   final,
   no retry).
-  The LFS control uses a stand-in that follows the `creds/creds.go` order quoted above,
+  The LFS control uses a stand-in that follows the `creds/creds.go` order quoted in section `What this repository does about it`,
   because the gate's image has no `git-lfs`;
   the real git-lfs is covered by the probe in "Verification",
   not by the wrapper's tests.
@@ -485,7 +485,7 @@ because the first constraint fails.
 ### Symptom
 
 A service push or LFS upload to an `ssh://` endpoint still asked the desktop's password program,
-while the decision above said the service never asks anyone for a login.
+while the decision in section `Symptom` said the service never asks anyone for a login.
 The audit's reproduction
 (`/home/user/temp/agent/lfs-path-of-main-audit-on-sonnet-2026-11-19/reproductions/F-ssh-askpass-still-opens-for-a-command-without-a-terminal/`)
 (scratch,
@@ -692,14 +692,14 @@ and `read_passphrase` turns that into an empty answer at 179 to 181).
 (`sshconnect2.c` at `V_10_6_P2` lines 1549 to 1558),
 so a key the agent holds still opens the connection and a key whose passphrase no agent holds fails at once.
 
-The paragraphs above are the 2026-11-19 record,
+The paragraphs in section `What this repository does instead` are the 2026-11-19 record,
 and they are what the code does again:
 a sentence stood in for `false` from 2026-11-24 to 2026-11-25 and was removed for the reason recorded in
-"A sentence in `SSH_ASKPASS` killed every proxied connection" below.
+section `A sentence in `SSH_ASKPASS` killed every proxied connection`.
 
 Measured on 2026-11-19 through the wrapper built from the fixed branch,
 at a pseudo-terminal,
-with the throwaway `sshd` of the probe above:
+with the throwaway `sshd` of the probe in section `What this repository does instead`:
 
 ```text
 ### control: `ssh` alone at a terminal, no variables: Enter passphrase for key '…' (waited)
@@ -775,7 +775,7 @@ That is the owner's answer of 2026-11-19T16:58:00-05:00
 the entry beginning "owner answered H1 and M4"):
 "Avoid ever asking for someone to type a username or password.",
 with an SSH key's passphrase counted as a credential ("Passphrases count too (Recommended)").
-It supersedes the earlier answer quoted under "What this repository does about it" above,
+It supersedes the earlier answer quoted under section `What this repository does about it`,
 that foreground commands the user types keep Git's normal prompting for credentials,
 and `package/git-policy/cli/SPEC.md` no longer says "A command the person typed is forwarded with the prompting Git has".
 A probe through a real service on 2026-11-19 recorded `SSH_ASKPASS_REQUIRE=never`,
@@ -970,7 +970,7 @@ its transcript reads `ssh_askpass: exec(false): Permission denied`.
 One whose profile denies the shell OpenSSH runs a proxy with cannot either:
 its transcript reads `/bin/sh: Permission denied`,
 which this machine's container run showed for every `ProxyCommand` arm and both values.
-The control below therefore carries its own precondition:
+The control in section `The machine's own policy can refuse the program or the proxy's shell` therefore carries its own precondition:
 the same clone with `false` named by hand,
 through the real Git,
 which ends 0 and writes its clone on any machine where the arm can show an ending.

@@ -41,7 +41,8 @@
   },
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
-    "@monochromatic-dev/logger-core": "workspace:*"
+    "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/type-guard-core": "workspace:*"
   },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",

@@ -32,9 +32,11 @@ function isSubtreeComplete(entry: unknown,): entry is SubtreeComplete {
  
  A reference counts as a cycle only when it points back at an ancestor of the
  node being walked, so a value whose properties share one subobject stays
- acyclic and keeps that sharing. Uses an explicit traversal stack, so
- arbitrarily deep values cannot overflow the call stack. Returns `false`
- immediately for non-object / `null` inputs.
+ acyclic and keeps that sharing. Map keys and values and Set members are
+ walked as well as own enumerable properties, so a cycle carried inside either
+ container is found. Uses an explicit traversal stack, so arbitrarily deep
+ values cannot overflow the call stack. Returns `false` immediately for
+ non-object / `null` inputs.
  
  Internal helper for {@link serializeValue}; not part of the package public API.
  
@@ -96,6 +98,18 @@ export function hasCycle(value: unknown,): boolean {
 
     path.add(entry,);
     stack.push({ [SUBTREE_COMPLETE]: entry, },);
+    if (entry instanceof Map) {
+      for (const [mapKey, mapValue,] of entry) {
+        stack.push(
+          mapKey,
+          mapValue,
+        );
+      }
+    }
+    else if (entry instanceof Set) {
+      for (const member of entry)
+        stack.push(member,);
+    }
     for (const child of Object.values(entry,))
       stack.push(child,);
   }

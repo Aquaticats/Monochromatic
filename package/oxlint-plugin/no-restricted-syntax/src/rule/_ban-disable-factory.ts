@@ -7,13 +7,9 @@ import type {
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 //region Directive vocabulary
-// The disable-directive prefix and every keyword spelling oxlint reads, longest
-// first so `-next-line` is never cut down to `-line`.
-
-/**
- Text prefix common to every oxlint disable directive.
- */
-const DISABLE_DIRECTIVE_PREFIX = 'oxlint-disable';
+// Every disable-directive spelling oxlint reads, longest first so
+// `-next-line` is never cut down to `-line`. Oxlint also reads
+// `eslint-disable*` unless the config turns that off, so the guards cover both.
 
 /**
  Every disable directive spelling oxlint reads, longest first so the
@@ -22,7 +18,10 @@ const DISABLE_DIRECTIVE_PREFIX = 'oxlint-disable';
 const DISABLE_DIRECTIVE_KEYWORDS = [
   'oxlint-disable-next-line',
   'oxlint-disable-line',
-  DISABLE_DIRECTIVE_PREFIX,
+  'oxlint-disable',
+  'eslint-disable-next-line',
+  'eslint-disable-line',
+  'eslint-disable',
 ] as const;
 
 //endregion Directive vocabulary
@@ -123,8 +122,8 @@ function namesBannedRule(
  carries no directive.
 
  Oxlint reads a directive only when it begins the comment text, so prose that
- mentions `oxlint-disable`, a `*`-prefixed block comment line, and a directive
- naming a longer rule id all disable nothing.
+ mentions `oxlint-disable` or `eslint-disable`, a `*`-prefixed block comment
+ line, and a directive naming a longer rule id all disable nothing.
 
  @param value - comment text without comment delimiters
 

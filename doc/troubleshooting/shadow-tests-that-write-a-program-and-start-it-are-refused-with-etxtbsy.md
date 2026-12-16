@@ -90,7 +90,7 @@ and both are recorded because neither does:
   but only one fork in the last 3 ms of its window,
   which is the only part that can reach the start.
 - Delaying every child's `execve` entry by 200 ms with `strace --inject=execve:delay_enter=200000`:
-  The threaded probe above went from 4 refusals in 20 attempts to 0 in the same run shape,
+  The threaded probe in section `Why the window is where it is` went from 4 refusals in 20 attempts to 0 in the same run shape,
   because the same injection also delays the start that should be refused,
   by which time the holder has finished its own start.
 
@@ -147,7 +147,7 @@ raised where the test starts the program.
 
 Re-run on the tree merged with `origin/main` at `c6de27ba06`,
 so the numbers hold after the crates' own reformat commit:
-every count above repeated,
+every count in section `Verified fix` repeated,
 and each crate's own task was green
 (`mise run //package/mpm-shadow/cli:test`:
 780 tests run,
@@ -185,7 +185,7 @@ none of these fixtures depends on sharing a process with the test.
 ## What this record rests on
 
 - The mechanism:
-  the three probes above,
+  the three probes in section `What this record rests on`,
   each run on this host,
   and their printed lines quoted here.
 - The exposure of each test:

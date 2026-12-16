@@ -415,6 +415,54 @@ await describe({
             },),).toEqual(['about', 'older',],);
           },
         },),
+        it({
+          name: 'breaks equal updated and published dates by code unit, not the host locale',
+          fn: async function breaksTieByCodeUnit(): Promise<void> {
+            /**
+             Shared dates for the two posts whose names differ by case.
+             */
+            const equalDates: ResolvedDates = {
+              published: new Date('2026-01-01T00:00:00.000Z',),
+              publishedOffsetMinutes: 0,
+              updated: new Date('2026-01-02T00:00:00.000Z',),
+              updatedOffsetMinutes: 0,
+            };
+            /**
+             Post whose lowercase name sorts first in a locale collation.
+             */
+            const lower: LoadedPost = {
+              ...LOADED_POST,
+              name: 'a',
+              filePath: 'src/content/en/a.mdx',
+            };
+            /**
+             Post whose uppercase name sorts first by UTF-16 code unit.
+             */
+            const upper: LoadedPost = {
+              ...LOADED_POST,
+              name: 'B',
+              filePath: 'src/content/en/B.mdx',
+            };
+            /**
+             Date map giving both posts identical timestamps.
+             */
+            const dates: ReadonlyMap<string, ResolvedDates> = new Map([
+              [lower.filePath, equalDates,],
+              [upper.filePath, equalDates,],
+            ],);
+            /**
+             Sorted posts.
+             */
+            const posts = attachDates({
+              loadedPosts: [lower, upper,],
+              datesByFilePath: dates,
+            },);
+
+            expect(posts.map(function name(post,) {
+              return post.name;
+            },),).toEqual(['B', 'a',],);
+          },
+        },),
       ],
     },),
     describe({

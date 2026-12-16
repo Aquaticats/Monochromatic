@@ -386,7 +386,7 @@ rg --count 'resolving real git|resolved real git at|skipping cli-git wrapper shi
 That harness no longer runs:
 `a3955898f1` (2026-10-17) removed `package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.unit.test.ts`
 with the source it tested,
-so the counts below describe the deleted suite.
+so the counts in section `Runnable harness` describe the deleted suite.
 
 `package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.unit.test.ts` was removed on
 2026-10-17 in `a3955898f1` (refactor(pi-plugin-auto-mode):

@@ -48,6 +48,22 @@ function cellRect({ xOffset, }: { readonly xOffset: string; },): string {
   return `<rect width='605' height='1000'${transform} fill='white' />`;
 }
 
+/**
+ SVG path command letters outside the M, L, H, V, Z set the parser supports.
+ */
+const UNSUPPORTED_PATH_COMMAND_LETTERS = [
+  'm',
+  'l',
+  'h',
+  'v',
+  'z',
+  'C',
+  'S',
+  'Q',
+  'T',
+  'A',
+] as const;
+
 //endregion Fixtures
 
 await describe({
@@ -199,6 +215,60 @@ await describe({
         },),
 
         it({
+          name: 'reads a negative strip offset from the transform',
+          fn: async () => {
+            /**
+             Negative strip offset the rect declares.
+             */
+            const xOffset = -5;
+            /**
+             Parsed cells for one cell translated to the left of the origin.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(${xOffset})' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(xOffset,);
+          },
+        },),
+
+        it({
+          name: 'reads the X offset of a two-argument translate',
+          fn: async () => {
+            /**
+             Horizontal strip offset the two-argument transform declares.
+             */
+            const xOffset = 10;
+            /**
+             Parsed cells for one cell whose transform also translates vertically.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate(${xOffset} 20)' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(xOffset,);
+          },
+        },),
+
+        it({
+          name: 'reads the offset when whitespace surrounds the translate argument',
+          fn: async () => {
+            /**
+             Strip offset the padded transform declares.
+             */
+            const xOffset = 10;
+            /**
+             Parsed cells for one cell whose translate has spaces inside its parentheses.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `<rect width='605' height='1000' transform='translate( ${xOffset} )' fill='white' />`,
+            },),);
+
+            expect(cell?.xOffset,).toBe(xOffset,);
+          },
+        },),
+
+        it({
           name: 'reads the offset of a canonical transform that follows a malformed one',
           fn: async () => {
             /**
@@ -231,7 +301,7 @@ await describe({
         },),
 
         it({
-          name: 'reads a leading point as no canonical transform',
+          name: 'reads a leading-point strip offset from the transform',
           fn: async () => {
             /**
              Parsed cells for one cell whose transform writes the fraction without an integer digit.
@@ -240,7 +310,7 @@ await describe({
               elements: `<rect width='605' height='1000' transform='translate(.5)' fill='white' />`,
             },),);
 
-            expect(cell?.xOffset,).toBe(0,);
+            expect(cell?.xOffset,).toBe(0.5,);
           },
         },),
 
@@ -382,6 +452,29 @@ await describe({
         },),
 
         it({
+          name: 'expands extra coordinate pairs after M into line commands',
+          fn: async () => {
+            expect(parseSvgPathD('M10 10 20 20 30 30',),).toStrictEqual([
+              {
+                type: 'M',
+                x: 10,
+                y: 10,
+              },
+              {
+                type: 'L',
+                x: 20,
+                y: 20,
+              },
+              {
+                type: 'L',
+                x: 30,
+                y: 30,
+              },
+            ],);
+          },
+        },),
+
+        it({
           name: 'keeps horizontal and vertical commands as single-axis commands',
           fn: async () => {
             expect(parseSvgPathD('M10 20 H30 V40',),).toStrictEqual([
@@ -440,6 +533,29 @@ await describe({
         },),
 
         it({
+          name: 'tokenizes leading-point, signed, and exponent SVG numbers',
+          fn: async () => {
+            expect(parseSvgPathD('M.5 -.5 L1e3 +2 L1E-1 3',),).toStrictEqual([
+              {
+                type: 'M',
+                x: 0.5,
+                y: -0.5,
+              },
+              {
+                type: 'L',
+                x: 1_000,
+                y: 2,
+              },
+              {
+                type: 'L',
+                x: 0.1,
+                y: 3,
+              },
+            ],);
+          },
+        },),
+
+        it({
           name: 'throws when the path data ends after an X coordinate',
           fn: async () => {
             expect(function callTokenize(): void {
@@ -457,7 +573,7 @@ await describe({
           },
         },),
         it({
-          name: 'reads a second point as no number',
+          name: 'reads a second point as a leading-point decimal',
           fn: async () => {
             expect(parseSvgPathD('M0 0 H1.5.5',),).toStrictEqual([
               {
@@ -471,7 +587,7 @@ await describe({
               },
               {
                 type: 'H',
-                x: 5,
+                x: 0.5,
               },
             ],);
           },
@@ -490,26 +606,23 @@ await describe({
           },
         },),
 
+        ...UNSUPPORTED_PATH_COMMAND_LETTERS.map(function mapUnsupported(letter,) {
+          return it({
+            name: `throws on unsupported command letter ${letter}`,
+            fn: async () => {
+              expect(function callTokenize(): void {
+                parseSvgPathD(`M0 0 L10 10 ${letter}1 2`,);
+              },).toThrow('unsupported command letter',);
+            },
+          },);
+        },),
+
         it({
-          name: 'keeps the last command in force across a letter it does not read',
+          name: 'throws on a curve command instead of consuming its numbers as the last command',
           fn: async () => {
-            expect(parseSvgPathD('M0 0 L10 10 Q1 2',),).toStrictEqual([
-              {
-                type: 'M',
-                x: 0,
-                y: 0,
-              },
-              {
-                type: 'L',
-                x: 10,
-                y: 10,
-              },
-              {
-                type: 'L',
-                x: 1,
-                y: 2,
-              },
-            ],);
+            expect(function callTokenize(): void {
+              parseSvgPathD('M0 0 C10 20 30 40 50 60',);
+            },).toThrow('unsupported command letter C',);
           },
         },),
       ],

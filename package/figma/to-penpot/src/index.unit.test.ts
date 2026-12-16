@@ -1,8 +1,14 @@
+import { execFile, } from 'node:child_process';
+import { existsSync, } from 'node:fs';
 import {
   mkdtempDisposable,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+import { promisify, } from 'node:util';
+import { deflateRawSync, } from 'node:zlib';
 
 import {
   describe,
@@ -20,6 +26,7 @@ import {
   figmaExportFixturePath,
 } from '@monochromatic-dev/figma-kiwi/ts/fixture.figma-export.ts';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+import { ZipWriter, } from '@monochromatic-dev/zip-writer-core/ts';
 import {
   convertFigmaToPenpot,
   figmaColorToHex,
@@ -31,6 +38,51 @@ import {
  UUID Penpot reserves for each page's implicit root frame.
  */
 const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
+
+/**
+ Background colour Penpot uses for an empty `.fig` or `.jam` page.
+ */
+const EXPECTED_FIG_PAGE_BACKGROUND = '#F5F5F5';
+
+/**
+ Background colour Penpot uses for an empty `.deck` page.
+ */
+const EXPECTED_DECK_PAGE_BACKGROUND = '#FFFFFF';
+
+/**
+ Byte length of the 16-byte canvas.fig header.
+ */
+const CANVAS_HEADER_SIZE = 16;
+
+/**
+ Format version of the minimal canvas.fig fixture; any version is accepted.
+ */
+const CANVAS_FORMAT_VERSION = 101;
+
+/**
+ Minimal empty Kiwi schema bytes: a definition count of zero.
+ */
+const EMPTY_SCHEMA_BYTES = new Uint8Array([0,],);
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs a program without a shell and waits for it to end.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Path of the CLI script the convert tests spawn.
+ */
+const CONVERT_SCRIPT = fileURLToPath(new URL('convert.ts', import.meta.url,),);
+
+/**
+ Package folder used as the CLI working directory.
+ */
+const PACKAGE_FOLDER = fileURLToPath(new URL('..', import.meta.url,),);
 
 /**
  Figma file value the shipped converter accepts.
@@ -86,6 +138,49 @@ function makeFigmaFile(
   };
 }
 
+/**
+ Build a minimal Figma export archive the convert CLI can parse.
+ 
+ The archive carries an empty Kiwi schema, no document frame, and a file name,
+ which is enough for the converter's fallback page and the CLI's write step.
+ 
+ @returns complete `.fig` archive bytes
+ */
+function buildMinimalFigmaExport(): Uint8Array {
+  /**
+   Header naming the fig file type and version 101.
+   */
+  const header = new Uint8Array(CANVAS_HEADER_SIZE,);
+  header.set(new TextEncoder().encode('fig-kiwi',), 0,);
+  new DataView(header.buffer,).setUint32(8, CANVAS_FORMAT_VERSION, true,);
+  /**
+   ZIP writer accumulating the two entries parseFigmaFile requires.
+   */
+  const zip = new ZipWriter({ modifiedAt: new Date(0,), },);
+  zip.add(
+    'canvas.fig',
+    new Uint8Array([
+      ...header,
+      ...deflateRawSync(EMPTY_SCHEMA_BYTES,),
+    ],),
+  );
+  zip.add(
+    'meta.json',
+    JSON.stringify({ file_name: 'Minimal Export', },),
+  );
+  return zip.build();
+}
+
+/**
+ Input file name and the output name the convert CLI must derive from it.
+ */
+const CONVERT_DEFAULT_OUTPUT_CASES = [
+  { inputFileName: 'design.fig', expectedOutputFileName: 'design.penpot', },
+  { inputFileName: 'design.FIG', expectedOutputFileName: 'design.penpot', },
+  { inputFileName: 'design.fig.bak', expectedOutputFileName: 'design.fig.bak.penpot', },
+  { inputFileName: 'design', expectedOutputFileName: 'design.penpot', },
+] as const;
+
 /** Build a minimal FigmaFile for testing without real file I/O. */
 function buildTestFigmaFile(fileType: FigmaFile['fileType'] = 'fig',): FigmaFile {
   const nodeChanges: Record<string, unknown>[] = [
@@ -121,6 +216,17 @@ function buildTestFigmaFile(fileType: FigmaFile['fileType'] = 'fig',): FigmaFile
       strokeWeight: 2,
       strokeAlign: 'CENTER',
       cornerRadius: 8,
+    },
+    // NONE node the converter has no Penpot equivalent for
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.NONE',
+      name: 'No Penpot Shape',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, },
+      size: { x: 10, y: 10, },
     },
     // Text inside the frame
     {
@@ -324,6 +430,115 @@ function buildTextFillFixture(): FigmaFile {
   return makeFigmaFile({
     nodeChanges,
     fileName: 'Text Fill Fixture',
+  },);
+}
+
+/**
+ First SVG path every geometry fixture carries.
+ */
+const FIRST_FILL_PATH = 'M0 0L10 0L10 10Z';
+
+/**
+ Second SVG path every multi-entry geometry fixture carries.
+ */
+const SECOND_FILL_PATH = 'M2 2L4 2L4 4Z';
+
+/**
+ First stroke SVG path the stroke-geometry fixture carries.
+ */
+const FIRST_STROKE_PATH = 'M0 0L5 5';
+
+/**
+ Second stroke SVG path the stroke-geometry fixture carries.
+ */
+const SECOND_STROKE_PATH = 'M5 5L10 0';
+
+/**
+ Build a FigmaFile whose vector, boolean and line shapes carry geometry entries.
+ 
+ It covers multi-entry fill and stroke geometry, entries without usable path
+ text between valid ones, and shapes with no geometry at all.
+ */
+function buildGeometryFixture(): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.VECTOR',
+      name: 'Two Fill Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, windingRule: 'NONZERO', },
+        { path: SECOND_FILL_PATH, windingRule: 'EVENODD', },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 3, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Boolean Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, },
+        { path: SECOND_FILL_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.LINE',
+      name: 'Two Stroke Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      strokeGeometry: [
+        { path: FIRST_STROKE_PATH, },
+        { path: SECOND_STROKE_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 5, },
+      type: 'NodeType.VECTOR',
+      name: 'Mixed Geometry Entries',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      fillGeometry: [
+        { path: FIRST_FILL_PATH, },
+        { windingRule: 'NONZERO', },
+        { path: '', },
+        { path: SECOND_FILL_PATH, },
+      ],
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 6, },
+      type: 'NodeType.VECTOR',
+      name: 'No Geometry Paths',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      fillGeometry: [],
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Geometry Fixture',
   },);
 }
 
@@ -534,6 +749,315 @@ function buildNestedFrameFixture(): FigmaFile {
  
  @returns decoded file typed as the converter's parameter
  */
+/**
+ Build a FigmaFile whose text nodes pin font family, fontId and alignment.
+ 
+ Each text names a real Figma `FontName` struct (`{ family, style }`) and a
+ Kiwi enum spelling for `textAlignHorizontal`; the last text omits both so the
+ defaults are pinned too.
+ */
+function buildTextTypographyFixture(): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.TEXT',
+      name: 'Left Inter',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      characters: 'Left',
+      fontName: { family: 'Inter', style: 'Regular', },
+      fontWeight: 400,
+      fontSize: 20,
+      textAlignHorizontal: 'TextAlignHorizontal.LEFT',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 3, },
+      type: 'NodeType.TEXT',
+      name: 'Center Inter',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      characters: 'Center',
+      fontName: { family: 'Inter', style: 'Regular', },
+      fontWeight: 400,
+      fontSize: 20,
+      textAlignHorizontal: 'TextAlignHorizontal.CENTER',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.TEXT',
+      name: 'Right Work Sans',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      characters: 'Right',
+      fontName: { family: 'Work Sans', style: 'Regular', },
+      fontWeight: 400,
+      fontSize: 20,
+      textAlignHorizontal: 'TextAlignHorizontal.RIGHT',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 5, },
+      type: 'NodeType.TEXT',
+      name: 'Justified Inter',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      characters: 'Justified',
+      fontName: { family: 'Inter', style: 'Regular', },
+      fontWeight: 400,
+      fontSize: 20,
+      textAlignHorizontal: 'TextAlignHorizontal.JUSTIFIED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 6, },
+      type: 'NodeType.TEXT',
+      name: 'Default Font',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      characters: 'Default',
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Text Typography Fixture',
+  },);
+}
+
+/**
+ Build a FigmaFile with one boolean operation per Figma mode plus a default.
+ */
+function buildBooleanOperationsFixture(): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Union Bool',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      booleanOperation: 'BooleanOperation.UNION',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 3, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Subtract Bool',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      booleanOperation: 'BooleanOperation.SUBTRACT',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 4, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Intersect Bool',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+      booleanOperation: 'BooleanOperation.INTERSECT',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 5, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Exclude Bool',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      booleanOperation: 'BooleanOperation.EXCLUDE',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 6, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Xor Bool',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      booleanOperation: 'BooleanOperation.XOR',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 7, },
+      type: 'NodeType.BOOLEAN_OPERATION',
+      name: 'Default Bool',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '~', },
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Boolean Operations Fixture',
+  },);
+}
+
+/**
+ Build a FigmaFile whose one bad-guid frame carries a non-record guid value.
+ 
+ @param guid - array or class instance standing where a GUID record belongs
+ @param shapeName - name of the bad-guid frame the test looks for
+ */
+function buildBadGuidFixture(
+  {
+    guid,
+    shapeName,
+  }: Readonly<{
+    guid: unknown;
+    shapeName: string;
+  }>,
+): FigmaFile {
+  const nodeChanges: Record<string, unknown>[] = [
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 0, },
+      type: 'NodeType.DOCUMENT',
+      name: 'Document',
+      phase: 'NodePhase.CREATED',
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 1, },
+      type: 'NodeType.CANVAS',
+      name: 'Page 1',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 0, }, position: '!', },
+    },
+    {
+      __type: 'NodeChange',
+      guid: { sessionID: 0, localID: 2, },
+      type: 'NodeType.FRAME',
+      name: 'Valid Frame',
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '!', },
+      transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, },
+      size: { x: 10, y: 10, },
+    },
+    {
+      __type: 'NodeChange',
+      guid,
+      type: 'NodeType.FRAME',
+      name: shapeName,
+      phase: 'NodePhase.CREATED',
+      parentIndex: { guid: { sessionID: 0, localID: 1, }, position: '#', },
+      transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, },
+      size: { x: 10, y: 10, },
+    },
+  ];
+  return makeFigmaFile({
+    nodeChanges,
+    fileName: 'Bad Guid Fixture',
+  },);
+}
+
+/**
+ Build a FigmaFile with no nodes so conversion manufactures its fallback page.
+ 
+ @param fileType - Figma export kind whose fallback background is under test
+ */
+function buildEmptyFigmaFile(fileType: FigmaFile['fileType'],): FigmaFile {
+  return makeFigmaFile({
+    nodeChanges: [],
+    fileName: `Empty ${fileType}`,
+    fileType,
+  },);
+}
+
+/**
+ Return the Figma node types present in a fixture document.
+ 
+ @param figmaFile - fixture whose document node list is inspected
+ 
+ @returns node type strings in document order
+ */
+function fixtureNodeTypes(figmaFile: FigmaFile,): string[] {
+  /**
+   Decoded document payload, or the parser's absent-document symbol.
+   */
+  const { document, } = figmaFile;
+  if ((typeof document) !== 'object')
+    return [];
+  /**
+   Flat node list inside the decoded document.
+   */
+  const { nodeChanges, } = document;
+  if (!Array.isArray(nodeChanges,))
+    return [];
+  return nodeChanges.map((node,) => {
+    if ((typeof node) !== 'object')
+      return '';
+    if (node === null)
+      return '';
+    /**
+     Node type string carried by this NodeChange entry.
+     */
+    const { type, } = node as Record<string, unknown>;
+    return ((typeof type) === 'string') ? type : '';
+  },);
+}
+
+/**
+ Read the first paragraph record out of a converted text content tree.
+ 
+ @param content - text shape content produced by the converter
+ 
+ @returns paragraph attributes holding font and alignment fields
+ */
+function firstParagraphOf(content: unknown,): Record<string, unknown> {
+  const root = content as { children: Record<string, unknown>[]; };
+  const paragraphSet = nonNullishOrThrow(root.children[0],);
+  const paragraphs = paragraphSet.children as Record<string, unknown>[];
+  return nonNullishOrThrow(paragraphs[0],);
+}
+
+/**
+ Return a skip reason for a real Figma export fixture that is not on disk.
+ 
+ @param fixture - catalogue entry to check
+ 
+ @returns false when the fixture exists, otherwise the reason to skip
+ */
+function missingRealExportSkipReason(
+  fixture: Parameters<typeof figmaExportFixturePath>[0],
+): boolean | string {
+  /**
+   Expected location of the catalogue's real Figma export on this machine.
+   */
+  const path = figmaExportFixturePath(fixture,);
+  if (existsSync(path,))
+    return false;
+  return `real Figma export fixture is absent at ${path}`;
+}
+
 async function decodeFigmaExport(path: string,): Promise<FigmaFile> {
   return await parseFigmaFile(path,) as unknown as FigmaFile;
 }
@@ -569,6 +1093,24 @@ await describe({
           name: 'converts mid-gray',
           fn: async () => {
             expect(figmaColorToHex({ r: 0.5, g: 0.5, b: 0.5, a: 1, },),).toBe('#808080',);
+          },
+        },),
+        it({
+          name: 'clamps a channel above 1 to FF',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 1.004, g: 0, b: 0, a: 1, },),).toBe('#FF0000',);
+          },
+        },),
+        it({
+          name: 'clamps a channel below 0 to 00',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 0, g: -0.004, b: 0, a: 1, },),).toBe('#000000',);
+          },
+        },),
+        it({
+          name: 'clamps every channel independently',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 1.004, g: -0.004, b: 0.5, a: 1, },),).toBe('#FF0080',);
           },
         },),
       ],
@@ -628,8 +1170,11 @@ await describe({
           name: 'skips DOCUMENT and NONE types',
           fn: async () => {
             const figmaFile = buildTestFigmaFile();
+            const nodeTypes = fixtureNodeTypes(figmaFile,);
+            expect(nodeTypes,).toContain('NodeType.DOCUMENT',);
+            expect(nodeTypes,).toContain('NodeType.NONE',);
             const doc = convertFigmaToPenpot({ figmaFile, },);
-            // Only the frame and its text survive; the document node converts to nothing.
+            // Only the frame and its text survive; the document and NONE nodes convert to nothing.
             expect([...doc.shapes.values(),].length,).toBe(2,);
           },
         },),
@@ -684,6 +1229,267 @@ await describe({
             const content = JSON.stringify(nonNullishOrThrow(text.content,),);
             expect(content,).toContain('#FF00FF',);
             expect(content,).not.toContain('#000000',);
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region text typography
+    describe({
+      name: 'text typography',
+      children: [
+        it({
+          name: 'maps every Figma horizontal text alignment onto Penpot textAlign',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildTextTypographyFixture(), },);
+            const expectedByShapeName = new Map([
+              ['Left Inter', 'left',],
+              ['Center Inter', 'center',],
+              ['Right Work Sans', 'right',],
+              ['Justified Inter', 'justify',],
+              ['Default Font', 'left',],
+            ],);
+            for (const [shapeName, expectedAlign,] of expectedByShapeName) {
+              const shape = nonNullishOrThrow(
+                [...doc.shapes.values(),].find(candidate => candidate.name === shapeName),
+              );
+              expect(firstParagraphOf(shape.content,).textAlign,).toBe(expectedAlign,);
+            }
+          },
+        },),
+        it({
+          name: 'derives fontId and fontFamily from the Figma font family',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildTextTypographyFixture(), },);
+            const expectedByShapeName = new Map([
+              ['Left Inter', { fontId: 'gfont-inter', fontFamily: 'Inter', },],
+              ['Right Work Sans', { fontId: 'gfont-work-sans', fontFamily: 'Work Sans', },],
+              ['Default Font', { fontId: 'sourcesanspro', fontFamily: 'Source Sans 3', },],
+            ],);
+            for (const [shapeName, expected,] of expectedByShapeName) {
+              const shape = nonNullishOrThrow(
+                [...doc.shapes.values(),].find(candidate => candidate.name === shapeName),
+              );
+              const paragraph = firstParagraphOf(shape.content,);
+              expect(paragraph.fontId,).toBe(expected.fontId,);
+              expect(paragraph.fontFamily,).toBe(expected.fontFamily,);
+            }
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region boolean operation conversion
+    describe({
+      name: 'boolean operation conversion',
+      children: [
+        it({
+          name: 'maps every Figma boolean operation onto its Penpot boolType',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({
+              figmaFile: buildBooleanOperationsFixture(),
+            },);
+            const expectedByShapeName = new Map([
+              ['Union Bool', 'union',],
+              ['Subtract Bool', 'difference',],
+              ['Intersect Bool', 'intersection',],
+              ['Exclude Bool', 'exclude',],
+              ['Xor Bool', 'exclude',],
+              ['Default Bool', 'union',],
+            ],);
+            for (const [shapeName, expectedBoolType,] of expectedByShapeName) {
+              const shape = nonNullishOrThrow(
+                [...doc.shapes.values(),].find(candidate => candidate.name === shapeName),
+              );
+              expect(shape.boolType,).toBe(expectedBoolType,);
+            }
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region shape geometry
+    describe({
+      name: 'shape geometry',
+      children: [
+        it({
+          name: 'emits numeric geometry for a text shape whose size is missing',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildTestDeckFile(), },);
+            const title = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'Title',),
+            );
+            expect(typeof title.x,).toBe('number',);
+            expect(typeof title.y,).toBe('number',);
+            expect(typeof title.width,).toBe('number',);
+            expect(typeof title.height,).toBe('number',);
+          },
+        },),
+        it({
+          name: 'keeps null geometry for bool and path shapes without measurable bounds',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const boolShape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'Boolean Paths',),
+            );
+            const pathShape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(shape => shape.name === 'No Geometry Paths',),
+            );
+            for (const shape of [boolShape, pathShape,]) {
+              expect(shape.x,).toBeNull();
+              expect(shape.y,).toBeNull();
+              expect(shape.width,).toBeNull();
+              expect(shape.height,).toBeNull();
+            }
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region empty file fallback page
+    describe({
+      name: 'empty file fallback page',
+      children: [
+        it({
+          name: 'uses the fig page background for a .fig file with no canvas',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({
+              figmaFile: buildEmptyFigmaFile('fig',),
+            },);
+            const page = nonNullishOrThrow([...doc.pages.values(),][0],);
+            expect(page.background,).toBe(EXPECTED_FIG_PAGE_BACKGROUND,);
+          },
+        },),
+        it({
+          name: 'uses the fig page background for a .jam file with no canvas',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({
+              figmaFile: buildEmptyFigmaFile('jam',),
+            },);
+            const page = nonNullishOrThrow([...doc.pages.values(),][0],);
+            expect(page.background,).toBe(EXPECTED_FIG_PAGE_BACKGROUND,);
+          },
+        },),
+        it({
+          name: 'uses the deck page background for a .deck file with no slide',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({
+              figmaFile: buildEmptyFigmaFile('deck',),
+            },);
+            const page = nonNullishOrThrow([...doc.pages.values(),][0],);
+            expect(page.background,).toBe(EXPECTED_DECK_PAGE_BACKGROUND,);
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region record guard
+    describe({
+      name: 'record guard',
+      children: [
+        it({
+          name: 'drops a node whose guid is an array',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({
+              figmaFile: buildBadGuidFixture({
+                guid: [],
+                shapeName: 'Array Guid Frame',
+              },),
+            },);
+            const names = [...doc.shapes.values(),].map(shape => shape.name);
+            expect(names,).toContain('Valid Frame',);
+            expect(names,).not.toContain('Array Guid Frame',);
+          },
+        },),
+        it({
+          name: 'drops a node whose guid is a class instance',
+          fn: async () => {
+            const instanceGuid = Object.assign(new Map<string, number>(), {
+              sessionID: 0,
+              localID: 4,
+            },);
+            const doc = convertFigmaToPenpot({
+              figmaFile: buildBadGuidFixture({
+                guid: instanceGuid,
+                shapeName: 'Instance Guid Frame',
+              },),
+            },);
+            const names = [...doc.shapes.values(),].map(shape => shape.name);
+            expect(names,).toContain('Valid Frame',);
+            expect(names,).not.toContain('Instance Guid Frame',);
+          },
+        },),
+      ],
+    },),
+    // endregion
+
+    // region path geometry
+    describe({
+      name: 'path geometry',
+      children: [
+        it({
+          name: 'joins every fill geometry path of a vector',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Two Fill Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'joins every fill geometry path of a boolean shape',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Boolean Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'joins every stroke geometry path when no fill geometry exists',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Two Stroke Paths'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_STROKE_PATH} ${SECOND_STROKE_PATH}`,);
+          },
+        },),
+        it({
+          name: 'skips geometry entries without a usable path string',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'Mixed Geometry Entries'
+              ),
+            );
+            expect(shape.content,).toBe(`${FIRST_FILL_PATH} ${SECOND_FILL_PATH}`,);
+          },
+        },),
+        it({
+          name: 'leaves content absent when no geometry path exists',
+          fn: async () => {
+            const doc = convertFigmaToPenpot({ figmaFile: buildGeometryFixture(), },);
+            const shape = nonNullishOrThrow(
+              [...doc.shapes.values(),].find(candidate =>
+                candidate.name === 'No Geometry Paths'
+              ),
+            );
+            expect(shape.content,).toBeUndefined();
           },
         },),
       ],
@@ -905,6 +1711,49 @@ await describe({
     },),
     // endregion
 
+    // region convert CLI
+    describe({
+      name: 'convert CLI',
+      children: CONVERT_DEFAULT_OUTPUT_CASES.map(function mapCase(
+        { inputFileName, expectedOutputFileName, },
+      ) {
+        return it({
+          name: `keeps ${inputFileName} and writes ${expectedOutputFileName}`,
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(
+              scratchRoot(),
+              'figma-to-penpot-convert-cli-',
+            ),);
+            /**
+             Original export bytes the CLI must leave untouched.
+             */
+            const archive = buildMinimalFigmaExport();
+            /**
+             Input export path, carrying the extension case under test.
+             */
+            const inputPath = join(directory.path, inputFileName,);
+            await writeFile(inputPath, archive,);
+            await execFileAsync(
+              process.execPath,
+              [CONVERT_SCRIPT, inputPath,],
+              {
+                cwd: PACKAGE_FOLDER,
+                encoding: 'utf8',
+                timeout: 60_000,
+              },
+            );
+            expect([...await readFile(inputPath,),],).toEqual([...archive,],);
+            /**
+             Converted archive the CLI wrote beside the input.
+             */
+            const written = await readFile(join(directory.path, expectedOutputFileName,),);
+            expect([...written.subarray(0, 2,),],).toEqual([0x50, 0x4B,],);
+          },
+        },);
+      },),
+    },),
+    // endregion
+
     // region figmaToPenpot
     describe({
       name: figmaToPenpot.name,
@@ -1000,6 +1849,7 @@ await describe({
       children: [
         it({
           name: 'converts a real .fig file end-to-end',
+          skip: missingRealExportSkipReason(FIGMA_EXPORT_FIXTURES.fig,),
           timeout: 30_000,
           fn: async () => {
             const figFile = await decodeFigmaExport(
@@ -1014,6 +1864,7 @@ await describe({
         },),
         it({
           name: 'converts a real .deck file end-to-end',
+          skip: missingRealExportSkipReason(FIGMA_EXPORT_FIXTURES.deck,),
           timeout: 30_000,
           fn: async () => {
             const deckFile = await decodeFigmaExport(
@@ -1027,6 +1878,7 @@ await describe({
         },),
         it({
           name: 'converts a real .jam file end-to-end',
+          skip: missingRealExportSkipReason(FIGMA_EXPORT_FIXTURES.jam,),
           timeout: 30_000,
           fn: async () => {
             const jamFile = await decodeFigmaExport(

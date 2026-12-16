@@ -127,9 +127,9 @@ Git 2.56.0,
 `/usr/bin/git --version` reports `git version 2.56.0` on this host on 2026-11-09.
 The fixture is a repository holding committed `a.txt` and `A.txt`,
 with a later commit changing `a.txt` only;
-every command below runs in it.
+every command in section `Verification` runs in it.
 A second fixture holds `sub/f`,
-and the name-base runs below happen inside `sub` with the spec `:(top,literal)sub/f`,
+and the name-base runs in section `Verification` happen inside `sub` with the spec `:(top,literal)sub/f`,
 as a caller's `-C sub` makes them.
 
 Patterns that work cleanly:
@@ -244,7 +244,7 @@ The six constraints walked:
     the tracker was not searched for this run.
 6.  Prototyped fix:
     none.
-    The consumer-side fix above removes the need for the wrapper.
+    The consumer-side fix in section `Upstream filing decision` removes the need for the wrapper.
 
 Constraints 3 to 6 are unverified,
 so the default policy of filing nothing applies.

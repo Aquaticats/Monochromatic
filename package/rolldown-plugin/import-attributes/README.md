@@ -64,3 +64,7 @@ The plugin uses two mechanisms to intercept imports before rolldown tries to par
 The `load` hook then intercepts tagged IDs,
 reads the file,
 and returns the handler's output as a JavaScript module.
+
+A specifier the resolver marks external (`external` in the build options or another plugin's
+`resolveId`) keeps its untagged id and stays external,
+so the plugin never tries to read an external package as a file.

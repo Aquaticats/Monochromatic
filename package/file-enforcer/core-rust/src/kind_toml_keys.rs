@@ -122,7 +122,7 @@ impl TomlKeysRule {
     /// Why:
     ///  Edits run first on the parsed document,
     /// then blocks are appended one at a time,
-    /// re-parsing after each so a later block sees the earlier one.
+    /// re-parsing after each so a later block sees the earlier one and an appended block that is not valid TOML fails the run.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -141,7 +141,7 @@ impl TomlKeysRule {
         let mut document = parse_manifest(manifest, text)?;
         for edit in &self.edits {
             let wanted = evaluate(view, &edit.value, &vars)?;
-            set_key(&mut document, &edit.guard, &edit.path, &wanted);
+            set_key(&mut document, manifest, &edit.guard, &edit.path, &wanted)?;
         }
         let mut current = document.to_string();
         for block in &self.blocks {
@@ -149,6 +149,8 @@ impl TomlKeysRule {
             if lookup(&reparsed, &block.absent_path).is_none() {
                 let addition = evaluate_text(view, &block.text, &vars)?;
                 current = append_block(&current, &addition);
+                // The appended block is parsed now, so an invalid one fails the run before any write.
+                parse_manifest(manifest, &current)?;
             }
         }
         return Ok(current);

@@ -142,7 +142,7 @@ What was checked:
 - The accident's cause is closed on `main`:
   `mvm` refuses a command that names no backend since the merge `14185915d0` (2026-11-29T05:59:05,
   an ancestor of `main`),
-  as the entry above it says at questions-file lines 226 to 228 (both checked).
+  as the entry at questions-file lines 226 to 228 says (both checked).
 
 **Verdict:
 follows**,

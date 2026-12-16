@@ -247,7 +247,7 @@ are other packages and are not covered by this note.
 - `--no-default-features` without `compat-1-2`:
   Slint requires that feature for forward compatibility
   (`slint-1.18.1/Cargo.toml.orig:33-37`),
-  so the list above names it.
+  so the list in section `What does not work` names it.
 - `features = ["mcp"]` and then expecting no CPU renderer:
   the first inverted tree above.
 

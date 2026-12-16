@@ -214,7 +214,7 @@ Tested with mise 2026.11.9 (linux-x64,
 released 2026-11-17) and node v26.13.1.
 Source read at jdx/mise 2026.11.11,
 commit `55853bbade5f1194731b4a47d17b4c85b8378066`;
-every citation above was loaded in `agent-browser` and shows the quoted text.
+every citation in section `Verification` was loaded in `agent-browser` and shows the quoted text.
 
 Harness,
 in a scratch directory of its own:
@@ -414,7 +414,8 @@ and throws before the next body line.
 It is interpolated into 204 body sections:
 27 sections in the root `mise.toml` (the no-usage templates and root own-body tasks)
 and 177 sections in 53 `package/*/*/mise.toml` files.
-`lint:monochromatic-lint`, the one no-usage body that reads its words,
+`lint:monochromatic-lint`,
+the one no-usage body that reads its words,
 does not interpolate the check.
 A body inheriting a root template gets the check with the template body;
 a package task that adds a `usage` spec overrides the body and its own recovery instead.
@@ -468,7 +469,7 @@ in the root file and in every package task file,
 and the whole weight of the workaround sits in one shared variable
 that package files interpolate as they already do the other root `[vars]`;
 it depends on the body's last line being the marker comment,
-because mise appends to the script's end and the rendered script has no newline after that comment (measured above),
+because mise appends to the script's end and the rendered script has no newline after that comment (measured in section `End the body with a marker comment and read the words from node's eval source`),
 and on `node` exposing its eval source through `process.execArgv`;
 it only recovers words,
 not the `usage_*` variables a real parse would have set,

@@ -461,7 +461,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
         .expect("a draw")
         .expect("a drawn tree");
     // The commit the tree was handed holds it, and the renewal marks it before this call returns.
-    let _held: HandedShadow = HandedShadow::hold(held.clone());
+    let _held: HandedShadow = HandedShadow::hold(held.clone()).expect("the tree is held");
     assert!(
         renewed_at(held.as_path()).is_some(),
         "the renewal wrote the reading the sweep judges this tree by"
@@ -725,7 +725,7 @@ fn a_held_tree_is_marked_as_held_the_moment_it_is_taken() {
         tree.as_path(),
         nothing_holds_after() + Duration::from_secs(60),
     );
-    let _held: HandedShadow = HandedShadow::hold(tree.clone());
+    let _held: HandedShadow = HandedShadow::hold(tree.clone()).expect("the tree is held");
     assert!(
         !nothing_holds(tree.as_path(), SystemTime::now()),
         "a tree that is somebody's is marked as used the moment it is taken"
@@ -843,7 +843,8 @@ fn a_held_tree_is_renewed_while_its_command_lives() {
     let tree: PathBuf = root.join("drawn-renewed");
     std::fs::create_dir(tree.as_path()).expect("a tree to hold");
     let _held: HandedShadow =
-        HandedShadow::hold_renewed_every(tree.clone(), Duration::from_millis(10));
+        HandedShadow::hold_renewed_every(tree.clone(), Duration::from_millis(10))
+            .expect("the tree is held");
     age(tree.as_path(), Duration::from_secs(60));
     let aged: SystemTime = std::fs::symlink_metadata(tree.as_path())
         .expect("metadata")
@@ -873,7 +874,7 @@ fn a_tree_the_service_took_is_left_to_the_service_and_one_it_did_not_is_removed(
     let root: PathBuf = fixture("shadow-drawn-release");
     let taken: PathBuf = root.join("drawn-taken");
     std::fs::create_dir(taken.as_path()).expect("a tree the service takes");
-    let mut held: HandedShadow = HandedShadow::hold(taken.clone());
+    let mut held: HandedShadow = HandedShadow::hold(taken.clone()).expect("the tree is held");
     held.the_service_removes_it();
     drop(held);
     let removed: PathBuf = root.join("drawn-released");
@@ -989,6 +990,53 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
             return std::fs::symlink_metadata(refused.as_path()).is_err();
         }),
         "the tree this invocation refused is released beside the command"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A drawn tree a live command holds is not swept for its age, and the same tree is swept once that command lets it go.
+/// Why:
+///  The age a sweep reads is a wall clock's arithmetic, and a tree a live commit builds in must survive any age that clock
+///  gives it. The claim the holder keeps on the tree's own directory is what a sweep reads before removing,
+///  and the kernel ends it when the holder ends (`tree_held_by_a_live_process.rs`).
+#[test]
+fn a_tree_a_live_command_holds_is_not_swept_for_its_age() {
+    let root: PathBuf = fixture("shadow-drawn-claim-keeps");
+    let folder: PathBuf = drawn_root_for(root.as_path(), root.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the drawn folder");
+    let tree: PathBuf = folder.join("drawn-claimed");
+    std::fs::create_dir(tree.as_path()).expect("a tree");
+    let mut held: HandedShadow = HandedShadow::hold(tree.clone()).expect("the tree is held");
+    // The reading is taken away and the tree aged past the bound, so the age alone says it may go.
+    let _removed: std::io::Result<()> =
+        std::fs::remove_file(renewed_record_of(tree.as_path()).as_path());
+    age(
+        tree.as_path(),
+        nothing_holds_after() + Duration::from_secs(60),
+    );
+    assert!(
+        nothing_holds(tree.as_path(), SystemTime::now()),
+        "the age alone says the tree may go, which is the case this control is about"
+    );
+    let swept: Vec<PathBuf> = sweep_drawn_of(root.as_path(), root.as_path(), SystemTime::now());
+    assert!(
+        swept.is_empty() && tree.is_dir(),
+        "a tree a live command holds is not swept for its age: {swept:?}"
+    );
+    // The service is the one that removes this tree in its own life, so the drop here releases only the claim.
+    held.the_service_removes_it();
+    drop(held);
+    let swept_after: Vec<PathBuf> =
+        sweep_drawn_of(root.as_path(), root.as_path(), SystemTime::now());
+    assert_eq!(
+        swept_after,
+        vec![tree.clone()],
+        "once the holder ends, the tree goes by its age"
+    );
+    assert!(
+        std::fs::symlink_metadata(tree.as_path()).is_err(),
+        "and the tree is gone"
     );
     remove(root.as_path());
 }

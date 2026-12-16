@@ -83,7 +83,7 @@ from `cargo nextest --version`.
 Source read:
 nextest `2cf55ec204573ecbe1a921a93f77a1b1cc7244ab` (`nextest-runner` 0.129.0),
 cloned with `gh repo clone nextest-rs/nextest -- --depth 1`.
-The citations above are that commit's lines;
+The citations in section `Verification` are that commit's lines;
 the installed 0.9.150 carries the same default,
 which `cargo nextest run --help` shows for the flag:
 
@@ -218,7 +218,7 @@ With them the same run prints the name it checked:
   It does store the output,
   but into the JUnit report nextest writes when `junit.path` is set,
   which the gate does not produce or read.
-- Searching the log for the marker without one of the two options above.
+- Searching the log for the marker without one of the two options in section `What does not work`.
   The text is never in the stream to search,
   per the root cause.
 

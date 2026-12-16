@@ -93,20 +93,20 @@ The slowness is a consequence of WSL's filesystem-interop costs and pnpm's resol
 both intentional.
 Walking the 5 constraints:
 
-1.  **Is it really upstream's fault?
-    ** Not exactly.
+1.  **Is it really upstream's fault?**
+    Not exactly.
      WSL crossings are inherent to the platform;
      pnpm's resolution is necessarily slow to be correct.
-2.  **Can upstream fix it?
-    ** WSL improvements have shipped over the years but the boundary cost will remain significant.
+2.  **Can upstream fix it?**
+    WSL improvements have shipped over the years but the boundary cost will remain significant.
      pnpm could expose finer caching but has not.
-3.  **Are they supporting this use case?
-    ** Yes (WSL is supported;
+3.  **Are they supporting this use case?**
+    Yes (WSL is supported;
      pnpm runs in WSL).
-4.  **Will they likely fix it?
-    ** No targeted fix expected.
-5.  **Have we prototyped a minimal fix?
-    ** N/A.
+4.  **Will they likely fix it?**
+    No targeted fix expected.
+5.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 no upstream report.

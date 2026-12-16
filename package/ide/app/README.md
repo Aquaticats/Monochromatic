@@ -1694,7 +1694,7 @@ and closing while a request is pending.
 `inspect:language-navigation-guards` removes each native guard in a disposable copy
 and checks that its named test fails.
 `inspect:native` takes `IDE_NATIVE_PROJECT` and `IDE_NATIVE_FILE`
-to open a disposable project below the system temporary directory instead of its generated fixture.
+to open a disposable project below the private agent scratch root instead of its generated fixture.
 
 ## Inlay hints and diagnostics
 
@@ -5283,6 +5283,9 @@ so those 17 were converted instead of restored:
 
 - `bin/nested-compositor.ts`:
   the compositor name and the check of its version,
+  the bounded session end,
+  and the leftover sweep that stops a signal-ended session's hosted application and private bus daemon and removes
+their bus directory,
   tested by `bin/nested-compositor.test.ts`.
 - The inspections that measure or exercise a real IDE or server:
   `bin/inspect-bundle.ts`,
@@ -5480,6 +5483,8 @@ and the pattern of the whole recording (`X` changed,
 `.` identical,
 brackets around the window).
 The line starting `CADENCE` repeats the numbers as JSON.
+When the recording holds no frame the script fails before printing any report line or CADENCE record,
+and names the compositor log to read.
 The frames are deleted after hashing;
 `IDE_CADENCE_KEEP_FRAMES=1` keeps them.
 The recording,

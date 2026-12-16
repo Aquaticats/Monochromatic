@@ -49,6 +49,14 @@ const PREPARE_LOG_PREFIX = 'rented-prepare';
 const GATE_STREAM_LOG_PREFIX = 'rented-gate-stream';
 
 /**
+ The prefix of the log one call's commit fetch writes inside the machine's shared folder.
+
+ Every everyday action and every gate call fetches the commit in a step of its own before its script runs, so the log
+ carries the call's own token as the action and preparation logs do.
+ */
+const FETCH_LOG_PREFIX = 'rented-fetch';
+
+/**
  The bytes of one call's token, which is the part of a log's name only that call has.
 
  Sixteen bytes is 128 random bits, so no two calls of a machine, of a worktree or of the whole project share a word; the
@@ -140,4 +148,20 @@ export function gateStreamLogOf({ callToken, }: { readonly callToken: string; },
  */
 export function prepareLogOf({ callToken, }: { readonly callToken: string; },): string {
   return `${PREPARE_LOG_PREFIX}-${callToken}.log`;
+}
+
+/**
+ The log one call's commit fetch writes inside the machine's shared folder.
+
+ @param callToken - the word this call alone has
+
+ @returns the log's name inside the machine's shared folder
+
+ @example
+ ```ts
+ fetchLogOf({ callToken: '9f2c' }); // 'rented-fetch-9f2c.log'
+ ```
+ */
+export function fetchLogOf({ callToken, }: { readonly callToken: string; },): string {
+  return `${FETCH_LOG_PREFIX}-${callToken}.log`;
 }

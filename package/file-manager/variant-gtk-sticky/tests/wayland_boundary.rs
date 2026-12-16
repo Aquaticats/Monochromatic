@@ -149,18 +149,19 @@ fn sticky_layout_boundary() {
     );
     assert!(app_binary().exists(), "build this package (release) first");
 
-    let run_dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
-        "fm-gtk-sticky-boundary-{}-{}",
-        std::process::id(),
-        Instant::now().elapsed().as_nanos()
-    ));
-    let fixture = run_dir.join("fixture");
+    // Keep the run directory short enough for the compositor control socket's
+    // SUN_LEN (~108 bytes); a deep cargo target directory would otherwise make
+    // the socket path unconnectable.
+    let run_dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("fm-{}", std::process::id()));
+    let fixture = run_dir.join("f");
     create_fixture_tree(&fixture);
-    let socket = run_dir.join("control.sock");
-    let state = run_dir.join("state.json");
-    let screenshot = run_dir.join("sticky-rails.png");
+    let socket = run_dir.join("s");
+    let state = run_dir.join("st");
+    let screenshot = run_dir.join("shot.png");
 
     let spawned = Command::new(compositor_binary())
+        .arg("--headless")
         .arg("--socket")
         .arg(&socket)
         .arg("--size")
@@ -184,6 +185,7 @@ fn sticky_layout_boundary() {
     let root = fixture.display().to_string();
     let alpha = fixture.join("alpha").display().to_string();
     let beta = fixture.join("beta").display().to_string();
+    let readme = fixture.join("readme.txt").display().to_string();
 
     // Boot: one root pane listing the fixture, nothing scrolled, nothing overlapping.
     wait_for_state(
@@ -224,14 +226,14 @@ fn sticky_layout_boundary() {
     wait_for_state(
         &state,
         &[
-            ("activePath", Value::from(alpha)),
+            ("activePath", Value::from(alpha.clone())),
             ("paneCount", Value::from(2)),
         ],
     );
 
     // Back to the root, select beta one row down, and descend.
     control.expect_ok("key left");
-    wait_for_state(&state, &[("activePath", Value::from(root))]);
+    wait_for_state(&state, &[("activePath", Value::from(root.clone()))]);
     control.expect_ok("key down");
     control.expect_ok("key enter");
 
@@ -241,20 +243,95 @@ fn sticky_layout_boundary() {
         &state,
         &[
             ("paneCount", Value::from(3)),
-            ("activePath", Value::from(beta)),
+            ("activePath", Value::from(beta.clone())),
             ("scrolledDown", Value::Bool(true)),
             ("rootPinned", Value::Bool(true)),
             ("overlapCount", Value::from(0)),
         ],
     );
 
-    // Backspace closes the focused beta pane and clears focus.
+    // Backspace closes the focused beta pane and focuses its surviving parent.
     control.expect_ok("key backspace");
     wait_for_state(
         &state,
         &[
             ("paneCount", Value::from(2)),
-            ("activePath", Value::from("")),
+            ("activePath", Value::from(root.clone())),
+        ],
+    );
+
+    // Enter still reaches the focused root listing and reopens beta.
+    control.expect_ok("key enter");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(3)),
+            ("activePath", Value::from(beta.clone())),
+        ],
+    );
+
+    // Close beta and alpha down to the root so the readme preview opens at the top of column 1.
+    control.expect_ok("key backspace");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(root.clone())),
+        ],
+    );
+    control.expect_ok("key right");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(alpha.clone())),
+        ],
+    );
+    control.expect_ok("key backspace");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(1)),
+            ("activePath", Value::from(root.clone())),
+        ],
+    );
+
+    // Root selection stays on beta; move to readme.txt and open its preview.
+    control.expect_ok("key down");
+    control.expect_ok("key enter");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(readme.clone())),
+        ],
+    );
+
+    // Left then Right lands on the preview; Enter must not reach an old list.
+    control.expect_ok("key left");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(root.clone())),
+        ],
+    );
+    control.expect_ok("key up");
+    control.expect_ok("key right");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(readme.clone())),
+        ],
+    );
+    control.expect_ok("key enter");
+    control.expect_ok("key left");
+    wait_for_state(
+        &state,
+        &[
+            ("paneCount", Value::from(2)),
+            ("activePath", Value::from(root.clone())),
         ],
     );
 

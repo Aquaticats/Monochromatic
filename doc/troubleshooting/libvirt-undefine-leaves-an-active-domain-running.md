@@ -102,7 +102,7 @@ while running `destroy` for an inactive one fails loudly with `domain is not run
 ### Earlier reading that was wrong
 
 Issue 1306 of this repository states that "`virsh undefine` refuses any active domain".
-The source above disproves it for the QEMU driver:
+The source in section `Earlier reading that was wrong` disproves it for the QEMU driver:
 undefine succeeds and the domain keeps running.
 The defect the issue names is real,
 and its blast radius is larger than assumed,
@@ -237,4 +237,4 @@ walked:
 
 `.out-of-scope/` holds no libvirt entry,
 so the exemption check found nothing to apply;
-the decision above rests on constraint 1 alone.
+the decision in section `Upstream filing decision` rests on constraint 1 alone.

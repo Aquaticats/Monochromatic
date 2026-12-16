@@ -68,6 +68,7 @@ export {
   MissingProtocolVersionError,
   UnsupportedProtocolVersionError,
 } from './server-protocol-error.ts';
+export { ResourceNotFoundError, } from './server-resource-error.ts';
 export { isPlainObject, } from './plain-object.ts';
 export {
   strictArguments,

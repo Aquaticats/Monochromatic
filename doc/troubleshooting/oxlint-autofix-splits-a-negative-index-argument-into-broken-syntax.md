@@ -58,7 +58,7 @@ and the same region printed after it by `sed -n '455,495p' src/client-tokens.ts`
 No second run was made:
 reproducing it would rewrite a file again,
 and one occurrence is enough to state that the fixer can produce invalid syntax here,
-which is all the workaround below needs.
+which is all the workaround in section `The write-up's evidence` needs.
 
 ## The workaround
 

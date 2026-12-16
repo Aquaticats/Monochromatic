@@ -630,9 +630,9 @@ fn measure_one(
             // claims.delete(key); failed.push([path, key]); sink(lengthOnly(path));
             // ```
             release_claim(shared, key);
-            if let Ok(mut failed) = shared.failed.lock() {
-                failed.push(path.to_path_buf());
-            }
+            let mut failed =
+                crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
+            failed.push(path.to_path_buf());
             (shared.sink)(SweepReport::Measures {
                 generation: shared.generation,
                 measures: vec![(
@@ -682,8 +682,8 @@ fn already_exact(
 /// true when the caller is the first to take it.
 /// Why:
 ///       Two sweeps of one generation (the load's and a refresh) never decode the same file twice.
-/// A poisoned lock counts as taken by the caller,
-/// so a worker never skips a file because another thread panicked.
+/// A poisoned lock is recovered and logged,
+/// so a worker never skips a file or leaks a claim because another thread panicked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -693,10 +693,9 @@ fn claim(
     shared: &SweepShared,
     key: u64,
 ) -> bool {
-    return match shared.claims.lock() {
-        Ok(mut claims) => claims.insert(key),
-        Err(_poisoned) => true,
-    };
+    let mut claims =
+        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.claims);
+    return claims.insert(key);
 }
 
 /// What:
@@ -714,9 +713,9 @@ fn release_claim(
     shared: &SweepShared,
     key: u64,
 ) {
-    if let Ok(mut claims) = shared.claims.lock() {
-        claims.remove(&key);
-    }
+    let mut claims =
+        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.claims);
+    claims.remove(&key);
 }
 
 /// What:
@@ -734,9 +733,8 @@ fn release_claim(
 /// function reportUnreadable(shared: SweepShared): void { if (shared.failed.length) shared.sink({ kind: "unreadable", files: shared.failed }); }
 /// ```
 fn report_unreadable(shared: &SweepShared) {
-    let Ok(mut failed) = shared.failed.lock() else {
-        return;
-    };
+    let mut failed =
+        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
     if failed.is_empty() {
         return;
     }

@@ -92,7 +92,7 @@ and any `evictOldest` scans have already executed on the caller's stack.
 
 Note,
 2026-12-15T17:48:40-05:00:
-the citations and excerpts above record the sink at workspace commit `583f1c25b`.
+the citations and excerpts in section `Root cause` record the sink at workspace commit `583f1c25b`.
 Today `package/logger/core/src/sink/session-storage.ts:113`'s `write` serializes
 the record as `serialized: JSON.stringify(record,),` at line 120
 and returns the already-settled `completedWrite` promise at line 122;
@@ -117,8 +117,7 @@ save the script below,
 open any page with `agent-browser open <url>`,
 and run `agent-browser eval "$(cat storage-bench.js)"`.
 Web storage works on a `file://` page in Chromium 149,
-but OPFS `getFileHandle` there throws `SecurityError: It was determined that certain files are unsafe for
-access within a Web application`,
+but OPFS `getFileHandle` there throws `SecurityError: It was determined that certain files are unsafe for access within a Web application`,
 so serve the page over `http://127.0.0.1` (e.g. `python3 -m http.server`) to measure the OPFS comparison.
 
 ```js

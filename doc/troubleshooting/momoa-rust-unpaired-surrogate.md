@@ -181,8 +181,7 @@ The original unsafe call was **not** executed on the suspect input.
    The private cache measured 37 MiB after fetch and after the test runs;
    no credentials were copied.
 - Container execution:
-   `mise run test:safe-instrumented` invokes `cargo run
-  --locked --offline --example surrogate_safety` in a rootless container using
+   `mise run test:safe-instrumented` invokes `cargo run --locked --offline --example surrogate_safety` in a rootless container using
   local `docker.io/library/rust:1.97-bookworm` image digest
   `sha256:77fac8b98f9f46062bb680b6d25d5bcaabfc400143952ebc572e924bcbedc3fa`.
   The image source and toolchain are not part of the published Momoa crate.

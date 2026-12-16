@@ -65,9 +65,13 @@ and explicit inherited environment.
 A separate CLI invocation starts fresh.
 Dependencies run before body steps.
 Template children run concurrently through the same invocation,
+bounded to available parallelism,
 so shared prerequisites execute once.
 Pending dependency cycles fail with their task path.
 A completed task cannot start more dependencies through its old callback.
+A valued option followed by another option is rejected at the boundary as missing its value.
+When a Cargo host probe fails, the runner reports the failing probe and its reason
+before taking the container path.
 
 Task function bodies receive their working directory,
 environment,
@@ -112,6 +116,15 @@ Removing the loader's validation calls and rebuilding made all 47 rejection case
 restoring the committed source and rebuilding made the suite pass.
 An initial malformed ablation edit failed to compile and was excluded from that evidence.
 
+At 2026-12-16T16:30:45-05:00 in commit `4e9a460c300`,
+the graph tests gained source and built controls for a valued flag followed by another flag,
+the clang resource directory choice,
+bounded template child fanout,
+and host probe failure diagnostics.
+Reverting the source changes and rebuilding made all ten new controls fail;
+restoring them and rebuilding made the package suite pass,
+and type checking and scoped lint reported no errors or warnings.
+
 The consumer suite exceeded an agent-command limit of 128 tasks:
 the cgroup peaked at 128 and recorded 16 denied process/thread creations.
 The unchanged suite passed with an agent-command limit of 512,
@@ -145,9 +158,10 @@ and executed the installed `task-run` command.
 Scoped `eslint/no-await-in-loop` exceptions retain required ordering:
 the repository search stops at the nearest workspace marker,
 root fanout loads definitions in discovery order and waits within each bounded worker,
+template children wait within bounded workers,
 and task dependencies and body steps execute in their declared order.
 Replacing these awaits with unrestricted `Promise.all` would change those contracts.
-Independent template children and filesystem checks already run concurrently.
+Independent filesystem checks already run concurrently.
 
 Oxlint `1.90.0` implements this rule as a configuration-free `NoAwaitInLoop` marker
 and reports any await found inside a loop body.

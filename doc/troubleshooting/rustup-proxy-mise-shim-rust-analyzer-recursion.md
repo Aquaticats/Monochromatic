@@ -22,7 +22,7 @@ Hover,
 definitions,
 and inlay hints for every Rust file are then missing.
 Before 2026-10-14 the window showed no cause at all;
-the lines above were only in the log (`language server process ended ... stderr_tail=[...]`).
+the lines in section `Symptom` were only in the log (`language server process ended ... stderr_tail=[...]`).
 The window now states them in the reason of the failed start and in the `language support` entry
 (`package/ide/app/README.md`,
 "Why a feature is missing").

@@ -20,8 +20,11 @@ use crate::evaluate::{
     Candidate,
     sampled_windows,
 };
-/// Imports the bench's one dBTP conversion.
-use crate::levels::peak_dbtp_or_silence;
+/// Imports the bench's one dBTP conversion and its finite feature floor.
+use crate::levels::{
+    finite_peak_dbtp,
+    peak_dbtp_or_silence,
+};
 /// Imports `anyhow`'s error context and result alias,
 ///  so a dump that cannot be written names its file.
 use anyhow::{
@@ -200,12 +203,13 @@ fn long_features(
             let exact =
                 (policy.ceiling_dbtp - peak_dbtp_or_silence(f64::from(track.full_peak))).min(0.0);
             let error = probe - exact;
+            let full_db = finite_peak_dbtp(f64::from(track.full_peak));
+            let sampled_db = finite_peak_dbtp(sampled_max);
             return LongFeatures {
                 path: track.path.clone(),
                 windows,
-                sampled_max_db: peak_dbtp_or_silence(sampled_max),
-                under_read_db: peak_dbtp_or_silence(f64::from(track.full_peak))
-                    - peak_dbtp_or_silence(sampled_max),
+                sampled_max_db: sampled_db,
+                under_read_db: full_db - sampled_db,
                 duration_secs: track.duration_secs,
                 error_db: error,
                 is_violator: error > policy.max_too_loud_db || error < policy.max_too_quiet_db,
@@ -273,6 +277,13 @@ pub fn write_long_features(
             .with_context(|| return format!("open the feature dump {}", out_path.display()))?,
     );
     for feature in &features {
+        assert!(
+            feature.sampled_max_db.is_finite() && feature.under_read_db.is_finite(),
+            "feature dump for {} has a non-finite dB value: sampled={} under_read={}",
+            feature.path,
+            feature.sampled_max_db,
+            feature.under_read_db,
+        );
         let row = LongFeatureRow {
             path: &feature.path,
             windows: &feature.windows,

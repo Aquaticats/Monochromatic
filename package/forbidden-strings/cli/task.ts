@@ -4,9 +4,12 @@
  `@monochromatic-dev/monorepo-task-cli`.
  */
 
-import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
+import type {
+  PackageTaskFile,
+  TaskFunctionContext,
+} from '../../monorepo-task/cli/src/types.ts';
 
-export default {
+const tasks: PackageTaskFile = {
   'verify:evidence': {
     description: 'Reconcile retained source manifests with current compiled inputs without hiding mismatches',
     run: 'node bin/verify-evidence.ts',
@@ -16,8 +19,8 @@ export default {
     run: 'node bin/render-docs.ts',
   },
   'test:scripts': {
-    description: 'Check the porter field-line readers and the walker that uses them with node:test',
-    run: 'node --test bin/port-betterleaks-parse.test.ts bin/task-scan-all.test.ts',
+    description: "Check the scanner's TypeScript helpers and task bodies with node:test",
+    run: 'node --test bin/port-betterleaks-parse.test.ts bin/task-scan-all.test.ts bin/rust-test-output.test.ts bin/guard-verdict.test.ts bin/evidence-root.test.ts bin/source-inventory.test.ts bin/snapshot-host-tools.test.ts',
   },
   'dependencies:fetch': {
     description: 'Fetch the existing locked dependency archives before offline container verification',
@@ -71,10 +74,12 @@ export default {
     ],
   },
   'lint': {
-    description: 'Check the scanner without building it, then type-check and lint its TypeScript in src and bin',
+    description: 'Check the scanner without building it, then type-check its TypeScript and lint src and bin',
     run: [
       'cargo check',
-      async function runScriptLints({ runChildren, }) { await runChildren('lint:scripts',); },
+      async function runScriptLints({ runChildren, }: TaskFunctionContext): Promise<void> {
+        await runChildren('lint:scripts',);
+      },
     ],
   },
   'lint:types': { extends: 'lint:types', },
@@ -139,4 +144,6 @@ execFileSync(join(REPO_ROOT, 'package', 'forbidden-strings', 'cli', 'target', 'r
     description: 'Refresh the workspace lockfile offline',
     run: 'cargo update --offline --workspace',
   },
-} satisfies PackageTaskFile;
+};
+
+export default tasks;

@@ -122,7 +122,7 @@ and path 2 can only be told apart by reading the error text that path 3 never pr
 
 An earlier reading of this incident was wrong and is worth naming:
 the plausible cause was "the watcher read the run while the API still said `completed` with an empty conclusion".
-That was disproved by the two job records above:
+That was disproved by the two job records in section `Root cause`:
 at `01:00:27.441Z` the `publish` job had not completed,
 so no reading of the run could have called it ended.
 The run's `status` field is not a reliable progress signal either:
@@ -152,7 +152,7 @@ The harness drives the real `gh` binary against a stand-in GitHub API over HTTPS
 
 Script (`${HOME}/temp/agent/release-wait-2026-11-11/probe/driver.ts` and `server.ts`,
 both scratch and not tracked in this repository,
-so the section above is what a later session rebuilds them from):
+so section `Verification` is what a later session rebuilds them from):
 start the watch against a run whose status is `in_progress` with its last job running,
 wait 3.5 seconds,
 switch the phase so the jobs endpoint answers `500`,
@@ -333,7 +333,7 @@ Because constraints 4,
 5 and 6 are not met,
 there is no fileable draft.
 If a later session prototypes one exit-code shape and reads the contribution policy,
-the draft below is the starting point.
+the draft in section `Upstream filing decision` is the starting point.
 
 ```text
 do not file as-is

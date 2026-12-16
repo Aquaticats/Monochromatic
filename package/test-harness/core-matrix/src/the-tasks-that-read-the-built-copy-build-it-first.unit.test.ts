@@ -3,8 +3,9 @@
  it was asked about, and the type check builds nothing: a caller that needs the build runs the combined task, which runs the build
  first.
 
- 13 of the package's unit test files import `../dist/final/node/index.mjs`, counted 2026-11-30 with
- `rg -l "from '\S*dist/final/" package/test-harness/core-matrix/src -g '*.unit.test.ts'`, and `test` runs each of them against it. Nothing but a build writes that folder, so a worktree whose copy is older than its sources hands every one of them a
+ Every package unit test file that imports `../dist/final/node/index.mjs` is listed in `test`, which runs each of
+ them against it. Nothing but a build writes that folder, so a worktree whose copy is older than its sources hands
+ every one of them a
  bundle from before the change: on 2026-11-30 the type check reported
  `src/container-image-rebuild-on-changed-inputs.unit.test.ts(15,3): error TS2305: Module '"../dist/final/node/index.mjs"' has no
  exported member 'buildContainerImage'` (issue 6707). `test` already built first, which is why it passed against a copy older than the
@@ -170,7 +171,7 @@ await describe({
          The tasks mise runs before this package's own test task.
          */
         const depends = await declaredDependenciesOf(TEST_TASK,);
-        // Every one of the 13 test files imports the exports map's `dist/final/node/index.mjs`, and only the `build` task writes it.
+        // Every package test file that imports the exports map's `dist/final/node/index.mjs` is listed in `test`, and only the `build` task writes it.
         expect(depends,).toContain(BUILD_TASK,);
       },
     },),

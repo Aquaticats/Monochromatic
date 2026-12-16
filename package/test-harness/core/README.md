@@ -35,11 +35,17 @@ The extracted packages do not import the runner in production.
 ## Fixture Git environment
 
 `@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts` is the Node-only subpath module every
-package's tests import to run Git in a throwaway repository without this account's commit service. It gives a fixture's
-child the standing Git search path, no `DBUS_SESSION_BUS_ADDRESS` or `XDG_RUNTIME_DIR` of this account (set to absent so a
-spawner that merges `process.env` cannot restore them), and no user Git configuration. It is not re-exported from
-`index.ts`, for the same browser-neutral reason as `scratch-root.ts`.
-`package/git-policy/cli/bin/fixture-git-environment-for-tests.ts` re-exports this module, so both paths answer one
+package's tests import to run Git in a throwaway repository without this account's commit service.
+It gives a fixture's
+child the standing Git search path,
+no `DBUS_SESSION_BUS_ADDRESS` or `XDG_RUNTIME_DIR` of this account (set to absent so a
+spawner that merges `process.env` cannot restore them),
+and no user Git configuration.
+It is not re-exported from
+`index.ts`,
+for the same browser-neutral reason as `scratch-root.ts`.
+`package/git-policy/cli/bin/fixture-git-environment-for-tests.ts` re-exports this module,
+so both paths answer one
 definition.
 
 ## Why not an existing framework
@@ -309,6 +315,11 @@ Sinon-chai matchers for stubs and spies:
   `toHaveReturnedWith`
 - `toHaveLastReturnedWith`,
   `toHaveNthReturnedWith`
+
+`toHaveBeenCalledWith` requires the whole argument list to match exactly,
+matching Jest and Vitest rather than sinon's loose `calledWith`,
+which accepts calls with extra trailing arguments.
+`toHaveBeenCalledExactlyOnceWith` adds the single-call count check on top of the same exact argument comparison.
 
 Asymmetric matchers for use inside `toHaveBeenCalledWith`:
 

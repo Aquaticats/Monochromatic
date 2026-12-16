@@ -1,0 +1,60 @@
+// Checks of how the stress runner answers SIGINT and SIGTERM.
+// What: both signals remove the containers, set the conventional signal exit code, and end through a thrown error
+//       instead of process.exit; a child process proves the handler path.
+// Why: process.exit skips unwinding and hides the failure from the error channel, while the cleanup must still run.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { stopForSignal } from './stress-native-signals.ts';
+
+test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure', () => {
+  const previous = process.exitCode;
+  let cleaned = 0;
+  try {
+    for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
+      let caught: unknown;
+      try {
+        stopForSignal({ signal, cleanUp: () => { cleaned += 1; } });
+      } catch (error) {
+        caught = error;
+      }
+      assert.equal(cleaned, signal === 'SIGINT' ? 1 : 2, `${signal} runs the cleanup`);
+      assert.equal(process.exitCode, code, `${signal} sets the signal exit code`);
+      assert.ok(caught instanceof Error && caught.message.includes(signal), `${signal} throws an error naming it`);
+    }
+  } finally {
+    process.exitCode = previous;
+  }
+});
+
+test('a process receiving SIGTERM runs cleanup and exits through the thrown error', async () => {
+  const moduleUrl = pathToFileURL(new URL('./stress-native-signals.ts', import.meta.url).pathname).href;
+  const child = spawn(process.execPath, ['--input-type=module-typescript', '-e', `const { registerStopHandlers } = await import(${JSON.stringify(moduleUrl)}); registerStopHandlers(() => console.log('CLEANED')); console.log('READY'); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', chunk => { stdout += chunk; });
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  const exited = once(child, 'exit');
+  try {
+    const readyDeadline = Date.now() + 10000;
+    while (!stdout.includes('READY')) {
+      if (Date.now() > readyDeadline) throw new Error('child did not become ready: ' + stderr);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    child.kill('SIGTERM');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const [code, signal] = await Promise.race([
+      exited,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('child did not exit')), 10000); }),
+    ]);
+    clearTimeout(timer);
+    assert.equal(signal, null, 'the child exited through Node, not by the signal');
+    assert.notEqual(code, 0, 'the thrown error fails the process');
+    assert.ok(stdout.includes('CLEANED'), 'cleanup ran before the error ended the process');
+    assert.ok(stderr.includes('stopped by SIGTERM'), 'the failure names the signal');
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  }
+});

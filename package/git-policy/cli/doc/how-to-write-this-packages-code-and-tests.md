@@ -1668,6 +1668,30 @@ Nothing but a round's own habit ran that check before this task existed,
 and seventeen files of this crate drifted that way
 (`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
 
+## Give a new source file its placement row
+
+After adding or renaming a Rust source file under `package/git-policy/cli/src/`,
+and before committing it,
+run `mise run //package/git-policy/cli:test:unit` naming
+`bin/the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts`.
+The placement data is a record a merge cannot update for a file it brings,
+so the writer runs this test before the commit;
+the push check runs this suite after a push changes what it reads,
+and a new file left unplaced would make that check red.
+When it lists a module with no placement or one naming another folder,
+its failure prints the decided row to add,
+word for word,
+to a file under `package/git-policy/cli/layout-placement/decided/`,
+keyed by the path with the data's `native/` level in front.
+Paste the row into the file the failure names,
+and sharpen its `why` when the file's reason is narrower than the folder's sentence.
+Add no row for a sidecar,
+which follows its subject,
+or for an index,
+which follows the files its folder holds.
+A planning row that names another folder than the file stands in is dropped in the same change,
+because a planning row records a move and is never rewritten after it.
+
 ## Run the source checks before reporting
 
 After changing the package's Rust sources,
@@ -1880,7 +1904,11 @@ through the ZFS guest recipe's own `create`
 which refuses a name a listing holds,
 and removes a machine its own create could not finish).
 It then prepares the machine,
-pushes this worktree's snapshot and runs the action's cargo line.
+checks that this worktree's commit is pushed,
+fetches that full commit from its anonymous public remote on the machine,
+refuses a commit that is not pushed here with the command that pushes it before a machine is made,
+pushes this worktree's snapshot as before with one line saying so when the remote does not answer,
+and runs the action's cargo line.
 The four cargo lines are the local tasks' own,
 word for word,
 and `bin/native-rented-machine-command.unit.test.ts` holds each of them to its `mise.toml` task:
@@ -2779,7 +2807,8 @@ and a whole log of that evening spanned 22 minutes 26 seconds.
 So the gate has the route the four everyday actions already had:
 one task makes a machine,
 prepares it,
-pushes the worktree to it,
+checks out the pushed commit from its anonymous public remote on the machine
+(or pushes the worktree snapshot with one line when the remote does not answer),
 and runs the gate's own steps there
 (`bin/native-rented-gate.ts`,
 `native:rented:gate`,

@@ -150,6 +150,9 @@ pub(crate) struct StickyLayout {
     /// Column whose pane last received focus,
     ///  used by Left/Right keyboard navigation.
     focused_column: Cell<usize>,
+    /// Pane the model currently marks active,
+    ///  so a reveal timer never steals focus back from a later key press.
+    active_pane: Cell<Option<PaneId>>,
     /// Observer invoked after every scroll-driven reposition,
     ///  used for state output.
     on_scroll: RefCell<Option<Box<dyn Fn()>>>,
@@ -189,6 +192,7 @@ impl StickyLayout {
             placements: RefCell::new(Vec::new()),
             rails: RefCell::new(Vec::new()),
             focused_column: Cell::new(0),
+            active_pane: Cell::new(None),
             on_scroll: RefCell::new(None),
         });
         let weak = Rc::downgrade(&layout);
@@ -242,6 +246,18 @@ impl StickyLayout {
     }
 
     /// What:
+    ///  record the model's active pane.
+    /// Why:
+    ///  scroll reveal timers check it so a pane that stopped being active
+    ///  never takes keyboard focus back from a later key press.
+    pub(crate) fn set_active_pane(
+        &self,
+        active: Option<PaneId>,
+    ) {
+        self.active_pane.set(active);
+    }
+
+    /// What:
     ///  return the column that most recently received pane focus.
     /// Why:
     ///  Left/Right navigation computes its target relative to this value.
@@ -262,9 +278,10 @@ impl StickyLayout {
 
     /// What:
     ///  focus pane widget `id`,
-    ///  returning whether it existed.
+    ///  returning whether focus actually moved into it.
     /// Why:
-    ///  keyboard navigation can stop event propagation only when focus actually moved.
+    ///  keyboard navigation can stop event propagation only when focus actually moved;
+    ///  a pane whose focusable widget cannot take focus must not report success.
     pub(crate) fn focus_widget(
         &self,
         id: PaneId,
@@ -272,8 +289,7 @@ impl StickyLayout {
         let Some(widget) = self.widgets.borrow().get(&id).cloned() else {
             return false;
         };
-        widget.grab_focus();
-        return true;
+        return crate::focus_target::focus_widget_target(&widget);
     }
 
     /// What:
@@ -290,6 +306,12 @@ impl StickyLayout {
         builder: &impl PaneWidgetBuilder,
     ) {
         self.placements.replace(placements.clone());
+        let mut column_count = 0usize;
+        for placement in &placements {
+            column_count = column_count.max(placement.column + 1);
+        }
+        self.focused_column
+            .set(self.focused_column.get().min(column_count.saturating_sub(1)));
         let mut live: Vec<PaneId> = Vec::new();
         for placement in &placements {
             live.push(placement.id);
@@ -430,7 +452,6 @@ impl StickyLayout {
         let Some(placement) = band::placement_by_id(&self.placements.borrow(), id) else {
             return;
         };
-        let pane = self.widgets.borrow().get(&id).cloned();
         let attempts = Cell::new(0u32);
         let weak = Rc::downgrade(self);
         glib::timeout_add_local(
@@ -450,10 +471,12 @@ impl StickyLayout {
                     f64::from(PANE_HEIGHT),
                 );
                 attempts.set(attempts.get() + 1);
-                if (horizontal && vertical) || attempts.get() >= MAX_REVEAL_ATTEMPTS {
-                    if let Some(focus_target) = &pane {
-                        focus_target.grab_focus();
-                    }
+                if layout.active_pane.get() != Some(id) {
+                    return glib::ControlFlow::Break;
+                }
+                if ((horizontal && vertical) || attempts.get() >= MAX_REVEAL_ATTEMPTS)
+                    && (layout.focus_widget(id) || attempts.get() >= MAX_REVEAL_ATTEMPTS)
+                {
                     return glib::ControlFlow::Break;
                 }
                 return glib::ControlFlow::Continue;

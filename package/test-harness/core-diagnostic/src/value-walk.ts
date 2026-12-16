@@ -16,12 +16,16 @@ import {
 import {
   arrayLikeEntries,
   byteEntries,
-  describeSide,
   enumerableKeys,
   renderValue,
+} from './value-representation.ts';
+import {
   valueKind,
   valueRole,
-} from './value-representation.ts';
+} from './value-kind.ts';
+import {
+  describeSide,
+} from './value-side-summary.ts';
 import {
   type Ancestors,
   type DifferenceSink,

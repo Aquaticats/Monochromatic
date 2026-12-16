@@ -537,7 +537,7 @@ await describe({
             const source = readFileSync(
               resolve(
                 import.meta.dirname,
-                'index.ts',
+                'oxlint-process-output.ts',
               ),
               'utf8',
             );

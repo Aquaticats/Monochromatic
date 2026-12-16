@@ -80,7 +80,7 @@ A repository-owned task (`cleanup:hk-git-config`),
 its disposable-fixture test and a runbook automated this removal.
 They were retired on 2026-10-13 with the TypeScript wrapper they ran on (user decision recorded in
 `doc/planning/cli-git-native-cutover.md`),
-because the registrations are one-time user state and the manual commands above are the complete procedure.
+because the registrations are one-time user state and the manual commands in section `Fix` are the complete procedure.
 
 ## Verified bridge
 

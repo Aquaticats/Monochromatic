@@ -214,7 +214,7 @@ its controls take the two control windows.
 Measured on the merged tree,
 on this host and threaded:
 `commit::` answered `test result: ok. 474 passed; 0 failed` in both runs,
-and the modules answered the counts above,
+and the modules answered the counts in section `After main made the starter take the control's body (issue 6503)`,
 `source_guard::` `ok. 151 passed`,
 each of the 34 controls `1 passed` alone with `--exact`,
 and `cargo check --locked --offline --all-targets` and `cargo clippy --locked --offline --all-targets -- -D warnings`
@@ -272,7 +272,7 @@ so the run's own watchdog aborted the whole module run after 120 s with 229 test
 That is a second defect:
 the control needs a process whose standard input is not the run's,
 which the same child helper gives.
-It is recorded here because it hid the counts above.
+It is recorded here because it hid the counts in section `What this page does not cover`.
 Issue 6510 fixed it by running both selection controls' bodies in that child,
 and `doc/troubleshooting/git-policy-cli-interactive-selection-control-reads-the-run-terminal.md`
 carries the measurements and the guard.
@@ -282,10 +282,10 @@ the watchdog aborted the test process,
 and the `git add --interactive` it had started kept the run's output pipe open,
 so the capped scope around the run stayed alive for 21 minutes after the abort and was stopped by hand.
 A control whose body runs in a child of the test binary ends with that child (`spawn_owned`),
-which is the other half of why the controls above run there.
+which is the other half of why the controls in section `What this page does not cover` run there.
 
 The other five files of the same run are fixed;
-this page keeps their counts and causes in the sections above.
+this page keeps their counts and causes in the sections in section `What this page does not cover`.
 Item 3 of `package/git-policy/cli/doc/debt-ledger-2026-11-25.md` carries those counts.
 
 One site of the same shape is measured beside them and stays open:
@@ -293,7 +293,7 @@ One site of the same shape is measured beside them and stays open:
 but it was `ok. 11 passed` alone before the change.
 The step ledger's own module did fail in a threaded run of itself,
 `transaction::transaction_step_durations::tests` `5 passed; 1 failed` on 2026-11-26;
-the two parts tests above are the sites that failed in the whole `commit::` filter.
+the two parts tests in section `What this page does not cover` are the sites that failed in the whole `commit::` filter.
 
 ## The waiting-notice control's credit lost a look to a slow host (issue 6592)
 

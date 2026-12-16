@@ -212,20 +212,20 @@ not through OpenRouter.
 Already filed.
 Walking the 5 constraints for completeness:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      missing cancel propagation in `FetchTasklet`.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      PR #27232 implements the fix in roughly the right shape.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      native fetch streaming is an explicit Bun feature.
-4.  **Will they likely fix it?
-    ** The PR closed without merging and issue #17048 was closed as not reproducible on Bun 1.3.13.
+4.  **Will they likely fix it?**
+    The PR closed without merging and issue #17048 was closed as not reproducible on Bun 1.3.13.
     Adding a duplicate report would not advance either.
-5.  **Have we prototyped a minimal fix?
-    ** Upstream has a fix prototype already;
+5.  **Have we prototyped a minimal fix?**
+    Upstream has a fix prototype already;
      nothing for us to add.
 
 Decision:

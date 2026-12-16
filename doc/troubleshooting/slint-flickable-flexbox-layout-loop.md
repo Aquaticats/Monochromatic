@@ -213,8 +213,7 @@ Failing patterns:
    Command:
   `RUST_BACKTRACE=1 mise run //package/music-player/desktop-app:run`.
   Result:
-   build emitted the `root.layoutinfo-h -> content.layoutinfo-h ->
-  content.max-width -> flick.max-width` loop warning quoted above.
+   build emitted the `root.layoutinfo-h -> content.layoutinfo-h -> content.max-width -> flick.max-width` loop warning quoted in section `Verification`.
 
 Working pattern:
 

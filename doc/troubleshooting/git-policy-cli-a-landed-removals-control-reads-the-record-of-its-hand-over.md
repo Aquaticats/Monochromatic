@@ -26,7 +26,7 @@ and it passed in the runs around that gate.
 Its panic is at `src/native/binary/binary_worktree_removal_held_commit_tests.rs:802` on that tip,
 with the words "the hand-over the merge made did not finish within 60s".
 
-That tip is where the sentences below were read.
+That tip is where the sentences in section `The failure the gate saw` were read.
 The control sits at line 744,
 its wait `the_handed_over_removal_finishes` at line 296,
 its 60 s bound `HANDOVER_PATIENCE` at line 72,

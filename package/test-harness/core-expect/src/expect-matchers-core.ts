@@ -48,21 +48,25 @@ export type CoreMatcherSet = Pick<
  
  @param a - Chai assertion (may have `.not` flag set)
  
+ @param actual - Raw value being asserted on, used by matchers that compare it directly
+ 
  @returns object with the value-comparison matcher methods
  
  @mutates a - `a.to.be.a`, `a.to.be.above`, `a.to.be.at.least`, `a.to.be.at.most`, `a.to.be.below`, `a.to.be.closeTo`, `a.to.be.instanceOf`, `a.to.deep.equal`, `a.to.deep.include`, `a.to.equal`, `a.to.have.lengthOf`, `a.to.have.nested.property`, `a.to.include`, `a.to.match`, `a.to.satisfy`, and `a.to.throw` may change assertion state or inspect caller hooks.
  
  @example
  ```ts
- const coreMatchers = buildCoreMatchers({ a: chaiExpect(42) });
+ const coreMatchers = buildCoreMatchers({ a: chaiExpect(42), actual: 42 });
  coreMatchers.toBe(42);
  ```
  */
 export function buildCoreMatchers(
   {
     a,
+    actual,
   }: {
     readonly a: Chai.Assertion;
+    readonly actual: unknown;
   },
 ): CoreMatcherSet {
   return {
@@ -155,7 +159,7 @@ export function buildCoreMatchers(
       const HALF = 1 / 2;
       /* oxlint-disable prefer-exponentiation-operator -- Math.pow is clearer here with a variable exponent */
       /**
-       Floating-point tolerance derived from `precision` so chai's `closeTo` accepts values within +/-HALF of the lowest place.
+       Floating-point tolerance derived from `precision` so the matcher accepts values strictly within +/-HALF of the lowest place, matching the Vitest and Jest strict boundary.
        */
       const delta = Math.pow(
         10,
@@ -164,12 +168,25 @@ export function buildCoreMatchers(
         * HALF;
       /* oxlint-enable prefer-exponentiation-operator */
 
-      a.to
-        .be
-        .closeTo(
+      if (((typeof actual) !== 'number') || ((typeof expected) !== 'number')) {
+        a.to
+          .be
+          .closeTo(
+          expected,
+          delta,
+          );
+        return;
+      }
+
+      // oxlint-disable-next-line no-unsafe-type-assertion -- chai's runtime Assertion exposes `assert`, declared only on AssertionPrototype in @types/chai; the instance carries it and applies the `.not` flag
+      (a as unknown as Chai.AssertionPrototype).assert(
+        Math.abs(actual - expected,) < delta,
+        `expected #{this} to be close to ${expected} +/- ${delta}`,
+        `expected #{this} not to be close to ${expected} +/- ${delta}`,
         expected,
-        delta,
-        );
+        actual,
+        true,
+      );
     },
 
     toBeGreaterThan: function toBeGreaterThan(expected: number,): void {
@@ -271,7 +288,7 @@ export function buildCoreMatchers(
         path: string,
         value?: unknown,
       ): void {
-        if (value !== undefined) {
+        if (arguments.length > 1) {
           a.to
             .have
             .nested

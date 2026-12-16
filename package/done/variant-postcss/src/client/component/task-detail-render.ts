@@ -2,8 +2,9 @@
  Render function for the `\<task-detail\>` Shadow DOM tree.
  
  Builds the layout: header with close/save buttons, title input,
- description textarea, attach/photo actions, pills container, and
- action button row (delegated to task-detail-render-actions.ts).
+ description textarea, pills container, and action button row
+ (delegated to task-detail-render-actions.ts). Attachment actions stay out
+ until the attachment route exists.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import type { Task, } from '../../lib/types.ts';
@@ -133,24 +134,6 @@ export function renderTaskDetail(
     },),
     titleInput,
     descInput,
-    h({
-      tag: 'div',
-      class: 'actions',
-      children: [
-        h({
-          tag: 'button',
-          class: 'btn-outline',
-          attrs: { 'data-action': 'attach', },
-          text: 'Attach file',
-        },),
-        h({
-          tag: 'button',
-          class: 'btn-outline',
-          attrs: { 'data-action': 'photo', },
-          text: 'Take photo',
-        },),
-      ],
-    },),
     h({
       tag: 'div',
       class: 'pills',

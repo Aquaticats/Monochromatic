@@ -52,7 +52,7 @@
     {
       "name": "claude-spawn",
       "source": "./package/claude-code-plugin/claude-spawn",
-      "description": "Spawns steerable child Claude Code sessions in terminal windows with automatic result forwarding. Auto-symlinks the spawn-claude CLI (from @monochromatic-dev/claude-code-plugin-source) into ~/.local/bin/ when it is not on PATH.",
+      "description": "Spawns steerable child Claude Code sessions in terminal windows with automatic result forwarding. Auto-symlinks the bundled spawn-claude CLI into ~/.local/bin/ when it is not on PATH.",
       "version": "0.0.1",
       "category": "productivity",
       "tags": ["spawn", "subagent", "terminal", "mcp", "hooks"]

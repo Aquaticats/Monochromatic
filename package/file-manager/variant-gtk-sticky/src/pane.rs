@@ -83,6 +83,11 @@ use gtk4::{
 };
 
 /// What:
+///  imports the focus-target class name.
+/// Why:
+///  listing and preview panes mark the widget the layout should focus.
+use crate::constants::FOCUS_TARGET_CLASS;
+/// What:
 ///  imports the snapshot,
 ///  entry,
 ///  and kind domain types from the original app's crate.
@@ -108,18 +113,26 @@ const ROW_SPACING: i32 = 6;
 const PREVIEW_ICON_SIZE: i32 = 96;
 
 /// What:
-///  build a directory-listing pane from `snapshot`,
-///  calling `on_activate(entry, force_dup)`
-///       when a row is single-clicked or Enter-activated,
+///  fill a directory pane `container` from `snapshot`,
+///  calling `on_activate(entry, force_dup)` when a row is single-clicked or Enter-activated,
 ///  and `on_close` on the header button.
 /// Why:
-///  identical interaction contract to the original so the boundary tests drive both apps with the same key sequences.
-pub(crate) fn build_listing_pane<A, C>(
+///  identical interaction contract to the original so the boundary tests drive both apps with the same key sequences;
+///  the container exists before the worker read returns so the pane keeps its identity and focus target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fillListingPane(container, snapshot, onActivate, onClose) {
+///   container.append(buildHeader(snapshot.path, onClose));
+///   container.append(buildList(snapshot.entries, onActivate));
+/// }
+/// ```
+pub(crate) fn fill_listing_pane<A, C>(
+    container: &GtkBox,
     snapshot: &DirectorySnapshot,
     on_activate: A,
     on_close: C,
-) -> GtkBox
-where
+) where
     A: Fn(&FileEntry, bool) + 'static,
     C: Fn() + 'static,
 {
@@ -130,6 +143,7 @@ where
     let selection = SingleSelection::new(Some(store));
     let has_rows = selection.n_items() > 0;
     let list = ListView::new(Some(selection), Some(build_row_factory()));
+    list.add_css_class(FOCUS_TARGET_CLASS);
     list.set_single_click_activate(true);
     if has_rows {
         // Initialize the keyboard cursor on the first row; without this GTK leaves the cursor
@@ -149,14 +163,11 @@ where
         .hexpand(true)
         .build();
     scrolled.add_css_class("fm-list");
-    let container = GtkBox::new(Orientation::Vertical, 0);
-    container.add_css_class("fm-pane");
     container.append(&build_pane_header(
         &snapshot.path.display().to_string(),
         on_close,
     ));
     container.append(&scrolled);
-    return container;
 }
 
 /// What:
@@ -260,15 +271,32 @@ where
     container.append(&build_pane_header(&path.display().to_string(), on_close));
     let body = GtkBox::new(Orientation::Vertical, 0);
     body.set_vexpand(true);
+    // A preview has no list to focus; making its body focusable gives
+    // `grab_focus` a landing spot so Left/Right does not fall through to the
+    // previous pane's list while the model already reports the preview active.
+    body.set_focusable(true);
+    body.add_css_class(FOCUS_TARGET_CLASS);
     let icon = Image::from_icon_name("text-x-generic");
     icon.set_pixel_size(PREVIEW_ICON_SIZE);
     icon.set_vexpand(true);
     body.append(&icon);
-    body.append(&Label::new(
-        path.file_name().and_then(std::ffi::OsStr::to_str),
-    ));
+    let file_name = preview_file_name(path);
+    body.append(&Label::new(Some(file_name.as_str())));
     container.append(&body);
     return container;
+}
+
+/// What:
+///  the filename shown in a preview body,
+///  lossily decoded so non-UTF-8 names still show.
+/// Why:
+///  the header shows the lossy full path,
+///  so an empty body label would hide the name the listing row already shows.
+fn preview_file_name(path: &Path) -> String {
+    let Some(name) = path.file_name() else {
+        return String::new();
+    };
+    return name.to_string_lossy().into_owned();
 }
 
 /// What:
@@ -341,3 +369,8 @@ fn icon_name(kind: EntryKind) -> &'static str {
         EntryKind::Symlink => return "emblem-symbolic-link",
     }
 }
+
+/// Unit tests for the preview pane's filename rendering.
+#[cfg(test)]
+#[path = "pane_tests.rs"]
+mod tests;

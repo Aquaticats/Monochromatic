@@ -1093,18 +1093,14 @@ and crash-reproduction guidance.
 
 ## Script linting
 
-The package's TypeScript is the crate's `bin` tooling plus the pattern conversions in `src`,
-and the package `lint` task enforces both halves:
-`cargo check`,
-then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list),
+The package's TypeScript is the crate's `bin` tooling,
+the pattern conversions in `src`,
+and the node-native tasks in `task.ts`.
+The package `lint` task runs `cargo check`,
+then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list, which includes `task.ts`),
 then `lint:scripts:oxlint` over `src` and `bin`.
 `mise run //package/forbidden-strings/cli:lint:types` runs the same type check directly;
 `lint:scripts:types` remains the script-lint alias.
 `mise run //package/forbidden-strings/cli:lint:scripts:oxlint -- <path>` narrows a one-off run to the path it is given.
-The Oxlint task keeps explicit roots rather than a package-wide form:
-`task.ts`,
-which no `tsconfig.json` includes,
-would make the semantic bridge report `project-not-found`
-and a type-aware rule throw.
-Making a package-wide task usable needs `task.ts` included in a tsconfig,
-not a looser rule.
+The Oxlint task keeps explicit roots `src` and `bin`;
+`task.ts` is covered by the package's type check through its `tsconfig.json` include.

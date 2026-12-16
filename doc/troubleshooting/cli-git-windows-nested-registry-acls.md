@@ -89,7 +89,7 @@ Final cross-platform workflow run `29171565815` passed required Windows user-bou
 
 None.
 No consumer-side workaround was measured on an affected release,
-and the Fix section above is not one:
+and the Fix section is not one:
 it protects each component as it is created,
 and a component that already exists is left to the strict verification that refused it.
 That is the tradeoff to state beside any workaround a later reader finds:

@@ -7,18 +7,14 @@
  declares a build task, runs the package's own `lint:oxlint` task once for each folder that declares one, and judges
  each run from its exit status and Oxlint's own summary line.
 
- Packages already red on `main` are listed in `known-red-oxlint-packages.ts` and left out of the failure list, and every
- run says so. A listed package that has become clean fails the check with the words that take it off the list.
+ Every package that is red at the end of a run is named in the failure list and carried in the state token the record
+ step takes, so the next push looks at it again even when it changed nothing.
 
  @module
  */
 
 import {
-  KNOWN_RED_OXLINT_PACKAGES,
-  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
-  knownRedOxlintPackageOf,
-} from './known-red-oxlint-packages.ts';
-import {
+  buildDependencyFolders,
   capturedProgram,
   hasBuildTask,
   hasOxlintTask,
@@ -288,30 +284,6 @@ export function parseOxlintFindings({ output, }: { readonly output: string; },):
 
 //endregion Reading one package's Oxlint answer
 
-//region The lines every run says about the known-red list
-
-/**
- The lines every run says about the known-red packages it leaves out, or none when the list is empty.
-
- @returns the list's lines, in order
-
- @example
- ```ts
- knownRedLines();
- ```
- */
-export function knownRedLines(): readonly string[] {
-  if (KNOWN_RED_OXLINT_PACKAGES.length === 0) return [];
-  return [
-    `The Oxlint check leaves out ${String(KNOWN_RED_OXLINT_PACKAGES.length,)} known-red package(s); clean one and remove it from ${KNOWN_RED_OXLINT_PACKAGES_LOCATION}:`,
-    ...KNOWN_RED_OXLINT_PACKAGES.map(function lineOf(entry,) {
-      return `- ${entry.package}: ${String(entry.warnings,)} warnings and ${String(entry.errors,)} errors`;
-    },),
-  ];
-}
-
-//endregion The lines every run says about the known-red list
-
 //region Checking the changed packages
 
 /**
@@ -404,6 +376,123 @@ async function prepareNothing(): Promise<void> {
 }
 
 /**
+ The folders whose builds a package's lint needs before it runs, dependencies first and the package last.
+
+ A package whose own lint imports no built output and no dependency's built output gets an empty plan, so no build runs
+ for it.
+
+ @param folder - repository-relative package folder
+
+ @param cwd - the checkout root
+
+ @param hasBuild - whether a folder's own lint imports its built output or generated source
+
+ @param dependencyFoldersOf - workspace folders whose built output the package imports
+
+ @returns the folders to build, in order
+
+ @example
+ ```ts
+ const layout = await buildFoldersOf({ folder: 'package/a/b', cwd, hasBuild, dependencyFoldersOf });
+ ```
+ */
+async function buildFoldersOf({
+  folder,
+  cwd,
+  hasBuild,
+  dependencyFoldersOf,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly hasBuild: OxlintTaskLookup;
+  readonly dependencyFoldersOf: (request: {
+    readonly folder: string;
+    readonly cwd: string;
+  }) => Promise<readonly string[]>;
+},): Promise<readonly string[]> {
+  /**
+   Whether the changed package's own lint imports built output or generated source.
+   */
+  const ownNeedsBuild = await hasBuild({
+    folder,
+    cwd,
+  },);
+  /**
+   Workspace dependencies whose built output the package's lint imports.
+   */
+  const dependencyFolders = await dependencyFoldersOf({
+    folder,
+    cwd,
+  },);
+  /**
+   Every folder to build, dependencies before the package.
+   */
+  const layout = [
+    ...dependencyFolders.filter(function notSelf(candidate,) {
+      return candidate !== folder;
+    },),
+    ...(ownNeedsBuild ? [folder,] : []),
+  ];
+  return [...new Set(layout,),];
+}
+
+/**
+ The package folders one run lints: the plan's own list when it gives one, and otherwise the packages of the range's
+ changed TypeScript files.
+
+ @param packages - the plan's package list, `*` for every package, or nothing to read the range
+
+ @param since - the plan's range value, read only when no package list was given
+
+ @param cwd - the checkout
+
+ @param runGit - what runs `git` for the range's file listing
+
+ @returns the package folders, ordered and without repeats
+
+ @example
+ ```ts
+ await foldersOfRun({ packages: 'package/a/core', since: 'whole-tree', cwd, runGit });
+ ```
+ */
+async function foldersOfRun({
+  packages,
+  since,
+  cwd,
+  runGit,
+}: {
+  readonly packages: Absence<string>;
+  readonly since: string;
+  readonly cwd: string;
+  readonly runGit: OxlintProgramRunner;
+},): Promise<readonly string[]> {
+  if (packages.present && (packages.value.trim() !== '*')) {
+    /**
+     The plan's folders, split on whitespace and kept once each.
+     */
+    const listed = packages.value.split(' ',)
+      .filter(function hasText(folder: string,): boolean {
+        return folder !== '';
+      },);
+    return [...new Set(listed,),].toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
+  }
+  /**
+   The changed TypeScript files of the range, or every tracked TypeScript file when the plan selected every package.
+   */
+  const files = await changedTypeScriptFiles({
+    since: packages.present ? WHOLE_TREE_START : since,
+    cwd,
+    run: runGit,
+  },);
+  return packagesOfTypeScriptFiles({ files, },);
+}
+
+/**
  Runs `lint:oxlint` once for each changed package that declares it and judges every run.
 
  @param since - the plan's own range value for this check
@@ -416,9 +505,11 @@ async function prepareNothing(): Promise<void> {
 
  @param hasTask - whether a package folder declares `lint:oxlint`
 
- @param hasBuild - whether a package folder declares a build task
+ @param hasBuild - whether a package folder's lint needs its own build output
 
  @param runBuild - what runs one package's build task
+
+ @param dependencyFoldersOf - the workspace packages whose built output a package's lint imports
 
  @param print - where the step's lines go
 
@@ -426,7 +517,11 @@ async function prepareNothing(): Promise<void> {
 
  @param prepare - prepares the checkout once, before the first package runs
 
- @returns 0 when every changed package outside the known-red list passed and no listed package became clean
+ @param packages - the plan's package list, `*` for every package, or nothing for the range's changed TypeScript packages
+
+ @param onRecord - receives the packages that are red after this run
+
+ @returns 0 when every selected package passed
 
  @example
  ```ts
@@ -441,9 +536,12 @@ export async function oxlintChangedPackages({
   hasTask = hasOxlintTask,
   hasBuild = hasBuildTask,
   runBuild = runBuildTask,
+  dependencyFoldersOf = buildDependencyFolders,
   print = say,
   printError = sayOnStandardError,
   prepare = prepareNothing,
+  packages,
+  onRecord,
 }: {
   readonly since: string;
   readonly cwd: string;
@@ -452,23 +550,26 @@ export async function oxlintChangedPackages({
   readonly hasTask?: OxlintTaskLookup;
   readonly hasBuild?: OxlintTaskLookup;
   readonly runBuild?: OxlintTaskRunner;
+  readonly dependencyFoldersOf?: (request: {
+    readonly folder: string;
+    readonly cwd: string;
+  }) => Promise<readonly string[]>;
   readonly print?: OxlintCheckPrinter;
   readonly printError?: OxlintCheckPrinter;
   readonly prepare?: OxlintPrepare;
+  readonly packages?: string;
+  readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void>;
 },): Promise<number> {
-  for (const line of knownRedLines()) print(line,);
   /**
-   The changed TypeScript files of the range.
+   The package folders this run lints: the plan's own list when it gives one, and otherwise the packages of the range's
+   changed TypeScript files.
    */
-  const files = await changedTypeScriptFiles({
+  const folders = await foldersOfRun({
+    packages: packages === undefined ? NOTHING_FOUND : present(packages,),
     since,
     cwd,
-    run: runGit,
+    runGit,
   },);
-  /**
-   Every package folder that holds one of those files.
-   */
-  const folders = packagesOfTypeScriptFiles({ files, },);
   /**
    Which of those folders declare the Oxlint task.
    */
@@ -487,60 +588,95 @@ export async function oxlintChangedPackages({
   /**
    Every package that holds one of those files and declares the Oxlint task.
    */
-  const packages = declared
+  const lintedPackages = declared
     .filter(function hasTaskEntry(entry,): boolean {
       return entry.declared;
     },)
     .map(function folderOfEntry(entry,): string {
       return entry.folder;
     },);
-  if (packages.length === 0) {
+  if (lintedPackages.length === 0) {
     print('No changed TypeScript package has a lint:oxlint task',);
+    if (onRecord !== undefined) await onRecord({ redPackages: [], },);
     return 0;
   }
-  print(`Linting ${String(packages.length,)} changed package(s) with Oxlint: ${packages.join(' ',)}`,);
+  print(`Linting ${String(lintedPackages.length,)} changed package(s) with Oxlint: ${lintedPackages.join(' ',)}`,);
   await prepare({ cwd, },);
   /**
    Packages the check judges failed, reported after every run.
    */
   const failedPackages: string[] = [];
   /**
-   Listed packages that have become clean, reported together after every run.
+   Packages whose build the check could not do on this mise-free runner, reported as not looked at.
    */
-  const cleanListed: string[] = [];
+  const notLookedAt: {
+    readonly folder: string;
+    readonly reason: string
+  }[] = [];
+  /**
+   Build results already seen in this run, so a package built as a dependency is not built again for its own lint.
+   */
+  const builtAnswers = new Map<string, OxlintProgramAnswer>();
   // One package's task runs at a time: the builds and stores it reads are shared by the checkout.
   /* oxlint-disable eslint/no-await-in-loop -- each package task shares the checkout's pnpm store and build outputs, so the runs are ordered. */
-  for (const folder of packages) {
+  for (const folder of lintedPackages) {
     /**
-     The package's known-red entry, or nothing when it is not listed.
+     The folders to build before this package's lint, dependencies first and the package last when it needs one.
      */
-    const listed = knownRedOxlintPackageOf(folder,);
-    /**
-     Whether this package declares a build task whose output its tests import.
-     */
-    const needsBuild = await hasBuild({
+    const buildLayout = await buildFoldersOf({
       folder,
       cwd,
+      hasBuild,
+      dependencyFoldersOf,
     },);
     /**
-     What building this package left, absent when it declares no build task.
+     Why this package cannot be linted on this runner, when a needed build cannot run there.
      */
-    const built = needsBuild
-      ? await runBuild({
-        folder,
-        cwd,
-      },)
-      : undefined;
-    if ((built !== undefined) && (built.status !== 0)) {
-      if (listed.present) {
-        print(`Left out ${folder}: its build exited with status ${String(built.status,)} before lint:oxlint; listed with ${findingsTextOf({ counts: listed.value, },)}`,);
+    let unavailableReason: string | undefined;
+    for (const buildFolder of buildLayout) {
+      /**
+       What building this folder left, reused when an earlier package needed the same build.
+       */
+      let built = builtAnswers.get(buildFolder,);
+      if (built === undefined) {
+        built = await runBuild({
+          folder: buildFolder,
+          cwd,
+        },);
+        builtAnswers.set(
+          buildFolder,
+          built,
+        );
       }
-      else {
+      if (built.unavailable !== undefined) {
+        unavailableReason = buildFolder === folder
+          ? built.unavailable
+          : `its imported dependency ${buildFolder} needs a build and ${built.unavailable}`;
+        break;
+      }
+      if (built.status !== 0) {
         failedPackages.push(folder,);
-        printError(`::error::${folder} failed its build before lint:oxlint with exit status ${String(built.status,)}`,);
+        /**
+         The build that failed, named when it is an imported dependency rather than the package.
+         */
+        const owner = buildFolder === folder ? '' : `its imported dependency ${buildFolder} failed its build`;
+        printError(buildFolder === folder
+          ? `::error::${folder} failed its build before lint:oxlint with exit status ${String(built.status,)}`
+          : `::error::${folder} failed before lint:oxlint: ${owner} with exit status ${String(built.status,)}`,);
         if (built.stdout !== '') {
           print(withoutTrailingNewline({ text: built.stdout, },),);
         }
+        unavailableReason = '';
+        break;
+      }
+    }
+    if (unavailableReason !== undefined) {
+      if (unavailableReason !== '') {
+        notLookedAt.push({
+          folder,
+          reason: unavailableReason,
+        },);
+        printError(`::error::${folder} was not looked at: its build cannot run on this mise-free runner (${unavailableReason}); that is neither a pass nor a finding of the package`,);
       }
       continue;
     }
@@ -559,20 +695,6 @@ export async function oxlintChangedPackages({
      Whether this run is clean.
      */
     const clean = isCleanOxlintRun({ answer, },);
-    if (listed.present) {
-      if (clean) {
-        cleanListed.push(folder,);
-        continue;
-      }
-      /**
-       What the run actually reported, in words the line can name.
-       */
-      const actual = counts.present
-        ? findingsTextOf({ counts: counts.value, },)
-        : `exit status ${String(answer.status,)} with no Oxlint summary`;
-      print(`Left out ${folder}: ${actual}; listed with ${findingsTextOf({ counts: listed.value, },)}`,);
-      continue;
-    }
     if (clean) {
       print(`Passed ${folder}: 0 warnings and 0 errors`,);
       continue;
@@ -590,13 +712,24 @@ export async function oxlintChangedPackages({
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  for (const folder of cleanListed) {
-    printError(
-      `::error::${folder} is on the known-red Oxlint list but lint:oxlint now reports 0 warnings and 0 errors; remove it from ${KNOWN_RED_OXLINT_PACKAGES_LOCATION}`,
-    );
-  }
+  /**
+   The packages that are red after this run: every selected package that failed, could not build, or was not looked at,
+   and no package that passed or was left out as known red. The record carries this list so the next push looks at them
+   again even when it changes nothing in them.
+   */
+  const redPackages = [
+    ...new Set([
+      ...failedPackages,
+      ...notLookedAt.map(function folderOfEntry(entry,): string {
+        return entry.folder;
+      },),
+    ],),
+  ].toSorted(function byPath(left: string, right: string,): number {
+    return left.localeCompare(right,);
+  },);
+  if (onRecord !== undefined) await onRecord({ redPackages, },);
   if ((failedPackages.length > 0)
-    || (cleanListed.length > 0)) return 1;
+    || (notLookedAt.length > 0)) return 1;
   return 0;
 }
 

@@ -51,6 +51,17 @@ object AnalysisFailures {
 // ```
 /** URIs of tracks the analysis measured again and whose shown measures are therefore stale. */
 object MeasureInvalidation {
+    // What:     `private val lock: Any = Any()` is the monitor every read and write of `pending` takes.
+    // Why:      D113 keeps recomputed tracks visible to the host; the analysis service reports on a background
+    //           thread while the host takes on the main thread, so an unsynchronized read-modify-write drops a set.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = new Mutex();
+    // ```
+    /** Monitor that makes every read and write of [pending] one atomic step. */
+    private val lock: Any = Any()
+
     /** The stale URIs, observed by the player host. */
     var pending: Set<String> by mutableStateOf(emptySet())
         private set
@@ -64,14 +75,16 @@ object MeasureInvalidation {
         if (uris.isEmpty()) {
             return
         }
-        pending = pending + uris
+        synchronized(lock) {
+            pending = pending + uris
+        }
     }
 
     /** Hands the pending URIs to the caller and empties the set. */
-    fun take(): Set<String> {
+    fun take(): Set<String> = synchronized(lock) {
         /** The URIs waiting to be dropped. */
         val uris: Set<String> = pending
         pending = emptySet()
-        return uris
+        uris
     }
 }

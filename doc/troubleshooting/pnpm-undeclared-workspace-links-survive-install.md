@@ -581,8 +581,7 @@ console.log(lines.join('\n'));
 console.log(`importers=${Object.keys(lock.importers).length} extraneous=${totalExtraneous} missing=${totalMissingLinks}`);
 ```
 
-The 166 dangling count equals `find package -mindepth 5 -maxdepth 5 -path
-'package/*/*/node_modules/@monochromatic-dev/*' -xtype l -print | wc --lines`,
+The 166 dangling count equals `find package -mindepth 5 -maxdepth 5 -path 'package/*/*/node_modules/@monochromatic-dev/*' -xtype l -print | wc --lines`,
 run as a dry run.
 
 ## When a package gets node_modules/.bin

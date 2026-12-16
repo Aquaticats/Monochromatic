@@ -41,7 +41,7 @@ so listing config key names
 An agent printed the token into its transcript on 2026-11-07,
 and another did the same while inventorying this
 defect (the key name came out of a `--name-only` listing before the masking rule was applied;
-the transcript of that session is one of the copies listed below).
+the transcript of that session is one of the copies listed in section `Symptom`).
 The token is treated as compromised.
 
 ## Where the token came from
@@ -356,7 +356,7 @@ The owner's pause means the local migration was not done.
 `.git/config` of the main checkout still holds the token in `lfs.url` and in the locksverify key name,
 and the Worker secret is unchanged.
 Nothing else was edited:
-no copy listed above was edited or deleted.
+no copy listed in section `State of this machine (unchanged on purpose)` was edited or deleted.
 The planned steps,
 to run after the owner says to continue:
 

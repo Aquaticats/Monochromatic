@@ -562,7 +562,7 @@ which is why a sized ask at 50 GB both on the plain size and the twin takes the 
 
 The harness shows what this backend does with records.
 It cannot show what OVHcloud answers,
-and no claim above about the provider rests on it.
+and no claim in section `The harness` about the provider rests on it.
 
 ### The catalogues
 
@@ -903,7 +903,7 @@ or a documentation issue in `ovh/ovhcloud-docs`,
 under the name of whoever sends it.
 A support ticket states an account and a project identifier,
 so it cannot carry this record's captures as they stand:
-the project identifier is masked in every line above,
+the project identifier is masked in every line in section `The risk to the poster`,
 and unmasking it is a decision only the account's owner can take.
 An account that reports five behaviours in one ticket risks a support answer that reads it as a misconfiguration,
 and the record's own counting of regions,
@@ -969,7 +969,7 @@ One project, one day, one region set. I did not test a second account, and I mad
   the five provider pages and seven text fragments in a browser,
   `.out-of-scope/` and the duplicate searches' results.
 - A round's capture,
-  quoted above and restated so it survives the scratch folder:
+  quoted in section `What this record rests on` and restated so it survives the scratch folder:
   the 404 line and the 18 regions (`keep/test-ovh.log` and `keep/regions-and-flavors.json`
   of `~/temp/agent/ovhcloud-billed-live-test-of-the-mvm-backend-2026-11-28/`),
   the size list (`keep/live-flavor-list-BHS5-2026-11-28.txt` of the scratch folder named in the capture list),

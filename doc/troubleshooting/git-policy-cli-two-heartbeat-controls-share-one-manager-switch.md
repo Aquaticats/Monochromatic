@@ -73,7 +73,7 @@ which a shared switch defeats
 (`doc/planning/cli-git-tests-that-pass-without-their-race.md`).
 
 This page records the defect and the measurement,
-and the round of 2026-11-26 that owns `binary/binary_service_heartbeat_tests.rs` landed the fix below.
+and the round of 2026-11-26 that owns `binary/binary_service_heartbeat_tests.rs` landed the fix in section `What a fix needs`.
 
 ## The fix that landed (2026-11-26)
 

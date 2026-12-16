@@ -194,9 +194,9 @@ pub fn move_to_trash(path: &Path) -> Result<(), FileActionError> {
 /// see `was_just_trashed`;
 /// kept apart from the trash call so a test can record a path without touching the real trash.
 fn remember_trashed(path: &Path) {
-    if let Ok(mut trashed) = TRASHED.lock() {
-        trashed.push((path.to_path_buf(), std::time::Instant::now()));
-    }
+    let mut trashed =
+        music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
+    trashed.push((path.to_path_buf(), std::time::Instant::now()));
 }
 
 /// What:
@@ -277,9 +277,8 @@ fn still_remembered(entry: &(PathBuf, std::time::Instant)) -> bool {
 /// and the trash message already explains it;
 /// a second message about the same file would be noise.
 pub fn was_just_trashed(path: &Path) -> bool {
-    let Ok(mut trashed) = TRASHED.lock() else {
-        return false;
-    };
+    let mut trashed =
+        music_player::mutex_poison_recovery::lock_recovering_from_poison(&TRASHED);
     trashed.retain(still_remembered);
     for (trashed_path, _when) in trashed.iter() {
         if trashed_path == path {

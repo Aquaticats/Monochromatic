@@ -45,7 +45,6 @@ export {
 export {
   changedTypeScriptFiles,
   isCleanOxlintRun,
-  knownRedLines,
   OxlintSelectionError,
   oxlintChangedPackages,
   packagesOfTypeScriptFiles,
@@ -55,11 +54,21 @@ export {
   type OxlintFindings,
 } from './ci-push-checks-oxlint-packages.ts';
 export {
+  buildDependencyFolders,
+  buildTaskNameOf,
+  hasBuildTask,
   type OxlintProgramAnswer,
   type OxlintProgramRunner,
   type OxlintTaskLookup,
   type OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
+export {
+  dependencyBuildFolders,
+  importSpecifiersOf,
+  oxlintBuildNeeds,
+  packageNeedsOwnBuild,
+  type OxlintBuildNeeds,
+} from './ci-push-checks-oxlint-build-needs.ts';
 export {
   KNOWN_RED_OXLINT_PACKAGES,
   knownRedOxlintPackageOf,
@@ -76,12 +85,31 @@ export { answerOf, } from './ci-push-checks-api-answer.ts';
 export {
   readRecordsOf,
   recordedOf,
+  recordEntriesInJobsOf,
   recordsInJobsOf,
   RUNS_READ_LIMIT,
   runsOf,
   stepsOf,
   type RecordTable,
 } from './ci-push-checks-records.ts';
+export {
+  decideOxlintCheck,
+  dependentFoldersOf,
+  selectOxlintPackages,
+  type OxlintSelection,
+} from './ci-push-checks-oxlint-package-selection.ts';
+export {
+  decodeOxlintRecordState,
+  encodeOxlintRecordState,
+  isOxlintSharedReadPath,
+  isPackageFolder,
+  OXLINT_ALL_PACKAGES,
+  OXLINT_PACKAGES_CHECK_ID,
+  OXLINT_PACKAGES_MARKER,
+  OXLINT_RECORD_STATE_PREFIX,
+  OXLINT_SHARED_READ_PATTERNS,
+  type OxlintRecordStateRead,
+} from './ci-push-checks-oxlint-record-state.ts';
 export {
   RECORDED_BASELINE_VARIABLE,
   recordedBaselineCandidateSource,
@@ -213,6 +241,22 @@ export {
   buildsAffectedByChangedPaths,
   trackedManifestsOf,
 } from './ci-push-checks-plugin-bundles-range.ts';
+export {
+  ALLOWED_PULL_REQUEST_WRITE_WORKFLOW,
+  checkWorkflowPermissions,
+  isWorkflowPermissionsPath,
+  readWorkflowTextOf,
+  type WorkflowTextReader,
+  type PermissionsSpec,
+  type WorkflowFileLister,
+  type WorkflowFileReader,
+  type WorkflowPermissionViolation,
+  WORKFLOW_PERMISSIONS_DECISION,
+  workflowPermissionViolationLineOf,
+  workflowPermissionLinesOf,
+  workflowPermissionViolationLinesOf,
+  workflowPermissionViolationsOf,
+} from './ci-push-checks-workflow-permissions.ts';
 export {
   type Absence,
   type Ancestry,

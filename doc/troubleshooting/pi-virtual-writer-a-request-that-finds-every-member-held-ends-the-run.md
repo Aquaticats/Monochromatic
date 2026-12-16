@@ -370,7 +370,7 @@ Written by the round on branch
 `fix/pi-plugin-rate-limit-fallback-a-run-is-not-cut-for-holds-of-hours-while-the-same-members-answer-other-runs`,
 unapproved and non-final:
 the owner declares this done.
-The figures below are read from each run's own `summary.json`,
+The figures in section `What the three cuts of 2026-12-04 showed, measured at 2026-12-04T11:35-05:00` are read from each run's own `summary.json`,
 and from the plugin's own log lines,
 which carry member labels and decisions and no message of any conversation.
 Every provider time is reduced to how far off it was.
@@ -565,4 +565,4 @@ and `d0c96192ad` for the refinement that reads the two passes against each other
   which is what the controls cover.
   How many waits one request should spend on one member is still Pi's budget.
 - No run has yet been seen waiting out a window a provider named and then being answered,
-  which is what the section above this one was waiting for.
+  which is what section `What is open` this one was waiting for.

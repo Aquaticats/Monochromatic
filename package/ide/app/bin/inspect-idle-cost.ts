@@ -10,7 +10,7 @@ import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, endSession } from './nested-compositor.ts';
+import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
 import { containerBounds } from './container-bounds.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 import { safetySweepDeclaration } from './refresh-policy-sweep.ts';
@@ -211,8 +211,11 @@ const session = async <Value>({ variant, count, tag, measure }: {
     await wait(5000);
     value = await measure(pid, livePath);
   } finally {
+    const leftovers = { compositorProcess: host.pid, application: variant.binary, project };
     if (host.exitCode === null) {
-      await endSession({ ask: () => control({ socketPath, line: 'quit' }), exited, kill: (signal) => host.kill(signal) });
+      await endSession({ ask: () => control({ socketPath, line: 'quit' }), exited, kill: (signal) => host.kill(signal), leftovers });
+    } else {
+      sweepSessionLeftovers(leftovers);
     }
     closeSync(log);
     copyFileSync(livePath, logPath);

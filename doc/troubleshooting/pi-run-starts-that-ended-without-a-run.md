@@ -20,7 +20,7 @@ and how each fact was established.
 Each start wrote into the run folder of its round under `${HOME}/temp/agent/<round>-2026-11-26/run-1`,
 with the retried run beside it in `run-2` and the launcher's own output in `starter.log`.
 That scratch expires a day after its last change,
-so the four journal records below are quoted here whole.
+so the four journal records in section `Where the evidence is` are quoted here whole.
 
 The journal quotes came from `journalctl --user --unit=<unit> --since "2026-11-26 20:00" --until "2026-11-26 22:00" --lines 200`,
 read on 2026-11-27,
@@ -642,7 +642,7 @@ walked.
     the package that runs is a bundle,
     and the source is not reachable.
 
-So the draft below is kept and is **do not file as-is**:
+So the draft in section `Upstream filing decision` is kept and is **do not file as-is**:
 the report has no reproduction against a Pi a maintainer can build,
 no source trace,
 and no tracker to post it on.
@@ -800,7 +800,7 @@ and which of them can wait on a busy disk:
 5. writing one constant to standard output.
 
 Step 3 is the only step whose cost the answer does not need,
-and it is the whole of the difference measured above.
+and it is the whole of the difference measured in section `What the question costs, and where the seconds go`.
 
 ### What the preflight asks now, and what a slow answer does
 
@@ -898,4 +898,4 @@ which is 914 of the 5,093 reads every invocation pays,
 is a question about what that pass is for and is not answered here.
 The eleven-minute worktree adds measure the disk,
 not this question,
-and no bound in this record is sized from them beyond the margin named above.
+and no bound in this record is sized from them beyond the margin named in section `What this does not decide`.

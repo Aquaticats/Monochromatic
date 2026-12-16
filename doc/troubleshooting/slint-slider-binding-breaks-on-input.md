@@ -299,7 +299,7 @@ Six-constraint check (for the audit trail):
      Not applicable;
      the fix is entirely consumer-side
     (`<=>` in our `app.slint`),
-     already applied and verified above.
+     already applied and verified in section `Upstream filing decision`.
      No upstream patch is warranted.
 
 Constraints 1,

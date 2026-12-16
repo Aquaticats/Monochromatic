@@ -29,10 +29,6 @@ import './component/top-nav.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
 import './component/section-heading.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
-import './component/toggle-switch.ts';
-// oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
-import './component/focus-dropdown.ts';
-// oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
 import './component/fab-button.ts';
 
 /**

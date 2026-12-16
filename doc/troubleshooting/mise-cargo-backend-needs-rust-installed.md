@@ -115,7 +115,7 @@ sections `Sync algorithm` and `Implementation record (toolchain-core, 2026-10-26
 so the ordering this record establishes is now built into the sync.
 
 Install Rust (and `cargo-binstall`) through mise before any `cargo:` tool,
-as shown above.
+as shown in section `Verified workarounds`.
 Tradeoff:
 the job downloads the pinned nightly through mise (about 16 s in run 38669432843),
 in addition to any rustup toolchain the runner already has,
@@ -124,7 +124,7 @@ and the pinned date must stay available from Rust's servers.
 ## What does not work
 
 - Installing the `cargo:` tool with no Rust installed through mise:
-  the failure above,
+  the failure in section `What does not work`,
   with the runner's own tools
   as they were.
 - Not tested:

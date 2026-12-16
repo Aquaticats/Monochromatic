@@ -1,13 +1,13 @@
 /**
  Settings page handler.
  
- Delegates to the shared `renderPage()` shell with a placeholder data payload.
+ Delegates to the shared `renderPage()` shell with a settings-unavailable message.
  Client entry: `dist/client/settings.js` (src/client/settings.ts)
  */
 import { renderPage, } from './layout.ts';
 
 /**
- Renders the settings page with placeholder configuration options.
+ Renders the settings page while the settings contract is not built.
  
  @param basePath - Normalized browser-visible mount prefix for this request
  
@@ -25,7 +25,7 @@ export function settingsPage(basePath: string,): Response {
     basePath,
     entryScriptPath: 'dist/client/settings.js',
     pageData: {
-      message: 'Settings UI will be expanded in the next slice.',
+      message: 'Settings are not available yet.',
     },
   },);
 }

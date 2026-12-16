@@ -18,7 +18,7 @@ so this module runs as threads of one `cargo test` process.
 A guard that is process-wide,
 or a test that signals that process,
 then reaches every control of the module;
-the section "A control that signalled the test binary itself" below is the measured case.
+the section section `A control that signalled the test binary itself` is the measured case.
 
 ## Symptom
 
@@ -27,7 +27,7 @@ Two host runs of the library suite on 2026-11-08:
 - one ran 4,842 tests,
   4,821 passed,
   18 failed and 3 timed out.
-  Every failure was the abort named above,
+  Every failure was the abort named in section `Symptom`,
   and every one of them was in the `subvolume::*` and `worktree::worktree_convert*` families;
   the three timeouts were `subvolume_migrate` tests stopped at the runner's own per-test limit
   (`.config/nextest.toml`,
@@ -376,8 +376,7 @@ and 0.092 s and 0.095 s inside the whole library suite.
 - The new control `a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache`
   reads the process's answer in the middle of a settlement and reads the recorded syncs after it.
   Before the change it failed with
-  `assertion `left == right` failed: the settlement's durability writes stay in the page cache for a control that
-  checks nothing about a crash: left: [true], right: [false]`,
+  `assertion `left == right` failed: the settlement's durability writes stay in the page cache for a control that checks nothing about a crash: left: [true], right: [false]`,
   and after it passes.
 - `strace -f -c -w -e trace=fsync` then reported no `fsync` line for either control,
   where it had reported 35 and 51.
@@ -396,7 +395,7 @@ and 0.092 s and 0.095 s inside the whole library suite.
   the slow one the push control that is slow on purpose
   (`push::push_slow_server_tests::a_push_over_http_waits_past_the_old_low_speed_cutoff_and_lands`),
   run while another session was using the host.
-  The pipe control below was added after that run;
+  The pipe control in section `Verification` was added after that run;
   its own run and the 405 tests of `private_storage`,
   `worktree_copying::`,
   `worktree_add_binding` and `install_log`
@@ -501,13 +500,13 @@ Four problems came out of it.
   one stuck (the process really ends with `SIGABRT` and the message) and one moving three windows past a one-second
   window (it ends on its own).
   `10 tests run: 10 passed`.
-  (The controls of the 2026-11-09 review named below add three;
+  (The controls of the 2026-11-09 review named in section `Verification` add three;
   the set now runs 13.)
 - Controls for the flush switch (`subvolume/subvolume_file_write_steps_tests.rs`,
   4 tests) and for the platform answer
   (`subvolume/subvolume_platform_tests.rs`,
   `the_real_platform_flushes_its_writes_and_a_stand_in_does_not`).
-  (The controls of the 2026-11-09 review named below add three;
+  (The controls of the 2026-11-09 review named in section `Verification` add three;
   the set now runs 7.)
 - The guard was shown to fail before it was kept,
   by planting the wall clock back at the top of `Judge::observe`,
@@ -961,7 +960,7 @@ so the reads it had already made were never booked.
   is deleted:
   its two controls asserted the behaviour of the two defects,
   so applying it after the fixes would have failed for the right reason and been read as a regression.
-  Its measured outputs are quoted above and its findings live here.
+  Its measured outputs are quoted in section `Verification` and its findings live here.
 
 ## What does not work
 - Raising the wall clock:
@@ -989,7 +988,7 @@ so the reads it had already made were never booked.
   their counts are quoted from the report of that day,
   and what was measured here is the same shape at a lower load.
 - Why the three tests of the reported run reached 310 s is not measured.
-  The mechanism named above (one uninterrupted disk wait holding the exit) is consistent with the 24.5 s longest wait
+  The mechanism named in section `What is not claimed` (one uninterrupted disk wait holding the exit) is consistent with the 24.5 s longest wait
   measured here,
   but no log of that run shows it.
 - The 8.0 s quiet stretch of one test and its `git` child is not explained,
@@ -1042,7 +1041,7 @@ Note,
 2026-11-11:
 the hypothesis did not hold when it was measured.
 Two readers' looks read the same byte figure window after window,
-and the two-watcher control of this crate did not show the leftover the paragraph above predicts
+and the two-watcher control of this crate did not show the leftover the paragraph in section `What is not claimed` predicts
 (see "The reading thread's own work,
 measured" below).
 
@@ -1399,7 +1398,7 @@ that same process (`kill(<binary pid>, SIGTERM)`),
 and the kernel recorded the delivery with `si_code=SI_USER` and `si_pid` equal to the binary's pid.
 Every thread then reported `killed by SIGTERM`,
 and the stand-in was ended only by the scope's own `RuntimeMaxSec` ten minutes later.
-- The only place in the module that signals the process itself is the control named above.
+- The only place in the module that signals the process itself is the control named in section `What was measured`.
 
 ### The control now
 
@@ -1572,13 +1571,13 @@ On this machine that group kill is also the only thing that ends a profiled stan
 because the parent-death signal never reaches one:
 `/bin/sleep` runs under the enforced AppArmor profile `sleep`,
 and an `exec` that enters a profile clears the signal
-(the part "Why `/bin/sleep` outlived the parent-death signal here" below measures the four arms and the cause).
+(the part section `Why `/bin/sleep` outlived the parent-death signal here` measures the four arms and the cause).
 
 ### What is not claimed
 
 - The cause of `/bin/sleep` outliving the parent-death signal was not established by this part.
-  The measurement above is what the part
-  "Why `/bin/sleep` outlived the parent-death signal here (2026-11-30T12:37:10-05:00)" below starts from,
+  The measurement in section `What is not claimed` is what the part
+  section `Why `/bin/sleep` outlived the parent-death signal here (2026-11-30T12:37:10-05:00)` starts from,
   and its answer is the enforced AppArmor profile of that path.
   The probe sources this part names are gone:
   it kept them in its `scratch/pdeath` folder under `${HOME}/temp/agent`,
@@ -1609,7 +1608,7 @@ the exec this part measured is not a secure exec,
 and `begin_new_exec()` is not what zeroes the signal for it.
 AppArmor's own `apparmor_bprm_committing_creds()` zeroes it on any exec that moves a task into a confined label,
 which leaves `AT_SECURE` at 0 where a secure exec leaves it at 1,
-and the part "Why a profiled child keeps no parent-death signal" below measures both and quotes the code.
+and the part section `Why a profiled child keeps no parent-death signal` measures both and quotes the code.
 The arms,
 the profiles and the group kill this part records stand as measured,
 and that part answers the two items under its "What is not established" here.
@@ -1767,7 +1766,7 @@ The path is not a different file.
 and `/bin/sleep` and `/usr/bin/sleep` resolve to the same file,
 the same device 32 and inode 20484,
 59704 bytes of GNU coreutils 9.12 with mode `100755`
-(the probe's `say_what_a_path_is` lines above).
+(the probe's `say_what_a_path_is` lines in section `Each candidate, one at a time`).
 `/bin/sh` resolves to `/usr/bin/bash`.
 
 The action of `SIGKILL` does not change.
@@ -1781,7 +1780,7 @@ so no read of an action can see it being cleared,
 and the arms that compare two paths of one program are what measure the clearing.
 `sleep` and `tail` answer nothing of their own here,
 and `strace -f -e trace=prctl /bin/sleep 0.1` showed no `prctl` call of theirs
-(the earlier part of this record above).
+(the earlier part of this record in section `Each candidate, one at a time`).
 
 AppArmor confines the `exec` of the `sleep` path and of no other arm.
 `/etc/apparmor.d/sleep` holds `@{exec_path} = @{bin}/sleep` and
@@ -1853,7 +1852,7 @@ which is a process with nothing waiting for its end.
 
 - The kernel's source was not read on this machine this round:
   its `7.3.6-3-cachyos` source is not installed,
-  so the clearing is upstream's code at the commit quoted above,
+  so the clearing is upstream's code at the commit quoted in section `What is not established`,
   and what this round measured is the host applying it.
 - No `prctl(PR_GET_PDEATHSIG)` reading is possible from `sleep` or `tail`,
   and no program on this machine is both profiled and able to print what it reads,
@@ -1878,7 +1877,7 @@ UNAPPROVED and NON-FINAL:
 this part states what one round measured and read,
 and only the project's owner approves it.
 
-### The rule the two parts above named wrongly
+### The rule the two named parts named wrongly
 
 Two records name the right effect with the wrong rule:
 the part "Why `/bin/sleep` outlived the parent-death signal here (2026-11-30T12:37:10-05:00)",
@@ -2097,7 +2096,7 @@ and `objdump -d --no-show-raw-insn` over the address `System.map` gives `<functi
 ### What is not established
 
 - The host's kernel sources are not installed,
-  so the C text above is upstream's at the commit named,
+  so the C text in section `What is not established` is upstream's at the commit named,
   and the host applying it is read from its own `vmlinux` as disassembly,
   never from its C.
 - No program that both waits and prints what the kernel holds is on this machine:

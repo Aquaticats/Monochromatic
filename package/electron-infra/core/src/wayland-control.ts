@@ -8,6 +8,7 @@
  */
 
 import { once, } from 'node:events';
+import { constants, } from 'node:fs';
 import { access, } from 'node:fs/promises';
 import { createConnection, } from 'node:net';
 import { setTimeout as wait, } from 'node:timers/promises';
@@ -20,13 +21,13 @@ import {
 //region Filesystem preconditions
 
 /**
- Asserts that a required executable or directory exists before spawning.
+ Asserts that a required executable or directory is accessible before spawning.
  
- @param path - Filesystem path that must exist.
+ @param path - Filesystem path that must exist and be executable or searchable.
  
  @param label - Human-readable name for error messages.
  
- @throws Error when path is absent.
+ @throws Error when path is absent or not accessible.
  
  @example
  ```ts
@@ -43,11 +44,14 @@ export async function assertPathAccessible(
   },
 ): Promise<void> {
   try {
-    await access(path,);
+    await access(
+      path,
+      constants.X_OK,
+    );
   }
   catch (error: unknown) {
     throw new Error(
-      `${label} does not exist at ${path}`,
+      `${label} is missing or not accessible at ${path}`,
       { cause: error, },
     );
   }
@@ -151,11 +155,40 @@ export async function sendControlCommand(
    */
   const client = createConnection(socketPath,);
   client.setEncoding('utf8',);
+  client.on(
+    'error',
+    function handleLateSocketError(): void {
+      client.destroy();
+    },
+  );
 
   /**
    Abort signal bounding connect and response waits.
    */
   const signal = AbortSignal.timeout(controlResponseDeadlineMs,);
+  /**
+   Destroys the client when the control response deadline elapses.
+   */
+  function destroyClientOnDeadline(): void {
+    client.destroy(new Error('Control response deadline elapsed.',),);
+  }
+  signal.addEventListener(
+    'abort',
+    destroyClientOnDeadline,
+    { once: true, },
+  );
+  /**
+   Cleanup guard releasing the deadline listener when the request settles.
+   */
+  await using _deadlineGuard = {
+    [Symbol.asyncDispose](): Promise<void> {
+      signal.removeEventListener(
+        'abort',
+        destroyClientOnDeadline,
+      );
+      return Promise.resolve();
+    },
+  };
 
   try {
     await once(
@@ -166,15 +199,18 @@ export async function sendControlCommand(
     client.write(`${command}\n`,);
 
     /**
-     Event payload from the line-oriented control protocol.
+     Accumulated bytes of the line-oriented control protocol response.
      */
-    const responseEvent = await once(
-      client,
-      'data',
-      { signal, },
-    );
-    client.end();
-    return parseSocketResponse({ value: responseEvent[0], },);
+    const response = { text: '', };
+    for await (const chunk of client.iterator({ destroyOnReturn: false, },)) {
+      response.text += String(chunk,);
+      if (response.text
+        .includes('\n',)) {
+        client.end();
+        return parseSocketResponse({ value: response.text, },);
+      }
+    }
+    throw new Error('Control socket closed before sending a response line.',);
   }
   catch (error: unknown) {
     client.destroy();

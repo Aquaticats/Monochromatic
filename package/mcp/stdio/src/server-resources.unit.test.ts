@@ -12,6 +12,7 @@ import {
 
 import {
   createMcpServer,
+  JSON_RPC_INTERNAL_ERROR,
   JSON_RPC_INVALID_PARAMS,
   JSON_RPC_METHOD_NOT_FOUND,
   type JsonRpcErrorResponse,
@@ -19,6 +20,7 @@ import {
   protocolVersionRequest,
   type ResourceContents,
   type ResourceDescriptor,
+  ResourceNotFoundError,
   type ResourceProvider,
   RESULT_TYPE_COMPLETE,
 } from '@monochromatic-dev/mcp-stdio';
@@ -58,8 +60,20 @@ const FIXTURE_PROVIDER: ResourceProvider = {
   },
   read: async function readFixture(uri,) {
     if (uri !== FIXTURE_CONTENTS.uri)
-      throw new Error(`unknown resource: ${uri}`);
+      throw new ResourceNotFoundError(uri);
     return FIXTURE_CONTENTS;
+  },
+};
+
+/**
+ Resource provider whose backend fails when reading the known fixture resource.
+ */
+const FAILING_PROVIDER: ResourceProvider = {
+  list: function listFixture() {
+    return [FIXTURE_DESCRIPTOR,];
+  },
+  read: async function readFixture() {
+    throw new Error('backend I/O failed');
   },
 };
 
@@ -222,6 +236,30 @@ await describe({
               },),) as JsonRpcErrorResponse;
             expect(response.error.code,).toBe(JSON_RPC_INVALID_PARAMS,);
             expect(response.error.message.includes('search-fetch://response/missing',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'reports a provider failure as an internal error, not invalid parameters',
+          fn: async () => {
+            /**
+             Server exposing the failing provider.
+             */
+            const server = createMcpServer({
+              config: SERVER_IDENTITY,
+              tools: [],
+              resources: FAILING_PROVIDER,
+            },);
+            /**
+             Error response read from dispatch.
+             */
+            const response = await server
+              .handleMessage(protocolVersionRequest({
+                id: 1,
+                method: 'resources/read',
+                params: { uri: FIXTURE_CONTENTS.uri, },
+              },),) as JsonRpcErrorResponse;
+            expect(response.error.code,).toBe(JSON_RPC_INTERNAL_ERROR,);
+            expect(response.error.message.includes(FIXTURE_CONTENTS.uri,),).toBe(true,);
           },
         },),
         it({

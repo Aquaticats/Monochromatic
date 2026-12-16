@@ -28,18 +28,48 @@ export type UpdateOutcome =
   }
     | {
     /**
-     pnpm exited nonzero or was killed.
+     pnpm exited nonzero.
      */
       readonly ok: false;
+      readonly failure: 'exited';
+      readonly exitCode: number;
     /**
      pnpm's standard error, line-joined.
      */
       readonly stderr: string;
+    }
+    | {
     /**
-     Exit code; omitted when a signal ended pnpm or it never started.
+     pnpm was killed by a signal.
      */
-      readonly exitCode?: number;
+      readonly ok: false;
+      readonly failure: 'signaled';
+      readonly signalName: string;
+    /**
+     pnpm's standard error, line-joined.
+     */
+      readonly stderr: string;
+    }
+    | {
+    /**
+     pnpm could not be started at all.
+     */
+      readonly ok: false;
+      readonly failure: 'not-started';
+    /**
+     Why the spawn failed, such as the operating system's ENOENT message.
+     */
+      readonly reason: string;
+    /**
+     pnpm's standard error, line-joined; empty because it never started.
+     */
+      readonly stderr: string;
     };
+
+/**
+ Failure outcome of a pnpm update.
+ */
+export type FailedUpdateOutcome = Extract<UpdateOutcome, { readonly ok: false }>;
 
 //endregion Types
 
@@ -134,13 +164,74 @@ export async function runUpdate({
   catch (error) {
     if (!(error instanceof SubprocessError))
       throw error;
-    rl.info(`pnpm update failed (exit ${String(error.exitCode,)})`,);
+    /**
+     pnpm's standard error, line-joined.
+     */
+    const stderr = lines.join('\n',);
+    if (error.exitCode !== undefined) {
+      rl.info(`pnpm update failed (exit ${String(error.exitCode,)})`,);
+      return {
+        ok: false,
+        failure: 'exited',
+        exitCode: error.exitCode,
+        stderr,
+      };
+    }
+    if (error.signalName !== undefined) {
+      rl.info(`pnpm update was terminated by signal ${error.signalName}`,);
+      return {
+        ok: false,
+        failure: 'signaled',
+        signalName: error.signalName,
+        stderr,
+      };
+    }
+    /**
+     Why the spawn failed: the operating system's own message when it gave one.
+     */
+    /**
+     Spawn error the subprocess wrapper kept as the cause.
+     */
+    const cause: unknown = error.cause;
+    /**
+     Why the spawn failed.
+     */
+    const reason = Error.isError(cause,) ? cause.message : error.message;
+    rl.info(`pnpm update could not start: ${reason}`,);
     return {
       ok: false,
-      stderr: lines.join('\n',),
-      ...(error.exitCode === undefined ? {} : { exitCode: error.exitCode, }),
+      failure: 'not-started',
+      reason,
+      stderr,
     };
   }
 }
 
 //endregion Run
+
+//region Failure description
+
+/**
+ Describe a failed update for a person, naming the exit status, the signal or the spawn error and its remediation.
+
+ @param failure - failed update outcome
+
+ @returns one sentence naming what happened and what to do
+
+ @example
+ ```ts
+ describeUpdateFailure({ ok: false, failure: 'not-started', reason: 'spawn pnpm ENOENT', stderr: '' });
+ ```
+ */
+export function describeUpdateFailure(failure: FailedUpdateOutcome,): string {
+  if (failure.failure === 'exited') {
+    return `pnpm update --recursive --no-save failed (exit ${String(failure.exitCode,)}); see pnpm's output above.`;
+  }
+  if (failure.failure === 'signaled') {
+    return `pnpm update --recursive --no-save failed: terminated by signal ${failure.signalName}; see pnpm's output above.`;
+  }
+  return `pnpm update --recursive --no-save could not start pnpm: ${failure.reason}. `
+    + `Check that pnpm is installed and on the search path, then rerun.`;
+}
+
+//endregion Failure description

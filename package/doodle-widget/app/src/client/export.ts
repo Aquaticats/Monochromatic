@@ -353,8 +353,10 @@ export async function renderBaseCanvas({
 /**
  Triggers a browser file download from a Blob.
  
- Creates a temporary object URL and anchor element to initiate
- the download, then immediately revokes the URL.
+ Creates a temporary object URL and anchor element, attaches the anchor before
+ clicking it so Firefox acts on the synthetic click, and removes the anchor and
+ revokes the URL in a later task so Firefox's asynchronous blob fetch is not
+ raced by an immediate revoke.
  
  @param options - Blob content and suggested download filename.
  
@@ -377,15 +379,31 @@ export function triggerDownload(options: {
     filename,
   } = options;
   /**
-   Temporary object URL revoked once the anchor click has fired.
+   Temporary object URL kept alive until the browser has started the download.
    */
   const url = URL.createObjectURL(blob,);
   /**
-   Synthetic anchor synthesizes the click so the browser surfaces a save dialog.
+   Synthetic anchor attached to the document so Firefox acts on its click and
+   the browser resolves the blob URL before teardown.
    */
   const link = document.createElement('a',);
   link.href = url;
   link.download = filename;
+  link.rel = 'noopener';
+  link.style
+    .display = 'none';
+  document.body
+    .append(link,);
   link.click();
-  URL.revokeObjectURL(url,);
+  /**
+   Teardown runs in a later task so Firefox's asynchronous blob fetch is not
+   raced by an immediate revoke, and the anchor is removed after the click.
+   */
+  setTimeout(
+    function removeDownloadAnchor(): void {
+      link.remove();
+      URL.revokeObjectURL(url,);
+    },
+    0,
+  );
 }

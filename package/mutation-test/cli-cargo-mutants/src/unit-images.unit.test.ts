@@ -460,12 +460,10 @@ await describe({
               argv: [
                 '--setenv',
                 'CONTAINERS_STORAGE_CONF=/alternate/storage.conf',
-                '--setenv',
-                'HOME=/alternate-home',
               ],
               labelAndFiles: ['w5', 'a.rs'],
             });
-            // The launcher's HOME wins over a --setenv of HOME, as it does for the unit.
+            // HOME, TMPDIR and PATH are the launcher's own, as they are for the unit.
             expect(inspectionEnvironment({
               options,
               tag: 'w50',

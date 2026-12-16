@@ -83,11 +83,13 @@ import {
 - UTF-8 filenames (general purpose bit 11)
 - DOS modification timestamps (1980 epoch,
    two-second granularity,
-   clamped to the 1980-01-01 through 2107-12-31 range DOS can represent)
+   clamped to the 1980-01-01 through 2107-12-31 range DOS can represent;
+   an invalid `Date` is rejected)
 - Path validation (no NUL,
    no backslash,
    no leading slash,
-   no `..`)
+   no `..`,
+   no unpaired UTF-16 surrogates)
 - Insertion-order preservation
 - Up to 65 535 entries and 4 GiB total
 

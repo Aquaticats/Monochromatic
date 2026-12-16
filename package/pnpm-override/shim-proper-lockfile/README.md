@@ -159,13 +159,15 @@ so a later call retries rather than a live holder being told its lock is gone.
 - **No retry jitter.
   ** Upstream's `retries.randomize` option is ignored;
    backoff is strictly exponential by `factor` from `minTimeout` to `maxTimeout`.
-- **Same lock path as upstream, different shape.
+- **Same lock path as upstream,
+  different shape.
   ** The shim names the lock path exactly as upstream `getLockFile` does,
   `<file>.lock` or `options.lockfilePath`,
   so a process through Pi's bundled upstream (which does not see the override)
   and one through this shim exclude each other on the same path.
   Upstream makes that path a directory and the shim makes it a record file;
-  an upstream directory is refused as unjudgeable, with the command that clears it,
+  an upstream directory is refused as unjudgeable,
+  with the command that clears it,
   never taken over as this shim's own record.
 
 `lockSync` throws `ELOCKED` on first conflict after taking over a dead holder's lock;

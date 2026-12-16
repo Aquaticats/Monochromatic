@@ -56,6 +56,8 @@ run = [
   "node src/pnpm-store-mount.unit.test.ts",
   "node src/cachyos-image.unit.test.ts",
   "node src/discover.unit.test.ts",
+  "node src/cell-timeout.unit.test.ts",
+  "node src/matrix.unit.test.ts",
   "node src/locked-rust-toolchain.unit.test.ts",
   "node src/locked-tool-build-arguments.unit.test.ts",
   "node src/reading-the-lock-file.unit.test.ts",

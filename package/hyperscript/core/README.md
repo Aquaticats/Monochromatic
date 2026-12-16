@@ -218,15 +218,37 @@ The owner decided this on 2026-12-15 (issue 2249),
 in the owner's words:
 
 > Ban it.
-> The reason: -block and -inline is more predictable than setting all 4.
+> The reason:
+> -block and -inline is more predictable than setting all 4.
 > We frequently need -block and -inline to be different anyway.
-> If they need to be the same, then stating it twice makes it more intentional.
+> If they need to be the same,
+> then stating it twice makes it more intentional.
 
 ### Prior art
 
 Our `hHtml` crowds out [`create-html-element`](https://github.com/sindresorhus/create-html-element)
 as the HTML-string factory here.
 Thanks to [Sindre Sorhus](https://github.com/sindresorhus) for the prior art.
+
+### Invalid input throws instead of being dropped or emitted
+
+The HTML factories validate the syntax they build:
+
+- `hHtml` accepts tag and attribute names made of lowercase ASCII letters,
+  digits,
+  and hyphens,
+  starting with a letter;
+  anything else throws.
+- `hHtml` rejects content on void elements such as `br` and `img`.
+- `hHtml` and `hDom` accept at most one of `text`,
+  `html`,
+  or non-empty `children`;
+  supplying two throws instead of dropping or concatenating content.
+
+The CSS composition constructors enforce their documented arity:
+`cssCubicBezier` takes exactly four coordinates,
+and `cssMin` and `cssMax` take two or more values;
+other lengths throw.
 
 ### Children carry the output type, not the options type
 

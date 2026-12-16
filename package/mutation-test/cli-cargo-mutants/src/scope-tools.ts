@@ -41,6 +41,11 @@ export type CoverageSummary = {
 const shardSeparator = '/';
 
 /**
+ Characters a scope option's name may use after the leading `--`, so its evidence file name stays inside the evidence directory.
+ */
+const evidenceNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+
+/**
  List one scope's mutant names on the host, exactly as a campaign of that scope would select them.
 
  @param select - cargo-mutants options that select the scope's mutants, such as `--file` pairs
@@ -173,6 +178,36 @@ export async function checkScopeCoverage({
   readonly additionalExclusions: readonly string[];
   readonly evidenceRoot: string;
 }): Promise<void> {
+  /**
+   Evidence file name of each scope, by scope option, checked before anything is listed or written.
+   */
+  const evidenceNames = new Map<string, string>();
+  for (const [option] of scopes) {
+    /**
+     Whether the option starts with the two hyphens of a long flag.
+     */
+    const named = option.startsWith('--');
+    /**
+     The scope option's name without its leading `--`.
+     */
+    const name = option.slice(2);
+    /**
+     Whether the name is non-empty and uses only the characters an evidence file name can hold.
+     */
+    const safeName = (name.length > 0)
+      && usesOnly({
+        text: name,
+        allowed: evidenceNameCharacters,
+      });
+    if ((!named) || (!safeName))
+      throw new CargoMutantsToolingError(`A scope option name must be -- followed by letters, digits, hyphens or underscores, got ${JSON.stringify(option)}.`);
+    if (evidenceNames.has(name))
+      throw new CargoMutantsToolingError(`Scope option ${option} is listed more than once; both would write ${name}.txt.`);
+    evidenceNames.set(
+      name,
+      option
+    );
+  }
   await mkdir(
     evidenceRoot,
     { recursive: true },
@@ -256,13 +291,15 @@ export async function checkScopeCoverage({
 }
 
 /**
- Take a repeated option and its value out of a command line.
+ Take an option and its value out of a command line, rejecting a second occurrence.
 
  @param options - command-line arguments
  
  @param flag - the option, such as `--shard`
  
  @returns the value after the first occurrence, if any, and the arguments without that option and value
+ 
+ @throws CargoMutantsToolingError when the option is given more than once
  
  @example
  ```ts
@@ -289,6 +326,15 @@ function takeOption({
       present: false,
       rest: [...options],
     };
+  /**
+   Whether the option appears again after its value.
+   */
+  const repeated = options.includes(
+    flag,
+    at + 2,
+  );
+  if (repeated)
+    throw new CargoMutantsToolingError(`${flag} is given more than once; pass it once.`);
   /**
    Value after the option.
    */

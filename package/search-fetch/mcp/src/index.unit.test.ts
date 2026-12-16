@@ -6,6 +6,7 @@
 
 import {
   mkdtempDisposable,
+  readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -18,9 +19,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  JSON_RPC_INTERNAL_ERROR,
   JSON_RPC_INVALID_PARAMS,
   type JsonRpcErrorResponse,
   type JsonRpcResponse,
+  META_SERVER_INFO,
   protocolVersionRequest,
   type ToolContent,
 } from '@monochromatic-dev/mcp-stdio/ts';
@@ -160,6 +163,47 @@ await describe({
               'resources',
             ],);
             expect(result.instructions?.includes('web_search',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'reports the package manifest version in the server identity',
+          fn: async () => {
+            /**
+             Server over stub responses.
+             */
+            const { server, } = stubServer(MARKDOWN_FETCH_RESPONSE,);
+            /**
+             Discovery response declaring the server identity.
+             */
+            const response = await server
+              .handleMessage(protocolVersionRequest({ id: 1, method: 'server/discover', },),) as JsonRpcResponse;
+            /**
+             Discovery payload read from the response.
+             */
+            const result = response.result as {
+              _meta: Record<string, { version: string; }>;
+            };
+            /**
+             Server identity stamped into the discovery result metadata.
+             */
+            const serverInfo = result._meta[META_SERVER_INFO];
+            /**
+             Manifest text read from the package root.
+             */
+            const manifestText = await readFile(
+              new URL('../package.json', import.meta.url,),
+              'utf8',
+            );
+            /**
+             Version declared by this package's manifest.
+             */
+            const manifest: unknown = JSON.parse(manifestText,);
+            if (((typeof manifest) !== 'object')
+              || (manifest === null)
+              || (!('version' in manifest))
+              || ((typeof manifest.version) !== 'string'))
+              throw new Error('package.json has no string version',);
+            expect(serverInfo?.version,).toBe(manifest.version,);
           },
         },),
         it({
@@ -307,6 +351,65 @@ await describe({
               contents: readonly { text?: string; }[];
             };
             expect(readResult.contents[0]?.text,).toBe(OVERSIZED_FETCH_RESPONSE.markdown,);
+          },
+        },),
+        it({
+          name: 'reports an unknown resource URI as invalid parameters',
+          fn: async () => {
+            /**
+             Server over stub responses.
+             */
+            const { server, } = stubServer(MARKDOWN_FETCH_RESPONSE,);
+            /**
+             Error response read from dispatch.
+             */
+            const response = await server
+              .handleMessage(protocolVersionRequest({
+                id: 1,
+                method: 'resources/read',
+                params: { uri: 'search-fetch://response/missing', },
+              },),) as JsonRpcErrorResponse;
+            expect(response.error.code,).toBe(JSON_RPC_INVALID_PARAMS,);
+          },
+        },),
+        it({
+          name: 'reports an unreadable recorded response file as an internal error',
+          fn: async () => {
+            /**
+             Server over stub responses.
+             */
+            const { server, store, } = stubServer(MARKDOWN_FETCH_RESPONSE,);
+            /**
+             Disposable fixture directory holding one full response file.
+             */
+            await using fixtureDirectory = await mkdtempDisposable(join(
+              scratchRoot(),
+              'search-fetch-mcp-unreadable-file-',
+            ),);
+            /**
+             Full response file removed after the store records it.
+             */
+            const filePath = join(fixtureDirectory.path, 'response.json',);
+            await writeFile(filePath, '{"markdown":"# unreadable"}', 'utf8',);
+            /**
+             Recorded response identity whose file is then removed.
+             */
+            const recorded = store.record({
+              filePath,
+              name: 'full response',
+              description: 'truncated fetch output',
+            },);
+            await rm(filePath, { force: true, },);
+            /**
+             Error response read from dispatch.
+             */
+            const response = await server
+              .handleMessage(protocolVersionRequest({
+                id: 1,
+                method: 'resources/read',
+                params: { uri: recorded.uri, },
+              },),) as JsonRpcErrorResponse;
+            expect(response.error.code,).toBe(JSON_RPC_INTERNAL_ERROR,);
           },
         },),
         it({
@@ -461,7 +564,7 @@ await describe({
               caught = error;
             }
 
-            expect(caught,).toBeInstanceOf(ResourceReadError,);
+            expect((caught as Error).name,).toBe('ResourceNotFoundError',);
             expect((caught as Error).message,).toContain(evictedUri,);
           },
         },),

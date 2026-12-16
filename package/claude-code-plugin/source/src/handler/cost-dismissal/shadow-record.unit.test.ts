@@ -620,6 +620,39 @@ await describe({
               .toBe(SEEN_LOG_LINES,);
           },
         },),
+        it({
+          name: 'skips a shadow line whose JSON value is not a record',
+          fn: async () => {
+            /**
+             Log carrying non-object JSON lines beside one valid record.
+             */
+            const logPath = join(
+              SCRATCH,
+              'non-record-lines.jsonl',
+            );
+            const validRecord = plantableRecord(0,);
+            await writeFile(
+              logPath,
+              `${JSON.stringify(validRecord,)}
+null
+42
+"not-parsed"
+[1,2]
+`,
+              'utf8',
+            );
+            /**
+             Keys the read answered, which must come only from the valid record.
+             */
+            const keys = await readRecordedKeys(logPath,);
+            expect(
+              keys.has(keyOfPlantedRecord(0,),),
+            )
+              .toBe(true,);
+            expect(keys.size,)
+              .toBe(1,);
+          },
+        },),
       ],
     },),
 

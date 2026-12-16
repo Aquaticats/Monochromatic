@@ -37,15 +37,29 @@ class CoalescedTrigger(
     /** Whether a scheduled run has not started yet. */
     private var pending: Boolean = false
 
+    /** Number of the pending burst; cancelling increments it so the already-scheduled task does nothing. */
+    private var generation: Long = 0L
+
     /** Asks for [action] to run; does nothing while a run is already scheduled. */
     fun request() {
         if (pending) {
             return
         }
         pending = true
+        /** Burst number this task belongs to. */
+        val requestedGeneration: Long = generation
         schedule {
+            if (requestedGeneration != generation) {
+                return@schedule
+            }
             pending = false
             action()
         }
+    }
+
+    /** Cancels the pending run, so its scheduled task does nothing when it fires. */
+    fun cancel() {
+        generation += 1
+        pending = false
     }
 }

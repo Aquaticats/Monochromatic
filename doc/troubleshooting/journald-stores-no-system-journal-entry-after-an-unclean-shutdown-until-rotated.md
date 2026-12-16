@@ -800,7 +800,7 @@ and no failing source path,
 under a contribution policy that warns that unguided AI tooling and inability to prove understanding
 lead to loss of trust and possible exclusion.
 Even a source trace lowers the risk of being read as low effort and does not remove it.
-The draft below is the record of an argument,
+The draft in section `Risk to the poster` is the record of an argument,
 not a recommendation to post.
 Whether to file is the poster's decision.
 

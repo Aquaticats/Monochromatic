@@ -39,7 +39,7 @@ const MEMORY_DIRECTORY = 'statusline-activity';
 
  @param transcriptPath - path to session transcript JSONL, whose file name is the session id
 
- @param home - user home directory; an empty value yields a relative path whose write simply fails
+ @param home - user home directory; an empty value yields a relative path that callers skip because no home is known
 
  @returns memory file path under the user's `~/.claude`
 
@@ -188,7 +188,7 @@ type RememberedWordReader = (input: Readonly<{ memoryPath: string }>,) => Promis
 
  @param transcriptPath - path to session transcript JSONL
 
- @param home - user home directory holding the memory; defaults to `HOME` so tests can inject a disposable home
+ @param home - user home directory holding the memory; defaults to `HOME` so tests can inject a disposable home, and an unset or empty home keeps no memory at all
 
  @param readFresh - reads this render's word; injected so tests can see when it starts
 
@@ -217,11 +217,20 @@ async function readRememberedActivityWord({
    */
   const { HOME: environmentHome = '', } = process.env;
   /**
+   Home that locates this session's memory file.
+   */
+  const resolvedHome = home ?? environmentHome;
+  if (resolvedHome === '') {
+    // Without a home there is no state directory to trust: reading or writing a
+    // relative path would land in whatever directory the statusline started in.
+    return await readFresh({ transcriptPath, },);
+  }
+  /**
    Memory file of this session.
    */
   const memoryPath = memoryPathOf({
     transcriptPath,
-    home: home ?? environmentHome,
+    home: resolvedHome,
   },);
   /**
    Word extracted from the transcript tail on this render, and the word kept from

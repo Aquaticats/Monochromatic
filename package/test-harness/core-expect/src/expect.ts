@@ -16,6 +16,9 @@ import {
   chaiExpect,
   type MatcherSet,
 } from './expect-matchers.ts';
+import {
+  promiseSubjectOf,
+} from './promise-subject-guard.ts';
 
 export type { MatcherSet, } from './expect-matchers.ts';
 
@@ -106,7 +109,7 @@ const _matcherKeysCoverEveryMatcherSetMethod: [UnlistedMatcherKey] extends [neve
  
  @returns object with async Jest-compatible matcher methods
  */
-function buildAsyncMatchers(getValue: () => Promise<unknown>,): AsyncMatcherSet {
+function buildAsyncMatchers(getValue: () => PromiseLike<unknown>,): AsyncMatcherSet {
   /**
    Creates an async wrapper for a single matcher method.
    Awaits the value, builds a sync matcher set, then calls the named method.
@@ -160,22 +163,31 @@ function buildAsyncMatchers(getValue: () => Promise<unknown>,): AsyncMatcherSet 
  After rejection, the value is already an error object, so `toThrow`
  must check the error's message and type directly instead.
  
- @param promise - Promise expected to reject
+ @param promise - Subject expected to be a promise that rejects
  
  @returns object with async Jest-compatible matcher methods
  */
-function buildRejectsMatchers(promise: Promise<unknown>,): AsyncMatcherSet {
+function buildRejectsMatchers(promise: unknown,): AsyncMatcherSet {
   /**
    Awaits rejection and returns the error value.
    Throws if the promise resolves instead of rejecting.
    
    @returns rejected value
    
+   @throws TypeError when the subject is not a promise or thenable
+   
    @throws Error when the promise resolves unexpectedly
    */
   async function getRejection(): Promise<unknown> {
+    /**
+     Awaitable subject after the promise guard refuses a non-promise.
+     */
+    const rejectable = promiseSubjectOf({
+      subject: promise,
+      modifier: 'rejects',
+    },);
     try {
-      await promise;
+      await rejectable;
     }
     catch (error) {
       return error;
@@ -242,18 +254,23 @@ function buildRejectsMatchers(promise: Promise<unknown>,): AsyncMatcherSet {
  Builds an async matcher set that awaits a promise's resolution,
  then runs sync matchers against the resolved value.
  
- @param promise - Promise expected to resolve
+ @param promise - Subject expected to be a promise that resolves
  
  @returns object with async Jest-compatible matcher methods
  */
-function buildResolvesMatchers(promise: Promise<unknown>,): AsyncMatcherSet {
+function buildResolvesMatchers(promise: unknown,): AsyncMatcherSet {
   /**
    Returns the promise for resolution-based matching.
    
    @returns original promise forwarded to async matchers
+   
+   @throws TypeError when the subject is not a promise or thenable
    */
-  function getResolution(): Promise<unknown> {
-    return promise;
+  function getResolution(): PromiseLike<unknown> {
+    return promiseSubjectOf({
+      subject: promise,
+      modifier: 'resolves',
+    },);
   }
 
   return buildAsyncMatchers(getResolution,);
@@ -376,10 +393,8 @@ function expectImpl(actual: unknown,): ExpectResult {
         .not,
       actual,
     },),
-    // oxlint-disable-next-line no-unsafe-type-assertion -- expect accepts any value while the rejects builder declares a promise it only awaits, and awaiting a non-promise is well defined; the cast stays on this line
-    rejects: buildRejectsMatchers(actual as Promise<unknown>,),
-    // oxlint-disable-next-line no-unsafe-type-assertion -- expect accepts any value while the resolves builder declares a promise it only forwards to be awaited, and awaiting a non-promise is well defined; the cast stays on this line
-    resolves: buildResolvesMatchers(actual as Promise<unknown>,),
+    rejects: buildRejectsMatchers(actual,),
+    resolves: buildResolvesMatchers(actual,),
   };
 }
 

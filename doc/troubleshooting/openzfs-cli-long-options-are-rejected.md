@@ -241,7 +241,7 @@ since nothing is broken by the option table itself.
 ## Limits
 
 - No permalink to the upstream repository was opened in a browser this round,
-  so the citations above are the file and line numbers of the `zfs-2.4.4` release tarball,
+  so the citations in section `Limits` are the file and line numbers of the `zfs-2.4.4` release tarball,
   reproducible from the sha256 named under "Verification",
   rather than a commit-pinned URL whose landing on the quoted text was confirmed.
 - The local copies of that tarball were in a throwaway guest,

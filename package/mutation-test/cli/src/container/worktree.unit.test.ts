@@ -242,8 +242,12 @@ await describe({
         },
       },);
     },),
+    // The two excluded paths stand for tracked files under a generated directory. Rsync drops them when this argument
+    // list reaches it, and the host's listSourceFiles refuses such a listed path with an error naming it before a shard
+    // copy runs (tested in src/host/source-file-list.unit.test.ts), so a tracked source file is not silently dropped
+    // from a shard. A change that makes a listed tracked file survive the excludes must change this expectation too.
     it({
-      name: 'real rsync copies only listed existing files, with spaces and newlines intact, and honors the excludes',
+      name: 'real rsync copies only listed existing files, with spaces and newlines intact, and drops a listed path under an excluded directory, which listSourceFiles refuses before a shard runs',
       fn: async function realCopy(): Promise<void> {
         /**
          Throwaway parent holding the three fixture directories.
@@ -288,6 +292,7 @@ await describe({
           'dir with space/b.ts',
           'new\nline.ts',
           'not-listed.bin',
+          // Tracked paths under excluded directory names: rsync's excludes drop them, and listSourceFiles refuses them.
           'pkg/node_modules/dep.js',
           'pkg/dist/out.js',
           'pkg/src/c.ts',
@@ -323,6 +328,7 @@ await describe({
             'new\nline.ts',
             // Listed but absent: a tracked file deleted in the working tree.
             'deleted.ts',
+            // Under excluded directories: dropped here by rsync; a real launch refuses the list first.
             'pkg/node_modules/dep.js',
             'pkg/dist/out.js',
             'pkg/src/c.ts',

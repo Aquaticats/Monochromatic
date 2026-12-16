@@ -30,8 +30,12 @@ The hook intercepts Bash tool calls at PreToolUse and rewrites the command to pi
 its merged output through a filter beside the hook bundle:
 
 ```text
-set -o pipefail && original_command 2>&1 | node filter.mjs && true
+set -o pipefail && original_command 2>&1 | node '.../filter.mjs' && true
 ```
+
+The filter script path is quoted for the shell,
+so an install path with spaces or other
+metacharacters still runs the filter.
 
 **Key design decisions:**
 
@@ -141,7 +145,8 @@ it runs this package's own build and fails,
 naming each file with the digest the commit holds and the digest the build writes,
 when a committed file under `bundle/node` differs from what that build writes.
 The `plugin-bundles` push check also builds every committed plugin bundle and compares it with its commit
-(`package/monorepo-task/core-exec/README.md`, "The committed plugin bundle check").
+(`package/monorepo-task/core-exec/README.md`,
+"The committed plugin bundle check").
 
 ## Blocking timeout
 

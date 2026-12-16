@@ -249,7 +249,7 @@ Highest-leverage groups:
 - GitHub label state:
   no open issue carries `needs-triage`;
   every decided issue carries its verdict label.
-- The judgment calls section above if any split should be re-routed.
+- The `Judgment calls to review` section if any split should be re-routed.
 
 ## How to respond
 

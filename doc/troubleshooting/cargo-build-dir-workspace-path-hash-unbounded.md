@@ -340,7 +340,7 @@ A duplicate exists and is already owned.
 Additive content does exist,
 but posting to `rust-lang/cargo` is an external mutation of a repository this project does not own,
 so it needs explicit authorization before sending.
-The draft below is kept,
+The draft in section `Upstream filing decision` is kept,
 not posted.
 Its value over the existing thread is affected-version data
 and a relocation workaround the thread does not mention:

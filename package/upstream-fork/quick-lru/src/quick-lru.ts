@@ -30,8 +30,8 @@
 import {
   hasExpiryStamp,
   type QuickLruItem,
-  type QuickLruItemEntry,
 } from './quick-lru-item.ts';
+import { createCacheInternals, } from './quick-lru-map-transitions.ts';
 import {
   attachMembers,
   NODE_INSPECT_SYMBOL,
@@ -139,159 +139,54 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
   //region Cache internals
 
   /**
-   Notifies the eviction callback for each item leaving the cache, exactly
-   as upstream `#emitEvictions` does: no notification and no iteration at
-   all when the input carried no callable callback, and stale copies whose
-   keys still sit in either map are filtered out before notifying.
-   
-   @param items - Leaving items as key and item pairs, map or snapshot.
+   Eviction notification, deletion, expiry and recent-map insertion over the
+   cache state, kept in their own module so this factory reads as the member
+   surface alone.
    */
-  function emitEvictions(items: Iterable<readonly [
-    Key,
-    QuickLruItem<Value>
-  ]>,): void {
-    /**
-     Eviction callback, absent or non-callable exactly when upstream skips
-     notification.
-     */
-    const notify = state.onEviction;
-    if ((typeof notify) !== 'function')
-      return;
-
-    /**
-     Items that truly left both maps; a stale duplicate whose key survives
-     is not an eviction, and filtering before notifying keeps a callback's
-     reads from changing the set halfway through.
-     */
-    const evictions: (readonly [
-      Key,
-      QuickLruItem<Value>
-    ])[] = [];
-    for (const [key, item] of items) {
-      if ((!state.cache
-        .has(key,)) && (!state.oldCache
-          .has(key,)))
-        evictions.push([
-          key,
-          item,
-        ],);
-    }
-    for (const [key, item] of evictions)
-      notify(
-        key,
-        item.value,
-      );
-  }
-
-  /**
-   Removes one item from both maps, mirroring upstream's `delete`.
-   
-   @param key - Key to remove.
-   
-   @returns Whether an item was removed.
-   */
-  function deleteEntry(key: Key,): boolean {
-    /**
-     Whether the recent map held the key.
-     */
-    const deleted = state.cache
-      .delete(key,);
-
-    return state.oldCache
-      .delete(key,)
-      || deleted;
-  }
-
-  /**
-   Lazily expires one item, notifying and removing it when its expiry has
-   passed, mirroring upstream's `#deleteIfExpired`.
-   
-   @param key - Key the item is stored under.
-   
-   @param item - Stored item to check.
-   
-   @returns Whether the item expired and was removed now.
-   */
-  function deleteIfExpired({
-    key,
-    item,
-  }: QuickLruItemEntry<Key, Value>,): boolean {
-    if (hasExpiryStamp(item) && (item.expiry <= Date.now())) {
+  const internals = createCacheInternals({
+    readCache: function readCacheMap(): Map<Key, QuickLruItem<Value>> {
+      return state.cache;
+    },
+    writeCache: function writeCacheMap(cache: Map<Key, QuickLruItem<Value>>,): void {
+      state.cache = cache;
+    },
+    readOldCache: function readOldCacheMap(): Map<Key, QuickLruItem<Value>> {
+      return state.oldCache;
+    },
+    writeOldCache: function writeOldCacheMap(oldCache: Map<Key, QuickLruItem<Value>>,): void {
+      state.oldCache = oldCache;
+    },
+    readMaxSize: function readMaxSizeValue(): number {
+      return state.maxSize;
+    },
+    hasEvictionCallback: function hasEvictionCallback(): boolean {
+      return (typeof state.onEviction) === 'function';
+    },
+    notifyEviction: function notifyEviction(
+      key: Key,
+      value: Value,
+    ): void {
       /**
-       Whether this removal actually removed a stored item.
-       */
-      const deleted = deleteEntry(key,);
-      /**
-       Eviction callback, notified after removal so a callback that reads
-       the cache does not see the expired item.
+       Configured eviction callback, called only when it is callable.
        */
       const notify = state.onEviction;
-      if (deleted && ((typeof notify) === 'function'))
+      if ((typeof notify) === 'function')
         notify(
           key,
-          item.value,
+          value,
         );
-
-      return deleted;
-    }
-
-    return false;
-  }
-
+    },
+  },);
   /**
-   Inserts one item into the recent map, rolling the maps over when the
-   recent one fills, mirroring upstream's `#set`.
-   
-   @param key - Key to store the item under.
-   
-   @param item - Stored item to insert.
+   Bound transition helpers the member functions below call.
    */
-  function insertRecentItem({
-    key,
-    item,
-  }: QuickLruItemEntry<Key, Value>,): void {
-    state.cache
-      .set(
-      key,
-      item,
-      );
-
-    /**
-     Recent map's own size before deciding whether this insert rolls over.
-     */
-    const recentSize = state.cache
-      .size;
-    if (recentSize < state.maxSize)
-      return;
-
-    /**
-     Previous old map, whose items this rollover drops.
-     */
-    const { oldCache, } = state;
-    state.oldCache = state.cache;
-    state.cache = new Map<Key, QuickLruItem<Value>>();
-    emitEvictions(oldCache,);
-  }
-
-  /**
-   Moves one old item back into the recent map, marking it most recently
-   used, mirroring upstream's `#moveToRecent`.
-   
-   @param key - Key the item is stored under.
-   
-   @param item - Stored item to promote.
-   */
-  function promoteItem({
-    key,
-    item,
-  }: QuickLruItemEntry<Key, Value>,): void {
-    state.oldCache
-      .delete(key,);
-    insertRecentItem({
-      key,
-      item,
-    },);
-  }
+  const {
+    emitEvictions,
+    deleteEntry,
+    deleteIfExpired,
+    insertRecentItem,
+    promoteItem,
+  } = internals;
 
   //endregion Cache internals
 

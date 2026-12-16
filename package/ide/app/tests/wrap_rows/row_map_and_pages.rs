@@ -140,7 +140,9 @@ fn a_page_step_counts_visual_rows_with_the_blocks_above_their_first_rows() {
     );
 }
 
-/// A table for a million lines copies, locates a line, and reports its rows.
+/// A table for a million lines copies,
+/// locates a line,
+/// and reports its rows.
 #[test]
 fn a_million_lines_copy_and_locate() {
     let mut rows = LineRows::plain(1_000_000);

@@ -336,6 +336,7 @@ function report(
   const cTotal = ((BUDGET - shortSecs) / longSecs) - 0.0001;
   const pass1Cov = 0.1;
   let savedBins = 0;
+  let savedSecs = 0;
   const risky = [];
   const rows = [];
   for (const t of longs) {
@@ -352,7 +353,9 @@ function report(
     );
     const heardDb = db(peak);
     if ((heardDb + MAX_NEEDLE_DB) <= CEILING_DB) {
-      savedBins += Math.floor(cTotal * n) - p1.length;
+      const saved = Math.floor(cTotal * n) - p1.length;
+      savedBins += saved;
+      savedSecs += saved * t.binSecs;
       rows.push({
         fullDb: db(t.full),
         probeDb: heardDb,
@@ -408,7 +411,7 @@ function report(
       safe: safe.has(t.path)
     });
   }
-  console.log(`lever2: early-stopped ${longs.length - risky.length} of ${longs.length} long tracks, saved ${(savedBins * 0.1).toFixed(0)}s, extra coverage +${extra.toFixed(4)}`);
+  console.log(`lever2: early-stopped ${longs.length - risky.length} of ${longs.length} long tracks, saved ${savedSecs.toFixed(0)}s, extra coverage +${extra.toFixed(4)}`);
   for (const m of [
     0.4,
     0.5

@@ -453,17 +453,34 @@ impl Machine {
     /// Why:
     /// the user is told why the analysis stopped;
     /// D84 gives them no other way to find out.
+    /// A failure reported before the indicator opened opens one for that message and closes it,
+    /// while a dismissed or disabled indicator stays silent.
     pub fn failed(
         &mut self,
         message: String,
     ) -> Vec<Effect> {
-        if self.phase != Phase::Active {
-            return Vec::new();
+        match self.phase {
+            Phase::Active => {
+                tracing::warn!(message = %message, "analysis indicator closes: the engine failed");
+                let mut effects = vec![Effect::Close(Outcome::Failed(message))];
+                effects.extend(self.end_session(Phase::Idle));
+                return effects;
+            }
+            Phase::Idle => {
+                tracing::warn!(
+                    message = %message,
+                    "analysis failed before the indicator opened; showing the failure in one"
+                );
+                let opening = view_for(0, 0, self.paused);
+                let mut effects = vec![
+                    Effect::Open(opening),
+                    Effect::Close(Outcome::Failed(message)),
+                ];
+                effects.extend(self.end_session(Phase::Idle));
+                return effects;
+            }
+            Phase::Dismissed | Phase::Disabled => return Vec::new(),
         }
-        tracing::warn!(message = %message, "analysis indicator closes: the engine failed");
-        let mut effects = vec![Effect::Close(Outcome::Failed(message))];
-        effects.extend(self.end_session(Phase::Idle));
-        return effects;
     }
 
     /// What:

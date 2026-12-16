@@ -122,7 +122,7 @@ This is where the text is,
 and it is also why a rendered-text check cannot find it.
 
 React renders that textarea with the file text as its child nodes (`textContent.length` equals `value.length` on the live page),
-which matters for one of the workarounds below.
+which matters for one of the workarounds in section `The whole file's text sits in a transparent textarea whose text is not rendered text`.
 
 ### agent-browser's text predicates read `innerText`; its DOM read serialises `outerHTML`
 
@@ -230,7 +230,7 @@ Failed to read: Resource temporarily unavailable (os error 11) (the command reac
 which is the user task ceiling of [agent-browser-eagain.md](agent-browser-eagain.md),
 and a batch that opens and navigates as its first two commands stops there,
 so every later command in it is meaningless.
-The harness below checks that the page is the one it asked for before it believes anything.
+The harness in section `Version under test` checks that the page is the one it asked for before it believes anything.
 
 ### The harness
 
@@ -762,7 +762,7 @@ a maintainer may read "make `wait --text` see unrendered text" as undoing `#727`
 and a trust or blocklist system,
 if one is adopted later,
 exists for filings like that.
-The draft below is therefore the record of an argument,
+The draft in section `Risk to the poster` is therefore the record of an argument,
 not a recommendation to post.
 Whether to file is the owner's decision.
 
@@ -865,7 +865,7 @@ not diagnosed.
 and whether the cause is a service incident or a limit on this address is not established.
 - The `os error 11` failures of this round are the user task ceiling of
 [agent-browser-eagain.md](agent-browser-eagain.md) and are not diagnosed again here.
-- The draft above has not been filed,
+- The draft in section `What stays open` has not been filed,
 and no recommendation to file is made.
 
 [mdn-innertext]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/innerText#:~:text=represents%20the%20rendered%20text%20content%20of%20a%20node%20and%20its%20descendants

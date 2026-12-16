@@ -423,7 +423,12 @@ export function formatModelDisplay(raw: string,): string {
   /**
    Reference values for this family.
    */
-  const defaults = MODEL_DEFAULTS[family];
+  const defaults = Object.hasOwn(
+    MODEL_DEFAULTS,
+    family,
+  )
+    ? MODEL_DEFAULTS[family]
+    : undefined;
   /**
    Accumulator for the trimmed display name.
    */

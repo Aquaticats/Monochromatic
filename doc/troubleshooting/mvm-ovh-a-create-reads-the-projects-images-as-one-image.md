@@ -80,7 +80,7 @@ still holds.
   each failed create deletes its instance,
   and `mvm --backend ovh list --prefix <the round's prefix>` shows no machine of that round.
 - The mend landed:
-  see "The state is met" below,
+  see section `The state is met`,
   which names the commit and what it changed.
 
 ## The state is met

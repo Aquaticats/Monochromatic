@@ -57,7 +57,7 @@ and reports it:
 diag.push_error(format!("The binding for the property '{}' is part of a binding loop ({loop_description})", p.name()), &span);
 ```
 
-(The line just above,
+(The line just in section `Root cause`,
 `:360`,
 is the deprecated-path warning variant;
 current Slint takes the error path.)

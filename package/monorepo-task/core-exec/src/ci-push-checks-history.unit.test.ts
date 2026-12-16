@@ -41,6 +41,7 @@ import {
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
 import type { ProgramRunner, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 
 //region The program under test, the workflow it runs in, and the file a run appends to
 
@@ -616,7 +617,7 @@ await describe({
             },);
             expect(held.stdout.trim(),).toBe('3',);
             expect(answerOf({ output: run.output, name: 'records', },),).toBe(
-              '1 run(s) read, 2 of 31 checks hold a record; the checkout was deepened to commits since '
+              `1 run(s) read, 2 of ${String(CHECK_CATALOGUE.length,)} checks hold a record; the checkout was deepened to commits since `
                 + '2026-12-05T09:00:05.000Z',
             );
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(recorded,);
@@ -690,7 +691,7 @@ await describe({
             expect(run.stderr.includes('::error::',),).toBe(false,);
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'records', },),).toBe(
-              '0 run(s) read, 0 of 31 checks hold a record; the checkout was deepened to commits since '
+              `0 run(s) read, 0 of ${String(CHECK_CATALOGUE.length,)} checks hold a record; the checkout was deepened to commits since `
                 + '2026-12-05T11:00:05.000Z, 1 run(s) skipped: head not in the fetched history',
             );
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);

@@ -53,6 +53,9 @@
 //! - `scratch_entry_removal.rs`:
 //!   how one scratch entry is removed within its ceiling,
 //!   and which commit scratch trees a later command takes for abandoned.
+//! - `tree_held_by_a_live_process.rs`:
+//!   the claim a live process keeps on a tree's own directory,
+//!   and the question a sweep asks of it before removing a tree.
 //! - `service_scratch_trees_of_queued_requests.rs`:
 //!   the commit scratch trees the requests this service holds still name,
 //!   which a collection is not to remove by age.
@@ -116,6 +119,11 @@ pub mod publishing_entries_in_one_open_folder;
 /// How one scratch entry is removed within its ceiling,
 /// and which commit scratch trees a later command takes for abandoned.
 pub mod scratch_entry_removal;
+
+/// Whether a tree is held by a live process,
+/// asked by the claim a holder keeps on the tree's own directory,
+/// and what a sweep does with that answer.
+pub mod tree_held_by_a_live_process;
 
 /// What any scratch folder of this wrapper must be:
 /// the check that it is this account's private directory,

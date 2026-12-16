@@ -123,7 +123,9 @@ The mark /run/git-worktree-clone-mount-sweeps/another-pass-is-due asks the next 
 A held trigger runs no pass,
 so a removal whose unmount was behind it waited past its deadline and cancelled itself
 with `the service's scan for this unmount did not clear the clone for deletion`.
-The next trigger after the removal had run, or after a window rolled over, ran a pass and unmounted the clone,
+The next trigger after the removal had run,
+or after a window rolled over,
+ran a pass and unmounted the clone,
 and the rerun went through.
 The journal also shows the first unmount each of the ten worktrees got in the burst
 (a pass unmounted one at 18:24:47 to 18:25:11,

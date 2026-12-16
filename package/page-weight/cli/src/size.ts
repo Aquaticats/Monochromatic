@@ -19,34 +19,33 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 export const WIRE_SIZE_UNAVAILABLE: unique symbol = Symbol('page-weight wire size cannot be resolved',);
 
 /**
- Returns `true` if the path exists and is a regular file, `false` otherwise.
+ Returns the size in bytes of `absolutePath` when it is a regular file, or
+ {@link WIRE_SIZE_UNAVAILABLE} otherwise.
  
- Any error accessing the path (permissions, I/O) also yields `false`.
+ The single `stat` call both proves the path is a regular file and reads its
+ size, so a file removed after the probe cannot reject a second stat. Any
+ error accessing the path (permissions, I/O) is reported on stderr and yields
+ {@link WIRE_SIZE_UNAVAILABLE}.
  
- @param absolutePath - absolute filesystem path to probe
+ @param absolutePath - absolute filesystem path to measure
  
- @returns whether the path resolves to a readable file
- 
- @example
- ```ts
- if (await fileReadable('/srv/www/index.html')) { ... }
- ```
+ @returns file size in bytes, or {@link WIRE_SIZE_UNAVAILABLE}
  */
-async function fileReadable(
+async function fileSize(
   absolutePath: string,
-): Promise<boolean> {
+): Promise<number | typeof WIRE_SIZE_UNAVAILABLE> {
   try {
     /**
-     Stat record used to distinguish files from directories or symlinks.
+     Stat record used to distinguish files from directories and to read the size.
      */
     const info = await stat(absolutePath,);
-    return info.isFile();
+    return info.isFile() ? info.size : WIRE_SIZE_UNAVAILABLE;
   }
   catch (error) {
     console.warn(
       `[page-weight] file readability probe failed for ${absolutePath}: ${caughtValueText(error,)}`,
     );
-    return false;
+    return WIRE_SIZE_UNAVAILABLE;
   }
 }
 
@@ -76,19 +75,11 @@ export async function wireSize(
    Candidate companion path; pre-compressed asset served when the client supports zstd.
    */
   const zstPath = `${absolutePath}.zst`;
-  if (await fileReadable(zstPath,)) {
-    /**
-     Stat of the `.zst` companion; only `size` is needed downstream.
-     */
-    const info = await stat(zstPath,);
-    return info.size;
-  }
-  if (await fileReadable(absolutePath,)) {
-    /**
-     Stat of the uncompressed asset; fallback when no `.zst` companion exists.
-     */
-    const info = await stat(absolutePath,);
-    return info.size;
-  }
-  return WIRE_SIZE_UNAVAILABLE;
+  /**
+   Wire size of the `.zst` companion, or {@link WIRE_SIZE_UNAVAILABLE} when absent.
+   */
+  const zstSize = await fileSize(zstPath,);
+  if (zstSize !== WIRE_SIZE_UNAVAILABLE)
+    return zstSize;
+  return fileSize(absolutePath,);
 }

@@ -127,7 +127,7 @@ for (const api of ['webgl', 'webgl2']) {
 
 ### Failing configurations
 
-- The user's complete flag set and the clean four-feature command above both produced GPU-process exits
+- The user's complete flag set and the clean four-feature command in section `Failing configurations` both produced GPU-process exits
   and failed both context requests.
 - Browser-wide Vulkan and DrDc alone reproduced both failures.
   In this combination the first request emitted a

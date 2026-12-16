@@ -484,7 +484,7 @@ e-mail to the maintainer's `ivpn.net` address,
 which is private and leaves nothing for other users to find;
 waiting for AUR registration,
 which has no announced end.
-The draft below follows their bug-report template without its `# Bug report` line,
+The draft in section `Reaching the maintainer without an AUR account (2026-11-26)` follows their bug-report template without its `# Bug report` line,
 keeps each paragraph on one line because GitHub renders newlines as line breaks,
 and renders with every link resolving.
 Issue title:

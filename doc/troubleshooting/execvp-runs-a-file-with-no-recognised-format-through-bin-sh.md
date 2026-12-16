@@ -82,7 +82,7 @@ So the call chain is:
    so no code of it is left to print anything.
 
 An earlier reading of this round was that the shadow would print the system's `Exec format error`.
-The run above disproved it:
+The run in section `Root cause` disproved it:
 the shell's own line appears and the shadow's line does not,
 and the same file run through a call that reaches `execve` directly (Python's `posix_spawn`)
 answers `OSError: [Errno 8] Exec format error: './not.a.program'` instead.
@@ -91,7 +91,7 @@ answers `OSError: [Errno 8] Exec format error: './not.a.program'` instead.
 
 - Toolchain under test:
   `nightly-2026-12-06-x86_64-unknown-linux-gnu`,
-  the `libc::execvp` call quoted above at `library/std/src/sys/process/unix/unix.rs:413`.
+  the `libc::execvp` call quoted in section `Verification` at `library/std/src/sys/process/unix/unix.rs:413`.
 - `pnpm-shadow` `0.1.3-alpha.4`,
   the release binary built from the branch of issue 6755.
 - Harness:
@@ -145,7 +145,7 @@ and its tradeoff is the same one those arms pay:
 one bounded read of the file before every start that reaches it.
 
 Issue 6759 met the state at both start sites and chose neither of those:
-see "The refusal issue 6759 built" below.
+see section `The refusal issue 6759 built`.
 
 ## The refusal issue 6759 built
 
@@ -237,7 +237,7 @@ on the walk of the six constraints:
 1. It is really upstream's fault:
    no.
    `execvp`'s shell fallback is documented behaviour of POSIX and glibc,
-   written in the manual page quoted above.
+   written in the manual page quoted in section `Upstream filing decision`.
 2. Can upstream fix it:
    no.
    It is the documented contract of `execvp`,
@@ -255,7 +255,7 @@ on the walk of the six constraints:
 6. Have we prototyped a minimal fix:
    not reached;
    there is no defect to fix,
-   and the consumer-side option above is this repository's own decision,
+   and the consumer-side option in section `Upstream filing decision` is this repository's own decision,
    not upstream's.
 
 `.out-of-scope/` and the tracker were not searched,

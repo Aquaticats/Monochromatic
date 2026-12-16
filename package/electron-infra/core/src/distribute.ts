@@ -188,6 +188,28 @@ export async function distributeElectronApp(
    */
   const targets = selectDistributionTargets({ selectedTargetKeys, },);
 
+  /**
+   Path of the manifest written for dry-run and completed runs.
+   */
+  const manifestPath = join(
+    resolvedDistributionDir,
+    'manifest.json',
+  );
+
+  if (dryRun) {
+    await mkdir(
+      resolvedDistributionDir,
+      { recursive: true, },
+    );
+    await writeDistributionManifest({
+      appBundleId,
+      electronVersion: resolvedElectronVersion,
+      manifestPath,
+      targets,
+    },);
+    return;
+  }
+
   await rm(
     resolvedDistributionDir,
     {
@@ -199,18 +221,6 @@ export async function distributeElectronApp(
     resolvedDistributionDir,
     { recursive: true, },
   );
-  await writeDistributionManifest({
-    appBundleId,
-    electronVersion: resolvedElectronVersion,
-    manifestPath: join(
-      resolvedDistributionDir,
-      'manifest.json',
-    ),
-    targets,
-  },);
-
-  if (dryRun)
-    return;
 
   await Promise.all(targets.map(function packageSelectedTarget(target,): Promise<void> {
     return packageTarget({
@@ -226,6 +236,13 @@ export async function distributeElectronApp(
       target,
     },);
   },),);
+
+  await writeDistributionManifest({
+    appBundleId,
+    electronVersion: resolvedElectronVersion,
+    manifestPath,
+    targets,
+  },);
 }
 
 //endregion Packaging a staged app

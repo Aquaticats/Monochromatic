@@ -179,6 +179,29 @@ const nouns = {
 };
 ```
 
+## Catalan gerunds
+
+Catalan verb entries derive the gerund from the infinitive ending:
+`-ar` becomes `-ant`,
+`-er` and `-re` become `-ent`,
+and `-ir` becomes `-int`.
+Irregular verbs supply `gerund` on the entry instead,
+such as `veure` with `gerund: 'veient'`.
+
+```ts
+const verbs = {
+  save: {
+    infinitive: 'desar',
+    finite: new Map(),
+  },
+  see: {
+    infinitive: 'veure',
+    gerund: 'veient',
+    finite: new Map(),
+  },
+};
+```
+
 ## English auxiliary strategies
 
 English verb entries may set `auxiliaryStrategy` for question and complement construction.

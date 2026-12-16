@@ -61,3 +61,8 @@ depends = ["build"]
 [tasks.buildAndTest]
 description = "Build the Node library and CLI, then run unit tests with disposable terminal stand-ins"
 run = ["mise run build", "mise run test:unit"]
+
+[tasks.install]
+description = "Install the built launcher into ~/.local/bin or update an existing copy, keeping files this package did not write"
+depends = ["build"]
+run = "node src/install.ts"

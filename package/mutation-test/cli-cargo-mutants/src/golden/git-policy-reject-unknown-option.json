@@ -1,6 +1,6 @@
 {
   "status": 1,
-  "errorMessage": "Only repeated --file <glob> options are accepted.",
+  "errorMessage": "Only repeated --file <glob> options are accepted, got --bogus 1.",
   "stdout": "",
   "calls": [],
   "containerfiles": [],

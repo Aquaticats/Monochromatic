@@ -22,6 +22,7 @@ import { readFile, } from 'node:fs/promises';
 import { resolve as resolvePath, } from 'node:path';
 
 import {
+  type OutputAsset,
   type OutputChunk,
   rolldown,
 } from 'rolldown';
@@ -30,6 +31,7 @@ import {
   findRootCached,
   packageNamed,
 } from '@monochromatic-dev/fs-path-core/ts';
+import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 import type { PackageProbe, } from './probe.ts';
 import { renderControls, } from './render-controls.ts';
@@ -127,7 +129,7 @@ async function bundleController(): Promise<string> {
   /**
    First emitted JS chunk; assets carry no `code` field, so the chunk is selected by its discriminant.
    */
-  const chunk = output.find(function isChunk(part,): part is OutputChunk {
+  const chunk = output.find(function isChunk(part: ForeignBorrowed<OutputChunk | OutputAsset>,): part is OutputChunk {
     return part.type === 'chunk';
   },);
   if (chunk === undefined)

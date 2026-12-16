@@ -1,5 +1,11 @@
 # What `cargo-shadow` could do about a scope unit a killed shadow leaves
 
+Note of 2026-12-16T15:05:00-05:00:
+the GitHub repository moved from `Aquaticat/Monochromatic` to `Aquaticats/Monochromatic` on 2026-10-15;
+links below that keep `Aquaticat/Monochromatic` name the owner of their time,
+and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
+
+
 **Unapproved and non-final.**
 This is a proposal for the project owner to decide from.
 It was written by an agent in the Pi harness on 2026-11-27,

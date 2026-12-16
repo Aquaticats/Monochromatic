@@ -1,10 +1,10 @@
 # Podman in an unprivileged `podman build` pulls an image with a single ID mapping but cannot run a container
 
 > Note 2026-11-01:
-> the repository `Dockerfile` and `docker-compose.yml` named below were removed,
+> the repository `Dockerfile` and `docker-compose.yml` named in section `Podman in an unprivileged podman build pulls an image with a single ID mapping but cannot run a container` were removed,
 > after the owner said "If nothing can be proven to depend on anything docker,
 > remove it."
-> The measurements below stay true of any unprivileged `podman build`,
+> The measurements in section `Podman in an unprivileged podman build pulls an image with a single ID mapping but cannot run a container` stay true of any unprivileged `podman build`,
 > and `mise run prepare:playwright` still pulls the published image.
 
 The repository `Dockerfile` ended with `RUN mise run prepare`,

@@ -265,7 +265,7 @@ inode,
 size,
 birth time and modification time.
 A freed inode number handed to a live Git's new lock therefore no longer passes as the judged file,
-which was the deciding comparison of the frozen failures above.
+which was the deciding comparison of the frozen failures in section `Where the boundary stands on main (2026-11-10T14:57:44-05:00)`.
 
 Two controls pin that behavior in a disposable repository:
 `lock::stale_ref_locks::tests::a_lock_that_kept_the_judged_device_and_inode_is_not_taken` rewrites the judged lock

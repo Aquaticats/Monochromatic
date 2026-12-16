@@ -3,7 +3,7 @@
 Note 2026-12-15T21:24:00-05:00:
 `mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
 with the static environment moved to `.config/mise/conf.d/20-env.toml`.
-Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve;
+Every `mise.no-env.toml` citation in section `Node 26.5.0 node --eval and Node 26.12.0 --check --input-type=module-typescript treat module input as CommonJS` keeps the text of its time and its line numbers no longer resolve;
 edit `mise.toml` directly today.
 
 ## Symptom
@@ -118,7 +118,7 @@ from a scratch directory whose `package.json` had no `type` field (detection on)
 Why the user's terminal had detection disabled was not identified (candidates:
 `NODE_OPTIONS`,
 a Node config file);
-the repro below is equivalent and deterministic.
+the repro in section `Root cause` is equivalent and deterministic.
 
 ### Node 26.12.0 syntax-check path
 

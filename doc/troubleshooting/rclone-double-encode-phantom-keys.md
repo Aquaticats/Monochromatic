@@ -125,7 +125,7 @@ case '␀', QuoteRune:
 
 So a single pass with `EncodeColon` turns the clean title `示例：第1卷.pdf` into `示例‛：第1卷.pdf` (one quote rune).
 A second pass with a mask that lacks `EncodeColon` (the S3 backend default,
-see below) then sees that lone quote rune as a literal and doubles it,
+see section `Why rclone inserts it`) then sees that lone quote rune as a literal and doubles it,
 producing `示例‛‛：第1卷.pdf`
 (two quote runes) as a brand new,
 distinct S3 key alongside the original.

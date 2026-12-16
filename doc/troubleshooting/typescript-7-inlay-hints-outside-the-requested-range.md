@@ -16,11 +16,11 @@ so each answer for lines past a long statement added that statement's hints to i
 
 Opening `package/css/cli/src/build.unit.test.ts` (286 lines) and clicking around the minimap:
 
-- The block of virtual rows above line 96 (`const integrationChildren = integrationFixtures.map(...)`)
+- The block of virtual rows in section `Symptom` line 96 (`const integrationChildren = integrationFixtures.map(...)`)
   held the same four hints twice,
   three times,
   and up to five times,
-  so every line below it moved down by one more block each time.
+  so every line in section `Symptom` it moved down by one more block each time.
 - The minimap's picture,
   which is drawn from the same blocks,
   showed the repeated rows as a band of overdrawn text,
@@ -763,7 +763,7 @@ Considered and not built:
   commit `e0b6493f30`).
   It showed the tile one frame late:
   the recording below counted one blank frame for each replaced tile
-  (37 of 711 frames) where the fix above counts none,
+  (37 of 711 frames) where the fix in section `Fix` counts none,
   and a test could only count frames,
   not see the column.
   The notifier keeps it for the first tile only.
@@ -772,7 +772,7 @@ Considered and not built:
   and the blank column was not its doing:
   any tile handed over without a render after it would have the same defect.
   Ranked:
-  the fix above,
+  the fix in section `Fix`,
   then the ask-for-a-frame variant,
   then the removal,
   because the removal would hide the cause.
@@ -983,7 +983,7 @@ the tree of commit `c1509291c8` (origin/main `141c226c28` plus the tests and one
 `replaced the textures of the minimap picture`,
 which counts the hand-overs that made new textures),
 and the tree of the fix (commit `04935e5ede`,
-see below).
+see section `How it was measured`).
 Both ran in the nested compositor on the hardware Vulkan device (RX 7600),
 window 1080 by 1880 logical px at scale 2,
 on a disposable copy of the project with the TypeScript 7 server and files of 40,
@@ -1089,7 +1089,7 @@ in the call from `apply`,
 outside any frame.
 The frame that follows draws the chunks into those textures before the items are drawn.
 A picture of the shape the last one had changes nothing outside the frame,
-and its place is set in the frame as before (the second test below checks both).
+and its place is set in the frame as before (the second test in section `The fix` checks both).
 The grouping of the chunks into textures (`shape`) and the place of the textures (`placement`) are shared by the
 hand-over and the frame.
 A picture handed over before the first frame (no device held) is still drawn in the frame,
@@ -1144,7 +1144,7 @@ and no picture differing between the two screenshots.
 
 Added on 2026-10-24 by the agent that traced the cause
 (`slint-repeater-model-change-inside-rendering-notifier.md`),
-after the owner's order to close the two open items of the sections above:
+after the owner's order to close the two open items of the sections in section `The frame after a hand-over, counted in pixels`:
 the unexplained difference between the minimap and the code tile,
 and the missing test that fails when the slices are set inside the frame again.
 
