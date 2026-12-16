@@ -62,6 +62,13 @@ and both are about the process the record names:
   has exited,
   or whose number now belongs to a process started at another tick.
 
+## A lock a live process holds
+
+A lock whose recorded process is alive is never removed or taken over.
+The caller is refused with `ELOCKED`,
+and the message names both the lock path and the process number that holds it,
+so a person can check the holder before doing anything else.
+
 ## A lock this shim cannot judge
 
 A lock is taken over on proof and alone,

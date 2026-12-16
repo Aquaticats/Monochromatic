@@ -174,6 +174,7 @@ or completed overflow compaction/retry.
 ## Source boundaries
 
 - `catalog.ts` restores configured and cached metadata for both native providers without network access.
+  A lock conflict keeps the lock shim's words, naming the lock and its holder, instead of a catalog remedy.
 - `catalog-credentials.ts` supplies frozen empty read-only credential capabilities.
 - `virtual-registration.ts` derives native virtual definitions and synchronizes catalog changes.
 - `priority-provider.ts` creates keyless targets while leaving the original native provider untouched.
