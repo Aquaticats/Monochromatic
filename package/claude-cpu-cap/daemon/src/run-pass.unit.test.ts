@@ -6,17 +6,18 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
-import { stateAfterFailedPass, } from './cpu-watch.ts';
 import { discoverSensors, } from './hwmon.ts';
+import {
+  describeHardware,
+  recordThermal,
+  throttleShortfall,
+} from './pass-metrics.ts';
 import { resolveLimits, resolveSessionLimits, resolveThermalTuning, } from './paths.ts';
 import { NO_READING, } from './power.ts';
 import {
-  describeHardware,
   INITIAL_STATE_BASE,
-  type PassInputs,
-  recordThermal,
   runPass,
-  throttleShortfall,
+  stateAfterFailedPass,
 } from './run-pass.ts';
 import { INITIAL_STREAKS, } from './streak.ts';
 import {
@@ -27,7 +28,10 @@ import {
   type RecordingLogger,
   TOOL_CGROUP_LEAF,
 } from './test-fixture.ts';
-import type { WatchState, } from './types.ts';
+import type {
+  PassInputs,
+  WatchState,
+} from './types.ts';
 
 /**
  Builds pass inputs for a fresh disposable host, which removes itself when the
@@ -340,12 +344,17 @@ await describe({
         // Make the sample directory a regular file so the third pass's sample write fails after its alert is logged.
         await rm(inputs.paths.sampleDir, { recursive: true, force: true, },);
         await writeFile(inputs.paths.sampleDir, 'not a directory',);
-        let failed = second;
-        try {
-          failed = await runPass({ state: second, inputs, now: 3 * INTERVAL_MS, },);
-        } catch (error) {
-          expect(error,).toBeInstanceOf(Error,);
-        }
+        /**
+         State after the failing pass, or the previous state when the pass threw as it did before the fix.
+         */
+        const failed = await (async function failingPass(): Promise<WatchState> {
+          try {
+            return await runPass({ state: second, inputs, now: 3 * INTERVAL_MS, },);
+          } catch (error) {
+            expect(error,).toBeInstanceOf(Error,);
+            return second;
+          }
+        }());
         expect(failed.streaks['cpu-pressure-some-avg10'].alerting,).toBe(true,);
         expect(l.messages.warn.filter(function isAlert(line,): boolean {
           return line.includes('ALERT cpu-pressure-some-avg10',);
@@ -364,9 +373,20 @@ await describe({
          Inputs for a healthy host.
          */
         await using fixture = await makeInputs({ env: {}, cpuPressure: 0, },);
-        const { inputs, l, } = fixture;
+        const { inputs, l, root, } = fixture;
         const first = await runPass({ state: FRESH, inputs, now: INTERVAL_MS, },);
-        const failed = stateAfterFailedPass({ state: first, now: 2 * INTERVAL_MS, },);
+        /**
+         The CPU clock file, whose removal makes the pass fail in samplePower.
+         */
+        const cpuinfo = join(root, 'proc', 'cpuinfo',);
+        const cpuinfoText = await readFile(cpuinfo, 'utf8',);
+        await rm(cpuinfo,);
+        const failed = await runPass({ state: first, inputs, now: 2 * INTERVAL_MS, },);
+        expect(failed.previousTickAt,).toBe(2 * INTERVAL_MS,);
+        expect(l.messages.error.some(function isPassError(line,): boolean {
+          return line.includes('WATCHER-ERROR',);
+        },),).toBe(true,);
+        await writeFile(cpuinfo, cpuinfoText,);
         const next = await runPass({ state: failed, inputs, now: 3 * INTERVAL_MS, },);
         expect(next.streaks['scheduler-lag-ms'].bad,).toBe(0,);
         expect(l.messages.warn,).toEqual([],);
