@@ -312,6 +312,7 @@ pub(crate) fn kept_clone_started_line(slot: &str) -> String {
     );
 }
 
+/// What:
 ///  The line a person waiting on the add sees when it settles a refused attempt and runs the next.
 /// Why:
 ///  It names which attempt runs,
