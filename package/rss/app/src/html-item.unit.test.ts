@@ -392,7 +392,7 @@ await describe({
               `{"link":"https://example.com"}\n`
                 + `{"itemIdentity":${JSON.stringify(itemIdentity,)}}\n`
                 + '{"unrelated":"ignored"}\n',
-            ,);
+            );
 
             expect(ignored.links,).toEqual(new Set(['https://example.com/',],),);
             expect(ignored.identities,).toEqual(new Set([itemIdentity,],),);

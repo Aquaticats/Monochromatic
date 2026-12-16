@@ -102,7 +102,9 @@ async function makeIgnoreDirectory(): Promise<DisposableDirectory> {
  
  @returns dated, sorted fixture items
  */
-function fixtureItems(options: { readonly link?: string; } = {},) {
+function fixtureItems(
+  options: { readonly link?: string; } = {},
+): ReturnType<typeof getSortedItems> {
   const {
     link,
   } = options;
