@@ -8,7 +8,7 @@
 
 import { spawn, } from 'node:child_process';
 import { appendFile, } from 'node:fs/promises';
-import process from 'node:process';
+import process, { stdout, } from 'node:process';
 
 /**
  Seconds the tool lives, so a failed test cannot leave it running.
@@ -36,7 +36,7 @@ export const IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO = 'ignores-ending-with-out
  await holdOutputOpenThroughAChild({ log: '/tmp/a/commands.log' },);
  ```
  */
-export async function holdOutputOpenThroughAChild({ log, }: { readonly log: string },): Promise<void> {
+async function holdOutputOpenThroughAChild({ log, }: { readonly log: string },): Promise<void> {
   /**
    The tool, which inherits this process's standard output and so keeps it open after this process ends.
    */
@@ -60,24 +60,35 @@ export async function holdOutputOpenThroughAChild({ log, }: { readonly log: stri
 }
 
 /**
- Ignores SIGTERM, which the scenario named by {@link IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO} plays beside its held output.
+ Arms the signals a stand-in Pi ignores before it starts reading commands: SIGTERM for the scenarios that ignore it, and the held
+ standard output of {@link IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO}.
 
- @param scenario - what the stand-in was asked to play, which decides whether SIGTERM is ignored
+ @param scenario - what the stand-in was asked to play
+
+ @param log - file the stand-in logs any tool's process number to
 
  @example
  ```ts
- armASIGTERMIgnoredByTheEnding({ scenario: 'ignores-ending-with-output-held' },);
+ await armAnEndingThatIgnoresSignals({ scenario: 'ignores-ending-with-output-held', log: '/tmp/a/commands.log' },);
  ```
  */
-export function armASIGTERMIgnoredByTheEnding({ scenario, }: { readonly scenario: string },): void {
-  if (scenario !== IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO) {
-    return;
+export async function armAnEndingThatIgnoresSignals({
+  scenario,
+  log,
+}: {
+  readonly scenario: string;
+  readonly log: string;
+},): Promise<void> {
+  if (scenario === IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO) {
+    await holdOutputOpenThroughAChild({ log, },);
   }
-  process.on(
-    'SIGTERM',
-    function ignoreSigterm() {
-      // A Pi busy in its own teardown can ignore the signal; its standard output write keeps the listener armed.
-      process.stdout.write('',);
-    },
-  );
+  if ((scenario === 'ignores-sigterm') || (scenario === IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO)) {
+    process.on(
+      'SIGTERM',
+      function ignoreSigterm() {
+        // A Pi busy in its own teardown can ignore the signal; its standard output write keeps the listener armed.
+        stdout.write('',);
+      },
+    );
+  }
 }

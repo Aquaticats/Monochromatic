@@ -1873,16 +1873,12 @@ await describe({
           scenario: IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO,
           idleSeconds: 0,
         },);
-        try {
-          expect(run.status,).toBe(CLEAN_STATUS,);
-          expect(run.summary.endReason,).toBe('idle',);
-          // The summary says what was seen: Pi left by the driver's SIGKILL, and no problem claims it was still running.
-          expect(run.summary.piExit?.signal,).toBe('SIGKILL',);
-          expect(run.feed.some((entry,) => String(entry.problem,).includes('still running')),).toBe(false,);
-        }
-        finally {
-          await endTheWorkLeftRunning(run.markers,);
-        }
+        expect(run.status,).toBe(CLEAN_STATUS,);
+        expect(run.summary.endReason,).toBe('idle',);
+        // The summary says what was seen: Pi left by the driver's SIGKILL, and no problem claims it was still running.
+        expect(run.summary.piExit?.signal,).toBe('SIGKILL',);
+        expect(run.feed.some((entry,) => String(entry.problem,).includes('still running')),).toBe(false,);
+        await endTheWorkLeftRunning(run.markers,);
       },
       timeout: 60_000,
     },),

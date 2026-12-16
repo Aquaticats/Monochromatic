@@ -47,8 +47,7 @@ import {
   type StandInMasking,
 } from './stand-in-pi-masking-fixture.ts';
 import {
-  armASIGTERMIgnoredByTheEnding,
-  holdOutputOpenThroughAChild,
+  armAnEndingThatIgnoresSignals,
   IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO,
 } from './stand-in-pi-ending-with-output-held-fixture.ts';
 import { armTheStandInMainCheckoutGuard, } from './stand-in-pi-main-checkout-guard-fixture.ts';
@@ -448,28 +447,17 @@ if (scenario === 'stderr-note') {
 if (scenario === 'exit-later') {
   await leaveLater();
 }
-if (scenario === IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO) {
-  await holdOutputOpenThroughAChild({ log, },);
-}
-if (scenario === 'ignores-sigterm') {
-  process.on(
-    'SIGTERM',
-    function ignoreSigterm() {
-      stdout.write('',);
-    },
-  );
-}
-armASIGTERMIgnoredByTheEnding({ scenario, },);
+await armAnEndingThatIgnoresSignals({
+  scenario,
+  log,
+},);
 for await (const line of createInterface({ input: stdin, },)) {
   await actOnCommand({
     line,
     masking,
   },);
 }
-if (
-  (scenario === 'ignores-input-close')
-    || (scenario === 'ignores-sigterm')
-    || (scenario === IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO)
-) {
+if ((scenario === 'ignores-input-close') || (scenario === 'ignores-sigterm')
+  || (scenario === IGNORES_ENDING_WITH_OUTPUT_HELD_SCENARIO)) {
   await wait(STAY_MILLISECONDS,);
 }
