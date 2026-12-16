@@ -19,6 +19,8 @@
 
 > Note 2026-12-15T23:05:25-05:00:
 > `package/webapp-forge` moved to `package-paused/webapp-forge` on 2026-05-25 (`e26035dbb2`);
+> `package/webapp-content/messages-demo` moved to `package-paused/webapp-content/messages-demo`
+> on 2026-06-19 (`3da4489d3d`);
 > `package/module/logger/src/sinks/console.ts` is now `package/logger/core/src/sink/console.ts`
 > (the folder was singularized 2026-07-15 in `7fbea806bc`);
 > `package/cli/forbidden-strings/src/mise.port-betterleaks.ts` is now

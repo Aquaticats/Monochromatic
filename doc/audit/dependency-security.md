@@ -11,7 +11,9 @@
 > `package/watch-restart/cli/src/filter/gitignore.ts`
 > (the package moved 2026-10-29 and the folder was singularized 2026-07-15 in `da4e6ecfb2`);
 > `package/desktop-daemon/editord` moved to `package-paused/desktop-daemon/editord` on 2026-05-25 (`e26035dbb2`);
-> `package/test-fixture/file-enforcer-perf` was retired on 2026-10-31 (`60ff5e26d5`).
+> `package/test-fixture/file-enforcer-perf` was retired on 2026-10-31 (`60ff5e26d5`);
+> `package/dev-script/inference-canary` moved to `package-paused/dev-script/inference-canary`
+> on 2026-06-06 (`db317e8506`).
 
 ## Socket CLI scan (2026-04-05)
 

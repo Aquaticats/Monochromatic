@@ -46,15 +46,18 @@
 > `file-enforcer.config.ts` is now `file-enforcer.config.jsonc`.
 
 > Note 2026-12-15T23:04:15-05:00:
-> paused packages named below are under the paused tree:
-> `package/webapp-forge`,
-> `package/webapp-edu`,
-> `package/webapp-search`,
-> `package/stylesheet/monochromatic`,
-> and `package/desktop-daemon/editord` moved on 2026-05-25 (`e26035dbb2`);
-> `package/dev-script/inference-canary` and `package/dev-script/inference-canary-viewer` moved on 2026-06-06 (`db317e8506`);
-> `package/webapp-content/messages-demo` moved on 2026-06-19 (`3da4489d3d`);
-> `package/module/es` moved on 2026-06-10 (`73997634ea`);
+> every path under `package/webapp-forge/`,
+> `package/webapp-edu/`,
+> `package/webapp-search/`,
+> `package/stylesheet/monochromatic/`,
+> or `package/desktop-daemon/editord/`
+> is now under `package-paused/` with the same relative path (moved on 2026-05-25 in `e26035dbb2`);
+> each path under `package/dev-script/inference-canary/` or `package/dev-script/inference-canary-viewer/`
+> is under `package-paused/` (moved on 2026-06-06 in `db317e8506`);
+> each path under `package/webapp-content/messages-demo/` is under `package-paused/`
+> (moved on 2026-06-19 in `3da4489d3d`);
+> each path under `package/module/es/` is under `package-paused/module/es/`
+> (moved on 2026-06-10 in `73997634ea`);
 > `package/webapp-productivity/done-h-css-test` was renamed to `package/webapp-productivity/done` on 2026-05-14 (`cfb69fc859`),
 > and that package is now `package/done/app`;
 > the earlier `package/webapp-productivity/done` became `package/webapp-productivity/done-postcss` in the same commit,

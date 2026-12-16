@@ -48,7 +48,11 @@
 > `package/dev-script/task-util/src/tsgo-filter.ts` is now
 > `package/monorepo-task/core-exec/src/tsc-filter.ts` (renamed 2026-06-22 in `1ea23dd271`);
 > `package/dev-script/file-enforcer` is now `package/file-enforcer/core-rust` and `package/file-enforcer/cli`,
-> after `package/file-enforcer/core` moved there on 2026-10-31 (`e7b5130459`).
+> after `package/file-enforcer/core` moved there on 2026-10-31 (`e7b5130459`);
+> every path under `package/module/es/` is now under `package-paused/module/es/`
+> (moved on 2026-06-10 in `73997634ea`);
+> every path under `package/webapp-edu/` or `package/webapp-forge/` is now under `package-paused/`
+> with the same relative path (moved on 2026-05-25 in `e26035dbb2`).
 
 Date:
 2026-05-10 (original audit),
