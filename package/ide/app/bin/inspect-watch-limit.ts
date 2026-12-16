@@ -13,7 +13,7 @@ import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, endSession } from './nested-compositor.ts';
+import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
 import { containerBounds } from './container-bounds.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
@@ -225,8 +225,11 @@ try {
   results.available_again_lines = own().filter(line => line.includes('inotify watches are available again')).length;
   save();
 } finally {
+  const leftovers = { compositorProcess: host.pid, application: binary, project };
   if (host.exitCode === null) {
-    await endSession({ ask: () => control({ socketPath, line: 'quit' }), exited, kill: (signal) => host.kill(signal) });
+    await endSession({ ask: () => control({ socketPath, line: 'quit' }), exited, kill: (signal) => host.kill(signal), leftovers });
+  } else {
+    sweepSessionLeftovers(leftovers);
   }
   closeSync(log);
   copyFileSync(livePath, join(artifact, 'ide.log'));

@@ -13,7 +13,6 @@ import { mapInSequence } from '@monochromatic-dev/mutation-test-cli-cargo-mutant
 
 import {
   run,
-  type RunResult,
   ScannerVerificationError,
   snapshot,
   type SnapshotContext,
@@ -22,6 +21,7 @@ import {
   guardVariants,
   inject,
 } from './guard-injection.ts';
+import { judge } from './guard-verdict.ts';
 import { removalOf } from './removal-of.ts';
 
 /**
@@ -38,84 +38,6 @@ const contractCommand: readonly string[] = [
   '--nocapture',
   '--test-threads=1',
 ];
-
-/**
- Exit status of a Rust test binary that panicked, which is what a disabled guard must produce.
- */
-const rustPanicStatus = 101;
-
-/**
- What a control run showed.
- */
-type Verdict = {
-  readonly variant: string;
-  readonly status?: number;
-  readonly expected: boolean;
-  readonly protectedPass: boolean;
-  readonly disabledFailure: boolean;
-};
-
-/**
- Judge a control run: the protected scanner passes, and each disabled variant fails the assertion that names it.
-
- @param variant - the control variant
-
- @param result - how the container ended
-
- @param stdout - the container's standard output
-
- @param stderr - the container's standard error
-
- @returns whether the run proved the expected boundary, with the two outcomes it was judged by
-
- @example
- ```ts
- judge({ variant: 'protected', result, stdout, stderr });
- ```
- */
-function judge({
-  variant,
-  result,
-  stdout,
-  stderr,
-}: {
-  readonly variant: string;
-  readonly result: RunResult;
-  readonly stdout: string;
-  readonly stderr: string;
-}): Verdict {
-  /**
-   Standard output and error together.
-   */
-  const output = stdout + stderr;
-  /**
-   Whether the protected scanner passed all three contract tests.
-   */
-  const protectedPass = (result.status === 0) && stdout.includes('3 passed')
-    && stderr.includes('fixture-host-hook-called');
-  /**
-   Whether the run failed a previously passing assertion rather than failing to compile.
-   */
-  const disabledFailure = (result.status === rustPanicStatus) && stdout.includes('FAILED')
-    && output.includes('test result: FAILED');
-  /**
-   The text the disabled variant's failure must also show.
-   */
-  const named: Readonly<Record<string, boolean>> = {
-    'without-output-hook': output.includes('SYNTHETIC_PRIVATE_STARTUP'),
-    'without-process-catch': output.includes('actual CLI exit must be two'),
-    'without-load-catch': stdout.includes('public_loader_discards_partial_rules_and_preserves_host_hook ... FAILED'),
-    'without-content-catch': stdout.includes('public_scan_catches_faults_without_retaining_partial_hits ... FAILED'),
-    'without-name-catch': stdout.includes('public_scan_catches_faults_without_retaining_partial_hits ... FAILED'),
-  };
-  return {
-    variant,
-    ...(result.status === undefined ? {} : { status: result.status }),
-    expected: variant === 'protected' ? protectedPass : disabledFailure && (named[variant] ?? true),
-    protectedPass,
-    disabledFailure,
-  };
-}
 
 /**
  Run one control variant in its own snapshot and keep its verdict as evidence.

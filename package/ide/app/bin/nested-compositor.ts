@@ -8,6 +8,8 @@
 // half of starting one: a compositor that ignores its quit request must not hang a check, and a compositor that is
 // already going away closes its socket instead of replying, so every wait on it states a bound.
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 /**
@@ -153,21 +155,92 @@ export async function quietReply(ask: () => Promise<string>): Promise<string | u
 }
 
 /**
- What: end a session: ask it to quit, then stop it by signal when it does not end.
+ The session a sweep may leave behind: its compositor process, its hosted application, its project, and its runtime
+ directory.
 
- Why: three checks end a compositor the same way, and one spelling keeps the order, the signals, and the patience in
-      one place.
+ @property compositorProcess - the compositor's process number, which names its private bus directory
+ @property application - the hosted application's executable path
+ @property project - the disposable project the hosted application opened, when known
+ @property runtimeDirectory - where the compositor keeps its private bus directory; defaults to XDG_RUNTIME_DIR
+ */
+export interface SessionLeftovers {
+  readonly compositorProcess: number | undefined;
+  readonly application: string;
+  readonly project?: string;
+  readonly runtimeDirectory?: string;
+}
+
+/**
+ Stop and remove what a session stopped by signal may leave behind.
+ 
+ A compositor that ends by a signal leaves its hosted application, its private bus daemon, and that daemon's
+ directory, which carries the compositor's process id; a compositor that ends on `quit` leaves none of them.
+ A process matches only by this session's bus directory in its command line, or by this session's application
+ executable together with this session's project path.
+ 
+ @param leftovers - the session to sweep
+ 
+ @returns the command lines and paths of what was found and stopped
+ @throws {Error} when no runtime directory is set, because the bus directory lives there
+ */
+export function sweepSessionLeftovers({
+  compositorProcess,
+  application,
+  project,
+  runtimeDirectory = process.env.XDG_RUNTIME_DIR,
+}: SessionLeftovers): string[] {
+  if (runtimeDirectory === undefined || runtimeDirectory === '') throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
+  const prefix = compositorProcess === undefined ? undefined : 'monochromatic-nested-wayland-session-' + String(compositorProcess) + '-';
+  const directories = prefix === undefined || !existsSync(runtimeDirectory)
+    ? []
+    : readdirSync(runtimeDirectory).filter(name => name.startsWith(prefix)).map(name => join(runtimeDirectory, name));
+  const canonicalApplication = existsSync(application) ? realpathSync(application) : application;
+  const canonicalProject = project === undefined ? undefined : (existsSync(project) ? realpathSync(project) : resolve(project));
+  const found: string[] = [];
+  for (const entry of readdirSync('/proc')) {
+    if (!/^\d+$/.test(entry)) continue;
+    // A process may end between the listing and these reads; that is not a leftover.
+    let exe: string;
+    let command: string[];
+    try {
+      exe = readlinkSync('/proc/' + entry + '/exe');
+      command = readFileSync('/proc/' + entry + '/cmdline', 'utf8').split('\0');
+    } catch { continue; }
+    const parts = command.filter(Boolean);
+    const busProcess = directories.some(directory => parts.some(part => part.includes(directory + sep)));
+    const hostedApplication = exe === canonicalApplication
+      && (canonicalProject === undefined || parts.some(part => part === canonicalProject || part.startsWith(canonicalProject + sep)));
+    if (!busProcess && !hostedApplication) continue;
+    found.push(parts.join(' ').slice(0, 160));
+    try { process.kill(Number(entry), 'SIGKILL'); } catch { continue; }
+  }
+  for (const directory of directories) {
+    if (existsSync(directory)) {
+      found.push(directory);
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+  return found;
+}
+
+/**
+ What: end a session: ask it to quit, then stop it by signal when it does not end, and sweep what it left behind.
+
+ Why: every check ends a compositor the same way, and one spelling keeps the order, the signals, the patience, and
+      the leftover sweep in one place.
 
  @param ask - sends the quit request
  @param exited - the session's own exit promise
  @param kill - sends a signal to the session's own process
  @param patienceMs - how long the session gets to end after the quit request
+ @param leftovers - the session's processes and bus directory to sweep after it ends, when known
  */
-export async function endSession({ ask, exited, kill, patienceMs = SESSION_END_PATIENCE_MS }: {
+export async function endSession({ ask, exited, kill, patienceMs = SESSION_END_PATIENCE_MS, leftovers }: {
   ask: () => Promise<string>;
   exited: Promise<unknown>;
   kill: (signal: NodeJS.Signals) => void;
   patienceMs?: number;
+  leftovers?: SessionLeftovers;
 }): Promise<void> {
   try {
     await ask();
@@ -177,4 +250,5 @@ export async function endSession({ ask, exited, kill, patienceMs = SESSION_END_P
     kill('SIGTERM');
   }
   if (!(await endedWithin(exited, patienceMs))) kill('SIGKILL');
+  if (leftovers !== undefined) sweepSessionLeftovers(leftovers);
 }

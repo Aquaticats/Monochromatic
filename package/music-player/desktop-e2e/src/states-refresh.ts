@@ -250,7 +250,15 @@ export async function checkRefresh(
       },);
       await session.shot('refresh-broken-file',);
 
-      // Two more changes of the folder: each makes the app try the broken file again.
+      // Two more changes of the folder: each makes the app try the broken file again, and each must produce a new
+      // measurement before the next change is written, so a dead folder watcher cannot pass unseen.
+      /**
+       Decodes finished before e.wav appeared.
+       */
+      const beforeE = await countLines({
+        session,
+        text: MEASURED_LINE,
+      },);
       await writeFile(
         join(
           library,
@@ -261,10 +269,20 @@ export async function checkRefresh(
           hertz: 294,
         },),
       );
-      await waitForLines({
+      expect({
+        condition: await waitForLines({
+          session,
+          text: MEASURED_LINE,
+          atLeast: beforeE + 1,
+        },),
+        message: `the app did not measure e.wav (still ${beforeE} decodes)`,
+      },);
+      /**
+       Decodes finished before f.wav appeared.
+       */
+      const beforeF = await countLines({
         session,
         text: MEASURED_LINE,
-        atLeast: 1,
       },);
       await writeFile(
         join(
@@ -276,6 +294,14 @@ export async function checkRefresh(
           hertz: 330,
         },),
       );
+      expect({
+        condition: await waitForLines({
+          session,
+          text: MEASURED_LINE,
+          atLeast: beforeF + 1,
+        },),
+        message: `the app did not measure f.wav (still ${beforeF} decodes)`,
+      },);
       await wait(QUIET_MS,);
 
       /**

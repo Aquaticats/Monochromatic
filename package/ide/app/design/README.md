@@ -923,6 +923,7 @@ and a resting-pointer hover.
   the screenshot holds the application surface only.
 - The quit:
   each session ended through the compositor's `quit`,
+  and a session that had to be stopped by signal sweeps its hosted application and private bus directory,
   which asks the window to close.
 - The emoji in the first file's string under the host's own font configuration:
   in the Rust frames its place is blank,

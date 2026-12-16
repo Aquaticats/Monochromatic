@@ -33,16 +33,30 @@ type StageFixture = {
 };
 
 /**
+ Name of the license file the fixture writes when it includes license texts.
+ */
+const fixtureLicenseFileName = 'LGPL-3.0-or-later.txt';
+
+/**
+ Text of the license file the fixture writes.
+ */
+const fixtureLicenseText = 'license text\n';
+
+/**
  Creates a minimal Electron package source tree.
+ 
+ @param withLicenseText - Whether the fixture also holds a LICENSES directory.
  
  @returns Disposable staging fixture.
  
  @example
  ```ts
- await using fixture = await makeStageFixture();
+ await using fixture = await makeStageFixture({ withLicenseText: true });
  ```
  */
-async function makeStageFixture(): Promise<StageFixture> {
+async function makeStageFixture(
+  { withLicenseText = false, }: { readonly withLicenseText?: boolean; } = {},
+): Promise<StageFixture> {
   /**
    Temporary package root.
    */
@@ -81,6 +95,25 @@ async function makeStageFixture(): Promise<StageFixture> {
     '<!doctype html>\n',
     'utf8',
   );
+
+  if (withLicenseText) {
+    await mkdir(
+      join(
+        packageRoot,
+        'LICENSES',
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        packageRoot,
+        'LICENSES',
+        fixtureLicenseFileName,
+      ),
+      fixtureLicenseText,
+      'utf8',
+    );
+  }
 
   return {
     packageRoot,
@@ -138,6 +171,140 @@ await describe({
           main: 'main.mjs',
           type: 'module',
         },);
+      },
+    },),
+    it({
+      name: 'copies license texts from the package LICENSES directory into the staged app',
+      fn: async () => {
+        await using fixture = await makeStageFixture({ withLicenseText: true, },);
+
+        await stageElectronApp({
+          packageRoot: fixture.packageRoot,
+          staticAssets: [],
+        },);
+
+        expect(await readFile(
+          join(
+            fixture.packageRoot,
+            'dist',
+            'app',
+            'LICENSES',
+            fixtureLicenseFileName,
+          ),
+          'utf8',
+        ),).toBe(fixtureLicenseText,);
+      },
+    },),
+    it({
+      name: 'copies a static asset mapping from its source to its destination name',
+      fn: async () => {
+        await using fixture = await makeStageFixture();
+
+        await stageElectronApp({
+          packageRoot: fixture.packageRoot,
+          staticAssets: [
+            {
+              destination: 'renamed.html',
+              source: 'index.html',
+            },
+          ],
+        },);
+
+        expect(await readFile(
+          join(
+            fixture.packageRoot,
+            'dist',
+            'app',
+            'renamed.html',
+          ),
+          'utf8',
+        ),).toBe('<!doctype html>\n',);
+      },
+    },),
+    it({
+      name: 'stages with custom output, source, main, and license directories',
+      fn: async () => {
+        await using fixture = await makeStageFixture({ withLicenseText: true, },);
+        /**
+         Custom source directory holding one asset.
+         */
+        const sourceRoot = join(fixture.packageRoot, 'assets',);
+        await mkdir(sourceRoot, { recursive: true, },);
+        await writeFile(
+          join(sourceRoot, 'entry.html',),
+          '<p>entry</p>\n',
+          'utf8',
+        );
+        /**
+         Custom staged app output directory.
+         */
+        const appOutDir = join(fixture.packageRoot, 'custom-out', 'app',);
+        /**
+         Custom license directory.
+         */
+        const licenseDir = join(fixture.packageRoot, 'custom-licenses',);
+        await mkdir(licenseDir, { recursive: true, },);
+        await writeFile(
+          join(licenseDir, fixtureLicenseFileName,),
+          fixtureLicenseText,
+          'utf8',
+        );
+
+        await stageElectronApp({
+          appOutDir,
+          licenseDir,
+          main: 'custom-main.mjs',
+          packageRoot: fixture.packageRoot,
+          sourceRoot,
+          staticAssets: ['entry.html',],
+        },);
+
+        expect(await readFile(
+          join(appOutDir, 'entry.html',),
+          'utf8',
+        ),).toBe('<p>entry</p>\n',);
+        expect(await readFile(
+          join(
+            appOutDir,
+            'LICENSES',
+            fixtureLicenseFileName,
+          ),
+          'utf8',
+        ),).toBe(fixtureLicenseText,);
+        expect(
+          JSON.parse(await readFile(
+            join(appOutDir, 'package.json',),
+            'utf8',
+          ),),
+        ).toHaveProperty('main', 'custom-main.mjs',);
+      },
+    },),
+    it({
+      name: 'rethrows a license directory access error that is not a missing path',
+      fn: async () => {
+        await using fixture = await makeStageFixture();
+        /**
+         Regular file where a license directory parent is expected, so access fails with ENOTDIR.
+         */
+        const blockingFile = join(fixture.packageRoot, 'not-a-directory',);
+        await writeFile(blockingFile, 'blocks a path below it\n', 'utf8',);
+        /**
+         Error raised by the failed staging run.
+         */
+        let caught: unknown;
+        try {
+          await stageElectronApp({
+            licenseDir: join(blockingFile, 'LICENSES',),
+            packageRoot: fixture.packageRoot,
+            staticAssets: [],
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as NodeJS.ErrnoException).code,).toBe('ENOTDIR',);
       },
     },),
   ],

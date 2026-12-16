@@ -28,6 +28,7 @@ import {
   canonicalPaneFor,
   paneById,
 } from './strip-query.js';
+import { popPane, } from './strip-walk.js';
 import type {
   Pane,
   PaneId,
@@ -221,6 +222,8 @@ function withLiveParent(
  
  @returns Panes with recomputed rows.
  
+ @throws Error when the walk cannot assign a row to a live pane.
+ 
  @example
  ```ts
  relayout({ panes: [] });
@@ -247,10 +250,7 @@ function relayout({ panes, }: { readonly panes: readonly Pane[]; },): readonly P
     /**
      Pane entered by this pre-order step.
      */
-    const pane = stack.pop();
-
-    if (pane === undefined)
-      break;
+    const pane = popPane(stack,);
 
     rows.set(
       pane.id,
@@ -272,10 +272,18 @@ function relayout({ panes, }: { readonly panes: readonly Pane[]; },): readonly P
   }
 
   return panes.map(function withAssignedRow(pane,): Pane {
+    /**
+     Row assigned by the walk to this pane.
+     */
+    const row = rows.get(pane.id,);
+
+    if (row === undefined)
+      throw new Error(`Layout walk left pane ${pane.id} without a row.`,);
+
     return withLiveParent({
       pane,
       panes,
-      row: rows.get(pane.id,) ?? 0,
+      row,
     },);
   },);
 }

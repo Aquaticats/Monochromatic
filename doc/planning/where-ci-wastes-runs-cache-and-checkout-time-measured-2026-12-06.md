@@ -1845,3 +1845,57 @@ The planning file stays unapproved and non-final until the owner approves the ou
   "Not now").
 - A new `AGENTS.md` rule on asking the owner (round two,
   "Don't").
+
+## Measured again over 241 pushes, recorded 2026-12-16T17:46:38-05:00
+
+The owner,
+on 2026-12-16:
+"Weed out more waste."
+
+Read:
+the newest 1,000 runs GitHub lists,
+of which the push checks span 2026-12-16T01:14Z to 22:38Z,
+with the step times of every job.
+A job that was replaced while it waited for a runner is left out:
+those waits add up to 10.2 hours and cost no runner.
+
+The runners worked 62.2 hours,
+72.5 as GitHub would bill them.
+
+- The quick job took 68% of it,
+  and the Oxlint step alone 1,928 minutes in 108 runs.
+  Since the merge of 17:22 that day it is a job of its own that lints what changed and what was red.
+- The heavy Linux job took 11%:
+  30 runs of about 14 minutes.
+- Four small Linux checks took 548 minutes for 122 minutes of work of their own.
+  The filesystem identity check needed less than a minute of work in 109 jobs,
+  and the semantic bridge 7 minutes in 107.
+  The rest is the checkout (median 34 s) and the setup of node (median 19 s) that each job makes for itself.
+
+### The plan started each check at its oldest pass
+
+The reader of the records walks the last 20 runs from the newest to the oldest.
+Each older run wrote its commit over the one a newer run had given,
+so a check started at the oldest pass among those runs,
+and nearly every check counted as changed on nearly every push:
+the filesystem identity check was started by 228 of 238 pushes.
+It stood so since the plan was built (`55e347484d1`,
+2026-12-06).
+Mended in `b3bbad68485`,
+with a test that fails without the mend.
+Whether ten pushes with the mend start fewer jobs is being measured.
+
+### `npm-release.yml`
+
+The job compiled the Git wrapper on every run (2 min 55 s with its cache restored);
+it fetches the released one in one second now (`17121bcc649`).
+A job of its own checked out the repository and set up node,
+74 seconds,
+to decide in one second whether the next job runs;
+that is one job now (`66d0c8a3acf`).
+
+### Left open
+
+- `pnpr-publish.yml` failed on all 14 runs of that day and has not succeeded since 2026-11-20T02:51:44Z.
+- Whether the four small checks share one job,
+  which the numbers after the mend decide.

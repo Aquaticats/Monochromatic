@@ -5,6 +5,7 @@
     "${configDir}/src/strip-types.ts",
     "${configDir}/src/strip-query.ts",
     "${configDir}/src/strip.ts",
+    "${configDir}/src/strip-walk.ts",
     "${configDir}/src/bands.ts",
     "${configDir}/src/bridge-types.ts",
     "${configDir}/src/listing-sort.ts",

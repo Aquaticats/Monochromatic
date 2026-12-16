@@ -53,12 +53,13 @@ export async function inventory({
     ),
     { withFileTypes: true },
   ))
-    .toSorted(function byName(
+    .toSorted(function byCodePoint(
       first,
       second,
     ) {
-      return first.name
-        .localeCompare(second.name);
+      if (first.name < second.name) return -1;
+      if (first.name > second.name) return 1;
+      return 0;
     });
   /**
    Records of each entry, in entry order.

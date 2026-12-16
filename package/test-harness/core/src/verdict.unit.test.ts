@@ -395,6 +395,55 @@ await describe({
     },),
 
     it({
+      name: 'labels the mixed-result pass line with the repeat run',
+      fn: async () => {
+        /** Number of additional repeated suite runs. */
+        const REPEATS = 1;
+        /** Capture for the repeated mixed-result suite. */
+        const capture = await createCapture();
+        let failingRun = 0;
+        const mixedSuite = describe({
+          name: 'repeated mixed suite',
+          l: capture.logger,
+          repeats: REPEATS,
+          concurrency: 1,
+          children: [
+            it({
+              name: 'passing child',
+              fn: async () => {},
+            },),
+            it({
+              name: 'failing child',
+              fn: async () => {
+                failingRun += 1;
+                if (failingRun > 1)
+                  throw new Error('second run fails',);
+              },
+            },),
+          ],
+        },);
+        let caughtError: unknown;
+        try {
+          await mixedSuite;
+        }
+        catch (error: unknown) {
+          caughtError = error;
+        }
+        expect(caughtError,).toBeInstanceOf(Error,);
+        await capture.logger.flush();
+
+        expect(recordContaining({
+          records: capture.records,
+          fragment: '[repeated mixed suite] [PASS] passing child [run 2/2]',
+        },).level,).toBe('info',);
+        expect(recordContaining({
+          records: capture.records,
+          fragment: '[repeated mixed suite] [FAIL] [run 2/2] (',
+        },).level,).toBe('error',);
+      },
+    },),
+
+    it({
       name: 'tags all-failure, repeated, and timed suite branches',
       fn: async () => {
         /** Number of additional repeated suite runs. */

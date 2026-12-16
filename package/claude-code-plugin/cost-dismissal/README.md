@@ -117,6 +117,14 @@ whose tracked `index.js` now reads the log's tail and takes the same
 neither log counted below holds a record of
 its events.
 
+All three writers use the same lock protocol.
+The lock directory holds an `owner.json` record naming the process that took it,
+and a lock is taken over only when that recorded process is proven gone,
+never because its age passed a bound.
+A removal renames the lock directory aside and compares its inode and owner
+record with the one judged gone before discarding it, so a peer's freshly taken
+lock is put back rather than deleted.
+
 ### What one record costs
 
 Measured on 2026-12-04 by the program below,
@@ -247,7 +255,8 @@ rg --line-number --no-heading \
 Every hit finds a writer's `mkdir` of the folder and its `appendFile` of one line,
 and each trim writes a temporary file with `writeFile` and puts it in place with `rename`,
 or removes it with `unlink` when the log changed under the trim;
-the two lock modules only make and remove `<log>.lock`.
+the lock modules only create and remove `<log>.lock`, its owner and takeover
+records, and private aside files used to compare an entry before removal.
 The bound is in `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts`:
 
 - `SHADOW_LOG_MAX_BYTES` is 1,450,440 bytes:

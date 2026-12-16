@@ -59,6 +59,13 @@ mod fixture_root_taking_any_name;
 #[cfg(unix)]
 const THE_DRIVER_CONTROL: &str = "public_embedding_runs_without_real_user_state";
 
+/// Env var selecting the child consumer and carrying its fixture root.
+const FORBIDDEN_STRINGS_EMBEDDED_FIXTURE: &str = "FORBIDDEN_STRINGS_EMBEDDED_FIXTURE";
+/// Exact libtest result line of one passing test.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+/// Marker the child prints only after it ran the whole consumer probe.
+const EMBEDDED_CONSUMER_PROBE_RAN: &str = "EMBEDDED CONSUMER PROBE RAN";
+
 /// What:
 ///  The line the native rule-file control prints once it has run.
 /// Why:
@@ -72,7 +79,7 @@ const NATIVE_RULE_PATH_CONTROL_RAN: &str = "NATIVE RULE-FILE NAME CONTROL RAN";
 #[test]
 fn embedded_consumer_probe() {
     // The driver controls this variable in a separate process instead of mutating shared process environment.
-    let Some(directory) = std::env::var_os("FORBIDDEN_STRINGS_EMBEDDED_FIXTURE") else {
+    let Some(directory) = std::env::var_os(FORBIDDEN_STRINGS_EMBEDDED_FIXTURE) else {
         return;
     };
     let root: PathBuf = PathBuf::from(directory);
@@ -122,6 +129,7 @@ fn embedded_consumer_probe() {
     };
     assert!(!error.to_string().contains("PRIVATE_PATTERN_LONG"));
     native_rule_path(&root);
+    eprintln!("{EMBEDDED_CONSUMER_PROBE_RAN}");
 }
 
 /// Native rule-file paths retain their original bytes through cache repair's source revalidation.
@@ -178,7 +186,7 @@ fn public_embedding_runs_without_real_user_state() {
     let executable: PathBuf = std::env::current_exe().expect("test consumer executable");
     let output = Command::new(executable)
         .args(["--exact", "embedded_consumer_probe", "--nocapture"])
-        .env("FORBIDDEN_STRINGS_EMBEDDED_FIXTURE", &root)
+        .env(FORBIDDEN_STRINGS_EMBEDDED_FIXTURE, &root)
         .env("FORBIDDEN_STRINGS_CACHE_DIR", root.join("cache"))
         .env("HOME", &root)
         .output()
@@ -188,8 +196,12 @@ fn public_embedding_runs_without_real_user_state() {
     std::fs::remove_dir_all(&root).expect("remove only this fixture");
     assert!(output.status.success(), "{said}\n{heard}");
     assert!(
-        said.contains("1 passed"),
+        said.contains(ONE_TEST_PASSED),
         "the child ran no single passing test:\n{said}\n{heard}"
+    );
+    assert!(
+        heard.contains(EMBEDDED_CONSUMER_PROBE_RAN),
+        "the child probe did not run, so a drifted env-var name would pass vacuously:\n{said}\n{heard}"
     );
     #[cfg(unix)]
     assert!(

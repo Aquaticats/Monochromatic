@@ -1,11 +1,11 @@
 /**
  Hashing utilities for the build cache.
  
- Provides SHA-256 content hashing and mtime-based fingerprinting
- for cache invalidation.
+ Provides SHA-256 content hashing and a content fingerprint for cache
+ invalidation.
  */
 import { createHash, } from 'node:crypto';
-import { stat, } from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 
 import readdir from 'tiny-readdir-glob';
 
@@ -28,16 +28,16 @@ export function sha256(input: string,): string {
 }
 
 /**
- Computes a fingerprint from file mtimes for all files matching a glob pattern.
+ Computes a content fingerprint for all files matching a glob pattern.
  
- When any matched file is modified (mtime changes), added, or removed,
- all cached content entries are invalidated.
- Uses `stat()` calls instead of reading file contents,
- avoiding file I/O and hashing overhead entirely.
+ When any matched file's contents change, or a file is added, removed, or
+ renamed, all cached content entries are invalidated. Each path and its file
+ contents are hashed, so a change that preserves the mtime still moves the
+ fingerprint and a future-dated file cannot hide later edits.
  
  @param glob - glob pattern matching pipeline source files
  
- @returns fingerprint string encoding file count and max mtime
+ @returns SHA-256 hex digest over every matched path and its contents
  
  @example
  ```ts
@@ -52,27 +52,31 @@ export async function computePipelineFingerprint(
    */
   const result = await readdir(glob,);
   /**
-   File path list feeding the per-entry mtime fan-out.
+   Matched paths in a stable order, so directory listing order cannot move the digest.
    */
-  const paths = result.files;
+  const paths = result.files
+    .toSorted();
   /**
-   Modification timestamps gathered in parallel for the max-mtime aggregation.
+   Matched paths paired with their bytes, read in parallel and kept in path order.
    */
-  const mtimes = await Promise.all(
-    paths.map(async function getMtime(path,) {
-      /**
-       Per-file stat result used solely for `mtimeMs`.
-       */
-      const stats = await stat(path,);
-      return stats.mtimeMs;
-    },),
-  );
+  const entries = await Promise.all(paths.map(async function readMatched(path,) {
+    return {
+      path,
+      contents: await readFile(path,),
+    };
+  },),);
   /**
-   Greatest modification time, or zero when no files match, encoded into the fingerprint.
+   SHA-256 accumulator over every path and its bytes.
    */
-  const maxMtime = mtimes.length
-    > 0
-    ? Math.max(...mtimes,)
-    : 0;
-  return `${paths.length}:${maxMtime}`;
+  const digest = createHash('sha256',);
+  for (const {
+    path,
+    contents,
+  } of entries) {
+    digest.update(path,);
+    digest.update('\0',);
+    digest.update(contents,);
+    digest.update('\0',);
+  }
+  return digest.digest('hex',);
 }

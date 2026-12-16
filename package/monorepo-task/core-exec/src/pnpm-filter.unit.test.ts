@@ -22,9 +22,18 @@ await describe({
           name: 'returns true for the known build/test utility cycle',
           fn: async () => {
             expect(isAllowedCycleWarning(
-              `${WARN} There are cyclic workspace dependencies: /var/home/user/Monochromatic/package/config/tsdown, /var/home/user/Monochromatic/package/test-harness/core, /var/home/user/Monochromatic/package/numeric-format/core, /var/home/user/Monochromatic/package/or-throw/core`,
+              `${WARN} There are cyclic workspace dependencies: /var/home/user/Monochromatic/package/config/rolldown, /var/home/user/Monochromatic/package/test-harness/core, /var/home/user/Monochromatic/package/numeric-format/core, /var/home/user/Monochromatic/package/or-throw/core`,
             ),)
               .toBe(true,);
+          },
+        },),
+        it({
+          name: 'returns false for the deleted config/tsdown package path',
+          fn: async () => {
+            expect(isAllowedCycleWarning(
+              `${WARN} There are cyclic workspace dependencies: /var/home/user/Monochromatic/package/config/tsdown, /var/home/user/Monochromatic/package/test-harness/core`,
+            ),)
+              .toBe(false,);
           },
         },),
         it({
@@ -87,7 +96,7 @@ await describe({
           name: 'removes the allowed cycle warning while keeping other lines',
           fn: async () => {
             const output = [
-              `${WARN} There are cyclic workspace dependencies: /abs/package/config/tsdown, /abs/package/test-harness/core, /abs/package/numeric-format/core, /abs/package/or-throw/core`,
+              `${WARN} There are cyclic workspace dependencies: /abs/package/config/rolldown, /abs/package/test-harness/core, /abs/package/numeric-format/core, /abs/package/or-throw/core`,
               `${WARN} deprecated package: old-pkg@1.0.0`,
               '',
             ]

@@ -30,6 +30,8 @@ export const searchStyles: string = `
   display: flex;
   align-items: center;
   justify-content: center;
+  min-inline-size: 3rem;
+  min-block-size: 3rem;
   border-width: calc(1 / 16 * 1rem);
   border-style: solid;
   border-color: var(--fg);

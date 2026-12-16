@@ -6,9 +6,11 @@
  into a dropdown list below the input.
  
  Degrades gracefully: if the Pagefind index is missing (e.g. during
- local development without running `build:search`), or a result's own fragment
- cannot be fetched, the dropdown shows the localized failure line the page
- rendered into `<site-search data-failed>` instead of staying silent (issue 3483).
+ local development without running `build:search`), a search request fails, or a
+ result's own fragment cannot be fetched, the dropdown shows the localized
+ failure line the page rendered into `<site-search data-failed>` instead of
+ staying silent (issue 3483). A late response from a superseded query is
+ dropped rather than overwriting the newer query's results.
 
  @example
  ```html
@@ -18,56 +20,26 @@
 
 import { escapeHtml, } from '@monochromatic-dev/hyperscript-core/ts';
 
+import {
+  createSearchExecutor,
+  type PagefindResult,
+  type PagefindResultData,
+  type PagefindSearchApi,
+  type PagefindSearchResponse,
+} from './search-execution.ts';
 import { cleanResultUrl, } from './search-result-url.ts';
 
 //region Types
 
 /**
- Pagefind search result metadata returned by {@link PagefindResult.data}.
- 
- Only the fields used by the search UI are declared here.
- */
-type PagefindResultData = {
-  readonly url: string;
-  readonly excerpt: string;
-  readonly meta: {
-    readonly title?: string;
-  };
-};
-
-/**
- Single result entry from {@link PagefindApi.search}.
- 
- Each result lazily loads its full data via the `data()` method.
- */
-type PagefindResult = {
-  readonly id: string;
-  readonly data: () => Promise<PagefindResultData>;
-};
-
-/**
- Response from `pagefind.search()`.
- */
-type PagefindSearchResponse = {
-  readonly results: readonly PagefindResult[];
-};
-
-/* oxlint-disable no-restricted-syntax/no-nullish-union -- mirrors the external Pagefind JS API: `debouncedSearch` resolves to `null` when superseded by a newer query, per Pagefind's documented contract; this `PagefindApi` type is the boundary surface for that runtime-loaded, untyped module. */
-/**
  Pagefind JS API surface used by this module.
  
  Loaded dynamically from `/pagefind/pagefind.js` at runtime.
  */
-type PagefindApi = {
+type PagefindApi = PagefindSearchApi & {
   readonly init: () => void;
   readonly search: (query: string,) => Promise<PagefindSearchResponse>;
-  readonly debouncedSearch: (
-    query: string,
-    options: Readonly<Record<string, unknown>>,
-    debounceMs: number,
-  ) => Promise<PagefindSearchResponse | null>;
 };
-/* oxlint-enable no-restricted-syntax/no-nullish-union */
 
 //endregion Types
 
@@ -356,95 +328,40 @@ function renderResults(results: readonly PagefindResultData[],): void {
 //region Search execution
 
 /**
- Fetches every result's metadata in parallel and renders the dropdown.
- 
- A fragment of the index that cannot be read leaves the visitor the failure line
- instead of an empty dropdown (issue 3483: the fetch rejected uncaught).
- 
- @param results - the capped result entries whose metadata to load
- */
-async function loadAndRender(results: readonly PagefindResult[],): Promise<void> {
-  try {
-    /**
-     Per-result metadata, fetched in parallel before anything is drawn.
-     */
-    const loaded = await Promise.all(
-      results.map(function loadResultData(result,) {
-        return result.data();
-      },),
-    );
-    renderResults(loaded,);
-  }
-  catch (error) {
-    console.warn(
-      'Pagefind result could not be read:',
-      error,
-    );
-    showStatus(FAILED_LINE,);
-  }
-}
-
-/**
  Performs a search and renders results into the dropdown.
  
- Uses {@link PagefindApi.debouncedSearch} to coalesce rapid keystrokes.
- When the query is empty, hides the results dropdown. When nothing matches, or
- the index or a result's fragment cannot be read, writes the localized line the
- page rendered into the widget instead of leaving the dropdown silent.
- 
- @param query - search query string from the input
+ Uses the Pagefind API's `debouncedSearch` to coalesce rapid keystrokes. When
+ the query is empty, hides the results dropdown. When nothing matches, or the
+ index, the search request, or a result's fragment cannot be read, writes the
+ localized line the page rendered into the widget instead of leaving the
+ dropdown silent.
  */
-async function executeSearch(query: string,): Promise<void> {
-  if ((resultsList === null) || (statusLine === null))
-    return;
-
-  if (query.trim()
-    .length
-    === 0) {
-    hideResults();
-    return;
-  }
-
-  /**
-   Pagefind API handle reused across queries once first loaded.
-   */
-  const api = await loadPagefind();
-  if (api === null) {
-    showStatus(FAILED_LINE,);
-    return;
-  }
-
-  /**
-   Debounced response that may be `null` when a newer query supersedes this one.
-   */
-  const response = await api.debouncedSearch(
-    query,
-    {},
-    DEBOUNCE_MS,
-  );
-
-  // `null` means this search was superseded by a newer query
-  if (response === null)
-    return;
-
-  if (response.results
-    .length
-    === 0) {
-    showStatus(NO_RESULTS_LINE,);
-    return;
-  }
-
-  /**
-   Capped slice of best matches; over-large result sets get truncated to {@link MAX_RESULTS}.
-   */
-  const topResults = response.results
-    .slice(
-    0,
-    MAX_RESULTS,
+const executeSearch = createSearchExecutor({
+  maxResults: MAX_RESULTS,
+  debounceMs: DEBOUNCE_MS,
+  noResultsLine: NO_RESULTS_LINE,
+  failedLine: FAILED_LINE,
+  loadApi: loadPagefind,
+  loadResultData: function loadResultData(
+    results: readonly PagefindResult[],
+  ): Promise<readonly PagefindResultData[]> {
+    return Promise.all(results.map(function loadResult(result,) {
+      return result.data();
+    },),);
+  },
+  renderResults,
+  showStatus,
+  hideResults,
+  warn: function warn(
+    message: string,
+    error: unknown,
+  ): void {
+    console.warn(
+      message,
+      error,
     );
-
-  await loadAndRender(topResults,);
-}
+  },
+},);
 
 //endregion Search execution
 

@@ -24,7 +24,7 @@ export const utilities: string = [
       display: 'flex',
       'flex-direction': 'column',
       gap: cssVar('gap',),
-      'list-style': 'none',
+      'list-style-type': 'none',
     },
   },),
   css({

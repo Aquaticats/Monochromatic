@@ -17,7 +17,11 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  parse,
+  sep,
+} from 'node:path';
 
 import {
   describe,
@@ -136,6 +140,29 @@ await describe({
             const confined = await confinePath({
               path: fixture.insideDirectory,
               rootDirectory: fixture.rootDirectory,
+            },);
+
+            expect(confined,).toBe(fixture.insideDirectory,);
+          },
+        },),
+        it({
+          name: 'allows a descendant when the configured root is the filesystem root',
+          fn: async (): Promise<void> => {
+            const filesystemRoot = parse(fixture.rootDirectory,).root;
+            const confined = await confinePath({
+              path: fixture.insideDirectory,
+              rootDirectory: filesystemRoot,
+            },);
+
+            expect(confined,).toBe(fixture.insideDirectory,);
+          },
+        },),
+        it({
+          name: 'allows a descendant when the configured root ends with a separator',
+          fn: async (): Promise<void> => {
+            const confined = await confinePath({
+              path: fixture.insideDirectory,
+              rootDirectory: `${fixture.rootDirectory}${sep}`,
             },);
 
             expect(confined,).toBe(fixture.insideDirectory,);

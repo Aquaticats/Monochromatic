@@ -344,4 +344,10 @@ side-drawer {
 
 /*endregion New-task panel */
 
+@media (prefers-reduced-motion: reduce) {
+  .new-task-panel[data-animating] {
+    animation-duration: 0s;
+  }
+}
+
 /*endregion styles.css */
