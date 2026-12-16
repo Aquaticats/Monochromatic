@@ -28,6 +28,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { claimFileOfHeldFile, } from './the-path-of-a-held-files-claim.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { isDigitsOnly, } from './text-of-an-option.ts';
 import { textOfAFile, } from './text-of-a-file.ts';
@@ -48,16 +49,6 @@ export {
 } from './the-lines-a-pass-prints-for-a-claimed-held-file.ts';
 
 //region Constants
-
-/**
- The character a claim's name begins with, which no pass reads as a held file.
- */
-const DOTTED = '.';
-
-/**
- What a claim's name ends with, after the held file's own name.
- */
-const CLAIM_SUFFIX = '.claim';
 
 /**
  The folder the kernel keeps its record of one process in.
@@ -230,33 +221,6 @@ export class ClaimOfAHeldFileError extends Error {
 //endregion What a claim holds
 
 //region Reading a process's record, and a claim's
-
-/**
- The file one held file is claimed by: a dotted name in the waiting folder, which a pass reading the queue skips.
-
- @param folder - the waiting folder
-
- @param file - the held file's name in it
-
- @returns the claim's path
-
- @example
- ```ts
- const path = claimFileOfHeldFile({ folder: '/w', file: '98-a-round' },);
- ```
- */
-export function claimFileOfHeldFile({
-  folder,
-  file,
-}: {
-  readonly folder: string;
-  readonly file: string;
-}): string {
-  return join(
-    folder,
-    `${DOTTED}${file}${CLAIM_SUFFIX}`,
-  );
-}
 
 /**
  Reads the tick a `/proc/<pid>/stat` line says the kernel started that process at.
