@@ -81,6 +81,8 @@ since the real update will stop on it next.
    so private registries needing a token fail the lookup.
 - `pnpm view <name>@<version> time` is not used:
    on pnpm 12.4.2 it returned a `time` map missing recent versions.
+- pnpm output that is not valid JSON is refused with an error naming the pnpm command that printed it
+   and an excerpt of the output, never a bare parser error.
 
 ## Development
 

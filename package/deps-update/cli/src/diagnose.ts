@@ -27,12 +27,23 @@ import {
   type RunPnpm,
 } from './pnpm.ts';
 import {
+  DependentsListError,
+  parseDependentsOutput,
+  parseProjectListOutput,
+  ProjectListError,
+} from './pnpm-output.ts';
+import {
   fetchPublishTime,
   type FetchLike,
 } from './registry.ts';
 import type { ImmaturePick, } from './report.ts';
 import { createScratchWorkspace, } from './scratch.ts';
 import type { PackageSpec, } from './spec.ts';
+
+export {
+  DependentsListError,
+  ProjectListError,
+} from './pnpm-output.ts';
 
 /**
  Module logger for the diagnosis.
@@ -61,38 +72,6 @@ export type Diagnosis = {
 };
 
 //endregion Types
-
-//region Errors
-
-/**
- Characters of unexpected pnpm output quoted in {@link ProjectListError}.
- */
-const PROJECT_LIST_EXCERPT = 200;
-
-/**
- Thrown when pnpm's project listing is not the expected JSON array.
- */
-export class ProjectListError extends Error {
-  /**
-   Builds the error with the unexpected output excerpt.
-
-   @param output - pnpm's stdout, truncated for the message
-
-   @example
-   ```ts
-   throw new ProjectListError('{}');
-   ```
-   */
-  constructor(output: string,) {
-    super(`pnpm list --recursive --depth -1 --json returned unexpected output: ${output.slice(
-      0,
-      PROJECT_LIST_EXCERPT,
-    )}`,);
-    this.name = 'ProjectListError';
-  }
-}
-
-//endregion Errors
 
 //region Helpers
 
@@ -192,7 +171,7 @@ export function firstDiagnosticLine(output: string,): string {
 
  @returns absolute project directories
 
- @throws ProjectListError when pnpm's JSON lacks `path` strings
+ @throws ProjectListError when pnpm's stdout is not valid JSON or its JSON lacks `path` strings
 
  @example
  ```ts
@@ -222,14 +201,14 @@ async function listProjectDirs({
   /**
    Parsed listing, untyped until checked.
    */
-  const parsed: unknown = JSON.parse(output,);
+  const parsed: unknown = parseProjectListOutput(output,);
   if (!Array.isArray(parsed,))
-    throw new ProjectListError(output,);
+    throw new ProjectListError({ output, },);
   return parsed.map(function toPath(project: unknown,): string {
     if (((typeof project) !== 'object') || (project === null)
       || (!('path' in project))
       || ((typeof project.path) !== 'string'))
-      throw new ProjectListError(output,);
+      throw new ProjectListError({ output, },);
     return project.path;
   },);
 }
@@ -302,6 +281,8 @@ async function registryFor({
 
  @returns dependents; empty when a workspace project depends on it directly
 
+ @throws DependentsListError when pnpm's stdout is not valid JSON
+
  @example
  ```ts
  await dependentsOf({ dir: '/scratch', spec, runPnpm });
@@ -333,7 +314,10 @@ async function dependentsOf({
   /**
    Parsed tree, untyped until checked.
    */
-  const parsed: unknown = JSON.parse(output,);
+  const parsed: unknown = parseDependentsOutput({
+    output,
+    spec,
+  },);
   if (!Array.isArray(parsed,))
     return [];
   /**
