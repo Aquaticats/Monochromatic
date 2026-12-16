@@ -274,12 +274,7 @@ fn an_error_reader_that_cannot_start_ends_the_client_at_once() {
             }
             return Err(std::io::Error::other("no thread for the error reader"));
         }
-        return std::thread::Builder::new().spawn(move || {
-            let mut kept = Vec::new();
-            let _read =
-                std::io::Read::read_to_end(&mut std::io::Read::take(stream, limit), &mut kept);
-            return String::from_utf8_lossy(&kept).into_owned();
-        });
+        return crate::user_client::start_reader(stream, limit);
     };
     let started = Instant::now();
     let error = client
@@ -299,4 +294,38 @@ fn an_error_reader_that_cannot_start_ends_the_client_at_once() {
         "the client {} was left running or unreaped",
         pid.trim()
     );
+}
+
+/// A process the client left behind holding a pipe write end does not stall the manager call past its timeout,
+/// and the output already written is kept.
+#[test]
+fn a_pipe_held_open_by_a_grandchild_does_not_stall_the_client() {
+    let directory = scratch("held-pipe");
+    let pid_file = directory.join("grandchild.pid");
+    let fake = script(
+        &directory,
+        &format!(
+            "sleep 5 & echo $! > '{}'; echo 'u 42'",
+            pid_file.display()
+        ),
+    );
+    let client = UserClient {
+        program: fake.to_string_lossy().into_owned(),
+        timeout: Duration::from_millis(500),
+    };
+    let (uid, gid) = own_ids();
+    let started = Instant::now();
+    let result = client.run(uid, gid, &[]);
+    let pid_text = std::fs::read_to_string(&pid_file).expect("the grandchild wrote its pid");
+    if let Ok(pid) = pid_text.trim().parse::<i32>() {
+        // SAFETY: the fixture wrote the pid of the process it started.
+        let _killed = unsafe { libc::kill(pid, libc::SIGKILL) };
+    }
+    let elapsed = started.elapsed();
+    let _removed = std::fs::remove_dir_all(&directory);
+    assert!(
+        elapsed < Duration::from_secs(2),
+        "the client call waited {elapsed:?} for the pipe holder"
+    );
+    assert_eq!(result.expect("the client succeeded"), "u 42\n");
 }

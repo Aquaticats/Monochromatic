@@ -101,11 +101,19 @@ export async function routeCommand(
       prefix,
     ],
   },);
+  /**
+   Whether iproute2 prints this prefix as the bare word `default` instead of in CIDR form.
+   */
+  const prefixIsDefault = (prefix === '0.0.0.0/0') || (prefix === '::/0');
   if (existing.stdout
     .split('\n',)
     .some(function isDuplicate(line,): boolean {
-      return line.trim()
-        .startsWith(`${prefix} `,);
+      /**
+       Route as iproute2 printed it, without surrounding whitespace.
+       */
+      const trimmed = line.trim();
+      return trimmed.startsWith(`${prefix} `,)
+        || (prefixIsDefault && ((trimmed === 'default') || trimmed.startsWith('default ',)));
     },))
     return '';
   /**

@@ -1,6 +1,7 @@
 import { spawn as spawnChild, } from 'node:child_process';
 import { once, } from 'node:events';
 import { rm, } from 'node:fs/promises';
+import { fileURLToPath, } from 'node:url';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -42,10 +43,10 @@ const SENTINEL_FILENAME = import.meta.url
 /**
  Absolute sentinel entry path.
  */
-const SENTINEL_PATH = new URL(
+const SENTINEL_PATH = fileURLToPath(new URL(
   SENTINEL_FILENAME,
   import.meta.url,
-).pathname;
+),);
 
 /**
  Checks of the marker before the sentinel is called unconfirmed.
