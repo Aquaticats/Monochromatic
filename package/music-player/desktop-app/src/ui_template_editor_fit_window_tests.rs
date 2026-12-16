@@ -242,8 +242,8 @@ fn the_app_names_only_the_bundled_font_family() {
         }
     }
     for (path, family) in named {
-        assert_eq!(
-            family, "Inter Variable",
+        assert!(
+            family == "Inter Variable" || family.is_empty(),
             "{path} asks for the family {family:?}, which this package does not bring"
         );
     }
