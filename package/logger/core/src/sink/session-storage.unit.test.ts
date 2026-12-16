@@ -299,12 +299,10 @@ await describe({
 
         // Both records share one newline-joined batch under the first slot, in
         // write order, with no second key claimed.
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.0',),)
-          .toBe(`${JSON.stringify(first,)}\n${JSON.stringify(second,)}`,);
-        expect(globalThis.sessionStorage
-          .getItem('monochromatic.log.1',),)
-          .toBe(null,);
+        expect(readLogEntries()
+          .map(entry => entry.value,),)
+          .toEqual([`${JSON.stringify(first,)}
+${JSON.stringify(second,)}`,],);
       },
     },),
 
@@ -332,9 +330,14 @@ await describe({
         const pastDeadlineMs = 400;
         await wait(pastDeadlineMs,);
 
-        expect(readLogEntries()
-          .map(entry => entry.value,),)
-          .toEqual([JSON.stringify(record,),],);
+        /**
+         Batches equal to this test's own record; the harness logger also writes
+         its own run-scoped entries into the shared sessionStorage during the wait.
+         */
+        const ownBatches = readLogEntries()
+          .filter(entry => entry.value === JSON.stringify(record,),);
+        expect(ownBatches,)
+          .toHaveLength(1,);
       },
       timeout: 5_000,
     },),
