@@ -201,6 +201,103 @@ pub(crate) trait Disk {
 }
 
 /// What:
+/// `fn collect_entries(listing, folder, disk) -> Vec<(PathBuf, EntryKind)>`
+/// visits the entries of one folder listing and keeps its tracks and folders.
+/// An entry the iterator reports as an error, or whose type cannot be read, is logged at warn and skipped.
+/// Why:
+/// the planner compares a folder's readable entries with the queue,
+/// and a dropped entry with no log line would make a refresh look correct while it silently lost a row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectEntries(listing, folder, disk) {
+///   const found = [];
+///   for (const result of listing) {
+///     if (result.error) { logger.warn({ dir: folder, error: result.error }, "cannot read an entry of a changed folder"); continue; }
+///     const path = result.value.path();
+///     const kind = entryKindFor(disk, path, result.value.fileType);
+///     if (kind === "Track" || kind === "Folder") found.push([path, kind]);
+///   }
+///   return found;
+/// }
+/// ```
+fn collect_entries(
+    listing: impl Iterator<Item = std::io::Result<std::fs::DirEntry>>,
+    folder: &Path,
+    disk: &dyn Disk,
+) -> Vec<(PathBuf, EntryKind)> {
+    let mut found: Vec<(PathBuf, EntryKind)> = Vec::new();
+    for result in listing {
+        // What:     `let entry = match result { Ok(entry) => entry, Err(error) => { ...; continue; } };`.
+        //           A listing entry that failed is logged with the folder and error, then skipped.
+        // Why:      a refresh must not lose an entry without a warning.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (result.error) { logger.warn({ dir: folder, error: result.error }, "cannot read an entry of a changed folder"); continue; }
+        // ```
+        let entry = match result {
+            Ok(entry) => entry,
+            Err(error) => {
+                tracing::warn!(
+                    dir = %folder.display(),
+                    error = %error,
+                    "cannot read an entry of a changed folder"
+                );
+                continue;
+            }
+        };
+        let path: PathBuf = entry.path();
+        let kind: EntryKind = entry_kind_for(disk, &path, entry.file_type());
+        // What:     `if matches!(kind, EntryKind::Track | EntryKind::Folder) { found.push((path, kind)); }`.
+        //           Keep only tracks and folders; other entries are not part of the queue.
+        // Why:      the planner compares only those two kinds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (kind === "Track" || kind === "Folder") found.push([path, kind]);
+        // ```
+        if matches!(kind, EntryKind::Track | EntryKind::Folder) {
+            found.push((path, kind));
+        }
+    }
+    return found;
+}
+
+/// What:
+/// `fn entry_kind_for(disk, path, file_type) -> EntryKind` classifies one entry,
+/// logging a failed type read and asking `disk.kind(path)` instead.
+/// Why:
+/// a transient type-read failure must not silently drop a listed track from a refresh;
+/// the direct lookup still classifies the path when its metadata is readable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryKindFor(disk, path, fileType) {
+///   if (fileType.ok) return kindOf(path, fileType.value);
+///   logger.warn({ path, error: fileType.error }, "cannot read the type of an entry in a changed folder; checking the path directly");
+///   return disk.kind(path);
+/// }
+/// ```
+fn entry_kind_for(
+    disk: &dyn Disk,
+    path: &Path,
+    file_type: std::io::Result<std::fs::FileType>,
+) -> EntryKind {
+    return match file_type {
+        Ok(file_type) => kind_of(path, file_type),
+        Err(error) => {
+            tracing::warn!(
+                path = %path.display(),
+                error = %error,
+                "cannot read the type of an entry in a changed folder; checking the path directly"
+            );
+            disk.kind(path)
+        }
+    };
+}
+
+/// What:
 /// `pub(crate) struct RealDisk;` declares a struct with no fields (a unit struct).
 /// It holds no data;
 /// it exists only to carry the `Disk` methods for the real file system.
@@ -411,28 +508,16 @@ impl Disk for RealDisk {
                 return Vec::new();
             }
         };
-        // What:     The loop below visits each readable entry of the listing (`.flatten()` drops the entries that
-        //           failed to read) and keeps a `(path, kind)` pair for every file and folder; an entry whose type
-        //           cannot be read, and every entry the queue does not list, is skipped.
-        // Why:      One pass over the folder produces exactly the pairs the planner needs, and an unreadable entry is
-        //           skipped instead of stopping the pass.
+        // What:     `return collect_entries(listing, folder, self);`. Hand the listing to the collector that logs
+        //           each unreadable entry and keeps the tracks and folders.
+        // Why:      One pass over the folder produces exactly the pairs the planner needs, and no failure is
+        //           dropped without a warning.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => { ...; return kind !== "Other" ? [[path, kind]] : []; });
+        // return collectEntries(listing, folder, this);
         // ```
-        let mut found: Vec<(PathBuf, EntryKind)> = Vec::new();
-        for entry in listing.flatten() {
-            let Ok(file_type) = entry.file_type() else {
-                continue;
-            };
-            let path: PathBuf = entry.path();
-            let kind: EntryKind = kind_of(&path, file_type);
-            if kind != EntryKind::Other {
-                found.push((path, kind));
-            }
-        }
-        return found;
+        return collect_entries(listing, folder, self);
     }
 
     /// What:
@@ -467,3 +552,9 @@ impl Disk for RealDisk {
         );
     }
 }
+
+/// Unit tests in `disk_view_tests.rs`,
+///  pulled in at this point.
+#[cfg(test)]
+#[path = "disk_view_tests.rs"]
+mod tests;
