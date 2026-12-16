@@ -21,13 +21,17 @@
  @module
  */
 
-import { createHash, } from 'node:crypto';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { signRequest, } from './api-signature.ts';
 import { requireCredentials, } from './config.ts';
 import type { OvhFailureBody, } from './types.ts';
+
+export {
+  signRequest,
+  signaturePayload,
+} from './api-signature.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -48,11 +52,6 @@ const l = tagged({ tag: 'mvm', },);
 export const AUTH_TIME_PATH = '/1.0/auth/time';
 
 /**
- Prefix of every signature OVHcloud accepts.
- */
-const SIGNATURE_PREFIX = '$1$';
-
-/**
  Text that replaces the project identifier wherever a path is shown.
  */
 export const MASKED_PROJECT = '<project>';
@@ -61,16 +60,6 @@ export const MASKED_PROJECT = '<project>';
  HTTP status for a response with no body.
  */
 const HTTP_NO_CONTENT = 204;
-
-/**
- Separator of the six fields the signature covers.
- */
-const SIGNATURE_SEPARATOR = '+';
-
-/**
- Algorithms digesting the signature payload; SHA-1 is OVHcloud's, not a choice here.
- */
-const SIGNATURE_ALGORITHM = 'sha1';
 
 /**
  Milliseconds in one second, the divisor between the runtime clock and the
@@ -262,123 +251,6 @@ export function maskProjectId({
 }
 
 //endregion Masking
-
-//region Signature
-
-/**
- Builds the text OVHcloud digests to check a request.
- 
- @param applicationSecret - the `AS`
- 
- @param body - request body exactly as it is sent, `''` when there is none
- 
- @param consumerKey - the `CK`
- 
- @param method - HTTP method, upper-cased before it enters the payload
- 
- @param target - complete URL the request goes to
- 
- @param timestamp - Unix seconds the request claims
- 
- @returns the six fields joined by `+`
- 
- @example
- ```ts
- signaturePayload({ applicationSecret: 'as', consumerKey: 'ck', method: 'get', target: 'https://ca.api.ovh.com/v1/cloud/project/p/instance', body: '', timestamp: 1 });
- // => 'as+ck+GET+https://ca.api.ovh.com/v1/cloud/project/p/instance++1'
- ```
- */
-export function signaturePayload({
-  applicationSecret,
-  body,
-  consumerKey,
-  method,
-  target,
-  timestamp,
-}: {
-  readonly applicationSecret: string;
-  readonly body: string;
-  readonly consumerKey: string;
-  readonly method: string;
-  readonly target: string;
-  readonly timestamp: number;
-},): string {
-  return [
-    applicationSecret,
-    consumerKey,
-    method.toUpperCase(),
-    target,
-    body,
-    String(timestamp,),
-  ].join(SIGNATURE_SEPARATOR,);
-}
-
-/**
- Signs one request with OVHcloud's header set.
- 
- @param applicationKey - the `AK`, sent as `X-Ovh-Application`
- 
- @param applicationSecret - the `AS`, digested and never sent
- 
- @param body - request body exactly as it is sent, `''` when there is none
- 
- @param consumerKey - the `CK`, sent as `X-Ovh-Consumer` and digested
- 
- @param method - HTTP method
- 
- @param target - complete URL the request goes to
- 
- @param timestamp - Unix seconds the request claims
- 
- @returns the four authentication headers, and nothing else
- 
- @example
- ```ts
- const headers = signRequest({ applicationKey: 'ak', applicationSecret: 'as', body: '', consumerKey: 'ck', method: 'GET', target: 'https://ca.api.ovh.com/v1/cloud/project/p/instance', timestamp: 1 });
- ```
- */
-export function signRequest({
-  applicationKey,
-  applicationSecret,
-  body,
-  consumerKey,
-  method,
-  target,
-  timestamp,
-}: {
-  readonly applicationKey: string;
-  readonly applicationSecret: string;
-  readonly body: string;
-  readonly consumerKey: string;
-  readonly method: string;
-  readonly target: string;
-  readonly timestamp: number;
-},): Readonly<Record<string, string>> {
-  /**
-   Hex SHA-1 of the payload, the part OVHcloud compares against its own digest.
-   */
-  const digest = createHash(SIGNATURE_ALGORITHM,)
-    .update(
-    signaturePayload({
-      applicationSecret,
-      body,
-      consumerKey,
-      method,
-      target,
-      timestamp,
-    },),
-    'utf8',
-    )
-    .digest('hex',);
-  return {
-    'X-Ovh-Application': applicationKey,
-    'X-Ovh-Consumer': consumerKey,
-    'X-Ovh-Signature': `${SIGNATURE_PREFIX}${digest}`,
-    'X-Ovh-Timestamp': String(timestamp,),
-  };
-}
-
-//endregion Signature
 
 //region Clock
 
