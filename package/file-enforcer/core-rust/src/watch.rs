@@ -441,3 +441,16 @@ pub fn watch_connection(
         changed.clear();
     }
 }
+
+/// What:
+///  Tests for a watch cycle's handling of its own write beside a source change.
+/// Why:
+///  The changed paths are built directly so one round holds both every time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './watch.test';
+/// ```
+#[cfg(test)]
+#[path = "watch_tests.rs"]
+mod tests;
