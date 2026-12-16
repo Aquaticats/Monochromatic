@@ -115,9 +115,9 @@ fn the_unreadable_reason(refusal: &ScanFileRefusal) -> String {
             ..
         } => String::from(reason.as_str()),
         ScanFileRefusal::NotAResult {
-            refusal,
+            refusal: scan_refusal,
             ..
-        } => format!("its text is not a holder scan result ({refusal:?})"),
+        } => format!("its text is not a holder scan result ({scan_refusal:?})"),
         ScanFileRefusal::NotWhatWasWritten
         | ScanFileRefusal::Writing {
             ..

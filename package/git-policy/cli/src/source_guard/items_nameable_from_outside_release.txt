@@ -2693,7 +2693,10 @@ the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_chec
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks field HolderFacts::holders
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks field HolderFacts::incomplete
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks field NamespaceHold::mount_point
+# The holder's process words name the program, process number and start time a person acts on;
+# 774c3ddca5 added the field to NamespaceHold and both reports print it.
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks field NamespaceHold::namespace
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks field NamespaceHold::process_words
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks field NamespaceHold::representative_pid
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks field NamespaceHold::source
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks fn check_holders

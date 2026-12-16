@@ -304,9 +304,9 @@ fn the_last_unmount_request(
 ) -> Option<RequestNonce> {
     return match &plan.reading {
         PlanFileReading::Standing {
-            plan,
+            plan: standing,
             ..
-        } => Some(plan.facts.unmount_nonce.clone()),
+        } => Some(standing.facts.unmount_nonce.clone()),
         PlanFileReading::NoPlan
         | PlanFileReading::Unreadable {
             ..

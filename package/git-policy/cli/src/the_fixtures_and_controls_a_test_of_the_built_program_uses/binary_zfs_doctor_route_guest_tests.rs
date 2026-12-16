@@ -1641,6 +1641,15 @@ fn clone_facts(
                 representative_pid: task,
                 source: clone.clone(),
                 mount_point: mount.mount_point.clone(),
+                // What: the guest control's stated process words for this guest fixture holder.
+                // Why:  the report names a program, a process number and a start time,
+                //  and this binary target reaches no crate-private reader to fill them from `/proc`.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // processWords: `process ${task}`,
+                // ```
+                process_words: format!("process {task}"),
             });
         }
     }

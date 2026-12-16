@@ -337,7 +337,7 @@ fn the_other_mounts_at_unmount(
             // return Err(`${theWordsOfAScanFileRefusal(refusal)} Retry the removal to request a fresh scan.`);
             // ```
             return Err(format!(
-                "{} Retry the removal to request a fresh scan.",
+                "the holders of `{source}` are not named because {} Retry the removal to request a fresh scan.",
                 the_words_of_a_scan_file_refusal(&refusal)
             ));
         }
