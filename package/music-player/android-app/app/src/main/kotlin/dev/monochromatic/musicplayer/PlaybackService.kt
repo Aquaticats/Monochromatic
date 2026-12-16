@@ -1394,6 +1394,9 @@ class PlaybackService : MediaSessionService() {
         contentResolver.unregisterContentObserver(mediaObserver)
         contentResolver.unregisterContentObserver(treeObserver)
         handler.removeCallbacks(rescanRunnable)
+        // What:     `unplayableNoticeTrigger.cancel()` drops the pending delayed notice.
+        // Why:      A notice requested just before teardown must not post from the destroyed service.
+        unplayableNoticeTrigger.cancel()
         // What:     `saveSession()` persists the final session BEFORE anything is released.
         // Why:      Capture the latest selection/settings/position while the controller and
         //           engine are still alive (`currentSession()` reads `engine.positionSec()`);
