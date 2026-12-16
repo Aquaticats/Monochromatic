@@ -26,7 +26,8 @@ the fixes it led to are queued in
 [the NeuralWatt handover](../handover/translation-repair-handover-2026-09-06-neuralwatt-provider-2026-10-20-zheermao20-to-zheermao21-reads-and-the-w253-to-w257-fix-rounds.md#next).
 
 Note 2026-12-15T19:28:58-05:00:
-all three of those remedies landed on 2026-10-21, so the queue is history:
+all three of those remedies landed on 2026-10-21,
+so the queue is history:
 the composite candidate in `46f2959d96` (ledger B712),
 the review round's writers' window in `96d9d0be32` with the decision addendum in `84710a6fc1` (ledger B713),
 and the review stage's findings in `ae37ee5a97` (ledger B714).

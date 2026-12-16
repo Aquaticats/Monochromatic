@@ -11,8 +11,8 @@ which supersedes the failure record's implementation stop for legacy-pipeline wo
 The sections that ask what to re-measure before building it are therefore history,
 not open work.
 
-Note 2026-12-15T19:25:30-05:00:
-each `#N` number in this record is a task-tracker item id of the writing session,
+Note 2026-12-15T19:29:20-05:00:
+each `#N` issue reference in this record is a task-tracker item id of the writing session,
 not a GitHub issue;
 the same numbers name unrelated GitHub issues
 (`doc/handover/translation-repair-document-map.md`,

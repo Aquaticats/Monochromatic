@@ -10,8 +10,8 @@ and what re-measuring the pairing costs.
 Part of [The third rendering](the-third-rendering.md),
 which lists every file of this record.
 
-Note 2026-12-15T19:24:36-05:00:
-each `#N` number in this record is the writing session's task-tracker item id,
+Note 2026-12-15T19:29:20-05:00:
+each `#N` issue reference in this record is the writing session's task-tracker item id,
 not a GitHub issue;
 the same numbers name unrelated GitHub issues
 (`doc/handover/translation-repair-document-map.md`,
