@@ -42,6 +42,62 @@ fn extracts_vt_text_and_bold_style() -> Result<(), TerminalError> {
 }
 
 #[test]
+fn feed_preserves_a_scrollback_viewport() -> Result<(), TerminalError> {
+    let geometry = ViewportGeometry {
+        cols: 12,
+        rows: 2,
+        cell_width_px: DEFAULT_CELL_WIDTH_PX,
+        cell_height_px: DEFAULT_CELL_HEIGHT_PX,
+    };
+    let mut engine = TerminalEngine::new(geometry, 100)?;
+    engine.feed(b"one\r\ntwo\r\nthree\r\nfour\r\n")?;
+    let top_mapping = engine.set_pixel_scroll(0.0)?;
+    let before = engine.snapshot(top_mapping)?;
+    let before_top_text: String = before
+        .cells
+        .iter()
+        .filter(|cell| return cell.row == 0)
+        .map(|cell| return cell.text.as_str())
+        .collect();
+    assert!(before_top_text.contains("one"));
+    engine.feed(b"five\r\nsix\r\n")?;
+    let after = engine.snapshot(top_mapping)?;
+    let after_top_text: String = after
+        .cells
+        .iter()
+        .filter(|cell| return cell.row == 0)
+        .map(|cell| return cell.text.as_str())
+        .collect();
+    assert_eq!(after_top_text, before_top_text);
+    return Ok(());
+}
+
+#[test]
+fn resizes_taller_while_scrolled_into_history() -> Result<(), TerminalError> {
+    let geometry = ViewportGeometry {
+        cols: 12,
+        rows: 4,
+        cell_width_px: DEFAULT_CELL_WIDTH_PX,
+        cell_height_px: DEFAULT_CELL_HEIGHT_PX,
+    };
+    let mut engine = TerminalEngine::new(geometry, 100)?;
+    engine.feed(b"one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\n")?;
+    let scroll_mapping = engine.set_pixel_scroll(DEFAULT_CELL_HEIGHT_PX)?;
+    assert_eq!(scroll_mapping.whole_row_offset, 1);
+    assert!(!engine.is_at_bottom()?);
+    engine.resize(ViewportGeometry {
+        rows: 10,
+        ..geometry
+    })?;
+    assert_eq!(engine.viewport_top_row, 0);
+    assert!(engine.is_at_bottom()?);
+    let mapping = engine.set_pixel_scroll(0.0)?;
+    let snapshot = engine.snapshot(mapping)?;
+    assert_eq!(snapshot.viewport_rows, 10);
+    return Ok(());
+}
+
+#[test]
 fn scrolls_to_scrollback_top() -> Result<(), TerminalError> {
     let geometry = ViewportGeometry {
         cols: 12,
