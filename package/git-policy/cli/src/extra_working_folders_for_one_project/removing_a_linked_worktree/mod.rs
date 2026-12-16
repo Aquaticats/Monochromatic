@@ -153,6 +153,11 @@
 //! - `worktree_removal_leftover_main_rules.rs`:
 //!   main's files and ignore rules,
 //!   read once and placed in a temporary work tree for Git's check-ignore.
+//! - `worktree_removal_leftover_proofs.rs`:
+//!   the small folder proving a folder is a leftover,
+//!   and the commit of main and the entry its last look recorded.
+//! - `worktree_removal_leftover_folder_entry.rs`:
+//!   the entry kinds and the comparison of one entry with main.
 //! - `worktree_removal_leftover_folder_files.rs`:
 //!   the depth-first walk over a leftover folder and the comparison of its entries with main.
 //! - `worktree_removal_leftover_folder_comparison.rs`:
@@ -161,8 +166,11 @@
 //!   the notice that a leftover folder was removed,
 //!   its record and its once-only reader.
 //! - `worktree_removal_leftover_records.rs`:
-//!   the durable record of a leftover folder's provenance,
-//!   its queue states and its requeue.
+//!   the durable proof and queue item of a leftover folder,
+//!   and the exact queue names its request uses.
+//! - `worktree_removal_leftover_requeue.rs`:
+//!   the command's look at the proof folder,
+//!   queueing a look only when main moved or the blocker changed or went.
 //! - `worktree_removal_leftover_folder.rs`:
 //!   the service's removal of a leftover folder when the comparison finds no reason to keep it.
 //! - `worktree_removal_git_work_it_would_destroy.rs`:
@@ -542,6 +550,13 @@ pub mod origin_refusal_words;
 /// read once for a leftover folder's comparison.
 pub(crate) mod worktree_removal_leftover_main_rules;
 
+/// The small folder proving a folder is a leftover,
+/// and the last look's main commit and blocker entry.
+pub(crate) mod worktree_removal_leftover_proofs;
+
+/// The entry kinds and the comparison of one entry with main.
+pub(crate) mod worktree_removal_leftover_folder_entry;
+
 /// The depth-first walk over a leftover folder and the comparison of its entries with main.
 pub(crate) mod worktree_removal_leftover_folder_files;
 
@@ -552,9 +567,13 @@ pub(crate) mod worktree_removal_leftover_folder_comparison;
 /// its record and its once-only reader.
 pub(crate) mod worktree_removal_leftover_notices;
 
-/// The durable record of a leftover folder's provenance,
-/// its queue states and its requeue.
+/// The durable proof and queue item of a leftover folder,
+/// and the exact queue names its request uses.
 pub(crate) mod worktree_removal_leftover_records;
+
+/// The command's look at the proof folder,
+/// queueing a look only when main moved or the blocker changed or went.
+pub(crate) mod worktree_removal_leftover_requeue;
 
 /// The service's removal of one leftover folder of a landed worktree.
 pub(crate) mod worktree_removal_leftover_folder;

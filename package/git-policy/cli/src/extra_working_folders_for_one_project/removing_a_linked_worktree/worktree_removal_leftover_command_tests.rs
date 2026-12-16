@@ -1,6 +1,7 @@
 //! Controls of the wrapper command's half of the leftover folder rule:
-//!  a failed removal record leaves durable provenance and queues a background lookup without comparing,
-//!  a later command queues a settled lookup again,
+//!  a failed removal record leaves durable proof and queues a background lookup without comparing,
+//!  a command with no proof opens no queue record however many settled records stand,
+//!  a kept folder is looked at again only when main moved or its blocker changed,
 //!  and a folder no record proves is never queued or removed.
 
 use super::*;
@@ -11,13 +12,22 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder::LEFTOVER_FOLDER_CHECKED;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::{
-    leftover_work_item,
-    requeue_leftovers_for_a_command,
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::{
+    LeftoverBlocker,
+    LeftoverProof,
+    leftover_identity,
+    proof_path,
+    read_proofs,
+    stamp_of_relative,
+    write_proof,
 };
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::leftover_work_item;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_requeue::requeue_leftovers_for_a_command;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::take_reads;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     DONE,
@@ -61,6 +71,51 @@ fn a_repository_and_leftover(name: &str) -> (PathBuf, PathBuf) {
 }
 
 /// What:
+///  The current commit of main in the fixture's repository.
+/// Why:
+///  A proof records the commit the last look compared with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const main = gitText(repo, ['rev-parse', 'refs/heads/main']);
+/// ```
+fn main_commit_of(common: &Path) -> String {
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+        common.parent().expect("the main checkout"),
+        &["rev-parse", "refs/heads/main"],
+    );
+}
+
+/// What:
+///  Write the proof of a kept folder whose blocker is `own.txt`.
+/// Why:
+///  A control seeds the proof the last look would have left for one kept folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeProof(common, { target: folder, identity, main, blocker: { relative: Buffer.from('own.txt'), stamp } });
+/// ```
+fn proof_kept_by_own_file(
+    common: &Path,
+    folder: &Path,
+) -> LeftoverProof {
+    let target: String = folder.display().to_string();
+    let identity: String = leftover_identity(folder).expect("the leftover identity");
+    let stamp: String = stamp_of_relative(folder, b"own.txt").expect("the blocker stamp");
+    let proof: LeftoverProof = LeftoverProof {
+        target,
+        identity,
+        main: Some(main_commit_of(common)),
+        blocker: Some(LeftoverBlocker {
+            relative: b"own.txt".to_vec(),
+            stamp,
+        }),
+    };
+    write_proof(common, &proof).expect("the proof record");
+    return proof;
+}
+
+/// What:
 ///  The failed removal record of one folder in the fixture's failed state.
 /// Why:
 ///  The conversion reads the same record a real failed removal wrote.
@@ -84,7 +139,45 @@ fn failed_removal_record(
 }
 
 /// What:
+///  Write `count` settled records of another kind into `done` and `failed`.
+/// Why:
+///  A command with no leftover proof must open none of them however many stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settledPushRecords(common: string, count: number): void
+/// ```
+fn settled_push_records(
+    common: &Path,
+    start: usize,
+    count: usize,
+) {
+    let work: PathBuf = work_directory(common);
+    let template: WorkItem = WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Push,
+        repository: common.to_path_buf(),
+        git_dir: common.to_path_buf(),
+        branch_ref: String::from("refs/heads/topic"),
+        oid: String::from("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        parent: String::from("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+        created: String::from("2026-12-15T00:00:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
+    for state in [DONE, FAILED] {
+        let directory: PathBuf = state_directory(work.as_path(), state);
+        std::fs::create_dir_all(directory.as_path()).expect("the settled state folder");
+        for index in start..start + count {
+            let path: PathBuf = directory.join(format!("push-record-of-another-kind-{index:04}"));
+            write_private_file_unsynced(path.as_path(), template.encode().as_bytes())
+                .expect("a settled record of another kind");
+        }
+    }
+}
+
+/// What:
 ///  The wrapper command reads a failed removal record,
+///  writes the proof,
 ///  queues the leftover lookup,
 ///  says the old sentence once,
 ///  and leaves the folder for the service.
@@ -94,7 +187,7 @@ fn failed_removal_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = theFoldersAFailedRemovalLeft(common, () => true); expect(answer.queued).toBe(true); expect(existsSync(join(work,'pending', leftover.id()))).toBe(true); expect(existsSync(folder)).toBe(true);
+/// const answer = theFoldersAFailedRemovalLeft(common, () => true); expect(answer.queued).toBe(true);
 /// ```
 #[test]
 fn a_failed_removal_record_queues_the_lookup_without_comparing() {
@@ -113,16 +206,20 @@ fn a_failed_removal_record_queues_the_lookup_without_comparing() {
     assert!(answer.queued, "the command queues the background lookup");
     assert!(
         !record.exists(),
-        "the failed record goes once the provenance record holds the folder"
+        "the failed record goes once the proof holds the folder"
+    );
+    let target: String = folder.display().to_string();
+    assert!(
+        proof_path(common.as_path(), target.as_str()).is_file(),
+        "the small proof folder holds the folder's proof"
     );
     let item: WorkItem =
-        leftover_work_item(common.as_path(), folder.display().to_string().as_str())
-            .expect("the provenance item");
+        leftover_work_item(common.as_path(), target.as_str()).expect("the provenance item");
     let pending: PathBuf =
         state_directory(work_directory(common.as_path()).as_path(), PENDING).join(item.id());
     assert!(
         pending.is_file(),
-        "the provenance record is queued for the service at {}",
+        "the lookup is queued for the service at {}",
         pending.display()
     );
     assert!(
@@ -137,55 +234,141 @@ fn a_failed_removal_record_queues_the_lookup_without_comparing() {
 }
 
 /// What:
-///  A settled leftover lookup is queued again by the next command,
-///  and a settled record whose folder is gone is dropped without queueing.
+///  A command with no leftover proof opens no record of a long settled queue.
 /// Why:
-///  A kept folder is looked at again later,
-///  and a finished one is not compared again.
+///  The command's cost must not grow with the number of records in the queue.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeDone(item); expect(requeueLeftoversForACommand(common)).toBe(true); expect(existsSync(pending)).toBe(true); expect(existsSync(done)).toBe(false);
+/// const small = opens(...); settledPushRecords(common, 1200); const large = opens(...); expect(large).toEqual(small);
 /// ```
 #[test]
-fn a_settled_leftover_is_queued_again_and_a_gone_folder_is_dropped() {
+fn a_command_with_no_leftover_proof_opens_no_queue_record() {
+    let (common, _folder): (PathBuf, PathBuf) =
+        a_repository_and_leftover("leftover-command-queue-size");
+    settled_push_records(common.as_path(), 0, 5);
+    let _ignored: Vec<PathBuf> = take_reads();
+    assert!(
+        !requeue_leftovers_for_a_command(&git_context(), common.as_path()),
+        "no proof queues nothing"
+    );
+    let small: Vec<PathBuf> = take_reads();
+    assert!(
+        small.is_empty(),
+        "with a few settled records the command opened {} record files: {small:?}",
+        small.len()
+    );
+    settled_push_records(common.as_path(), 5, 1_200);
+    let _discarded_small: Vec<PathBuf> = take_reads();
+    assert!(
+        !requeue_leftovers_for_a_command(&git_context(), common.as_path()),
+        "no proof still queues nothing with thousands of records"
+    );
+    let large: Vec<PathBuf> = take_reads();
+    assert!(
+        large.is_empty(),
+        "with thousands of settled records the command opened {} record files: {large:?}",
+        large.len()
+    );
+}
+
+/// What:
+///  A kept folder is not queued again after a command that changed nothing,
+///  and is queued after main moved or its blocker changed.
+/// Why:
+///  A look can answer differently only when main moved or the entry that kept the folder changed or went.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// proofKeptByOwnFile(common, folder); expect(requeue(...)).toBe(false); commitOnMain(); expect(requeue(...)).toBe(true);
+/// ```
+#[test]
+fn a_kept_leftover_is_queued_again_only_when_main_or_its_blocker_moved() {
     let (common, folder): (PathBuf, PathBuf) =
-        a_repository_and_leftover("leftover-command-requeues");
+        a_repository_and_leftover("leftover-command-requeue-when-moved");
+    std::fs::write(folder.join("own.txt"), b"mine\n").expect("the blocker file");
+    proof_kept_by_own_file(common.as_path(), folder.as_path());
     let item: WorkItem =
         leftover_work_item(common.as_path(), folder.display().to_string().as_str())
             .expect("the provenance item");
     let work: PathBuf = work_directory(common.as_path());
+    let pending: PathBuf = state_directory(work.as_path(), PENDING).join(item.id());
+    let _ignored: Vec<PathBuf> = take_reads();
+    assert!(
+        !requeue_leftovers_for_a_command(&git_context(), common.as_path()),
+        "an unchanged main and an unchanged blocker queue no second look"
+    );
+    assert!(
+        !pending.exists(),
+        "no lookup is queued when nothing changed"
+    );
+    let repo: PathBuf = common.parent().expect("the main checkout").to_path_buf();
+    std::fs::write(repo.join("moved-on-main.txt"), b"new main\n").expect("a new file on main");
+    git(repo.as_path(), &["add", "moved-on-main.txt"]);
+    git(
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=main moved",
+            "--",
+            "moved-on-main.txt",
+        ],
+    );
+    assert!(
+        requeue_leftovers_for_a_command(&git_context(), common.as_path()),
+        "main moved, so the kept folder is looked at again"
+    );
+    assert!(pending.is_file(), "the new lookup waits in pending");
+
+    // A blocker that changed queues another look even while main stays where it is.
+    let _removed: Result<(), std::io::Error> = std::fs::remove_file(pending.as_path());
     let done: PathBuf = state_directory(work.as_path(), DONE).join(item.id());
     std::fs::create_dir_all(done.parent().expect("the done state folder"))
         .expect("the done state folder");
     write_private_file_unsynced(done.as_path(), item.encode().as_bytes())
         .expect("a settled record");
+    let proof: LeftoverProof = proof_kept_by_own_file(common.as_path(), folder.as_path());
+    let blocker: &LeftoverBlocker = proof.blocker.as_ref().expect("the blocker");
+    assert_eq!(blocker.relative, b"own.txt");
+    std::fs::write(folder.join("own.txt"), b"changed mine\n").expect("the blocker changes");
     assert!(
-        requeue_leftovers_for_a_command(common.as_path()),
-        "a still-standing leftover is queued again"
+        requeue_leftovers_for_a_command(&git_context(), common.as_path()),
+        "a blocker that changed queues another look"
     );
-    let pending: PathBuf = state_directory(work.as_path(), PENDING).join(item.id());
-    assert!(pending.is_file(), "the lookup waits in pending again");
-    assert!(!done.exists(), "the old settled record is gone");
+    assert!(pending.is_file(), "the blocker's lookup waits in pending");
+}
 
-    // Settle it as done again after its folder has gone: nothing is queued and the stale record is dropped.
-    let _removed: Result<(), std::io::Error> = std::fs::remove_file(pending.as_path());
+/// What:
+///  A proof whose folder is gone is dropped without queueing.
+/// Why:
+///  A finished removal is not compared again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// proofKeptByOwnFile(common, folder); rmSync(folder); expect(requeue(...)).toBe(false); expect(readProofs(common)).toEqual([]);
+/// ```
+#[test]
+fn a_proof_whose_folder_is_gone_is_dropped() {
+    let (common, folder): (PathBuf, PathBuf) =
+        a_repository_and_leftover("leftover-command-gone-folder");
+    std::fs::write(folder.join("own.txt"), b"mine\n").expect("the blocker file");
+    proof_kept_by_own_file(common.as_path(), folder.as_path());
     std::fs::remove_dir_all(folder.as_path()).expect("the folder goes");
-    write_private_file_unsynced(done.as_path(), item.encode().as_bytes())
-        .expect("a settled record");
+    let _ignored: Vec<PathBuf> = take_reads();
     assert!(
-        !requeue_leftovers_for_a_command(common.as_path()),
+        !requeue_leftovers_for_a_command(&git_context(), common.as_path()),
         "a folder that is gone is not queued again"
     );
     assert!(
-        !done.exists(),
-        "the settled record of a gone folder is dropped"
+        read_proofs(common.as_path()).is_empty(),
+        "the proof of a gone folder is dropped"
     );
 }
 
 /// What:
 ///  A person's folder beside the worktrees,
-///  which no recorded failure names,
+///  which no proof names,
 ///  is never queued or removed.
 /// Why:
 ///  A folder no record proves is not a leftover,
@@ -193,7 +376,7 @@ fn a_settled_leftover_is_queued_again_and_a_gone_folder_is_dropped() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(requeueLeftoversForACommand(common)).toBe(false); expect(existsSync(personFolder)).toBe(true);
+/// expect(requeueLeftoversForACommand(context, common)).toBe(false); expect(existsSync(personFolder)).toBe(true);
 /// ```
 #[test]
 fn a_folder_no_record_proves_is_never_queued() {
@@ -206,8 +389,8 @@ fn a_folder_no_record_proves_is_never_queued() {
     std::fs::create_dir_all(person.as_path()).expect("a person's folder");
     std::fs::write(person.join("notes.txt"), b"mine\n").expect("a person's file");
     assert!(
-        !requeue_leftovers_for_a_command(common.as_path()),
-        "no record queues anything for a person's folder"
+        !requeue_leftovers_for_a_command(&git_context(), common.as_path()),
+        "no proof queues anything for a person's folder"
     );
     assert_eq!(
         std::fs::read(person.join("notes.txt")).expect("the person's file"),

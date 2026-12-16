@@ -81,6 +81,9 @@ const GITIGNORE: &[u8] = b".gitignore";
 /// type MainRules = { commit: ObjectId; files: Map<Buffer, TreeRecord>; ignoreFiles: [Buffer, Buffer][]; sha256: boolean };
 /// ```
 pub(crate) struct MainRules {
+    /// The commit of `main` this listing came from,
+    /// as lowercase hexadecimal text.
+    pub(crate) commit: String,
     /// Every file `main` holds,
     /// keyed by its repository-relative path bytes.
     pub(crate) files: std::collections::HashMap<Vec<u8>, TreeRecord>,
@@ -198,7 +201,7 @@ fn git_query(
 /// ```ts
 /// function mainCommit(context: GitContext, commonDir: string): ObjectId // throws
 /// ```
-fn main_commit(
+pub(crate) fn main_commit(
     context: &GitContext,
     common_dir: &Path,
 ) -> Result<ObjectId, String> {
@@ -290,11 +293,11 @@ fn blob_bytes(
 /// ```ts
 /// function readMainRules(context: GitContext, commonDir: string): MainRules // throws
 /// ```
-pub(crate) fn read_main_rules(
+pub(crate) fn read_main_rules_for(
     context: &GitContext,
     common_dir: &Path,
+    commit: &ObjectId,
 ) -> Result<MainRules, String> {
-    let commit: ObjectId = main_commit(context, common_dir)?;
     // What: the arguments of the recursive full tree listing.
     // Why: `-z` keeps every path as raw bytes and `--full-tree` lists from the repository's top.
     // In TS you'd write (pseudocode):
@@ -354,6 +357,7 @@ pub(crate) fn read_main_rules(
         files.insert(record.path.clone(), record);
     }
     return Ok(MainRules {
+        commit: String::from(commit.as_str()),
         files,
         ignore_files,
     });

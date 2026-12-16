@@ -289,7 +289,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // A leftover folder the service compared once and kept is looked at again by this command, and the wake is the
     // hand-over's own: a lookup this command queued must not wait for a command nobody runs.
     let requeued_leftovers: bool =
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::requeue_leftovers_for_a_command(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_requeue::requeue_leftovers_for_a_command(
+            &context,
             common_dir.as_path(),
         );
     if requeued_leftovers {

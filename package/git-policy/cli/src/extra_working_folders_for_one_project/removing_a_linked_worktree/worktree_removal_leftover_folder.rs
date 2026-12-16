@@ -35,7 +35,15 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// Import the folder comparison and its inputs.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder_comparison::{
     LeftoverLook,
-    why_the_leftover_folder_stays,
+    LeftoverLookResult,
+    look_at_leftover_folder,
+};
+/// Import the proof record the service updates after each look.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::{
+    LeftoverProof,
+    leftover_identity_of,
+    remove_proof,
+    write_proof,
 };
 /// Import the descriptor-root open and the safe whole-tree removal.
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
@@ -65,6 +73,40 @@ use std::path::{
 /// const LEFTOVER_FOLDER_CHECKED = 'leftover-folder-checked';
 /// ```
 pub(crate) const LEFTOVER_FOLDER_CHECKED: &str = "leftover-folder-checked";
+
+/// The fault point after the second comparison and before the removal's own identity reading.
+/// Why:
+///  A control replaces the folder here and proves the removal keeps the replacement rather than taking it for the compared folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEFTOVER_FOLDER_COMPARED = 'leftover-folder-compared';
+/// ```
+pub(crate) const LEFTOVER_FOLDER_COMPARED: &str = "leftover-folder-compared";
+
+/// What:
+///  Record in the small proof folder what one look compared with and the entry that kept the folder.
+/// Why:
+///  A later command asks only that entry and the commit of main before queueing another look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordLook(item: WorkItem, result: LeftoverLookResult): void
+/// ```
+fn record_look(
+    item: &WorkItem,
+    result: &LeftoverLookResult,
+) {
+    let proof: LeftoverProof = LeftoverProof {
+        target: item.parent.clone(),
+        identity: item.oid.clone(),
+        main: result.main.clone(),
+        blocker: result.blocker.clone(),
+    };
+    if let Err(reason) = write_proof(item.git_dir.as_path(), &proof) {
+        warn(format!("the proof of the leftover folder could not be written: {reason}").as_str());
+    }
+}
 
 /// What:
 ///  The service's delete of one leftover folder record.
@@ -109,8 +151,12 @@ pub(crate) fn delete_the_leftover_folder_with(
     // ```
     let standing: LeftoverStanding = standing_of_leftover(item.git_dir.as_path(), item);
     match standing {
-        LeftoverStanding::Gone => return Verdict::Done,
+        LeftoverStanding::Gone => {
+            remove_proof(item.git_dir.as_path(), item.parent.as_str());
+            return Verdict::Done;
+        }
         LeftoverStanding::NotThisFolder => {
+            remove_proof(item.git_dir.as_path(), item.parent.as_str());
             return Verdict::Skipped(String::from(
                 "the folder is not the recorded leftover, or the repository registers or points to a worktree there",
             ));
@@ -151,7 +197,9 @@ pub(crate) fn delete_the_leftover_folder_with(
     // ```ts
     // const first = whyTheLeftoverFolderStays(look, target, age);
     // ```
-    if let Some(why) = why_the_leftover_folder_stays(&look, target.as_path(), age) {
+    let first: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path(), age);
+    if let Some(why) = first.why.clone() {
+        record_look(item, &first);
         log(format!("the leftover folder {} stays: {why}", target.display()).as_str());
         return Verdict::Skipped(why);
     }
@@ -168,7 +216,9 @@ pub(crate) fn delete_the_leftover_folder_with(
     // ```ts
     // const again = whyTheLeftoverFolderStays(look, target, age);
     // ```
-    if let Some(why) = why_the_leftover_folder_stays(&look, target.as_path(), age) {
+    let second: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path(), age);
+    if let Some(why) = second.why.clone() {
+        record_look(item, &second);
         log(format!(
             "the leftover folder {} stays after the second look: {why}",
             target.display()
@@ -176,6 +226,7 @@ pub(crate) fn delete_the_leftover_folder_with(
         .as_str());
         return Verdict::Skipped(why);
     }
+    service_fault::reach(LEFTOVER_FOLDER_COMPARED);
     // What: the parent folder's held descriptor.
     // Why: the removal names one plain entry below it and never resolves a path again.
     // In TS you'd write (pseudocode):
@@ -224,6 +275,23 @@ pub(crate) fn delete_the_leftover_folder_with(
             ));
         }
     };
+    // What: whether the opened entry is still the recorded folder the comparison read.
+    // Why: the removal must take the object that was compared and never a folder that took its place after the second look.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (leftoverIdentityOf(target, expected.device, expected.inode) !== item.oid) return skipped('folder changed');
+    // ```
+    let opened_identity: String = leftover_identity_of(
+        PathBuf::from(item.parent.as_str()).as_path(),
+        expected.device,
+        expected.inode,
+    );
+    if opened_identity != item.oid {
+        return Verdict::Skipped(format!(
+            "the folder {} changed after it was compared, so nothing is removed",
+            target.display()
+        ));
+    }
     // What: the result of the held-handle tree walk.
     // Why: it refuses any mount, subvolume or link it meets and removes the whole folder only on success.
     // In TS you'd write (pseudocode):
@@ -238,6 +306,7 @@ pub(crate) fn delete_the_leftover_folder_with(
                         .as_str(),
                 );
             }
+            remove_proof(item.git_dir.as_path(), item.parent.as_str());
             return Verdict::Done;
         }
         Err(reason) => {

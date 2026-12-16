@@ -5,15 +5,14 @@
 //!  A failed removal can leave the folder standing after its registration and its pointer are gone.
 //!  A later command must know this folder is the wrapper's leftover and not a person's folder beside the worktrees,
 //!  so it reads a record this program wrote from the repository's own failed removal record.
-//!  The record lives in the work queue because the service that compares the folder runs later,
-//!  and a command settles it once per invocation so a folder kept now is looked at again by the next command.
+//!  The proof lives in a small folder of its own,
+//!  and the work queue holds only the request that the service compare the folder.
 //!  The person's command only writes and queues:
 //!  it never reads the folder's files.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const item = leftoverWorkItem(commonDir, target); // provenance and queued work in one WorkItem
-//! requeueSettledLeftover(commonDir, item);            // one request per wrapper command
 //! ```
 
 /// The reference that marks a `subvolume-delete` work item as the cleanup of a kept leftover folder.
@@ -28,8 +27,6 @@
 pub(crate) const LEFTOVER_WORKTREE_REFERENCE: &str =
     "refs/worktree/cli-git-service/leftover-folder";
 
-/// Import the reader that accepts only a plain record file.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the queue record type and its work directory.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
@@ -56,13 +53,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
     instant_of_iso,
     now_iso,
 };
-/// Import the hash and hex encoder that name the folder's identity.
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-/// Import device and inode access for the identity.
-use std::os::unix::fs::MetadataExt;
-/// Import raw path bytes for the identity hash.
-use std::os::unix::ffi::OsStrExt;
 /// Import owned and borrowed paths.
 use std::path::{
     Path,
@@ -73,59 +63,6 @@ use std::time::{
     Duration,
     SystemTime,
 };
-
-/// What:
-///  The identity digest of the folder standing at `target`:
-///  forty lowercase hexadecimal digits derived from the path,
-///  device and inode.
-///  `Option<String>` is a digest or nothing when the folder cannot be read.
-/// Why:
-///  A record names its folder by path,
-///  and a path can hold another folder later;
-///  the device and inode prove the folder is the one the record was made for.
-///  The digest is the item's `oid`,
-///  which must be at least forty hexadecimal characters.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function leftoverIdentity(target: string): string | undefined
-/// ```
-pub(crate) fn leftover_identity(target: &Path) -> Option<String> {
-    // What: the metadata the kernel gives the path without following a link.
-    // Why: a link is not the folder a removal left.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = lstatSync(target);
-    // ```
-    let found = std::fs::symlink_metadata(target).ok()?;
-    // What: only a real directory can be the leftover folder.
-    // Why: a file, link or device is never one this program removes.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!found.isDirectory()) return undefined;
-    // ```
-    if !found.is_dir() {
-        return None;
-    }
-    // What: bytes hashed for the identity, starting with a domain word and the path bytes.
-    // Why: one folder on one device has one identity, and another path never shares it.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const bytes = Buffer.concat([Buffer.from('leftover\0'), Buffer.from(target), u64le(found.dev), u64le(found.ino)]);
-    // ```
-    let mut bytes: Vec<u8> = Vec::new();
-    bytes.extend_from_slice(b"leftover\0");
-    bytes.extend_from_slice(target.as_os_str().as_bytes());
-    bytes.extend_from_slice(found.dev().to_le_bytes().as_slice());
-    bytes.extend_from_slice(found.ino().to_le_bytes().as_slice());
-    // What: the digest as lowercase hexadecimal text.
-    // Why: a work item's `oid` is written as text and checked for hexadecimal digits.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Buffer.from(sha1(bytes)).toString('hex');
-    // ```
-    return Some(hexadecimal_of_bytes(sha1(bytes.as_slice()).as_slice()));
-}
 
 /// What:
 ///  The work item that carries provenance of one leftover folder and asks the service to look at it.
@@ -164,7 +101,7 @@ pub(crate) fn leftover_work_item(
     // ```ts
     // const oid = leftoverIdentity(target); if (oid === undefined) return undefined;
     // ```
-    let oid: String = leftover_identity(target.as_path())?;
+    let oid: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::leftover_identity(target.as_path())?;
     // What: the item that queues the lookup and holds the provenance.
     // Why: the same shape every work item has keeps older and newer releases reading the queue alike.
     // In TS you'd write (pseudocode):
@@ -514,7 +451,7 @@ pub(crate) fn standing_of_leftover(
     // ```ts
     // if (leftoverIdentity(target) !== item.oid) return 'not-this-folder';
     // ```
-    if leftover_identity(target.as_path()).as_deref() != Some(item.oid.as_str()) {
+    if crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::leftover_identity(target.as_path()).as_deref() != Some(item.oid.as_str()) {
         return LeftoverStanding::NotThisFolder;
     }
     // What: whether a `.git` entry stands at the folder's top.
@@ -563,117 +500,6 @@ pub(crate) fn standing_of_leftover(
 pub(crate) fn age_from_record(item: &WorkItem) -> Option<Duration> {
     let created: SystemTime = instant_of_iso(item.created.as_str())?;
     return SystemTime::now().duration_since(created).ok();
-}
-
-/// What:
-///  The state directories a settled leftover record may hold.
-/// Why:
-///  A wrapper command looks at the service's settled answers and queues each still-standing leftover again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SETTLED_STATES = ['done', 'failed'];
-/// ```
-const SETTLED_STATES: &[&str] = &[DONE, FAILED];
-
-/// What:
-///  Put every still-standing leftover folder back in the queue for the next service round,
-///  remove the settled records of folders that are gone or are no longer the recorded folder,
-///  and answer whether this command queued or still has work the service must be woken for.
-/// Why:
-///  The service compares a leftover folder once and settles its answer;
-///  the next wrapper command must look at a kept folder again,
-///  and must stop looking at one that is gone.
-///  A record a killed command left pending or claimed is woken for so the service finishes it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function requeueLeftoversForACommand(commonDir: string): boolean
-/// ```
-pub(crate) fn requeue_leftovers_for_a_command(common_dir: &Path) -> bool {
-    // What: the queue root that holds every lookup state.
-    // Why: every record read below is one entry of it.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const work = workDirectory(commonDir);
-    // ```
-    let work: PathBuf = work_directory(common_dir);
-    // What: whether this command put any lookup back in the queue or found one still waiting.
-    // Why: the caller wakes the service once when that is so.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let queued = false;
-    // ```
-    let mut queued: bool = false;
-    // What: the live states a killed command may leave a lookup in.
-    // Why: a pending or claimed lookup still owes a wake so the service finishes it.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const state of ['pending', 'claimed', 'recovering']) { ... }
-    // ```
-    for state in [PENDING, CLAIMED, RECOVERING] {
-        let directory: PathBuf = state_directory(work.as_path(), state);
-        let Ok(listing) = std::fs::read_dir(directory.as_path()) else {
-            continue;
-        };
-        for entry in listing.flatten() {
-            let Ok(text) = read_plain_text(entry.path().as_path()) else {
-                continue;
-            };
-            let Ok(item) = WorkItem::decode(text.as_str()) else {
-                continue;
-            };
-            if item.kind != WorkKind::SubvolumeDelete
-                || item.branch_ref != LEFTOVER_WORKTREE_REFERENCE
-            {
-                continue;
-            }
-            match standing_of_leftover(common_dir, &item) {
-                LeftoverStanding::StillLeftover => queued = true,
-                LeftoverStanding::Gone | LeftoverStanding::NotThisFolder => {
-                    if state == PENDING {
-                        let _removed: Result<(), std::io::Error> =
-                            std::fs::remove_file(entry.path().as_path());
-                    }
-                }
-            }
-        }
-    }
-    for state in SETTLED_STATES {
-        let directory: PathBuf = state_directory(work.as_path(), state);
-        let Ok(listing) = std::fs::read_dir(directory.as_path()) else {
-            continue;
-        };
-        let mut paths: Vec<PathBuf> = Vec::new();
-        for entry in listing.flatten() {
-            paths.push(entry.path());
-        }
-        paths.sort();
-        for path in paths {
-            let Ok(text) = read_plain_text(path.as_path()) else {
-                continue;
-            };
-            let Ok(item) = WorkItem::decode(text.as_str()) else {
-                continue;
-            };
-            if item.kind != WorkKind::SubvolumeDelete
-                || item.branch_ref != LEFTOVER_WORKTREE_REFERENCE
-            {
-                continue;
-            }
-            match standing_of_leftover(common_dir, &item) {
-                LeftoverStanding::StillLeftover => {
-                    if requeue_leftover(common_dir, &item).unwrap_or(false) {
-                        queued = true;
-                    }
-                }
-                LeftoverStanding::Gone | LeftoverStanding::NotThisFolder => {
-                    let _removed: Result<(), std::io::Error> = std::fs::remove_file(path.as_path());
-                }
-            }
-        }
-    }
-    return queued;
 }
 
 /// Controls of the command's provenance and requeue steps.

@@ -65,6 +65,8 @@ fn a_leftover(name: &str) -> Leftover {
     .expect("main's ignore rules");
     std::fs::create_dir_all(repo.join("sub")).expect("a directory in main");
     std::fs::write(repo.join("tracked.txt"), b"main bytes\n").expect("a tracked file");
+    std::fs::write(repo.join("tracked.log"), b"logged main bytes\n")
+        .expect("a tracked file its own ignore rule covers");
     std::fs::write(repo.join("sub/deep.txt"), b"deep bytes\n")
         .expect("a tracked file below a directory");
     std::os::unix::fs::symlink("tracked.txt", repo.join("link")).expect("a symlink in main");
@@ -72,6 +74,7 @@ fn a_leftover(name: &str) -> Leftover {
         repo.as_path(),
         &["add", ".gitignore", "tracked.txt", "sub/deep.txt", "link"],
     );
+    git(repo.as_path(), &["add", "--force", "tracked.log"]);
     git(
         repo.as_path(),
         &[
@@ -81,6 +84,7 @@ fn a_leftover(name: &str) -> Leftover {
             "--",
             ".gitignore",
             "tracked.txt",
+            "tracked.log",
             "sub/deep.txt",
             "link",
         ],
@@ -92,6 +96,8 @@ fn a_leftover(name: &str) -> Leftover {
     std::fs::create_dir_all(folder.join("sub")).expect("the tracked directory");
     std::fs::write(folder.join("sub/deep.txt"), b"deep bytes\n").expect("a file equal to main");
     std::fs::write(folder.join("tracked.txt"), b"main bytes\n").expect("a file equal to main");
+    std::fs::write(folder.join("tracked.log"), b"logged main bytes\n")
+        .expect("a file equal to main that an ignore rule also covers");
     std::fs::write(
         folder.join(".gitignore"),
         b"build/\n*.log\n**/.gitignore\n!/.gitignore\n",
@@ -526,4 +532,115 @@ fn a_folder_with_a_pointer_is_not_a_leftover() {
         "a folder with a pointer is not a leftover: {verdict:?}"
     );
     assert!(left.folder.join("tracked.txt").is_file(), "its files stand");
+}
+
+/// What:
+///  A file main holds and an ignore rule also covers is compared with main.
+///  An edit to it keeps the folder,
+///  and the unedited file does not.
+/// Why:
+///  Git's ignore rules say nothing about a tracked file;
+///  passing it over as ignored would remove an edit unseen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unedited = aLeftover('tracked-ignored-unedited'); expect(deleteTheLeftover(unedited)).toEqual({ kind: 'done' });
+/// const edited = aLeftover('tracked-ignored-edited'); writeFileSync(join(edited.folder,'tracked.log'), 'edited\n'); expect(deleteTheLeftover(edited).kind).toBe('skipped');
+/// ```
+#[test]
+fn a_tracked_file_covered_by_an_ignore_rule_is_compared_with_main() {
+    let unedited: Leftover = a_leftover("leftover-tracked-ignored-unedited");
+    let unedited_verdict: Verdict = delete_the_leftover(&unedited);
+    assert_eq!(
+        unedited_verdict,
+        Verdict::Done,
+        "the unedited tracked file equals main, so the folder is removed: {unedited_verdict:?}"
+    );
+    let edited: Leftover = a_leftover("leftover-tracked-ignored-edited");
+    std::fs::write(edited.folder.join("tracked.log"), b"edited bytes\n")
+        .expect("an edit to a tracked file an ignore rule covers");
+    let edited_verdict: Verdict = delete_the_leftover(&edited);
+    assert!(
+        matches!(edited_verdict, Verdict::Skipped(_)),
+        "the edit to the tracked file keeps the folder: {edited_verdict:?}"
+    );
+    assert_eq!(
+        std::fs::read(edited.folder.join("tracked.log")).expect("the edited tracked file"),
+        b"edited bytes\n",
+        "the edit is not lost"
+    );
+}
+
+/// What:
+///  A kept folder's proof records main's commit and the entry that kept it.
+/// Why:
+///  A later command asks that entry and that commit whether another look is owed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(left.folder, 'own.txt'), 'mine\n'); deleteTheLeftover(left); const proof = readProofs(left.common)[0]; expect(proof.blocker.relative).toEqual('own.txt'); expect(proof.main).toBe(gitText(left.repo, ['rev-parse', 'refs/heads/main']));
+/// ```
+#[test]
+fn a_kept_folder_records_main_and_the_entry_that_kept_it() {
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::read_proofs;
+    let left: Leftover = a_leftover("leftover-proof-records-blocker");
+    std::fs::write(left.folder.join("own.txt"), b"mine\n").expect("a file of the person's own");
+    let verdict: Verdict = delete_the_leftover(&left);
+    assert!(matches!(verdict, Verdict::Skipped(_)));
+    let proofs = read_proofs(left.common.as_path());
+    assert_eq!(proofs.len(), 1, "one folder has one proof: {proofs:?}");
+    let main: String = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+        left.common.parent().expect("the main checkout"),
+        &["rev-parse", "refs/heads/main"],
+    );
+    assert_eq!(
+        proofs[0].main.as_deref(),
+        Some(main.as_str()),
+        "the proof records main's commit"
+    );
+    let blocker = proofs[0]
+        .blocker
+        .as_ref()
+        .expect("the entry that kept the folder");
+    assert_eq!(
+        blocker.relative, b"own.txt",
+        "the proof records the entry that kept it"
+    );
+}
+
+/// What:
+///  A folder replaced after the second look is not removed as the compared folder.
+/// Why:
+///  The removal takes the object the comparison read,
+///  never a folder that took its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hooks.set('leftover-folder-compared', () => { rmSync(left.folder,{recursive:true}); mkdirSync(left.folder); writeFileSync(join(left.folder,'tracked.txt'),'main bytes\n'); }); expect(deleteTheLeftover(left).kind).toBe('skipped'); expect(readFileSync(join(left.folder,'tracked.txt'))).toEqual('main bytes\n');
+/// ```
+#[test]
+fn a_folder_replaced_after_the_second_look_is_not_removed() {
+    let left: Leftover = a_leftover("leftover-replaced-after-look");
+    let folder: PathBuf = left.folder.clone();
+    hooks::set(
+        LEFTOVER_FOLDER_COMPARED,
+        Rc::new(move || {
+            std::fs::remove_dir_all(folder.as_path()).expect("the compared folder goes");
+            std::fs::create_dir_all(folder.as_path()).expect("another folder takes the path");
+            std::fs::write(folder.join("one.log"), b"a log\n").expect("a removable file");
+            std::fs::write(folder.join("tracked.txt"), b"main bytes\n")
+                .expect("a removable file equal to main");
+        }),
+    );
+    let verdict: Verdict = delete_the_leftover(&left);
+    hooks::clear();
+    assert!(
+        matches!(verdict, Verdict::Skipped(_)),
+        "the replacement folder is kept: {verdict:?}"
+    );
+    assert_eq!(
+        std::fs::read(left.folder.join("tracked.txt")).expect("the replacement folder's file"),
+        b"main bytes\n",
+        "the folder that took the path after the comparison is untouched"
+    );
 }

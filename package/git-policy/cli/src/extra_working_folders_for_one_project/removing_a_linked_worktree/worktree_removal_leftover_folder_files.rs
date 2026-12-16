@@ -18,72 +18,24 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     TempIgnoreRules,
     ignored_paths,
 };
-/// Import the descriptor-root helpers for listing and reading entries.
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::read_link_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
-/// Import the plain-file reader that refuses links and pipes.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_at;
-/// Import the long-lived object reader that compares main's blob bytes.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_long_lived_cat_file_process::ObjectReader;
-/// Import the candidate modes named by the comparison.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// Import owned OS names and raw OS bytes.
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt;
 /// Import File for held directory descriptors.
 use std::fs::File;
-/// Import borrowed and owned paths.
-use std::path::{
-    Path,
-    PathBuf,
+/// Import the entry types and helper this module compares through.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder_entry::{
+    EntryKind,
+    PendingEntry,
+    differs_from_main,
+    shown_relative,
 };
-
-/// What:
-///  The kind of one non-directory entry the comparison met.
-/// Why:
-///  A regular file and a symlink must match main as the same kind,
-///  and any other kind is never equal to main's file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type EntryKind = 'file' | 'symlink' | 'other';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum EntryKind {
-    /// A regular file.
-    File,
-    /// A symbolic link,
-    /// compared by its target and never followed.
-    Symlink,
-    /// A socket,
-    /// FIFO,
-    /// device or other entry a regular file cannot equal.
-    Other,
-}
-
-/// What:
-///  One entry waiting in a chunk for the ignore query.
-/// Why:
-///  The entry's held parent directory and plain name let the comparison read it without resolving a path again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PendingEntry = { relative: Buffer; parent: File; name: OsString; kind: EntryKind };
-/// ```
-pub(crate) struct PendingEntry {
-    /// Repository-relative path bytes.
-    relative: Vec<u8>,
-    /// Held descriptor of the directory holding the entry.
-    parent: File,
-    /// The entry's plain name.
-    name: OsString,
-    /// The entry's kind.
-    kind: EntryKind,
-}
+/// Import the object reader type.
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_long_lived_cat_file_process::ObjectReader;
+/// Import borrowed paths.
+use std::path::Path;
 
 /// What:
 ///  One directory waiting to be visited by the depth-first walk.
@@ -99,6 +51,22 @@ pub(crate) struct Directory {
     pub(crate) directory: File,
     /// Repository-relative path bytes of the directory,
     /// empty at the top.
+    pub(crate) relative: Vec<u8>,
+}
+
+/// What:
+///  The entry that kept a folder and the words for it.
+/// Why:
+///  The proof records the entry's relative path so a later command can ask about that one entry alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ChunkBlocker = { why: string; relative: Buffer };
+/// ```
+pub(crate) struct ChunkBlocker {
+    /// The words saying why the folder stays.
+    pub(crate) why: String,
+    /// Repository-relative path bytes of the entry that kept it.
     pub(crate) relative: Vec<u8>,
 }
 
@@ -120,7 +88,7 @@ pub(crate) fn visit_directory(
     current: &Directory,
     pending: &mut Vec<PendingEntry>,
     stack: &mut Vec<Directory>,
-) -> Option<String> {
+) -> Option<ChunkBlocker> {
     // What: the directory's listing.
     // Why: a directory this process cannot list keeps the folder.
     // In TS you'd write (pseudocode):
@@ -130,10 +98,13 @@ pub(crate) fn visit_directory(
     let listing = match std::fs::read_dir(handle_path(&current.directory)) {
         Ok(found) => found,
         Err(error) => {
-            return Some(format!(
-                "{} cannot be listed ({error})",
-                shown_relative(target, current.relative.as_slice())
-            ));
+            return Some(ChunkBlocker {
+                why: format!(
+                    "{} cannot be listed ({error})",
+                    shown_relative(target, current.relative.as_slice())
+                ),
+                relative: current.relative.clone(),
+            });
         }
     };
     // What: whether this directory holds the three names of a bare repository.
@@ -149,20 +120,26 @@ pub(crate) fn visit_directory(
         let entry: std::fs::DirEntry = match found {
             Ok(entry) => entry,
             Err(error) => {
-                return Some(format!(
-                    "{} cannot be listed ({error})",
-                    shown_relative(target, current.relative.as_slice())
-                ));
+                return Some(ChunkBlocker {
+                    why: format!(
+                        "{} cannot be listed ({error})",
+                        shown_relative(target, current.relative.as_slice())
+                    ),
+                    relative: current.relative.clone(),
+                });
             }
         };
         let name: OsString = entry.file_name();
         let file_type: std::fs::FileType = match entry.file_type() {
             Ok(kind) => kind,
             Err(error) => {
-                return Some(format!(
-                    "{} cannot be examined ({error})",
-                    shown_relative(target, current.relative.as_slice())
-                ));
+                return Some(ChunkBlocker {
+                    why: format!(
+                        "{} cannot be examined ({error})",
+                        shown_relative(target, current.relative.as_slice())
+                    ),
+                    relative: current.relative.clone(),
+                });
             }
         };
         // What: this entry's repository-relative path bytes.
@@ -183,10 +160,13 @@ pub(crate) fn visit_directory(
         // if (name === '.git') return `a nested repository stands at ${relative}`;
         // ```
         if name.as_bytes() == b".git" {
-            return Some(format!(
-                "a nested repository stands at {}",
-                shown_relative(target, relative.as_slice())
-            ));
+            return Some(ChunkBlocker {
+                why: format!(
+                    "a nested repository stands at {}",
+                    shown_relative(target, relative.as_slice())
+                ),
+                relative,
+            });
         }
         if file_type.is_dir() {
             if name.as_bytes() == b"objects" {
@@ -204,10 +184,13 @@ pub(crate) fn visit_directory(
             let inner: File = match open_directory_at(&current.directory, name.as_os_str()) {
                 Ok(opened) => opened,
                 Err(error) => {
-                    return Some(format!(
-                        "{} cannot be entered without following a link ({error})",
-                        shown_relative(target, relative.as_slice())
-                    ));
+                    return Some(ChunkBlocker {
+                        why: format!(
+                            "{} cannot be entered without following a link ({error})",
+                            shown_relative(target, relative.as_slice())
+                        ),
+                        relative,
+                    });
                 }
             };
             stack.push(Directory {
@@ -241,10 +224,13 @@ pub(crate) fn visit_directory(
         let parent: File = match current.directory.try_clone() {
             Ok(cloned) => cloned,
             Err(error) => {
-                return Some(format!(
-                    "the directory {} cannot be held ({error})",
-                    shown_relative(target, current.relative.as_slice())
-                ));
+                return Some(ChunkBlocker {
+                    why: format!(
+                        "the directory {} cannot be held ({error})",
+                        shown_relative(target, current.relative.as_slice())
+                    ),
+                    relative: current.relative.clone(),
+                });
             }
         };
         pending.push(PendingEntry {
@@ -261,10 +247,13 @@ pub(crate) fn visit_directory(
     // if (hasHead && hasObjects && hasRefs) return `a nested repository stands at ${shown}`;
     // ```
     if has_head && has_objects && has_refs {
-        return Some(format!(
-            "a nested repository stands at {}",
-            shown_relative(target, current.relative.as_slice())
-        ));
+        return Some(ChunkBlocker {
+            why: format!(
+                "a nested repository stands at {}",
+                shown_relative(target, current.relative.as_slice())
+            ),
+            relative: current.relative.clone(),
+        });
     }
     return None;
 }
@@ -290,7 +279,7 @@ pub(crate) fn compare_chunk(
     temp: &TempIgnoreRules,
     reader: &mut ObjectReader,
     chunk: Vec<PendingEntry>,
-) -> Option<String> {
+) -> Option<ChunkBlocker> {
     // What: the relative path bytes of the chunk.
     // Why: the ignore query receives one list and answers the ignored subset.
     // In TS you'd write (pseudocode):
@@ -299,6 +288,7 @@ pub(crate) fn compare_chunk(
     // ```
     let paths: Vec<Vec<u8>> = chunk
         .iter()
+        .filter(|one| return !rules.files.contains_key(&one.relative))
         .map(|one| return one.relative.clone())
         .collect();
     // What: the ignored subset of this chunk.
@@ -307,183 +297,58 @@ pub(crate) fn compare_chunk(
     // ```ts
     // const ignored = ignoredPaths(context, commonDir, temp, paths);
     // ```
-    let ignored: std::collections::HashSet<Vec<u8>> =
-        match ignored_paths(context, common_dir, temp, paths.as_slice()) {
-            Ok(found) => found,
-            Err(reason) => {
-                return Some(format!(
+    let ignored: std::collections::HashSet<Vec<u8>> = match ignored_paths(
+        context,
+        common_dir,
+        temp,
+        paths.as_slice(),
+    ) {
+        Ok(found) => found,
+        Err(reason) => {
+            return Some(ChunkBlocker {
+                why: format!(
                     "Git cannot judge the files of main's rules, so nothing is removed: {reason}"
-                ));
-            }
-        };
-    for entry in chunk {
-        if ignored.contains(&entry.relative) {
-            continue;
+                ),
+                relative: Vec::new(),
+            });
         }
-        // What: main's record at this same path.
-        // Why: an unignored file main does not hold is not equal to main.
+    };
+    for entry in chunk {
+        // What: main's record at this same path, and whether main holds the path at all.
+        // Why: ignore rules judge only a path main does not hold,
+        //      and a tracked file its own ignore rules cover is still compared with main.
         // In TS you'd write (pseudocode):
         // ```ts
         // const expected = rules.files.get(entry.relative);
+        // if (expected === undefined) { if (ignored.has(entry.relative)) continue; return blocker(...); }
         // ```
         let expected = match rules.files.get(&entry.relative) {
             Some(found) => found,
             None => {
-                return Some(format!(
-                    "{} is neither ignored by main's rules nor held by main at that path",
-                    shown_relative(target, entry.relative.as_slice())
-                ));
+                if ignored.contains(&entry.relative) {
+                    continue;
+                }
+                return Some(ChunkBlocker {
+                    why: format!(
+                        "{} is neither ignored by main's rules nor held by main at that path",
+                        shown_relative(target, entry.relative.as_slice())
+                    ),
+                    relative: entry.relative,
+                });
             }
         };
         // What: the reason this entry differs from main, or nothing when it equals main.
         // Why: one different file keeps the whole folder.
         // In TS you'd write (pseudocode):
         // ```ts
-        // const why = differsFromMain(look, target, rules, reader, &entry, expected);
+        // const why = differsFromMain(target, reader, &entry, expected);
         // ```
         if let Some(why) = differs_from_main(target, reader, &entry, expected) {
-            return Some(why);
+            return Some(ChunkBlocker {
+                why,
+                relative: entry.relative,
+            });
         }
     }
     return None;
-}
-
-/// What:
-///  Whether one unignored entry differs from main's record at the same path,
-///  or nothing when kind and bytes agree.
-/// Why:
-///  A symlink is compared by its target and never followed,
-///  and a regular file's bytes are read through its parent descriptor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function differsFromMain(...): string | undefined
-/// ```
-fn differs_from_main(
-    target: &Path,
-    reader: &mut ObjectReader,
-    entry: &PendingEntry,
-    expected: &crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_tree_listings::TreeRecord,
-) -> Option<String> {
-    // What: the candidate path as a person reads it.
-    // Why: every refusal names the file that did not match.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const shown = shownRelative(target, entry.relative);
-    // ```
-    let shown: String = shown_relative(target, entry.relative.as_slice());
-    match expected.mode {
-        CandidateMode::Gitlink => {
-            return Some(format!(
-                "{shown} is a submodule in main, and a leftover folder holds no matching submodule"
-            ));
-        }
-        CandidateMode::Regular | CandidateMode::Executable => {
-            if entry.kind != EntryKind::File {
-                return Some(format!(
-                    "the entry {shown} is not a regular file as main holds it"
-                ));
-            }
-        }
-        CandidateMode::Symlink => {
-            if entry.kind != EntryKind::Symlink {
-                return Some(format!(
-                    "the entry {shown} is not a symbolic link as main holds it"
-                ));
-            }
-        }
-    }
-    // What: main's exact blob bytes for this path.
-    // Why: both a regular file and a symlink target are compared with these bytes.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const expectedBytes = reader.blob(expected.object);
-    // ```
-    let expected_bytes = match reader.blob(&expected.object) {
-        Ok(bytes) => bytes,
-        Err(error) => {
-            return Some(format!(
-                "the bytes main holds at {shown} cannot be read, so nothing is removed: {}",
-                error.message
-            ));
-        }
-    };
-    match expected.mode {
-        CandidateMode::Symlink => {
-            // What: the link's own target bytes, never resolved.
-            // Why: a symlink whose target text equals main's blob is the same link.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const actual = readLinkAt(entry.parent, entry.name);
-            // ```
-            let actual: PathBuf = match read_link_at(&entry.parent, entry.name.as_os_str()) {
-                Ok(found) => found,
-                Err(error) => {
-                    return Some(format!("the link {shown} cannot be read ({error})"));
-                }
-            };
-            if actual.as_os_str().as_bytes() != expected_bytes.as_ref() {
-                return Some(format!(
-                    "{shown} is a symbolic link whose target differs from main's"
-                ));
-            }
-        }
-        CandidateMode::Regular | CandidateMode::Executable => {
-            // What: the candidate file's bytes, bounded to the size main's blob has.
-            // Why: a larger file cannot equal this blob and is refused before reading past its size.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const actual = readPlainFileAt(entry.parent, entry.name, expectedBytes.length);
-            // ```
-            let limit: u64 = u64::try_from(expected_bytes.len()).unwrap_or(u64::MAX);
-            let actual: Vec<u8> = match read_plain_file_at(
-                &entry.parent,
-                Path::new(entry.name.as_os_str()),
-                limit,
-            ) {
-                Ok(found) => found,
-                Err(error) => {
-                    return Some(format!(
-                        "the bytes at {shown} cannot be read to compare them with main ({error})"
-                    ));
-                }
-            };
-            if actual.as_slice() != expected_bytes.as_ref() {
-                return Some(format!(
-                    "{shown} holds bytes that differ from main's at the same path"
-                ));
-            }
-        }
-        CandidateMode::Gitlink => {
-            return Some(format!("{shown} cannot equal a submodule of main"));
-        }
-    }
-    return None;
-}
-
-/// What:
-///  The path a message names for one repository-relative entry.
-/// Why:
-///  Messages name the folder as the person typed it and the entry below it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function shownRelative(target: string, relative: Buffer): string
-/// ```
-fn shown_relative(
-    target: &Path,
-    relative: &[u8],
-) -> String {
-    // What: the folder joined with the relative bytes.
-    // Why: the result is a path a person reads in the report.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return relative.length ? `${target}/${relative}` : target;
-    // ```
-    if relative.is_empty() {
-        return target.display().to_string();
-    }
-    let mut shown: PathBuf = target.to_path_buf();
-    shown.push(OsStr::from_bytes(relative));
-    return shown.display().to_string();
 }

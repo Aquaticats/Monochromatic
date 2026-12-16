@@ -1,17 +1,21 @@
 //! What:
-//!  Whether a leftover folder holds only files main ignores or files equal to main.
+//!  Whether a leftover folder holds only files main ignores or files equal to main,
+//!  and what the look found to record for a later command.
 //! Why:
 //!  The owner's rule removes a leftover folder only when every file in it is covered by main's ignore
-//!  rules or holds the same bytes main holds at the same path.
+//!  rules or holds the same bytes main holds at the same path,
+//!  and a path main holds is always compared with main even when an ignore rule also covers it.
 //!  The comparison never follows a symlink,
 //!  keeps the whole folder for a mount point,
 //!  subvolume,
 //!  nested repository or a process working inside,
 //!  and refuses a file whose bytes or kind differ from main.
+//!  Its answer carries the commit of `main` and the entry that kept the folder,
+//!  so a later command asks only that entry whether a new look is owed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const why = whyTheLeftoverFolderStays({ context, commonDir, procRoot }, target, age); // string | undefined
+//! const result = lookAtLeftoverFolder({ context, commonDir, procRoot }, target, age);
 //! ```
 
 /// Import the Git setup and its request/answer types.
@@ -32,17 +36,25 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     ObjectReader,
     start_object_reader,
 };
-/// Import main's file map and ignore-rule materialization.
+/// Import main's file map,
+/// its commit resolver and ignore-rule materialization.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_main_rules::{
     MainRules,
     TempIgnoreRules,
+    main_commit,
     materialize_ignore_rules,
-    read_main_rules,
+    read_main_rules_for,
+};
+/// Import the proof's blocker type and its stamp helper.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::{
+    LeftoverBlocker,
+    stamp_of_relative,
 };
 /// Import the directory walk and chunk comparison steps.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder_entry::PendingEntry;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_folder_files::{
+    ChunkBlocker,
     Directory,
-    PendingEntry,
     compare_chunk,
     visit_directory,
 };
@@ -52,6 +64,8 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 use std::ffi::OsString;
 /// Import File for held directory descriptors.
 use std::fs::File;
+/// Import raw path bytes for a boundary blocker.
+use std::os::unix::ffi::OsStrExt;
 /// Import borrowed paths.
 use std::path::Path;
 /// Import the folder age.
@@ -78,21 +92,123 @@ pub(crate) struct LeftoverLook<'a> {
 }
 
 /// What:
-///  Why the leftover folder may not be removed now,
-///  or nothing when every file in it is ignored by main's rules or equals main.
+///  Everything one look answers:
+///  the commit of `main` it compared with,
+///  the entry that kept the folder when one did,
+///  and the words saying why the folder stays or nothing when it may be removed.
 /// Why:
-///  The service keeps a folder on any reason this answers,
-///  and leaves it exactly as it was found.
+///  The service records the commit and the entry in the proof so a later command knows whether a new look is owed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whyTheLeftoverFolderStays(look: LeftoverLook, target: string, age?: Duration): string | undefined
+/// type LookResult = { main: string | undefined; blocker: Blocker | undefined; why: string | undefined };
 /// ```
-pub(crate) fn why_the_leftover_folder_stays(
+pub(crate) struct LeftoverLookResult {
+    /// The commit of `main` this look resolved,
+    /// as lowercase hexadecimal text,
+    /// or nothing when `main` could not be resolved.
+    pub(crate) main: Option<String>,
+    /// The entry that kept the folder when one entry did.
+    pub(crate) blocker: Option<LeftoverBlocker>,
+    /// The words saying why the folder stays,
+    /// or nothing when every file passed.
+    pub(crate) why: Option<String>,
+}
+
+/// What:
+///  An answer that keeps the folder.
+/// Why:
+///  One constructor keeps the commit,
+///  blocker and words together for every reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kept(main, why, blocker): LookResult
+/// ```
+fn kept(
+    main: Option<String>,
+    why: String,
+    blocker: Option<LeftoverBlocker>,
+) -> LeftoverLookResult {
+    return LeftoverLookResult {
+        main,
+        blocker,
+        why: Some(why),
+    };
+}
+
+/// What:
+///  The proof blocker of one chunk blocker,
+///  with the entry's current stamp.
+/// Why:
+///  A later command compares this stamp with one `lstat` of that same relative path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blockerOf(target: string, block: ChunkBlocker): Blocker
+/// ```
+fn blocker_of(
+    target: &Path,
+    block: ChunkBlocker,
+) -> LeftoverBlocker {
+    let stamp: String = stamp_of_relative(target, block.relative.as_slice()).unwrap_or_default();
+    return LeftoverBlocker {
+        relative: block.relative,
+        stamp,
+    };
+}
+
+/// What:
+///  The proof blocker of one volume below the folder,
+///  when its path lies below the folder.
+/// Why:
+///  A boundary that went allows another look,
+///  while a process or an unreadable look has no one entry to ask about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boundaryBlocker(target: string, found: Boundary): Blocker | undefined
+/// ```
+fn boundary_blocker(
+    target: &Path,
+    found: &Boundary,
+) -> Option<LeftoverBlocker> {
+    let relative: &Path = found.path.strip_prefix(target).ok()?;
+    let bytes: Vec<u8> = relative.as_os_str().as_bytes().to_vec();
+    let stamp: String = stamp_of_relative(target, bytes.as_slice()).unwrap_or_default();
+    return Some(LeftoverBlocker {
+        relative: bytes,
+        stamp,
+    });
+}
+
+/// What:
+///  Everything one look of a leftover folder answers.
+/// Why:
+///  The service keeps the folder on any reason this answers,
+///  leaves it exactly as it was found,
+///  and records what another look would have to see change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lookAtLeftoverFolder(look: LeftoverLook, target: string, age?: Duration): LookResult
+/// ```
+pub(crate) fn look_at_leftover_folder(
     look: &LeftoverLook<'_>,
     target: &Path,
     age: Option<Duration>,
-) -> Option<String> {
+) -> LeftoverLookResult {
+    // What: the commit main names now, or the reason it cannot be resolved.
+    // Why: every kept answer records this commit so an unchanged main does not queue another look.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolved = mainCommit(context, commonDir); const main = resolved?.toString();
+    // ```
+    let resolved = main_commit(look.context, look.common_dir);
+    let main_text: Option<String> = match resolved.as_ref() {
+        Ok(found) => Some(found.as_str().to_owned()),
+        Err(_missing) => None,
+    };
     // What: whether any process works inside the folder.
     // Why: a process's working folder or open file in the tree must keep it.
     // In TS you'd write (pseudocode):
@@ -102,7 +218,7 @@ pub(crate) fn why_the_leftover_folder_stays(
     if let Some(working) =
         process_working_inside(target, target.join(".git").as_path(), look.proc_root, age)
     {
-        return Some(working.why());
+        return kept(main_text, working.why(), None);
     }
     // What: the open handle of the folder itself.
     // Why: every later step stays below this descriptor and follows no link.
@@ -113,9 +229,11 @@ pub(crate) fn why_the_leftover_folder_stays(
     let root: File = match open_root(target) {
         Ok(held) => held,
         Err(error) => {
-            return Some(format!(
-                "the folder cannot be opened without following a link ({error})"
-            ));
+            return kept(
+                main_text,
+                format!("the folder cannot be opened without following a link ({error})"),
+                None,
+            );
         }
     };
     // What: every mount point and subvolume below the folder.
@@ -126,27 +244,51 @@ pub(crate) fn why_the_leftover_folder_stays(
     // ```
     let boundaries: BoundaryLook = look_for_boundaries(&root, target);
     if let Some(reason) = boundaries.unreadable {
-        return Some(format!(
-            "nothing proves no volume lies below the folder, so nothing is removed: {reason}"
-        ));
+        return kept(
+            main_text,
+            format!(
+                "nothing proves no volume lies below the folder, so nothing is removed: {reason}"
+            ),
+            None,
+        );
     }
     if let Some(found) = boundaries.found.first() {
-        return Some(volume_words(found));
+        return kept(
+            main_text,
+            volume_words(found),
+            boundary_blocker(target, found),
+        );
     }
-    // What: main's files and ignore rules.
+    // What: main's files and ignore rules for the commit resolved above.
     // Why: the comparison needs both before a path can be judged.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const rules = readMainRules(context, commonDir);
+    // const rules = readMainRulesFor(context, commonDir, resolved);
     // ```
-    let rules: MainRules = match read_main_rules(look.context, look.common_dir) {
-        Ok(read) => read,
+    let rules: MainRules = match resolved {
+        Ok(commit) => match read_main_rules_for(look.context, look.common_dir, &commit) {
+            Ok(read) => read,
+            Err(reason) => {
+                return kept(
+                    main_text,
+                    format!(
+                        "the files and ignore rules of main cannot be read, so nothing is removed: {reason}"
+                    ),
+                    None,
+                );
+            }
+        },
         Err(reason) => {
-            return Some(format!(
-                "the files and ignore rules of main cannot be read, so nothing is removed: {reason}"
-            ));
+            return kept(
+                main_text,
+                format!(
+                    "the files and ignore rules of main cannot be read, so nothing is removed: {reason}"
+                ),
+                None,
+            );
         }
     };
+    let compared_main: Option<String> = Some(rules.commit.clone());
     // What: the temporary work tree holding main's ignore rules.
     // Why: Git reads only those rules and none from the leftover folder.
     // In TS you'd write (pseudocode):
@@ -156,9 +298,13 @@ pub(crate) fn why_the_leftover_folder_stays(
     let temp: TempIgnoreRules = match materialize_ignore_rules(look.common_dir, &rules) {
         Ok(made) => made,
         Err(reason) => {
-            return Some(format!(
-                "main's ignore rules cannot be put where Git reads them, so nothing is removed: {reason}"
-            ));
+            return kept(
+                compared_main,
+                format!(
+                    "main's ignore rules cannot be put where Git reads them, so nothing is removed: {reason}"
+                ),
+                None,
+            );
         }
     };
     // What: the object reader that reads main's blob bytes by object name.
@@ -178,19 +324,16 @@ pub(crate) fn why_the_leftover_folder_stays(
     ) {
         Ok(started) => started,
         Err(error) => {
-            return Some(format!(
-                "the object reader of main cannot be started, so nothing is removed: {}",
-                error.message
-            ));
+            return kept(
+                compared_main,
+                format!(
+                    "the object reader of main cannot be started, so nothing is removed: {}",
+                    error.message
+                ),
+                None,
+            );
         }
     };
-    // What: the first reason the walk finds, or nothing when every file passed.
-    // Why: one failing entry is enough to keep the whole folder.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let reason: string | undefined;
-    // ```
-    let mut reason: Option<String> = None;
     // What: the directories still to visit.
     // Why: a stack walks an arbitrarily deep tree without recursion.
     // In TS you'd write (pseudocode):
@@ -209,13 +352,14 @@ pub(crate) fn why_the_leftover_folder_stays(
     // ```
     let mut pending: Vec<PendingEntry> = Vec::new();
     while let Some(current) = stack.pop() {
-        reason = visit_directory(target, &current, &mut pending, &mut stack);
-        if reason.is_some() {
-            return reason;
+        if let Some(block) = visit_directory(target, &current, &mut pending, &mut stack) {
+            let why: String = block.why.clone();
+            let main: Option<String> = compared_main.clone();
+            return kept(main, why, Some(blocker_of(target, block)));
         }
-        while pending.len() >= PATHSPEC_CHUNK_SIZE && reason.is_none() {
+        while pending.len() >= PATHSPEC_CHUNK_SIZE {
             let chunk: Vec<PendingEntry> = pending.drain(..PATHSPEC_CHUNK_SIZE).collect();
-            reason = compare_chunk(
+            if let Some(block) = compare_chunk(
                 look.context,
                 look.common_dir,
                 target,
@@ -223,14 +367,15 @@ pub(crate) fn why_the_leftover_folder_stays(
                 &temp,
                 &mut reader,
                 chunk,
-            );
-        }
-        if reason.is_some() {
-            return reason;
+            ) {
+                let why: String = block.why.clone();
+                let main: Option<String> = compared_main.clone();
+                return kept(main, why, Some(blocker_of(target, block)));
+            }
         }
     }
-    if !pending.is_empty() {
-        reason = compare_chunk(
+    if !pending.is_empty()
+        && let Some(block) = compare_chunk(
             look.context,
             look.common_dir,
             target,
@@ -238,9 +383,21 @@ pub(crate) fn why_the_leftover_folder_stays(
             &temp,
             &mut reader,
             pending,
-        );
+        )
+    {
+        let why: String = block.why.clone();
+        let blocker: Option<LeftoverBlocker> = if block.relative.is_empty() {
+            None
+        } else {
+            Some(blocker_of(target, block))
+        };
+        return kept(compared_main, why, blocker);
     }
-    return reason;
+    return LeftoverLookResult {
+        main: compared_main,
+        blocker: None,
+        why: None,
+    };
 }
 
 /// What:

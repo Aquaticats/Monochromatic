@@ -89,6 +89,19 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     standing_of_leftover,
     state_of_leftover,
 };
+/// Import the proof record that proves the folder's provenance after the failed record goes.
+/// Why:
+///  The failed record is taken once,
+/// and the small proof folder is what later commands read without walking the work queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProofIfAbsent, LeftoverProof } from './worktree_removal_leftover_proofs';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::{
+    LeftoverProof,
+    create_proof_if_absent,
+};
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;` imports the
 //           question which registration serves a directory, and the reason none does.
 // Why:      A folder the repository still registers is a worktree the removal's own
@@ -544,6 +557,22 @@ pub(crate) fn the_folders_a_failed_removal_left(
             //   case 'done': case 'failed': break;
             // }
             // ```
+            // What: the proof record that outlives the failed removal record.
+            // Why: a later command reads this small folder, and a kill before the queue write still leaves the proof.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const proof = { target, identity: leftover.oid, main: undefined, blocker: undefined };
+            // createProofIfAbsent(commonDir, proof);
+            // ```
+            let proof: LeftoverProof = LeftoverProof {
+                target: target.display().to_string(),
+                identity: leftover.oid.clone(),
+                main: None,
+                blocker: None,
+            };
+            if create_proof_if_absent(common_dir, &proof).is_err() {
+                continue;
+            }
             match state_of_leftover(common_dir, &leftover) {
                 LeftoverState::None => {
                     if matches!(remember_leftover(common_dir, &leftover), Ok(true)) {
