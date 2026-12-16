@@ -508,3 +508,114 @@ fn lower_current_thread_to_idle_puts_only_the_calling_thread_in_the_idle_class()
         "the thread that spawned it keeps its own policy"
     );
 }
+
+/// What:
+/// `poison` panics while holding `mutex`,
+/// leaving the lock poisoned for the test's recovery path.
+/// Why:
+/// the sweep locks only become poisoned after a real panic in a holder.
+fn poison<T>(mutex: &Mutex<T>) {
+    let poisoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _guard = mutex.lock().expect("the fresh test mutex is not poisoned");
+        panic!("poison the test mutex");
+    }));
+    assert!(poisoned.is_err(), "the test poisoned the lock");
+}
+
+/// What:
+/// `shared_for_poison_test` builds the sweep state with no tracks and the given sink.
+/// Why:
+/// the lock recovery tests call the claim, failure and unreadable helpers directly.
+fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
+    return SweepShared {
+        tracks: Arc::from(Vec::<PathBuf>::new()),
+        cursor: std::sync::atomic::AtomicUsize::new(0),
+        visited: std::sync::atomic::AtomicUsize::new(0),
+        cache: CacheHandle::open_degraded(),
+        known: HashSet::new(),
+        sink,
+        generation: 1,
+        gate: Arc::new(SweepGate::new()),
+        claims: Arc::new(Mutex::new(HashSet::new())),
+        failed: Mutex::new(Vec::new()),
+        quiet: false,
+        listed: false,
+    };
+}
+
+#[test]
+fn claim_and_release_survive_a_poisoned_claims_lock() {
+    let shared = shared_for_poison_test(crate::sweep_report::noop_sink());
+    poison(&shared.claims);
+    assert!(claim(&shared, 42), "the first claim takes the key");
+    assert!(
+        shared
+            .claims
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(&42),
+        "the recovered claim lock still stores the key"
+    );
+    assert!(!claim(&shared, 42), "a second claim sees the key");
+    release_claim(&shared, 42);
+    assert!(
+        !shared
+            .claims
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(&42),
+        "the recovered claim lock releases the key"
+    );
+}
+
+#[test]
+fn report_unreadable_survives_a_poisoned_failure_lock() {
+    let (sink, reports) = collecting_sink();
+    let shared = shared_for_poison_test(sink);
+    let broken = PathBuf::from("/music/poisoned-unreadable.flac");
+    shared
+        .failed
+        .lock()
+        .expect("the fresh failure lock is not poisoned")
+        .push(broken.clone());
+    poison(&shared.failed);
+    report_unreadable(&shared);
+    let unreadable: Vec<PathBuf> = reports
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .find_map(|report| {
+            return if let SweepReport::Unreadable {
+                files,
+                ..
+            } = report
+            {
+                Some(files.clone())
+            } else {
+                None
+            };
+        })
+        .expect("the unreadable report was sent");
+    assert_eq!(unreadable, vec![broken], "the failure survived the poisoned lock");
+}
+
+#[test]
+fn a_failed_decode_is_remembered_under_a_poisoned_failure_lock() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after Unix epoch")
+        .as_nanos();
+    let broken = crate::test_scratch::scratch_root()
+        .join(format!("music-player-poison-broken-{}-{nanos}.flac", std::process::id()));
+    std::fs::write(&broken, b"this is not audio").expect("the broken file is written");
+    let shared = shared_for_poison_test(crate::sweep_report::noop_sink());
+    poison(&shared.failed);
+    measure_one(&broken, &shared);
+    let failed = shared
+        .failed
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    assert_eq!(failed, vec![broken.clone()], "the failed path is recorded");
+    let _ = std::fs::remove_file(&broken);
+}

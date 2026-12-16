@@ -198,7 +198,9 @@ impl Controller {
         });
         self.source_root = Some(root.clone());
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
-        if let Ok(mut reported) = self.reported_unplayable.lock() {
+        {
+            let mut reported =
+                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
             reported.clear();
         }
         // What:     `self.queue.set_display_root(Some(root.clone()));`. Tell the queue which folder its names and pages are

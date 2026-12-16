@@ -502,6 +502,13 @@ pub mod launcher;
 pub mod logging;
 
 /// What:
+/// `pub mod mutex_poison_recovery;` recovering a locked state after a holder panicked (`src/mutex_poison_recovery.rs`).
+/// Why:
+/// the controller, sweep and file-memory locks keep plain state that stays usable after a panic,
+/// so each lock site recovers it through one logged place instead of dropping it in silence.
+pub mod mutex_poison_recovery;
+
+/// What:
 ///      `pub mod console_attach;` the pure part of the Windows console attachment (`src/console_attach.rs`):
 ///           which standard handles need repair after attaching to the parent console,
 /// and the startup report.
