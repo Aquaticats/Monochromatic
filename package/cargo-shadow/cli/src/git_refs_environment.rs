@@ -73,10 +73,9 @@ pub struct NativeEnvironment {
 pub struct GitProgram {
     /// The program to start.
     pub program: PathBuf,
-    /// The longest one Git call may take (owner rule of 2026-11-03:
-    /// "nothing should ever wait forever or indefinitely");
-    /// a bound chosen for local repository reads,
-    /// not measured.
+    /// How long one Git call may show no sign of work before it is stopped (owner rule of 2026-11-03:
+    /// "nothing should ever wait forever or indefinitely").
+    /// The call is ended by its quiet window, not by a wall clock sized on a fine host (issue 6555).
     pub bound: std::time::Duration,
     /// Start Git with an empty environment plus `environment` instead of this process's own.
     pub clean_environment: bool,
@@ -84,8 +83,15 @@ pub struct GitProgram {
     pub environment: Vec<(String, String)>,
 }
 
-/// The bound of one Git call,
-/// in seconds.
+/// The quiet window of one Git call,
+/// in seconds:
+/// how long the process tree may show no sign of work (no byte moved,
+/// no processor time used,
+/// no task able to run or waiting for the disk) before the call is stopped.
+/// The call is ended only for a hang,
+/// not for taking long (issue 6555,
+/// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
+/// Question 2, the meter with a ceiling).
 /// Measured 2026-11-04 on this repository (load average 6.2 to 6.9 on 32 CPUs,
 /// capped scopes,
 /// 3 runs each,
@@ -94,37 +100,43 @@ pub struct GitProgram {
 /// `git rev-parse --verify HEAD^{commit}` 0.007 s to 0.008 s,
 /// `git show HEAD:<dir>/Cargo.lock` 0.008 s to 0.009 s and `git var GIT_CONFIG_SYSTEM` 0.006 s to 0.007 s,
 /// all in a warm repository.
-/// A minute is about 3,000 times the slowest of these and leaves room for a cold disk or a promisor fetch,
-/// neither of which was measured.
-/// Measured again 2026-11-29 on this repository,
-/// under this host's own load (one-minute load average 20.62,
+/// Measured again 2026-11-29 under this host's own load (one-minute load average 20.62,
 /// `io some avg10` 26.7% to 26.9%,
 /// six rounds of five arms alternated in one capped scope):
-/// `git cat-file --batch-check` with the four inputs took 46.6 ms to 58.6 ms (median 50.3 ms),
+/// `git cat-file --batch-check` took 46.6 ms to 58.6 ms (median 50.3 ms),
 /// `git show HEAD:<dir>/Cargo.lock` 77.3 ms to 194.6 ms (median 85.5 ms),
-/// `git rev-parse --verify --quiet HEAD^{commit}` 45.0 ms to 196.3 ms (median 48.4 ms) and
-/// `git var GIT_CONFIG_SYSTEM` 43.2 ms to 165.1 ms (median 46.7 ms),
-/// each against a `git --version` control of 34.2 ms to 59.8 ms (median 37.0 ms) in the same round.
-/// Those calls start `git` from `PATH`,
+/// `git rev-parse --verify --quiet HEAD^{commit}` 45.0 ms to 196.3 ms and
+/// `git var GIT_CONFIG_SYSTEM` 43.2 ms to 165.1 ms;
+/// those calls start `git` from `PATH`,
 /// which on this host is the repository's wrapper,
-/// so each reading carries the wrapper's own work and is 0.76 to 5.74 times the control of its round,
-/// and the control itself takes the wrapper's announced-query path.
-/// The two measurements are of different host states,
-/// so neither is a control for the other,
-/// and the second was taken where a wrapper's owed copy can sit inside a single call.
-/// Both are one-time readings:
-/// the 2026-11-04 scripts are gone from this machine,
-/// and the 2026-11-29 figures are the ones this repository's page on the bound carries,
-/// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
-/// in its section on the four calls taken again with a control that day,
-/// together with the shape of the measurement and what its control cannot separate.
-/// What ends one of these calls is that page's first open question,
-/// so this number is unchanged by the second measurement.
-/// The owner's rule of 2026-11-03 justifies that a bound exists;
-/// the number is a Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
+/// so each reading carries the wrapper's own work.
+/// The 2026-11-27 readings under load average 103 to 232 and `io some avg10` 17.23% to 92.57%
+/// (the page's section "The two windows of 2026-11-27, which cannot be repeated") were
+/// 130.6 s for the base read and 1.2 s to 22.7 s for `git show`,
+/// so a wall clock sized on the fine-host readings stopped working calls
+/// (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
+/// 25 round folders of 2026-11-26).
+/// The owner's rule of 2026-11-03 justifies that a call ends;
+/// the quiet window is a Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),
 /// veto open.
 pub const GIT_CALL_SECONDS: u64 = 60;
+
+/// The ceiling of one Git call,
+/// in seconds:
+/// eleven minutes,
+/// how long the call may run in all even while it keeps showing work.
+/// Derived by the rule the repository's Git wrapper uses for its copy ceiling
+/// (`package/git-policy/cli/SPEC.md`, "The command that makes a copy it did not start holds a ceiling on it"):
+/// five times the longest measured reading rounded up to a whole minute,
+/// from the 130.6 s base read measured on 2026-11-27 under load average 103 to 232 and `io some avg10` 17.23% to 92.57%
+/// (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
+/// "The two windows of 2026-11-27, which cannot be repeated");
+/// 5 * 130.6 s = 653 s, rounded up to 660 s.
+/// The owner's later rule "nothing should ever wait forever or indefinitely"
+/// (`doc/planning/cli-git-no-unbounded-waits.md`) is why a call that keeps showing work still ends;
+/// it is also the manager's deadline for the call's scope.
+pub const GIT_CALL_CEILING_SECONDS: u64 = 660;
 
 /// The methods of the type above.
 impl Default for GitProgram {

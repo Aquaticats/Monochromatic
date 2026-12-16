@@ -637,6 +637,7 @@ fn run_the_task(state: &str) -> Ran {
         None,
         &a_bound(),
         false,
+        None,
         &Containment::ProcessGroup,
     )
     .expect("run the test task's own program")

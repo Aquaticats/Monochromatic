@@ -67,8 +67,8 @@ use std::process::{
 use crate::bounded_run::{
     Bound,
     RunError,
-    output_within,
-    output_within_clean_environment,
+    output_within_until_no_sign_of_work,
+    output_within_until_no_sign_of_work_clean_environment,
 };
 /// What:
 /// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
@@ -268,8 +268,15 @@ pub(crate) fn run_git(
     }
     command.args(arguments).current_dir(root);
     // Typed binding: `bound: Bound`.
+    // What: `bound.limit` is the ceiling the call may run in all, and `environment.git.bound` is its quiet window.
+    // Why: a working call on a loaded host is waited for, and only a call showing no work or passing the ceiling ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = { limit: ceilingMs, what, rerun };
+    // ```
     let bound: Bound = Bound {
-        limit: environment.git.bound,
+        limit: std::time::Duration::from_secs(crate::git_refs::GIT_CALL_CEILING_SECONDS),
         // Macro `format!`: builds or prints text (or a list) from a template.
         what: format!(
             "`git {}` (cargo-shadow asks it which commit to compare with)",
@@ -289,9 +296,14 @@ pub(crate) fn run_git(
     // ```
     // A cleared environment is rebuilt from the variables set on the command, which the scope launcher must be told.
     let ran = if environment.git.clean_environment {
-        output_within_clean_environment(&mut command, input, &bound)
+        output_within_until_no_sign_of_work_clean_environment(
+            &mut command,
+            input,
+            &bound,
+            environment.git.bound,
+        )
     } else {
-        output_within(&mut command, input, &bound)
+        output_within_until_no_sign_of_work(&mut command, input, &bound, environment.git.bound)
     };
     return ran.map_err(run_error_text);
 }

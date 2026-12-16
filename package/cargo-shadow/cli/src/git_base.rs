@@ -20,6 +20,16 @@
 //! this file keeps what the choice answers with and the reads of one commit.
 
 /// What:
+/// `use crate::bounded_run_progress::ProgressWait;` imports the watcher that says when a Git process tree has shown no sign of work.
+/// Why:
+/// `git check-ignore` shares the quiet window of the other Git calls (issue 6555).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgressWait } from './bounded-run-progress.ts';
+/// ```
+use crate::bounded_run_progress::ProgressWait;
+/// What:
 /// `use std::path::Path;` imports `Path`
 /// so this file can name them unqualified.
 /// Why:
@@ -48,13 +58,16 @@ use std::process::{
     Output,
 };
 /// Imports the length of time a Git call may take.
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Imports the bound and the failure kinds of the bounded child run that the Git reads here go through.
 use crate::bounded_run::{
     Bound,
     RunError,
-    output_within,
+    output_within_until_no_sign_of_work,
 };
 /// What:
 /// `use crate::constants::{CATALOG_ROOT_CRATE_DIR, LOCKFILE_NAME, WARNING_LEAD};` imports the crate dir of the catalog
@@ -363,16 +376,14 @@ pub(crate) fn git_lock_reader_within(
         command.args(["show", &object]).current_dir(&root_path);
         // Typed binding: `bound: Bound`.
         let bound: Bound = Bound {
-            // What:     `Duration` is a length of time and `Instant` a point on the monotonic clock (siblings: the wall-clock `SystemTime`).
-            // Why:      Spacing between requests is a length of time, measured on a clock that never jumps back.
+            // What:     `limit` is the ceiling duration, and the reader's `limit` is the quiet window.
+            // Why:      a working read is waited for until its ceiling, and only a read showing no work for the quiet window ends.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // // TS has one type for this: T[] / Set / Map / number
             // ```
-            // What:     `limit,` takes the bound this reader was built with, under the field's own name.
-            // Why:      The caller's number is the one both calls of this reader are bounded by.
-            limit,
+            limit: Duration::from_secs(crate::git_refs::GIT_CALL_CEILING_SECONDS),
             // Macro `format!`: builds or prints text (or a list) from a template.
             what: format!(
                 "`git show {object}` (cargo-shadow reads the lockfile of the verification base)"
@@ -383,7 +394,7 @@ pub(crate) fn git_lock_reader_within(
         // `None`: the present or the absent value of an `Option`.
         // `match`: picks the arm whose pattern fits the value.
         // Borrow `&mut command`: lends the value without copying or giving it away.
-        return match output_within(&mut command, None, &bound) {
+        return match output_within_until_no_sign_of_work(&mut command, None, &bound, limit) {
             Ok(shown) if shown.status.success() => {
                 // `LockBaseRead::Text(...)`: the variant that carries the lockfile's own text.
                 lockfile_text(&shown.stdout)
@@ -480,9 +491,9 @@ fn base_lock_without_an_answer(
         .current_dir(root);
     // Typed binding: `bound: Bound`.
     let bound: Bound = Bound {
-        // What: `limit,` takes the bound this call was given, under the field's own name.
-        // Why: the reader's caller names one bound, and both calls it makes are bounded by it.
-        limit,
+        // What: `limit` is the ceiling duration, and the caller's `limit` is the quiet window.
+        // Why: the follow-up question is judged as the first call was: a working read waits, a silent one ends.
+        limit: Duration::from_secs(crate::git_refs::GIT_CALL_CEILING_SECONDS),
         // Macro `format!`: builds or prints text (or a list) from a template.
         what: format!(
             "`git ls-tree {commit} -- {path}` (cargo-shadow asks whether the verification base holds that lockfile)"
@@ -490,7 +501,8 @@ fn base_lock_without_an_answer(
         rerun: crate::bounded_run::rerun_text(),
     };
     // Typed binding: `asked: Result<Output, RunError>`.
-    let asked: Result<Output, RunError> = output_within(&mut command, None, &bound);
+    let asked: Result<Output, RunError> =
+        output_within_until_no_sign_of_work(&mut command, None, &bound, limit);
     // Typed binding: `holds_it: String`.
     let holds_it: String = match asked {
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
@@ -597,10 +609,11 @@ fn last_line_of(bytes: &[u8]) -> String {
 pub(crate) fn check_ignore_stop(
     relative: &str,
     limit: Duration,
+    detail: &str,
 ) -> String {
     // Macro `format!`: builds a `String` from a template.
     return format!(
-        "`git check-ignore --quiet -- {relative:?}` (cargo-shadow asks it whether a crate directory is git-ignored) did not finish within {limit:?}; it and every process it started were stopped. This read changes no file. The crate is treated as not ignored, so every version locked in it is checked against the catalog policy"
+        "`git check-ignore --quiet -- {relative:?}` (cargo-shadow asks it whether a crate directory is git-ignored) did not finish within {limit:?}: {detail}; it and every process it started were stopped. This read changes no file. The crate is treated as not ignored, so every version locked in it is checked against the catalog policy"
     );
 }
 
@@ -667,21 +680,40 @@ pub(crate) fn is_git_ignored_with(
         Ok(started) => started,
         Err(_) => return false,
     };
-    // What: `std::time::Instant::now() + limit` is the moment this call must be finished by, on the monotonic clock.
-    // Why: the loop below compares against it instead of counting sleeps, so a slow host still ends the call on time.
-    let deadline: std::time::Instant = std::time::Instant::now() + limit;
+    // What: `ceiling_deadline` is the moment the call must be finished by in all, and `progress` judges the quiet window before it.
+    // Why: a working call is waited for past `limit` until the ceiling, and only a call showing no work for `limit` ends early.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ceiling = Date.now() + GIT_CALL_CEILING_SECONDS * 1000;
+    // const progress = new ProgressWait(child.pid, limitMs);
+    // ```
+    let ceiling: Duration = Duration::from_secs(crate::git_refs::GIT_CALL_CEILING_SECONDS);
+    let ceiling_deadline: Instant = Instant::now() + ceiling;
+    let mut progress: ProgressWait = ProgressWait::start(child.id(), limit);
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return status.code() == Some(0),
             Ok(None) => {}
             Err(_) => return false,
         }
-        if std::time::Instant::now() >= deadline {
+        let now: Instant = Instant::now();
+        let stopped: Option<(Duration, String)> = if let Some(detail) = progress.quiet_stop(now) {
+            Some((limit, detail))
+        } else if now >= ceiling_deadline {
+            Some((ceiling, progress.ceiling_detail(now, ceiling)))
+        } else {
+            None
+        };
+        if let Some((shown, detail)) = stopped {
             let _ = child.kill();
             let _ = child.wait();
             // Macro `eprintln!`: writes one line to standard error, which is the log this crate already writes.
             // Why: this stop used to leave no trace at all, so nobody reading a run could tell that Git never answered.
-            eprintln!("{WARNING_LEAD}{}", check_ignore_stop(relative, limit));
+            eprintln!(
+                "{WARNING_LEAD}{}",
+                check_ignore_stop(relative, shown, &detail)
+            );
             return false;
         }
         std::thread::sleep(Duration::from_millis(2));

@@ -1816,20 +1816,6 @@ fn a_declined_base_choice_names_the_file_and_the_setting_in_the_log() {
 }
 
 /// What:
-/// A stand-in for a `git` that writes to its standard error for three seconds before it answers `cat-file --batch-check`,
-/// and not a capture of any program:
-/// the first object name is made up because only the shape of a commit line matters here.
-/// Why:
-/// The base picker must wait for a call that keeps showing work past its quiet window,
-/// and a stand-in that answers at once cannot show the difference.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const A_STAND_IN_GIT_THAT_WORKS_LATE_THEN_ANSWERS_THE_BASE = '#!/bin/sh\nif [ "$1" = cat-file ]; then\n  i=0\n  while [ "$i" -lt 30 ]; do\n    printf x >&2\n    sleep 0.1\n    i=$((i+1))\n  done\n  printf "1111111111111111111111111111111111111111 commit 1\\nmissing\\nmissing\\nmissing\\n"\n  exit 0\nfi\nexit 1\n';
-/// ```
-const A_STAND_IN_GIT_THAT_WORKS_LATE_THEN_ANSWERS_THE_BASE: &str = "#!/bin/sh\nif [ \"$1\" = cat-file ]; then\n  i=0\n  while [ \"$i\" -lt 30 ]; do\n    printf x >&2\n    sleep 0.1\n    i=$((i+1))\n  done\n  printf '1111111111111111111111111111111111111111 commit 1\\nmissing\\nmissing\\nmissing\\n'\n  exit 0\nfi\nexit 1\n";
-
-/// What:
 /// The quiet window this control gives the base picker's Git:
 /// two seconds.
 /// Why:
