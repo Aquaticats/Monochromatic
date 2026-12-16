@@ -45,11 +45,11 @@ open class MusicPlayerApplication : Application() {
         try {
             Class.forName(NativeBridge::class.java.name)
             Log.i(WARM_UP_TAG, "native library loaded ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}")
-        } catch (failure: Throwable) {
+        } catch (expectedFailure: Throwable) {
             Log.e(
                 WARM_UP_TAG,
                 "native library load failed ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}",
-                failure,
+                expectedFailure,
             )
         }
         /** Start of the preference reads. */
@@ -58,15 +58,15 @@ open class MusicPlayerApplication : Application() {
         var preferencesFailed: Boolean = false
         try {
             LibraryRoot.warmUp(this)
-        } catch (failure: Throwable) {
+        } catch (expectedFailure: Throwable) {
             preferencesFailed = true
-            Log.e(WARM_UP_TAG, "library preferences read failed", failure)
+            Log.e(WARM_UP_TAG, "library preferences read failed", expectedFailure)
         }
         try {
             SessionStore.warmUp(this)
-        } catch (failure: Throwable) {
+        } catch (expectedFailure: Throwable) {
             preferencesFailed = true
-            Log.e(WARM_UP_TAG, "session preferences read failed", failure)
+            Log.e(WARM_UP_TAG, "session preferences read failed", expectedFailure)
         }
         if (!preferencesFailed) {
             Log.i(WARM_UP_TAG, "preferences read ms=${(System.nanoTime() - prefsStart) / NANOS_PER_MILLI}")

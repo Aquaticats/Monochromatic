@@ -1277,7 +1277,9 @@ private class TemplateEvaluation(
         val pending = ArrayDeque<FormulaNode>()
         pending.addLast(root)
         while (pending.isNotEmpty()) {
-            when (val node = pending.removeLast()) {
+            /** Node taken from the work stack. */
+            val node: FormulaNode = pending.removeLast()
+            when (node) {
                 is JoinNode -> {
                     pending.addLast(node.right)
                     pending.addLast(node.left)
