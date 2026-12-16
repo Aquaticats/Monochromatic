@@ -143,10 +143,17 @@ export async function runIntegrationCheck(): Promise<void> {
     that: report.totals
       .survived
       > 0,
-    message: `describeSign zero-branch and untested.ts mutants must survive, got survived=${
+    message: `describeSign zero-branch mutants must survive, got survived=${
       String(report.totals
         .survived,)
     }`,
+  },);
+  check({
+    that: report.totals
+      .untested
+      > 0,
+    message: `untested.ts mutants must be reported as untested, got untested=${String(report.totals
+      .untested,)}`,
   },);
   check({
     that: report.totals
@@ -157,21 +164,27 @@ export async function runIntegrationCheck(): Promise<void> {
   },);
 
   /**
-   Survivors from the file no test selects.
+   Mutants from the file no test selects.
    */
-  const untestedSurvivors = report.mutants
+  const untestedMutants = report.mutants
     .filter(function fromUntested(record,): boolean {
-      return (record.file === 'src/untested.ts') && (record.status === 'survived');
+      return (record.file === 'src/untested.ts') && (record.status === 'untested');
     },);
   check({
-    that: untestedSurvivors.length > 0,
-    message: 'untested.ts must produce short-circuit survivors',
+    that: untestedMutants.length > 0,
+    message: 'untested.ts must produce short-circuit untested mutants',
   },);
   check({
-    that: untestedSurvivors.every(function isConfirmed(record,): boolean {
+    that: untestedMutants.every(function isConfirmed(record,): boolean {
       return record.confirmed;
     },),
-    message: 'short-circuit survivors must be confirmed by construction',
+    message: 'short-circuit untested mutants must be confirmed by construction',
+  },);
+  check({
+    that: untestedMutants.every(function hasDetail(record,): boolean {
+      return record.detail !== '';
+    },),
+    message: 'short-circuit untested mutants must carry a detail',
   },);
   check({
     that: report.mutants
@@ -179,7 +192,7 @@ export async function runIntegrationCheck(): Promise<void> {
       .every(function isConfirmed(record,): boolean {
         return record.confirmed;
       },),
-    message: 'every survivor and timeout must be confirmed',
+    message: 'every survivor, untested mutant, and timeout must be confirmed',
   },);
 
   rl.info(`integration check passed; report at ${reportFile}`,);

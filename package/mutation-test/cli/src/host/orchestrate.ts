@@ -39,6 +39,7 @@ import type {
 
 export type {
   FinalMutantResult,
+  FinalMutantStatus,
   OrchestrateOptions,
   RunOutcome,
 } from './orchestrate-types.ts';
@@ -174,7 +175,7 @@ export async function orchestrateRun(options: OrchestrateOptions,): Promise<RunO
         mutant.id,
         {
           mutant,
-          status: 'survived',
+          status: 'untested',
           position: 1,
           rerunCount: 0,
           confirmed: true,

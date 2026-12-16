@@ -5,6 +5,11 @@ import {
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  defaultProcessSignal,
+  defaultWriteClear,
+} from './child-signal-and-clear-defaults.ts';
+
 /**
  Logger root for watch-restart after removing the package log shim.
  
@@ -320,67 +325,6 @@ function makeDefaultSpawn(
 }
 
 /**
- Default {@link ProcessSignalFn}: forwards to `process.kill`.
- 
- Wrapped in a named function so the call site reads naturally and so
- dependency-injection points stay symmetric with {@link SpawnFn} and
- {@link WriteClearFn}.
- 
- @param pid - target pid; negative values address the matching process group on POSIX
- 
- @param signal - signal name (`'SIGTERM'`, `'SIGHUP'`, ...) or numeric signal id
- 
- @example
- ```ts
- defaultProcessSignal({ pid: -1234, signal: 'SIGTERM', },);
- ```
- */
-function defaultProcessSignal(
-  {
-    pid,
-    signal,
-  }: {
-    readonly pid: number;
-    readonly signal: NodeJS.Signals | number;
-  },
-): void {
-  process.kill(
-    pid,
-    signal,
-  );
-}
-
-/**
- Code point of the ESC (escape) control character. Named so the
- `magic-numbers` lint does not fire on the inline literal and so the
- intent (the standard 0x1B C0 control) is grep-able in one spot.
- */
-const ESC_CODE_POINT: number = 0x1B;
-
-/**
- ESC character built from {@link ESC_CODE_POINT}. Hoisted as a named
- constant so the {@link defaultWriteClear} body stays free of raw escape-sequence
- literals.
- */
-const ESC: string = String.fromCodePoint(ESC_CODE_POINT,);
-
-/**
- Default {@link WriteClearFn}: writes the terminal-clear escape to stdout.
- 
- `${ESC}[2J` clears the screen and `${ESC}[H` moves the cursor home;
- matches `watchexec --clear=clear` and `clear(1)`.
- 
- @example
- ```ts
- defaultWriteClear();
- ```
- */
-function defaultWriteClear(): void {
-  process.stdout
-    .write(`${ESC}[2J${ESC}[H`,);
-}
-
-/**
  Wraps a child handle's `'exit'` event in a promise that resolves with the
  `[code, signal]` pair the OS reported. Listener is `once` so it auto-removes
  after firing; the handle's EventEmitter is then eligible for GC even if the
@@ -518,6 +462,16 @@ export class Child {
    Currently active child handle, or {@link NO_CHILD} between spawns; backs {@link current}.
    */
   #current: SpawnedChildHandle | typeof NO_CHILD = NO_CHILD;
+  /**
+   Promise of the stop currently in flight, resolved when no stop is running.
+   A second `stop()` awaits it instead of abandoning its escalation.
+   */
+  #inFlightStop: Promise<void> = Promise.resolve();
+  /**
+   Whether `stop()` was requested while a stop or restart was awaiting the
+   child's exit; a pending restart checks this before spawning its replacement.
+   */
+  #stopRequested: boolean = false;
 
   /**
    Constructs the manager. Does NOT start the child; call {@link start} to spawn.
@@ -613,7 +567,8 @@ export class Child {
    sends SIGTERM, waits up to `stopTimeout`, escalates to SIGKILL,
    then spawns. In state `stopping`, logs a warning and returns;
    a parallel stop is already in flight and the orchestrator should
-   not interleave restarts.
+   not interleave restarts. If `stop()` is requested during that wait,
+   the replacement spawn is cancelled.
    
    @example
    ```ts
@@ -628,15 +583,20 @@ export class Child {
       return;
     }
     if (this.#state
-      === 'running')
+      === 'running') {
       await this.#stopRunning();
+      if (this.#stopRequested)
+        return;
+    }
     this.#spawnAndTrack();
   }
 
   /**
    Sends SIGTERM to the running child; escalates to SIGKILL after
-   {@link ChildOptions.stopTimeout}. No-op when state is `idle`;
-   logs a warning and returns when state is `stopping`.
+   {@link ChildOptions.stopTimeout}. No-op when state is `idle`.
+   When a stop is already in flight, waits for its escalation to finish
+   and cancels a restart waiting on that same stop, so shutdown cannot
+   exit while the child is still alive.
    
    @example
    ```ts
@@ -647,13 +607,15 @@ export class Child {
     if (this.#state
       === 'idle')
       return;
+    this.#stopRequested = true;
     if (this.#state
       === 'stopping') {
-      this.#logger
-        .warn('stop() during stopping; ignoring',);
+      await this.#inFlightStop;
+      this.#stopRequested = false;
       return;
     }
     await this.#stopRunning();
+    this.#stopRequested = false;
   }
 
   /**
@@ -760,7 +722,7 @@ export class Child {
    {@link NO_CHILD} so a stray call from a future code path fails loudly
    instead of silently no-op'ing.
    */
-  async #stopRunning(): Promise<void> {
+  #stopRunning(): Promise<void> {
     if (this.#current
       === NO_CHILD) {
       throw new Error(
@@ -786,7 +748,32 @@ export class Child {
       handle,
       this.#killSignal,
     );
+    /**
+     Settling promise of this stop, stored so another `stop()` waits for it.
+     */
+    const completion = this.#completeStop({
+      handle,
+      exited,
+    },);
+    this.#inFlightStop = completion;
+    return completion;
+  }
 
+  /**
+   Waits for the stopped child to exit, escalating to SIGKILL after
+   `stopTimeout`, then returns the manager to `idle`.
+   
+   @param handle - child handle the stop is waiting on
+   
+   @param exited - promise of the child's exit event
+   */
+  async #completeStop({
+    handle,
+    exited,
+  }: {
+    readonly handle: SpawnedChildHandle;
+    readonly exited: Promise<ExitResult>;
+  }): Promise<void> {
     /**
      Race winner tag: `'exited'` means the child stopped within grace, `'timeout'` triggers SIGKILL escalation.
      */

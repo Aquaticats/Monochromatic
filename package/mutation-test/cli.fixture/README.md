@@ -15,6 +15,6 @@ Expected outcomes when the mutation tester runs against this package:
    its other mutants are killed.
 - `src/untested.ts`:
    no tests select it,
-   so every mutant short-circuits to survived without a container run.
+   so every mutant short-circuits to untested without a container run.
 
 The source stays intentionally tiny so integration assertions can pin exact expectations without churn.
