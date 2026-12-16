@@ -278,6 +278,42 @@ AAC-LC and ALAC over the committed `fixture/` tones,
 plus seeking to the first frame of `offset.opus`;
 ADPCM and AIFF have no committed fixture or decode test.
 
+## Cold-scan Ogg opens
+
+Each uncached Ogg/Opus track on a cold sweep is opened twice:
+once by `duration_probe.rs` for its header length,
+and once by the true-peak worker through `truepeak.rs` and `decode.rs`.
+A cache hit skips both opens;
+the warm-cache control opened the audio file zero times.
+This is a known restriction,
+not a defect:
+reusing the initialized reader across the two scans was measured and not built.
+
+Measured 2026-12-15T21:16:28-05:00 on a release build of this package,
+with 32 uncached Opus tracks
+(24 of 90 s and 8 of 180 s at 128 kbit/s) in one Source Root
+and a fresh player cache for every run.
+The unchanged sweep took 1,259 to 1,406 ms over 7 untraced runs
+(range 147 ms,
+median 1,366 ms from the first warming-sweep start to the last finish),
+and peaked at 47 open descriptors and 64,152 to 64,972 KiB of `VmHWM` over the 8 cold runs.
+The duration-probe pass over all 32 tracks took 6 to 43 ms (median 11 ms).
+One probe alone cost a median 0.14 ms (0.10 to 0.35 ms over 36 probes)
+against a single full scan of 106 to 145 ms for a 90 s track and 206 to 221 ms for a 180 s track.
+Reusing the reader would save the worker's second open,
+measured at a median 0.12 ms,
+and could overlap at most the whole probe pass;
+even charging all 43 ms of the slowest probe pass as a gain leaves it below
+the 147 ms run-to-run range of the unchanged sweep,
+and visible duration timing does not improve because the duration stage still opens every track first.
+A file-specific `strace` of one track recorded two successful `openat` calls on a cold run
+and none on the warm-cache control.
+
+Unapproved and non-final:
+an agent round wrote this note for issue 6941,
+no code changed,
+and the owner has not reviewed the measurements.
+
 ## Layout
 
 The crate is a library plus a thin binary so the pure logic is unit-testable without audio or a GUI.
