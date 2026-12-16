@@ -7223,8 +7223,10 @@ takes one of two routes on its kind of holder:
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/namespace_owner.rs`),
   the unit's name in the task's unified control-group line
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`),
-  the manager's own answer for that name, which is its answer to the stop itself,
-  and the caller's protected set, which the preflight reads first
+  the manager's own answer for that name,
+  which is its answer to the stop itself,
+  and the caller's protected set,
+  which the preflight reads first
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`).
   The stop is the manager's `StopUnit`,
   a wait for the task to leave that control group and for the namespace to go,
