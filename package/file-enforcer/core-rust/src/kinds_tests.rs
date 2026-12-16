@@ -238,7 +238,8 @@ fn package_texts_config() -> &'static str {
             "template": "templates/MIT.txt",
             "copyrights": {
                 "package/sindre/conf": "Copyright (c) Sindre Sorhus",
-                "package/other/matcher": "Copyright (c) Another Author"
+                "package/other/matcher": "Copyright (c) Another Author",
+                "package/zero/pkg": "Copyright (c) Zero Author"
             }
         }},
         "requires": [{"operand": "LGPL-3.0-or-later", "texts": ["LGPL-3.0-or-later"]},
@@ -306,17 +307,17 @@ fn package_licenses_removes_a_packages_own_text_when_the_expression_drops_the_id
         &[
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
             ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
-            ("package/a/b/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
-            ("package/a/b/LICENSES/MIT.txt", "the expression no longer names MIT"),
+            ("package/sindre/conf/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
+            ("package/sindre/conf/LICENSES/MIT.txt", "the expression no longer names MIT"),
         ],
     );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
     assert_eq!(code1, 0, "{events1:?}");
     assert!(
-        !dir.path().join("package/a/b/LICENSES/MIT.txt").exists(),
+        !dir.path().join("package/sindre/conf/LICENSES/MIT.txt").exists(),
         "the text is owned, so dropping the id removes it"
     );
-    assert_eq!(read_text(dir.path(), "package/a/b/LICENSES/LGPL-3.0-or-later.txt"), "lgpl");
+    assert_eq!(read_text(dir.path(), "package/sindre/conf/LICENSES/LGPL-3.0-or-later.txt"), "lgpl");
 }
 
 #[test]
@@ -346,6 +347,55 @@ fn package_licenses_never_treats_mit_zero_as_mit() {
         !dir.path().join("package/zero/fresh/LICENSES/MIT.txt").exists(),
         "MIT-0 never pulls the MIT text"
     );
+}
+
+#[test]
+fn package_licenses_leaves_another_authors_mit_text_byte_for_byte() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
+            ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
+            (
+                "package/zfs/request-to-openzfs-kernel-device/package.json",
+                r#"{"license": "LGPL-3.0-or-later"}"#,
+            ),
+            (
+                "package/zfs/request-to-openzfs-kernel-device/LICENSES/MIT.txt",
+                "MIT License\n\nCopyright (c) 2026 Mikko Tanner\n",
+            ),
+            ("package/linter/monochromatic-lint/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
+            (
+                "package/linter/monochromatic-lint/LICENSES/markdownlint-MIT.txt",
+                "The MIT License (MIT)\n\nCopyright (c) David Anson\n",
+            ),
+            ("package/other/fork/package.json", r#"{"license": "MIT"}"#),
+            (
+                "package/other/fork/LICENSES/MIT.txt",
+                "MIT License\n\nCopyright (c) Another Author\n",
+            ),
+        ],
+    );
+    let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/zfs/request-to-openzfs-kernel-device/LICENSES/MIT.txt"),
+        "MIT License\n\nCopyright (c) 2026 Mikko Tanner\n",
+        "another author's MIT text stays byte for byte"
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/linter/monochromatic-lint/LICENSES/markdownlint-MIT.txt"),
+        "The MIT License (MIT)\n\nCopyright (c) David Anson\n",
+        "a differently named MIT text stays byte for byte"
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/other/fork/LICENSES/MIT.txt"),
+        "MIT License\n\nCopyright (c) Another Author\n",
+        "a text outside copyrights is not replaced by another author's line"
+    );
+    let (code2, events2) = run_config(dir.path(), package_texts_config(), check());
+    assert_eq!(code2, 0, "{events2:?}");
 }
 
 #[test]

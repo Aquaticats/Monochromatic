@@ -40,6 +40,18 @@
         },
       ],
     },
+    "package-licenses legacy contains requirement": {
+      "rules": [
+        {
+          "kind": "package-licenses",
+          "id": "p",
+          "manifests": ["package/*/*/package.json"],
+          "directory": "LICENSES",
+          "texts": { "GPL-3.0-or-later": "LICENSES/GPL-3.0-or-later.txt" },
+          "requires": [{ "contains": "GPL-3.0-or-later", "texts": ["GPL-3.0-or-later"] }],
+        },
+      ],
+    },
     "package-licenses with a text each package carries": {
       "rules": [
         {
@@ -256,23 +268,6 @@
         { "kind": "package-licenses", "id": "p", "manifests": [], "directory": "L", "texts": {}, "packageTexts": "x", "requires": [] },
       ],
     },
-    "package-licenses requirement missing operand": {
-      "rules": [
-        { "kind": "package-licenses", "id": "p", "manifests": [], "directory": "L", "texts": {}, "requires": [{ "texts": [] }] },
-      ],
-    },
-    "package-licenses requirement carries the retired contains key": {
-      "rules": [
-        {
-          "kind": "package-licenses",
-          "id": "p",
-          "manifests": [],
-          "directory": "L",
-          "texts": {},
-          "requires": [{ "contains": "MIT", "texts": [] }],
-        },
-      ],
-    },
     "mirror to missing": { "rules": [{ "kind": "mirror", "id": "m", "from": "a" }] },
     "toml-keys edit value missing": {
       "rules": [{ "kind": "toml-keys", "id": "t", "manifests": [], "edits": [{ "guard": [], "path": ["a"] }], "blocks": [] }],
@@ -359,6 +354,29 @@
             "disabledLinters": [],
             "excludePatterns": [],
             "scopedServers": [],
+          },
+        ],
+      },
+    },
+    "requirement names neither contains nor operand": {
+      "reason": "JSON Schema cannot require exactly one of two optional sibling fields",
+      "config": {
+        "rules": [
+          { "kind": "package-licenses", "id": "p", "manifests": [], "directory": "L", "texts": {}, "requires": [{ "texts": [] }] },
+        ],
+      },
+    },
+    "requirement names both contains and operand": {
+      "reason": "JSON Schema cannot forbid a second optional sibling field when the first is present",
+      "config": {
+        "rules": [
+          {
+            "kind": "package-licenses",
+            "id": "p",
+            "manifests": [],
+            "directory": "L",
+            "texts": {},
+            "requires": [{ "contains": "MIT", "operand": "MIT", "texts": [] }],
           },
         ],
       },

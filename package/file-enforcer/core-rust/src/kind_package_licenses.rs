@@ -168,6 +168,30 @@ fn spdx_operands(expression: &str) -> BTreeSet<&str> {
 }
 
 /// What:
+///  Whether one requirement applies to a manifest's license expression.
+/// Why:
+///  `operand` matches one whole SPDX id and never a substring,
+///  while the legacy `contains` field keeps the substring match the configuration on `main` uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requirementMatches(requirement: LicenseRequirement, expression: string, operands: Set<string>): boolean
+/// ```
+fn requirement_matches(
+    requirement: &LicenseRequirement,
+    expression: &str,
+    operands: &BTreeSet<&str>,
+) -> bool {
+    if let Some(contains) = &requirement.contains {
+        return expression.contains(contains);
+    }
+    if let Some(operand) = &requirement.operand {
+        return operands.contains(operand.as_str());
+    }
+    return false;
+}
+
+/// What:
 ///  The text a template carries where a package's own copyright line is written.
 /// Why:
 ///  One template serves packages with different upstream authors,
@@ -252,7 +276,7 @@ impl Rule for PackageLicensesRule {
                     let operands = spdx_operands(&expression);
                     let wanted = required.entry(package_dir).or_default();
                     for requirement in &self.requires {
-                        if operands.contains(requirement.operand.as_str()) {
+                        if requirement_matches(requirement, &expression, &operands) {
                             for license in &requirement.texts {
                                 wanted.insert(license.clone());
                             }
@@ -284,7 +308,18 @@ impl Rule for PackageLicensesRule {
             }
             for (license, package_text) in &self.package_texts {
                 let target = format!("{package_dir}/{}", package_text.path);
+                let owns_text = package_text.copyrights.contains_key(package_dir);
                 if wanted.contains(license) {
+                    let Some(copyright) = package_text.copyrights.get(package_dir) else {
+                        if view.mode_of(&target)?.is_some() {
+                            // Another author's text stays byte for byte; this config does not own it.
+                            continue;
+                        }
+                        let message = format!(
+                            "{target} is required by the license expression of {package_dir}, and packageTexts.{license}.copyrights names no copyright line for {package_dir}: add the upstream author's copyright line there."
+                        );
+                        return Err(Diagnostic::new("license-text-missing", &message).with_path(&target));
+                    };
                     let template = match templates.get(license) {
                         Some(template) => template.clone(),
                         None => {
@@ -293,15 +328,9 @@ impl Rule for PackageLicensesRule {
                             template
                         }
                     };
-                    let Some(copyright) = package_text.copyrights.get(package_dir) else {
-                        let message = format!(
-                            "{target} is required by the license expression of {package_dir}, and packageTexts.{license}.copyrights names no copyright line for {package_dir}: add the upstream author's copyright line there."
-                        );
-                        return Err(Diagnostic::new("license-text-missing", &message).with_path(&target));
-                    };
                     let content = template.replace(COPYRIGHT_PLACEHOLDER, copyright);
                     plan.changes.push(Change::Write { path: target, content: content.into_bytes(), mode: None });
-                } else if view.mode_of(&target)?.is_some() {
+                } else if owns_text && view.mode_of(&target)?.is_some() {
                     plan.changes.push(Change::Remove { path: target });
                 }
             }

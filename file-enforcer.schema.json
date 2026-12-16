@@ -618,23 +618,32 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "contains": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Legacy substring of the manifest's license expression; absent when `operand` is set."
+        },
         "operand": {
-          "type": "string",
-          "description": "One SPDX license id the expression names, matched whole and never as a substring."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One SPDX license id the expression names, matched whole and never as a substring; absent when `contains` is set."
         },
         "texts": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Text ids (keys of `texts`) the package then needs."
+          "description": "Text ids the package then needs."
         }
       },
       "required": [
-        "operand",
         "texts"
       ],
-      "description": "License texts a manifest license expression needs."
+      "description": "License texts a manifest license expression needs; name exactly one of contains or operand."
     },
     "KeyEdit": {
       "type": "object",

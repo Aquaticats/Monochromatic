@@ -216,13 +216,17 @@ and the warning says the rule's outputs are neither written nor checked.
   the rule renders the text per package,
   so an MIT text names the upstream author of the crate that package forked,
   and a wrong text is drift that `check` reports.
-  A package that needs the id and has no copyright line under `copyrights` fails the run with
+  The copyright table owns only the package directories it names:
+  a text naming another author, such as a package directory absent from `copyrights`,
+  stays byte for byte,
+  and only an owned text is removed when the expression drops the id.
+  A package that needs the id and has neither a copyright line nor a text of its own fails the run with
   `license-text-missing`,
   a missing template fails with `input-missing`,
-  a template without the placeholder fails with `license-template-placeholder`,
-  and the text is removed when the expression drops the id.
-  A requirement names one whole SPDX id of the expression,
-  so `AGPL-3.0-or-later` never pulls the `GPL-3.0-or-later` text.
+  and a template without the placeholder fails with `license-template-placeholder`.
+  A requirement with `operand` names one whole SPDX id of the expression,
+  so `AGPL-3.0-or-later` never pulls the `GPL-3.0-or-later` text;
+  the legacy `contains` field keeps the substring match the configuration on `main` uses.
   A manifest without a license expression is not managed.
 - `mirror`:
   makes a directory an exact copy of another and owns the target outright.
