@@ -107,6 +107,7 @@ Pass one or more eviction policies to bound capacity.
 Only the first LRU policy in the array is applied.
 The LRU policy tracks access order and drops the least recently used key once `maxSize` is exceeded.
 Reads and writes both refresh a key's position.
+`maxSize` must be a positive integer; a zero, negative or fractional value throws `InvalidLruMaxSizeError` when the store is created, instead of silently evicting every entry just written.
 Without a policy the store grows unbounded.
 
 ```ts

@@ -14,7 +14,7 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
- Marker `decircular` writes in place of a reference that closes a cycle, so a
+ Marker lossy decycling writes in place of a reference that closes a cycle, so a
  lossy serialization can be asserted without depending on traversal order.
  */
 const DISCARDED_CYCLE_MARKER = '[Circular *]';
