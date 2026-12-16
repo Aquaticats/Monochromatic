@@ -160,3 +160,11 @@ export { setSvgBackground, } from './client/background.ts';
  @internal
  */
 export { renderPage, } from './page.ts';
+
+/**
+ Embedded page-backgrounds JSON parsing, exported so tests can pin its element
+ validation.
+
+ @internal
+ */
+export { parsePageBackgrounds, } from './client/page-backgrounds.ts';
