@@ -208,6 +208,17 @@ Each rule is the project's own requirement.
   a bare `virsh` starts the session daemon inside the capped scope of whichever command called it,
   and every guest on the machine then lives and dies with that scope
   (`doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md`).
+- Never make a machine on OVH.
+  The owner:
+  "Do not provision OVH."
+  A rented machine is one of Beam's (`mvm --backend beam`, or `beam` itself),
+  spot first.
+  What a Beam machine cannot do,
+  such as ZFS when its kernel brings no module,
+  runs in a guest on this machine (`mvm --backend libvirt`),
+  or is named in the report as not run.
+  On 2026-12-15 a run measured on an OVH machine,
+  because no rule here forbade it.
 - `mvm destroy` answers done only after it has seen the machine gone.
   A destroy that could not see that says so in a line,
   ends nonzero,
