@@ -216,6 +216,50 @@ await describe({
     },),
 
     it({
+      name: 'stores a decycled Map while keeping its entries when lossyForCircular is true',
+      fn: async () => {
+        /** Map whose entry points back at the map and another entry holds ordinary data. */
+        const cyclicMap = new Map<string, unknown>([['kept', 7,],],);
+        cyclicMap.set('self', cyclicMap,);
+
+        /** Lossy serialization of a genuinely cyclic Map. */
+        const serialized = serializeValue({
+          value: cyclicMap,
+          serializer: superjsonStringify,
+          lossyForCircular: true,
+        },);
+        /** Revived lossy value whose cycle became the marker. */
+        const revived = superjsonParse<Map<string, unknown>>(serialized,);
+
+        expect(revived,).toBeInstanceOf(Map,);
+        expect(revived.get('kept',),).toBe(7,);
+        expect(revived.get('self',),).toBe(DISCARDED_CYCLE_MARKER,);
+      },
+    },),
+
+    it({
+      name: 'stores a decycled Set while keeping its other members when lossyForCircular is true',
+      fn: async () => {
+        /** Set whose member is itself and another member holds ordinary data. */
+        const cyclicSet = new Set<unknown>(['kept',],);
+        cyclicSet.add(cyclicSet,);
+
+        /** Lossy serialization of a genuinely cyclic Set. */
+        const serialized = serializeValue({
+          value: cyclicSet,
+          serializer: superjsonStringify,
+          lossyForCircular: true,
+        },);
+        /** Revived lossy value whose cycle became the marker. */
+        const revived = superjsonParse<Set<unknown>>(serialized,);
+
+        expect(revived,).toBeInstanceOf(Set,);
+        expect(revived.has('kept',),).toBe(true,);
+        expect(revived.has(DISCARDED_CYCLE_MARKER,),).toBe(true,);
+      },
+    },),
+
+    it({
       name: 'throws TypeError for a cyclic Map when lossyForCircular is false',
       fn: async () => {
         /** Map whose entry points back at the map. */
