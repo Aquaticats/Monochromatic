@@ -15,6 +15,9 @@ import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
 import {
   checkSeekSteps,
+  DEFAULT_REPEAT_DELAY_MS,
+  DEFAULT_REPEAT_RATE,
+  holdRepeatFollowsAnnouncedRate,
   SEEK_STEPS,
 } from './wide-seek.ts';
 
@@ -104,6 +107,61 @@ await describe({
         ],);
         expect(outcomes[0]?.detail,).toContain('position near 110.0 s',);
         expect(outcomes[1]?.detail,).toContain('position 160.00 s',);
+      },
+    },),
+  ],
+},);
+
+/**
+ A stand-in session whose second Ctrl+Home times out, after the check has changed the compositor's repeat rate.
+ 
+ @param commands - every command the check sends to the compositor
+ 
+ @returns the session fake
+ 
+ @example
+ ```ts
+ const { commands, session } = repeatStandIn(commands,);
+ ```
+ */
+function repeatStandIn(commands: string[],): Session {
+  const holder = { state: state(0, 1,), };
+
+  return {
+    last: async () => holder.state,
+    seq: async () => holder.state.seq,
+    ok: async (line: string,) => {
+      commands.push(line,);
+    },
+    chord: async () => {
+      holder.state = state(0, holder.state.seq + 1,);
+    },
+    waitState: async ({ after, predicate, what, }: { after?: number; predicate: (candidate: UiState,) => boolean; what: string; },) => {
+      if (what === 'the start again')
+        throw new CheckFailureError(`timed out waiting for ${what}`,);
+      if (((after ?? 0) < holder.state.seq) && predicate(holder.state,))
+        return holder.state;
+      throw new CheckFailureError(`timed out waiting for ${what}`,);
+    },
+  } as unknown as Session;
+}
+
+await describe({
+  name: holdRepeatFollowsAnnouncedRate.name,
+  children: [
+    it({
+      name: 'restores the default repeat rate even when a step after changing it times out',
+      fn: async ({ expect, }) => {
+        const commands: string[] = [];
+        let caught: unknown;
+        try {
+          await holdRepeatFollowsAnnouncedRate(repeatStandIn(commands,),);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(CheckFailureError,);
+        expect(commands,).toContain(`repeat-info ${String(DEFAULT_REPEAT_RATE,)} ${String(DEFAULT_REPEAT_DELAY_MS,)}`,);
       },
     },),
   ],
