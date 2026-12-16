@@ -11,7 +11,10 @@
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::Answered;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
+    StepRefusal,
+    Steps,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin, end_step, note};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish_attempt;
 use std::io::Write as _;
@@ -77,6 +80,36 @@ pub(super) fn report_zfs_attempt(
             })
         }
     };
+}
+
+/// What:
+///  Add lines a served add printed, release its claim after the worktree is whole, and answer them.
+/// Why:
+///  Both a finished fallback and a resumed settle answer a person the same way after the claim is released.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claim.release(); return { served: [...printed] };
+/// ```
+pub(super) fn served_lines_after_the_claim(
+    claim: &mut crate::converting_the_main_checkout::single_owner_claim::OwnerClaim,
+    steps: &Steps<'_>,
+    lines: Vec<String>,
+    slot: &str,
+) -> Result<Answered<Vec<String>>, StepRefusal> {
+    {
+        let mut out = steps.out.borrow_mut();
+        for line in lines {
+            out.push(line);
+        }
+    }
+    claim.release().map_err(|error| {
+        return StepRefusal::refused(format!(
+            "the claim on {slot} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on"
+        ));
+    })?;
+    let said: Vec<String> = steps.out.borrow().clone();
+    return Ok(Answered::Served(said));
 }
 
 /// The timing and the answer of the route in one process.
