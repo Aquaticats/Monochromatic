@@ -14,7 +14,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { listSourceFiles, } from '../../dist/final/node/index.mjs';
 
@@ -45,7 +48,7 @@ async function git(options: {
   readonly args: readonly string[];
 },): Promise<void> {
   await spawn(
-    'git',
+    standingGitProgram,
     [
       '-C',
       options.root,
