@@ -71,7 +71,7 @@ pub struct ConfigFindings {
     /// else the defaults.
     pub discarded: Limits,
     /// The repository's worktree place when `worktree-place` is listed and not off.
-    pub worktree_place: Option<String>,
+    pub(crate) worktree_place: Option<String>,
 }
 
 /// What:

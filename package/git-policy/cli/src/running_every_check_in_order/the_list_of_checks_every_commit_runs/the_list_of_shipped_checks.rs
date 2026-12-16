@@ -189,7 +189,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     ///  linter and exclude patterns.
     pub markdown: MarkdownState,
     /// The worktree-place policy's options.
-    pub worktree_place: WorktreePlaceOptions,
+    pub(crate) worktree_place: WorktreePlaceOptions,
     /// Plain notices the checks produced for the person (the place a clean's saved repository went),
     /// shown before Git runs.
     pub notices: Vec<String>,

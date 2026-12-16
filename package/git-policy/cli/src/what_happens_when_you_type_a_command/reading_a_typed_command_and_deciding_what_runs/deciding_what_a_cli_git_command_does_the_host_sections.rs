@@ -154,7 +154,7 @@ fn worktree_place_quoted_path(path: &std::path::Path) -> String {
 /// function hostWorktreePlaceSection(viewpoint: CheckoutViewpoint): string;
 /// ```
 #[cfg(unix)]
-pub fn host_worktree_place_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+pub(crate) fn host_worktree_place_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::registered_worktree_paths::registered_paths;
     use crate::running_every_check_in_order::the_built_in_policies::worktree_place_destination::resolved_worktree_place;
     use std::ffi::{
@@ -223,6 +223,6 @@ pub fn host_worktree_place_section(viewpoint: &CheckoutViewpoint<'_>) -> String 
 
 /// Other platforms register no worktree the wrapper reads.
 #[cfg(not(unix))]
-pub fn host_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+pub(crate) fn host_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }

@@ -180,10 +180,10 @@ pub struct ForbiddenStringsOptions {
 /// type WorktreePlaceOptions = { place: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct WorktreePlaceOptions {
+pub(crate) struct WorktreePlaceOptions {
     /// The folder,
     ///  relative to the main checkout's top level and already checked to stay inside it.
-    pub place: String,
+    pub(crate) place: String,
 }
 
 /// What:
@@ -212,7 +212,7 @@ pub struct PolicyConfig {
     pub markdown_autofix: MarkdownAutofixOptions,
     /// Options of `worktree-place`,
     ///  defaults applied.
-    pub worktree_place: WorktreePlaceOptions,
+    pub(crate) worktree_place: WorktreePlaceOptions,
 }
 
 /// What:

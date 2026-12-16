@@ -168,7 +168,7 @@ pub struct CheckoutViewpoint<'a> {
     pub(crate) common_dir: &'a Path,
     /// The repository's worktree place,
     ///  when its settings list `worktree-place` and do not turn it off.
-    pub worktree_place: Option<&'a str>,
+    pub(crate) worktree_place: Option<&'a str>,
 }
 
 /// What:
