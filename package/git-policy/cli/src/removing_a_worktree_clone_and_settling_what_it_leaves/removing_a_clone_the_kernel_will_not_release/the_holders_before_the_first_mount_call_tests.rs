@@ -637,6 +637,45 @@ fn an_ordinary_removal_files_the_scan_and_goes_on() {
 }
 
 /// What:
+///  An ordinary removal goes on past a namespace whose copy follows the host's unmount.
+/// Why:
+///  A clone mounted under a shared parent carries `shared:` or `master:` in the follower namespace,
+///  and the real-pool trial showed the host's unmount at the slot takes that copy away,
+///  so the namespace is not a holder the removal must stop for.
+#[test]
+fn a_copy_that_follows_the_host_unmount_does_not_refuse_the_removal() {
+    let root: PathBuf = fixture("preflight-following-copy");
+    let proc: PathBuf = root.join("proc");
+    std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
+    let table: String = format!(
+        "{PRIVATE_COPY} 30 0:32 / {SLOT} ro,nosuid,nodev shared:9 - zfs {SOURCE} ro\n"
+    );
+    thread(proc.as_path(), HOLDER_PID, Some(A_NAMESPACE), Some(table.as_str()));
+    std::fs::write(proc.join(HOLDER_PID).join("stat"), stat_line("worker"))
+        .expect("the fixture process record is written");
+    let question: AQuestion = AQuestion::ordinary();
+    let stated = AStatedNamespaceTable {
+        answer: Ok((table, None)),
+    };
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&stated),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join(HOLDER_PID)],
+            holds: TaskHolds::DoesNotHold,
+            locked: false,
+        }),
+    };
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "a copy that follows the host's unmount refuses nothing"
+    );
+}
+
+/// What:
 ///  An ordinary removal stops before its first mount call at a holder the scan named,
 ///  with the word for a holder a removal that ends none meets and a sentence
 ///  that names every holder and both ways forward.

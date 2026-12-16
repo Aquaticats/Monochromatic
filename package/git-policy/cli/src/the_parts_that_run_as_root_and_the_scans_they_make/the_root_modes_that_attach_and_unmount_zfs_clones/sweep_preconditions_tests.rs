@@ -131,7 +131,19 @@ impl CheckoutMounts for ScriptedMounts {
     }
 }
 
-/// One checkout mount that is not shared.
+/// One checkout mount that is shared.
+fn a_shared_mount() -> ScriptedMounts {
+    return ScriptedMounts {
+        answer: Ok(CheckoutMount {
+            source: String::from("zpcachyos/ROOT/cos/home/monochromatic-git-checkout"),
+            filesystem_type: String::from("zfs"),
+            mount_point: PathBuf::from("/fixture/checkout"),
+            shared: Some(String::from("shared:217")),
+        }),
+    };
+}
+
+/// One checkout mount that is private.
 fn a_private_mount() -> ScriptedMounts {
     return ScriptedMounts {
         answer: Ok(CheckoutMount {
@@ -575,7 +587,7 @@ fn a_boot_with_no_record_attaches_nothing() {
     let refusal: ProbeRefusal = prepare(
         &configuration,
         fixture.record().as_path(),
-        &a_private_mount(),
+        &a_shared_mount(),
     )
     .expect_err("a missing record refuses the run");
     assert!(
@@ -642,11 +654,11 @@ fn the_pool_is_ready_only_when_the_parent_answers() {
 fn the_checkout_is_ready_only_when_the_walk_reaches_it() {
     let fixture: Fixture = Fixture::new("checkout").with_checkout(None);
     let (state, _said): (ReadyState, String) =
-        checkout_state(fixture.checkout().as_path(), &a_private_mount());
+        checkout_state(fixture.checkout().as_path(), &a_shared_mount());
     assert_eq!(state, ReadyState::Ready);
     let absent: PathBuf = fixture.path.join("nothing-here");
     let (missing, said): (ReadyState, String) =
-        checkout_state(absent.as_path(), &a_private_mount());
+        checkout_state(absent.as_path(), &a_shared_mount());
     assert_eq!(missing, ReadyState::NotReady, "{said}");
     assert!(
         said.contains("nothing-here"),
@@ -669,7 +681,7 @@ fn prepare_reads_the_record_and_the_checkout_before_any_device() {
     let prepared = prepare(
         &configuration,
         fixture.record().as_path(),
-        &a_private_mount(),
+        &a_shared_mount(),
     )
     .expect("every check passed");
     assert_eq!(prepared.boot, boot);
@@ -680,7 +692,7 @@ fn prepare_reads_the_record_and_the_checkout_before_any_device() {
         checkout: fixture.path.join("nowhere"),
         checkout_dataset: String::from("zpcachyos/nosnap/checkout"),
     };
-    let refused = prepare(&absent, fixture.record().as_path(), &a_private_mount())
+    let refused = prepare(&absent, fixture.record().as_path(), &a_shared_mount())
         .expect("the record passes, so the checkout is what the admission refuses");
     assert_eq!(refused.checkout_state, ReadyState::NotReady);
     let facts: BootFacts = BootFacts {
@@ -723,14 +735,14 @@ fn prepare_reads_the_record_and_the_checkout_before_any_device() {
 }
 
 /// What:
-///  A shared checkout's own refusal reaches the person who reads the admission,
+///  A private checkout's own refusal reaches the person who reads the admission,
 ///  instead of a sentence about a walk that did reach the folder.
 /// Why:
 ///  The checkout's check builds the words that say why it is not ready,
 ///  and a person who reads "the walk did not reach its worktrees folder" about
-///  a shared mount looks at the wrong thing.
+///  a private mount looks at the wrong thing.
 #[test]
-fn a_shared_checkout_is_refused_with_its_own_reason() {
+fn a_private_checkout_is_refused_with_its_own_reason() {
     let boot: String = boot_identifier().expect("this host's boot identifier reads");
     let fixture: Fixture =
         Fixture::new("shared-reason").with_checkout(Some(passed_record(boot.as_str()).as_str()));
@@ -739,19 +751,19 @@ fn a_shared_checkout_is_refused_with_its_own_reason() {
         checkout: fixture.checkout(),
         checkout_dataset: String::from("zpcachyos/nosnap/checkout"),
     };
-    let shared: ScriptedMounts = ScriptedMounts {
+    let private: ScriptedMounts = ScriptedMounts {
         answer: Ok(CheckoutMount {
             source: String::from("zpcachyos/ROOT/cos/home/monochromatic-git-checkout"),
             filesystem_type: String::from("zfs"),
             mount_point: fixture.checkout(),
-            shared: Some(String::from("shared:217")),
+            shared: None,
         }),
     };
-    let prepared = prepare(&configuration, fixture.record().as_path(), &shared)
+    let prepared = prepare(&configuration, fixture.record().as_path(), &private)
         .expect("the record passes, so the checkout is what the admission refuses");
     assert_eq!(prepared.checkout_state, ReadyState::NotReady);
     assert!(
-        prepared.checkout_said.contains("shared:217"),
+        prepared.checkout_said.contains("private"),
         "the prepared facts keep the checkout's own words: {}",
         prepared.checkout_said
     );
@@ -761,19 +773,19 @@ fn a_shared_checkout_is_refused_with_its_own_reason() {
         errno: Some(libc::ENOENT),
     };
     let refusal: ProbeRefusal =
-        complete(prepared, &answering, PARENT).expect_err("a shared checkout admits nothing");
+        complete(prepared, &answering, PARENT).expect_err("a private checkout admits nothing");
     assert!(
         matches!(refusal, ProbeRefusal::CheckoutNotReady { .. }),
         "{refusal:?}"
     );
     let said: String = refusal.message();
     assert!(
-        said.contains("shared:217"),
-        "the refusal names the shared tag a person must clear: {said}"
+        said.contains("private"),
+        "the refusal names the state a person must clear: {said}"
     );
     assert!(
-        said.contains("private"),
-        "tell the operator which mount is required: {said}"
+        said.contains("mount --make-shared"),
+        "tell the operator which command makes the mount shared: {said}"
     );
     assert!(!said.contains("load the pool's key"), "{said}");
     assert!(
@@ -950,28 +962,25 @@ fn a_record_of_another_kernel_or_module_is_stale() {
 }
 
 /// What:
-///  A checkout whose own mount is shared is not ready,
+///  A checkout whose own mount is private is not ready,
 ///  and a mount that cannot be read is unknown,
 ///  which admits nothing.
 /// Why:
-///  The design's measured move refused `EINVAL` under a shared checkout and passed once only the checkout was private,
-///  so this route requires a not-shared immediate parent.
+///  An unmount at the slot reaches the copies other namespaces hold only when the checkout is shared,
+///  so this route requires a shared immediate parent.
 #[test]
-fn a_shared_checkout_is_not_ready() {
-    let fixture: Fixture = Fixture::new("shared-checkout").with_checkout(None);
-    let shared: ScriptedMounts = ScriptedMounts {
-        answer: Ok(CheckoutMount {
-            source: String::from("zpcachyos/ROOT/cos/home/monochromatic-git-checkout"),
-            filesystem_type: String::from("zfs"),
-            mount_point: fixture.checkout(),
-            shared: Some(String::from("shared:217")),
-        }),
-    };
-    let (state, said): (ReadyState, String) = checkout_state(fixture.checkout().as_path(), &shared);
+fn a_private_checkout_is_not_ready() {
+    let fixture: Fixture = Fixture::new("private-checkout").with_checkout(None);
+    let (state, said): (ReadyState, String) =
+        checkout_state(fixture.checkout().as_path(), &a_private_mount());
     assert_eq!(state, ReadyState::NotReady, "{said}");
     assert!(
-        said.contains("shared:217"),
-        "the refusal names the propagation tag: {said}"
+        said.contains("private"),
+        "the refusal names the propagation state: {said}"
+    );
+    assert!(
+        said.contains("mount --make-shared"),
+        "the refusal prints the command: {said}"
     );
     let unreadable: ScriptedMounts = ScriptedMounts {
         answer: Err(CheckoutMountRefusal::Unreadable {
@@ -1078,7 +1087,7 @@ fn a_prepared_boot(name: &str) -> (Fixture, SweepConfiguration, super::PreparedB
     let prepared: super::PreparedBoot = prepare(
         &configuration,
         fixture.record().as_path(),
-        &a_private_mount(),
+        &a_shared_mount(),
     )
     .expect("every check before the device passed");
     return (fixture, configuration, prepared);

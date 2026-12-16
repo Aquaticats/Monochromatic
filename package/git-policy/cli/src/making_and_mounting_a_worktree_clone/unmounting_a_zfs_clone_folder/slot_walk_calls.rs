@@ -55,6 +55,13 @@ pub trait SlotWalk {
         checkout: &Path,
         slot: &str,
     ) -> Result<std::fs::File, StagingCallRefusal>;
+    /// The `.claude/worktrees` folder,
+    /// held without crossing a mount,
+    /// which the unmount at the slot names the slot through.
+    fn open_the_parent(
+        &self,
+        checkout: &Path,
+    ) -> Result<std::fs::File, StagingCallRefusal>;
     /// The slot's path handle,
     /// refusing a mount at the final hop.
     fn open_the_slot_uncrossed(
@@ -139,6 +146,13 @@ fn parent_of(checkout: &Path) -> Result<std::fs::File, StagingCallRefusal> {
 pub struct LiveSlotWalk;
 
 impl SlotWalk for LiveSlotWalk {
+    fn open_the_parent(
+        &self,
+        checkout: &Path,
+    ) -> Result<std::fs::File, StagingCallRefusal> {
+        return parent_of(checkout);
+    }
+
     fn open_the_slot(
         &self,
         checkout: &Path,

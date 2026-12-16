@@ -1003,7 +1003,7 @@ An equal Git status alone misses changes to ignored data.
     ```
 
 4.  Move the mount point while the dataset is unmounted and still requires an explicit mount.
-    Attach it once and make it private before allowing normal mounts.
+    Attach it once and keep it shared before allowing normal mounts.
     Changing the mount point of an already mounted dataset can mount it at the new location automatically.
     A second `zfs mount` then fails with `filesystem already mounted`.
 
@@ -1012,16 +1012,28 @@ An equal Git status alone misses changes to ignored data.
     sudo --non-interactive zfs set mountpoint="$checkout" "$dataset"
     test "$(zfs get -H -o value mounted "$dataset")" = no
     sudo --non-interactive zfs mount "$dataset"
-    sudo --non-interactive mount --make-rprivate "$checkout"
+    sudo --non-interactive mount --make-shared "$checkout"
     sudo --non-interactive zfs set canmount=on "$dataset"
     test "$(findmnt --noheadings --output SOURCE --mountpoint "$checkout")" = "$dataset"
-    test "$(findmnt --noheadings --output PROPAGATION --mountpoint "$checkout")" = private
+    test "$(findmnt --noheadings --output PROPAGATION --mountpoint "$checkout")" = shared
     /usr/bin/git --no-optional-locks -C "$checkout" worktree list --porcelain
     ```
 
+A checkout configured the old way is still private until the boot unit's propagation step or one
+command changes it.
+The step makes a private checkout shared at the next root run or boot.
+Without a reboot,
+make the checkout and any clone mounted beneath it shared with one command:
+
+```bash
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+sudo --non-interactive mount --make-rshared /home/user/Monochromatic
+```
+
 Repeat status,
 registration and linked worktree checks at their normal paths.
-A shared mount would propagate clone attachments into other namespaces.
+A shared checkout propagates clone attachments into other mount namespaces,
+so an unmount at the slot reaches their copies.
 Keep sessions closed until the root configuration,
 backup policy,
 nested mounts and boot checks pass.

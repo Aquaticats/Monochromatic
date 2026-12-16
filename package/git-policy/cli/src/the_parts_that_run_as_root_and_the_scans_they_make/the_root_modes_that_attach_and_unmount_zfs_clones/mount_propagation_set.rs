@@ -157,7 +157,7 @@ impl MountPropagation {
     /// What:
     ///  Whether the mount neither passes mounts on nor receives any.
     /// Why:
-    ///  A mount in this set is the step's `already-private` answer,
+    ///  A mount in this set is not the state the step sets shared,
     ///  and every other set without `MS_SHARED` is its `left` answer,
     ///  so the two must be told apart.
     ///

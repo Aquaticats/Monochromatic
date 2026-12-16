@@ -137,9 +137,9 @@ fn two_rows_at_the_checkout_path_are_a_finding() {
 
 //region Propagation
 
-/// A private checkout passes.
+/// A shared checkout passes.
 #[test]
-fn a_private_checkout_passes() {
+fn a_shared_checkout_passes() {
     let outcome: super::CheckOutcome = check_checkout_propagation(&healthy_mounts());
     assert!(
         matches!(outcome, super::CheckOutcome::Pass { .. }),
@@ -147,9 +147,9 @@ fn a_private_checkout_passes() {
     );
 }
 
-/// A shared checkout is a finding that prints the command and names the field.
+/// A private checkout is a finding that prints the command and names the state.
 #[test]
-fn a_shared_checkout_is_a_finding_with_the_command() {
+fn a_private_checkout_is_a_finding_with_the_command() {
     let table: MountCheckFacts = facts(&[mount_row(
         40,
         1,
@@ -157,22 +157,22 @@ fn a_shared_checkout_is_a_finding_with_the_command() {
         CHECKOUT,
         "zfs",
         CHECKOUT_DATASET,
-        "shared:7",
+        "",
     )]);
     let super::CheckOutcome::Finding {
         field,
         detail,
     } = check_checkout_propagation(&table)
     else {
-        panic!("a shared checkout is a finding");
+        panic!("a private checkout is a finding");
     };
     assert_eq!(field, "propagation");
-    assert!(detail.contains("shared:7"), "{detail}");
-    assert!(detail.contains("mount --make-rprivate"), "{detail}");
+    assert!(detail.contains("private"), "{detail}");
+    assert!(detail.contains("mount --make-shared"), "{detail}");
 }
 
 /// A slave checkout is a finding as well,
-/// because only a mount with neither field is private.
+/// because only a mount with a shared field passes.
 #[test]
 fn a_slave_checkout_is_a_finding() {
     let table: MountCheckFacts = facts(&[mount_row(
