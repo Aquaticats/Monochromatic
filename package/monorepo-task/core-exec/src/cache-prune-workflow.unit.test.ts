@@ -75,6 +75,7 @@ function familyPatterns(text: string,): readonly RegExp[] {
     const close = line.lastIndexOf('/u',);
     if (close <= 0)
       throw new Error(`cache-prune.yml family line has no /u terminator: ${line}`,);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: cache-prune.yml declares its family patterns as regex literals, so the test must compile the exact text it reads; input-bound: each source is one line of that workflow file and each key is built locally; backtracking-safety: the repository's own family patterns run over one key, with no nested repetition.
     patterns.push(new RegExp(line.slice(1, close,), 'u',),);
   }
   if (patterns.length === 0)
@@ -142,11 +143,23 @@ await describe({
         const patterns = familyPatterns(workflow,);
         /**
          Finds the first family pattern that captures a key, and its captured family.
+
+         @param key - cache key built from the workflow's own shape
+         @returns the captured family
+         @throws {@link Error} When no family pattern captures the key
          */
-        const familyOf = (key: string,): string | undefined => patterns
-          .map((pattern) => pattern.exec(key,))
-          .find((match) => match !== null)
-          ?.[1];
+        const familyOf = (key: string,): string => {
+          for (const pattern of patterns) {
+            const match = pattern.exec(key,);
+            if (match === null)
+              continue;
+            const [, captured,] = match;
+            if (captured === undefined)
+              throw new Error(`cache-prune.yml pattern captured no family from ${key}`,);
+            return captured;
+          }
+          throw new Error(`no cache-prune.yml family pattern captures ${key}`,);
+        };
         for (const runner of [
           { os: 'Linux', arch: 'X64', },
           { os: 'macOS', arch: 'ARM64', },

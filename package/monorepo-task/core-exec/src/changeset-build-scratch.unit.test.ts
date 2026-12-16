@@ -11,9 +11,11 @@
 import { spawnSync, } from 'node:child_process';
 import {
   chmod,
+  cp,
   mkdir,
   mkdtempDisposable,
   readFile,
+  readdir,
   realpath,
   rm,
   writeFile,
@@ -49,11 +51,6 @@ import {
  The repository root, which holds both task files and the task CLI.
  */
 const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
-
-/**
- The path below the repository root where both task bodies must create their scratch directory.
- */
-const EXPECTED_SCRATCH_PARENT = join(repositoryRoot, 'node_modules', '.monochromatic', 'task-scratch',);
 
 /**
  A stand-in `changeset` and only a stand-in: it records the plan path, writes an empty publish plan there and exits 0.
@@ -128,9 +125,22 @@ await describe({
       fn: async () => {
         await using fixture = await mkdtempDisposable(join(scratchRoot(), 'changeset-build-task-',),);
         /**
-         Canonical fixture folder that holds the stand-in and its log.
+         Canonical fixture folder that holds the typical repository copy, stand-in and log.
          */
         const folder = await realpath(fixture.path,);
+        /**
+         Fixture folder standing in for the system temporary directory.
+         */
+        const temporary = join(folder, 'tmp',);
+        await mkdir(temporary, { recursive: true, },);
+        await writeFile(join(folder, 'pnpm-workspace.yaml',), 'packages: ["package/*/*"]\n',);
+        await writeFile(join(folder, 'package.json',), '{"type":"module"}\n',);
+        await cp(join(repositoryRoot, 'task.ts',), join(folder, 'task.ts',),);
+        await cp(
+          join(repositoryRoot, 'package', 'monorepo-task', 'cli', 'src',),
+          join(folder, 'package', 'monorepo-task', 'cli', 'src',),
+          { recursive: true, },
+        );
         /**
          Folder holding the stand-in `changeset`.
          */
@@ -140,17 +150,18 @@ await describe({
          */
         const logPath = join(folder, 'plan-path.txt',);
         /**
-         The real task CLI running the real root task.ts body.
+         The real task CLI running a copy of the real root task.ts body.
          */
         const result = spawnSync(process.execPath, [
-          join(repositoryRoot, 'package', 'monorepo-task', 'cli', 'src', 'run.ts',),
+          join(folder, 'package', 'monorepo-task', 'cli', 'src', 'run.ts',),
           'changeset:build',
         ], {
-          cwd: repositoryRoot,
+          cwd: folder,
           env: {
             ...process.env,
-            PATH: `${bin}${delimiter}${process.env['PATH'] ?? '/usr/bin:/bin'}`,
+            PATH: [bin, dirname(process.execPath,), '/usr/bin', '/bin',].join(delimiter,),
             CHANGESET_PLAN_LOG: logPath,
+            TMPDIR: temporary,
           },
           encoding: 'utf8',
           timeout: 60_000,
@@ -161,7 +172,12 @@ await describe({
          The plan path the body handed to changeset.
          */
         const planPath = await takeRecordedPlanPath(logPath,);
-        expect(planPath.startsWith(`${EXPECTED_SCRATCH_PARENT}${sep}`),).toBe(true,);
+        /**
+         Where this fixture's task body must create its scratch directory.
+         */
+        const expected = join(folder, 'node_modules', '.monochromatic', 'task-scratch',);
+        expect(planPath.startsWith(`${expected}${sep}`),).toBe(true,);
+        expect(await readdir(temporary,),).toEqual([],);
       },
     },),
     it({
