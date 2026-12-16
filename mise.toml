@@ -1079,7 +1079,7 @@ extends = "watch:test"
 alias = "tW"
 
 [tasks.buildAndTest]
-description = "Build then test, retaining failures from either phase; with args, builds only the containing package"
+description = "Build then test, retaining failures from either phase; with args, builds every containing package"
 alias = "bt"
 usage = 'arg "[args]" var=#true help="Test file paths"'
 shell = "node --input-type=module-typescript -e"
@@ -1087,35 +1087,56 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.run_test_files}}
 const { execFileSync } = await import('node:child_process')
+const { isAbsolute, relative: relativeToRoot, resolve: resolveFromRoot } = await import('node:path')
 const args = parseUsageArgs(usageArgWords())
+const root = process.env.MISE_MONOREPO_ROOT ?? process.cwd()
+// One normalized path shape serves both package discovery and the test runner: repository-relative, `./`-prefixed,
+// absolute, and Windows-separator arguments all resolve from the repository root.
+const targets = args.map((arg) => {
+  const absolute = resolveFromRoot(root, arg.replaceAll('\\\\', '/'))
+  return { absolute, relativePath: relativeToRoot(root, absolute).replaceAll('\\\\', '/') }
+})
+const packagePaths = []
+const outsideRoots = []
+for (const target of targets) {
+  const insideRoot = target.relativePath !== '' && target.relativePath !== '..' && !target.relativePath.startsWith('../') && !isAbsolute(target.relativePath)
+  const parts = target.relativePath.split('/')
+  if (insideRoot && parts.length >= 3 && parts[0] === 'package' && parts[1] !== '' && parts[2] !== '') {
+    const packagePath = parts.slice(0, 3).join('/')
+    if (!packagePaths.includes(packagePath)) { packagePaths.push(packagePath) }
+  } else {
+    outsideRoots.push(target.relativePath === '' ? arg : target.relativePath)
+  }
+}
+if (outsideRoots.length > 0) {
+  throw new Error(`buildAndTest: test file outside active package/*/* roots: ${outsideRoots.join(', ')}. Pass test files under package/<category>/<name>; files outside active roots build no package.`)
+}
 /** Retained phase errors preserve failure while allowing tests to finish. */
 const failures = []
 try {
-  if (args.length === 0) {
+  if (targets.length === 0) {
     execFileSync('mise', ['run', 'build'], { stdio: 'inherit' })
   } else {
-    // Build only the package containing the first test file, not every package in the monorepo.
-    const first = args[0].startsWith('./') ? args[0].slice(2) : args[0]
-    const parts = first.split('/')
-    if (parts.length >= 3 && parts[0] === 'package') {
-      const buildTask = `//${parts.slice(0, 3).join('/')}:build`
-      {{vars.mise_tasks_json_max_buffer}}
-      const allTasks = JSON.parse(execFileSync('mise', ['tasks', 'ls', '--all', '--json'], { encoding: 'utf8', maxBuffer: MISE_TASKS_JSON_MAX_BUFFER }))
-      if (allTasks.some((task) => task.name === buildTask)) {
+    const buildTasks = packagePaths.map((packagePath) => `//${packagePath}:build`)
+    {{vars.mise_tasks_json_max_buffer}}
+    const allTasks = JSON.parse(execFileSync('mise', ['tasks', 'ls', '--all', '--json'], { encoding: 'utf8', maxBuffer: MISE_TASKS_JSON_MAX_BUFFER }))
+    for (const buildTask of buildTasks) {
+      if (!allTasks.some((task) => task.name === buildTask)) { continue }
+      try {
         execFileSync('mise', ['run', buildTask], { stdio: 'inherit' })
+      } catch (error) {
+        failures.push(new Error(`build phase failed: ${buildTask}`, { cause: error }))
       }
-    } else {
-      execFileSync('mise', ['run', 'build'], { stdio: 'inherit' })
     }
   }
 } catch (error) {
   failures.push(new Error('build phase failed', { cause: error }))
 }
 try {
-  if (args.length === 0) {
+  if (targets.length === 0) {
     execFileSync('mise', ['run', 'test'], { stdio: 'inherit' })
   } else {
-    await runTestFiles(args, [])
+    await runTestFiles(targets.map((target) => target.absolute), [])
   }
 } catch (error) {
   failures.push(new Error('test phase failed', { cause: error }))

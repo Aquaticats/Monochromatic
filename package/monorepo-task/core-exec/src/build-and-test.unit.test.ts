@@ -13,7 +13,7 @@ const INVOCATIONS = [
   { name: 'no arguments', args: [], build: 'root-build', },
   { name: 'package test', args: ['package/fixture/demo/test.ts',], build: 'package-build', },
   { name: 'dot-prefixed package test', args: ['./package/fixture/demo/test.ts',], build: 'package-build', },
-  { name: 'windows-separator package test', args: ['package\\fixture\\demo\\test.ts',], build: 'package-build', },
+  { name: 'windows-separator package test', args: [String.raw`package\fixture\demo\test.ts`,], build: 'package-build', },
   { name: 'package test with spaces', args: ['package/fixture/demo/test file.ts',], build: 'package-build', },
 ] as const;
 
@@ -158,7 +158,7 @@ await describe({
           args: [
             'package/fixture/demo/test.ts',
             './package/fixture/demo/test file.ts',
-            'package\\fixture\\other\\other.ts',
+            String.raw`package\fixture\other\other.ts`,
           ],
           buildFails: false,
           testFails: false,
