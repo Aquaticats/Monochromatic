@@ -11,6 +11,7 @@ import { createConnection } from 'node:net';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
+import { endSession, sweepSessionLeftovers } from '../bin/nested-compositor.ts';
 
 /**
  The nested compositor of this repository's toolchain, for a script given no other.
@@ -220,21 +221,17 @@ export async function captureSession({ application, project, file, scheme, size,
   child.stderr.on('data', chunk => chunks.push(chunk));
   const exited = once(child, 'exit');
   const control = controlTo(socket);
+  const leftovers = { compositorProcess: child.pid, application, project };
   try {
     await waitForCompositor(control);
     await body(control);
-    await control('quit');
-    await exited;
   } finally {
-    // A failed session is asked to quit first and stopped by a signal only when that does not end it.
+    // A failed session is asked to quit first and stopped by a signal only when that does not end it; either way
+    // what a signal-ended compositor leaves behind is swept before the script returns.
     if (child.exitCode === null) {
-      try {
-        await control('quit');
-      } catch (error) {
-        console.error('the session did not accept its quit request: ' + (error instanceof Error ? error.message : String(error)));
-      }
-      await wait(QUIT_PATIENCE_MS);
-      child.kill('SIGKILL');
+      await endSession({ ask: () => control('quit'), exited, kill: (signal) => child.kill(signal), patienceMs: QUIT_PATIENCE_MS, leftovers });
+    } else {
+      sweepSessionLeftovers(leftovers);
     }
     writeFileSync(logPath, Buffer.concat(chunks).toString());
   }
