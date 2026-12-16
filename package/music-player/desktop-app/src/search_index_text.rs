@@ -60,11 +60,13 @@ impl TextArena {
     }
 
     /// What:
-    /// `byte_len` is the total text size in bytes.
+    /// `heap_bytes` estimates the memory the arena holds on the heap:
+    /// the text buffer's capacity and the end-offset vector's capacity.
     /// Why:
-    /// memory reports and capacity estimates read it.
-    pub(crate) fn byte_len(&self) -> usize {
-        return self.buf.len();
+    /// the buffer and the offsets both grow on the heap,
+    /// and a report that counts only the text understates one arena by four bytes per entry.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        return self.buf.capacity() + self.ends.capacity() * std::mem::size_of::<u32>();
     }
 
     /// What:
