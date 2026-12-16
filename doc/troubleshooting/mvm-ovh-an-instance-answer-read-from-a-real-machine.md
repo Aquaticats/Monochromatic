@@ -207,7 +207,8 @@ It does not say in which states an answer carries no `image` and an `imageId` th
 that state is an instance booted from a bootable volume instead of an image,
 which `doc/troubleshooting/mvm-ovh-a-create-reads-the-projects-images-as-one-image.md`
 records from OVHcloud's API reference.
-This page's one answer carried an image, so it did not meet that state.
+This page's one answer carried an image,
+so it did not meet that state.
 It also does not say that the per-instance read can never answer with an `image`,
 which the reference left open:
 `cloud.instance.Instance.image` is nullable,

@@ -2620,10 +2620,11 @@ and mvm names none.
    A create takes the account from the image it asked OVHcloud to boot,
    read from the region's catalogue before the instance exists,
    so a running instance whose own body names no image still logs in as the account of the image the create named.
-   The state that carries no image is an instance booted from a bootable volume
-   instead of an image, as OVHcloud's Public Cloud Compute Instances API reference states
+   The state that carries no image is an instance booted from a bootable volume instead of an image,
+   as OVHcloud's Public Cloud Compute Instances API reference states
    ([OVHcloud Public Cloud Compute Instances API reference][ovh-compute-instances-api]);
-   the legacy v1 schema types `imageId` a non-null string, so that answer carries `''` there,
+   the legacy v1 schema types `imageId` a non-null string,
+   so that answer carries `''` there,
    while the newer region-scoped model types `imageId` nullable.
    A create that meets it logs the region and that it carries no `image` and an empty `imageId` at `info`,
    and `getImage` refuses an empty or absent identifier before it builds a path,

@@ -140,15 +140,13 @@ with no request made to a project.
 
 OVHcloud's Public Cloud Compute Instances API reference
 ([OVHcloud Public Cloud Compute Instances API reference][ovh-compute-instances-api],
-read on 2026-12-15)
-names the state:
+read on 2026-12-15) names the state:
 an instance booted from a bootable volume instead of an image has no image.
 It states that "An instance booted from a volume has `image` set to null and cannot be rebuilt"
 and describes the boot source as either `targetSpec.image` or one volume entry with `role: BOOT`.
 
 The legacy v1 schema at `https://eu.api.ovh.com/v1/cloud.json`
-(read on 2026-12-15)
-matches that for the path this backend reads:
+(read on 2026-12-15) matches that for the path this backend reads:
 
 - `cloud.instance.Instance.image` is `"canBeNull": true`,
   "Instance image",
@@ -156,14 +154,15 @@ matches that for the path this backend reads:
 - `cloud.instance.Instance.imageId` is `"canBeNull": false`,
   "Instance image id",
   typed `string`.
-- `cloud.ProjectInstanceCreation` and `cloud.instance.CreateInput.BootFrom`
-  take either an `imageId` or a `volumeId`,
-  "Boot the instance from an image or a volume. Both cannot be null.",
+- `cloud.ProjectInstanceCreation` and `cloud.instance.CreateInput.BootFrom` take either an `imageId` or a `volumeId`,
+  "Boot the instance from an image or a volume.
+  Both cannot be null.",
   where `volumeId` is "Specify a volume id to boot from it".
 - The region-scoped `cloud.instance.InstanceList` types both `image` and `imageId` nullable.
 
 So the state named by the reference is a boot-from-volume instance:
-its answer carries no `image`, and its identifier names no image.
+its answer carries no `image`,
+and its identifier names no image.
 The legacy v1 `imageId` is declared a non-null string,
 so the no-image answer carries `''` there;
 the newer region-scoped `cloud.instance.InstanceList` model types `imageId` nullable.
