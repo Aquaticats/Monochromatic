@@ -4518,7 +4518,7 @@ collapsing,
 switching files,
 and scrolling the tree (at most once a second) retry at once without lengthening the wait.
 The displayed file's folder is tried first.
-When every shown folder has a watch again,
+When a watch is added again under the limit,
 one line says so.
 Folders without a watch keep the timers and the sweep meanwhile.
 See [Watch counts and the watch limit](#watch-counts-and-the-watch-limit).
