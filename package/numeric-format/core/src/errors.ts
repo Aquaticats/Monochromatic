@@ -36,7 +36,9 @@ export class NonFiniteNumberError extends Error {
   /**
    Creates an error naming the formatter and the rejected value.
    
-   @param options - Formatter name and rejected value
+   @param formatter - Formatter that rejected the value
+   
+   @param value - Rejected numeric input
    
    @example
    ```ts

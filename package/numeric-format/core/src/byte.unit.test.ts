@@ -77,7 +77,10 @@ await describe({
           const invalid = caught as NonFiniteNumberError;
           expect(invalid.name,).toBe('NonFiniteNumberError',);
           expect(invalid.formatter,).toBe(formatBytes.name,);
-          expect(invalid.value,).toBe(value,);
+          if (Number.isNaN(value,))
+            expect(Number.isNaN(invalid.value,),).toBe(true,);
+          else
+            expect(invalid.value,).toBe(value,);
           expect(invalid.message,).toContain(`received ${String(value,)}`,);
         }
       },

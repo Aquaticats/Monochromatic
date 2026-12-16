@@ -132,7 +132,10 @@ await describe({
           expect(caught,).toBeInstanceOf(NonFiniteNumberError,);
           const invalid = caught as NonFiniteNumberError;
           expect(invalid.formatter,).toBe(formatDuration.name,);
-          expect(invalid.value,).toBe(value,);
+          if (Number.isNaN(value,))
+            expect(Number.isNaN(invalid.value,),).toBe(true,);
+          else
+            expect(invalid.value,).toBe(value,);
         }
       },
     },),
