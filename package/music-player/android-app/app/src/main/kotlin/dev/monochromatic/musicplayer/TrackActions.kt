@@ -122,10 +122,10 @@ internal fun copyFilename(context: Context, track: Track) {
     try {
         clipboard.setPrimaryClip(ClipData.newPlainText("File name", name))
     } catch (expectedFailure: SecurityException) {
-        Log.w(LOG_TAG, "$TRACK_ACTION_TAG clipboard write refused", expectedFailure)
+        Log.w(TRACK_ACTION_TAG, "clipboard write refused", expectedFailure)
         trackActionFailure(TrackActionFailure.CLIPBOARD_FAILED, expectedFailure)
     }
-    Log.i(LOG_TAG, "$TRACK_ACTION_TAG file name copied")
+    Log.i(TRACK_ACTION_TAG, "file name copied")
 }
 
 // What:     `internal fun showInFileManager(...)` opens the folder that holds the track in a file manager.
@@ -143,7 +143,7 @@ internal fun copyFilename(context: Context, track: Track) {
  */
 internal fun showInFileManager(context: Context, track: Track) {
     if (authorityOf(track.uri) != TRASH_SAF_AUTHORITY) {
-        Log.w(LOG_TAG, "$TRACK_ACTION_TAG show in file manager has no folder route for this source")
+        Log.w(TRACK_ACTION_TAG, "show in file manager has no folder route for this source")
         trackActionFailure(TrackActionFailure.FILE_MANAGER_NO_FOLDER)
     }
     /** URI of the track document under its granted tree. */
@@ -152,7 +152,7 @@ internal fun showInFileManager(context: Context, track: Track) {
     val treeUri: Uri = try {
         DocumentsContract.buildTreeDocumentUri(TRASH_SAF_AUTHORITY, DocumentsContract.getTreeDocumentId(documentUri))
     } catch (expectedFailure: IllegalArgumentException) {
-        Log.w(LOG_TAG, "$TRACK_ACTION_TAG track URI has no tree", expectedFailure)
+        Log.w(TRACK_ACTION_TAG, "track URI has no tree", expectedFailure)
         trackActionFailure(TrackActionFailure.FILE_MANAGER_FAILED, expectedFailure)
     }
     /** Document id of the folder that holds the track, confirmed by the provider. */
@@ -167,10 +167,10 @@ internal fun showInFileManager(context: Context, track: Track) {
     try {
         context.startActivity(intent)
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRACK_ACTION_TAG no app opened the folder", expectedFailure)
+        Log.w(TRACK_ACTION_TAG, "no app opened the folder", expectedFailure)
         trackActionFailure(TrackActionFailure.FILE_MANAGER_FAILED, expectedFailure)
     }
-    Log.i(LOG_TAG, "$TRACK_ACTION_TAG folder opened in file manager")
+    Log.i(TRACK_ACTION_TAG, "folder opened in file manager")
 }
 
 // What:     `internal fun writableGrantCovers(...)` reports whether the held folder grant can still change files.
@@ -193,7 +193,7 @@ internal fun writableGrantCovers(context: Context, treeUri: Uri?): Boolean {
     val writable: Boolean = permissions.any { permission ->
         permission.uri.toString() == treeUri.toString() && permission.isWritePermission
     }
-    Log.i(LOG_TAG, "$TRACK_ACTION_TAG writable grant covers tree=$writable")
+    Log.i(TRACK_ACTION_TAG, "writable grant covers tree=$writable")
     return writable
 }
 
@@ -207,7 +207,7 @@ internal fun writableGrantCovers(context: Context, treeUri: Uri?): Boolean {
 // ```
 /** Sets shuffle over the displayed page, then starts playback at the given library index. */
 internal fun shuffleFromHere(controller: PlayerController, indexInLibrary: Int) {
-    Log.i(LOG_TAG, "$TRACK_ACTION_TAG shuffle from here index=$indexInLibrary")
+    Log.i(TRACK_ACTION_TAG, "shuffle from here index=$indexInLibrary")
     controller.setPlaybackMode(PlaybackMode.SHUFFLE_PAGE)
     controller.playIndex(indexInLibrary)
 }
@@ -241,7 +241,7 @@ internal fun trackFileSizeBytes(context: Context, track: Track): Long? {
             }
         }
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRACK_ACTION_TAG size query failed", expectedFailure)
+        Log.w(TRACK_ACTION_TAG, "size query failed", expectedFailure)
     }
     return null
 }
